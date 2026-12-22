@@ -1,0 +1,13 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "plugreply-learn",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  // No public address: from phase 2 only queues and timers start this Worker.
+  "workers_dev": false,
+  "preview_urls": false,
+  "observability": { "enabled": true },
+  // Deployed as plugreply-learn-dev. Prod is set up in phase 6.
+  "env": { "dev": {} }
+}

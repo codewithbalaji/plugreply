@@ -1,0 +1,10 @@
+packages:
+  - apps/*
+  - apps/widget/*
+  - workers/*
+  - packages/*
+
+# Packages that ask to run a script on install. Neither needs it.
+allowBuilds:
+  esbuild: false
+  workerd: false

@@ -1,0 +1,12 @@
+{
+  "$schema": "https://supabase.com/schemas/config/v1.json",
+  "project_id": "plugreply",
+  // Ports 54620 to 54629, so PlugReply can run next to other Supabase projects.
+  "api": { "port": 54621 },
+  "db": { "port": 54622, "shadow_port": 54620, "major_version": 17, "pooler": { "port": 54629 } },
+  "studio": { "port": 54623 },
+  "local_smtp": { "port": 54624 },
+  "analytics": { "enabled": false, "port": 54627 },
+  // Files go to Cloudflare R2, not Supabase Storage.
+  "storage": { "enabled": false }
+}

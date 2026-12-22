@@ -1,0 +1,17 @@
+{
+  "name": "@plugreply/db",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "db:start": "supabase db start",
+    "db:stop": "supabase stop",
+    "db:new": "supabase db schema declarative sync --no-apply -f",
+    "db:check": "sh scripts/check-schemas.sh",
+    "db:reset": "supabase db reset",
+    "db:types": "supabase gen types typescript --local --schema public > src/database.types.ts",
+    "test:db": "supabase test db"
+  },
+  "devDependencies": {
+    "supabase": "^3.7.0"
+  }
+}

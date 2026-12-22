@@ -91,6 +91,8 @@ Worker names: `plugreply-dashboard`, `plugreply-chat`, `plugreply-learn`, each w
 
 The chat API’s config adds `assets` for the widget build (`apps/widget/dist`), the `routes` for `chat.plugreply.com/*` once the domain exists, and producers only. The Free plan’s 5 cron triggers are per account, so dev and prod together use 6 if both run crons: dev’s learning worker runs only `*/5` and `30 21` (no daily summary), keeping the total at 5.
 
+The dashboard serves pages made at build time from its static files (OpenNext’s static assets cache), so they use almost none of the 10 ms CPU limit. Those pages change only with a deploy; a page that must refresh by itself needs the R2 cache.
+
 ## Repo and branches
 
 - One private repo, `main` always deployable. Work on short branches named `feat/...`, `fix/...`; squash-merge pull requests with Conventional Commit titles (`feat(chat): stream answers`).
@@ -102,7 +104,7 @@ The chat API’s config adds `assets` for the widget build (`apps/widget/dist`),
 | Workflow | Trigger | Does |
 | --- | --- | --- |
 | `ci.yml` | Pull request; also called by the deploy workflows | Everything in the testing doc’s CI list |
-| `deploy-dev.yml` | Push to `main` | Run CI, apply migrations to dev (`supabase db push`), deploy both Workers and the dashboard to dev, smoke test |
+| `deploy-dev.yml` | Push to `main` | Run CI, apply migrations to dev (`supabase db push --remote=<project>`; without `--remote` it goes to the local database), deploy both Workers and the dashboard to dev, smoke test |
 | `deploy-prod.yml` | Manual (`workflow_dispatch`) or a tag `v*` | Same for prod, after a backup (from phase 6). GitHub Free has no approval step for private repos, so a manual run asks you to type `prod` |
 | `backup.yml` | Nightly 20:30 UTC (2 AM India) | `pg_dump` prod, encrypt with `age`, upload to the R2 backups bucket, keep 14 daily + 8 weekly |
 | `keepalive.yml` | Every 3 days | One query to dev so the free project isn’t paused after a week idle |
@@ -121,15 +123,19 @@ Order for every release, done by `deploy-prod.yml`:
 5. Smoke test: health endpoints, config for the demo bot, one preview chat with the demo bot.
 6. If the smoke test fails: `wrangler rollback` for each Worker (Cloudflare keeps earlier versions) and repoint the loader. Migrations aren’t rolled back; the expand-only rule makes that safe.
 
-Local commands the agent should create in the root `package.json`:
+Commands in the root `package.json`. The ones for tests in a browser, the widget, AI evaluation and volume data come with their features:
 
 | Command | Does |
 | --- | --- |
-| `pnpm dev` | Local Supabase, both Workers, dashboard, widget watch |
+| `pnpm dev` | Dashboard on port 3000 and chat API on port 8787 (the learning worker and widget join when they are built) |
+| `pnpm lint`, `pnpm format` | Check or fix style and common mistakes |
+| `pnpm typecheck`, `pnpm build` | Check types; build everything as the deploy does |
+| `pnpm db:start`, `pnpm db:stop` | Local database in Docker, ports 54620 to 54629 |
 | `pnpm test` | Unit, component, Worker tests |
 | `pnpm test:db` | pgTAP |
 | `pnpm test:e2e` | Playwright |
-| `pnpm db:new <name>` | New migration file |
+| `pnpm db:new <name>` | Migration made from the changes in `schemas/` |
+| `pnpm db:check` | Fails when `schemas/` and `migrations/` don’t match |
 | `pnpm db:reset` | Recreate local DB with seed |
 | `pnpm db:types` | Regenerate `database.types.ts` |
 | `pnpm db:seed:volume` | 10,000 chats for speed checks |
