@@ -2,7 +2,7 @@
 
 Dec 22, 2026 · @Balaji D
 
-The front page of PlugReply’s docs: what we’re building in one paragraph, which doc answers which question, and the order to read them in for each build phase. The rules for the coding agent are in `CLAUDE.md` at the root of the repo.
+The front page of PlugReply’s docs: what we’re building in one paragraph, which doc answers which question, and the order to read them in for each build phase. The rules for the coding agent are in `AGENTS.md` at the root of the repo.
 
 ## What we’re building
 
@@ -12,7 +12,7 @@ PlugReply is a chatbot that businesses of every kind in India, from shops and cl
 
 | # | Doc | Answers | Link |
 | --- | --- | --- | --- |
-| 00 | PlugReply start here | Where to begin, rules for the agent, decisions so far | This doc |
+| 00 | PlugReply start here | Where to begin, rules for the agent, open questions | This doc |
 | – | R&D before building the website chatbot SaaS | Why this market, competitors, costs, payments, law | [research.md](research.md) |
 | – | Planning docs for the website chatbot SaaS | The 15 launch features with “Done when”, plans and prices, plain words | [planning.md](planning.md) |
 | – | PlugReply build plan | Phases 0 to 9 and how to work with Claude Code | [build-plan.md](build-plan.md) |
@@ -27,7 +27,7 @@ PlugReply is a chatbot that businesses of every kind in India, from shops and cl
 | 06 | PlugReply testing | Test kinds, AI evaluation, feature-to-test map, done means | [06-testing.md](06-testing.md) |
 | 07 | PlugReply deployment and operations | Environments, config, workflows, monitoring, runbooks | [07-operations.md](07-operations.md) |
 
-When two docs disagree, the numbered engineering docs (01 to 07) win over the earlier planning docs on technical detail, and the planning doc wins on features and prices. Write down any disagreement you find in the decisions log below and fix the losing doc.
+When two docs disagree, the numbered engineering docs (01 to 07) win over the earlier planning docs on technical detail, and the planning doc wins on features and prices. Write down any disagreement you find in [decisions/](decisions/README.md) and fix the losing doc.
 
 ## Put the docs in the repo
 
@@ -50,7 +50,7 @@ The docs are already in `docs/` and the designs in `design/`. The repo copy is t
 
 ## Rules for the coding agent
 
-They live in [CLAUDE.md](../CLAUDE.md) only, so there is one copy to keep right. Plans for each piece of work go in `plans/`: written first, reviewed, then approved by Balaji before any code.
+They live in [AGENTS.md](../AGENTS.md) only, with the lessons from earlier sessions, so there is one copy to keep right. `CLAUDE.md` only loads that file. Plans for each piece of work go in `plans/`: written first, reviewed, then approved by Balaji before any code.
 
 ## Code conventions
 
@@ -88,35 +88,7 @@ They live in [CLAUDE.md](../CLAUDE.md) only, so there is one copy to keep right.
 
 ## Decisions so far
 
-| Date | Decision | By |
-| --- | --- | --- |
-| 21 Dec 2026 | First niche: Shopify and WooCommerce stores in India. Replaced on 22 Dec 2026 | Balaji |
-| 21 Dec 2026 | Phase 1 is a normal RAG chatbot; agentic actions come after launch | Balaji |
-| 21 Dec 2026 | Launch = phases 1 and 2 polished | Balaji |
-| 21 Dec 2026 | Supabase vector search (pgvector), own RAG | Balaji |
-| 21 Dec 2026 | Stack: Next.js, Supabase, Cloudflare, Dodo Payments | Balaji |
-| 21 Dec 2026 | Free tools only until there are paying customers | Balaji |
-| 21 Dec 2026 | Simple UI for non-technical owners | Balaji |
-| 21 Dec 2026 | Name PlugReply; logo option 3; design system confirmed (light Calm Teal, softened dark) | Balaji |
-| 22 Dec 2026 | Chat window in an iframe on its own host; Hono for the chat Worker; Preact widget | These docs |
-| 22 Dec 2026 | One page per queue message; outbox table for emails | These docs |
-| 22 Dec 2026 | Not-found answers and AI failures are never counted | These docs |
-| 22 Dec 2026 | Private GitHub repo; deploys wait for CI, because GitHub Free can’t protect `main` in a private repo | Balaji |
-| 22 Dec 2026 | Latest stable versions of everything (Node 26, Next.js 16, Tailwind 4) | Balaji |
-| 22 Dec 2026 | Supabase’s new publishable and secret keys, not `anon` and `service_role` | Balaji |
-| 22 Dec 2026 | Production, its deploys and backups start in phase 6 | Balaji |
-| 22 Dec 2026 | Migrations have timestamp names; each is written in the phase that needs it; R2, Workers AI, queues and crons too | Balaji |
-| 22 Dec 2026 | A `schemas/` folder shows the current database and migrations are generated from it; Vitest for the frontend and pgTAP for the database from phase 0 | Balaji |
-| 22 Dec 2026 | Every piece of work gets a plan in `plans/`, reviewed before building | Balaji |
-| 22 Dec 2026 | Docs review: 3 days of grace after a failed payment, tone is Friendly or Formal, lead form choices as in the prototype | Docs review, for Balaji to confirm |
-| 22 Dec 2026 | Until `plugreply.com` is bought, dev runs on Balaji’s own domain: `plugreply.bkads.in`, `chat.plugreply.bkads.in` from phase 3, and emails from the same domain | Balaji |
-| 22 Dec 2026 | PlugReply is for every kind of business, not only online stores. We write “business” and “visitor”, never “store” or “shopper”. Older words in the prototype, `planning.md`, `research.md`, `niche.md` and finished plans stay as they were; this row wins | Balaji |
-| 22 Dec 2026 | Short, simple, common words everywhere. On screen we say “chatbot” first, then “your bot”, and “Enquiries”, “Reports” and “Add an answer” instead of Leads, Insights and FAQ. The list and the writing rules are in 01-product.md; names in the code stay | Balaji |
-| 22 Dec 2026 | Resend sends the sign-in emails, from `hello@plugreply.bkads.in` on dev | Balaji |
-| 22 Dec 2026 | The link in the sign-in email opens a page with one “Sign in” button, because some email apps open links by themselves and would use up a link that works once | Balaji |
-| 22 Dec 2026 | Deleting a bot or an account is built in phase 4, with its screens | Balaji |
-
-Add a row whenever something changes, with the reason in the doc it changes.
+They are in [decisions/](decisions/README.md), one file per topic.
 
 ## Open questions
 
@@ -126,10 +98,9 @@ Add a row whenever something changes, with the reason in the doc it changes.
 | Message, page, PDF and FAQ limits per plan | Phase 5 | Balaji |
 | When to buy `plugreply.com` (costs money). Until then `plugreply.bkads.in` is used, for emails too. Move before real businesses add the chat button, because their website holds our chat address | Phase 6 | Balaji |
 | Should a visitor’s left message reach Free owners by email? Planning feature 13 says yes, the product spec says no | Phase 7 | Balaji |
-| Answer model: Gemma 4 26B-A4B vs others, after the language test | Phase 2 | Test result |
+| Answer model: Gemma 4 26B-A4B vs others, after the language test | Phase 3 | Test result |
 | Dashboard on the free 10 ms CPU limit, or spend $5 on Workers Paid. On dev on 22 Dec 2026 the slowest 1% of requests used 172 ms, with no errors: Cloudflare allows going over now and then, not all the time | Phase 2 finds which requests are slow; decide before real owners use it | Test result, then Balaji |
 | Supabase region on the free plan (Mumbai or Singapore) | Phase 0 | At setup |
-| Does R2 need a card on file | Phase 2 | At setup |
 
 ## Assumptions in these docs
 
@@ -145,7 +116,7 @@ Add a row whenever something changes, with the reason in the doc it changes.
 Start each phase in a fresh session with a prompt like this, changing the phase:
 
 ```text
-Read CLAUDE.md and docs/00-start-here.md. We're doing phase 2 (Teach the
+Read docs/00-start-here.md. We're doing phase 2 (Teach the
 bot) from docs/build-plan.md. Read the docs listed for phase 2, then write a
 short plan in plans/: files to create, migrations, tests. Review it yourself,
 then wait for my OK before coding.

@@ -70,7 +70,7 @@ plugreply/
   packages/
     shared/ db/ ui/ ai/
   docs/                 these docs exported as Markdown
-  CLAUDE.md
+  AGENTS.md             rules and lessons for the coding agent (CLAUDE.md loads it)
 ```
 
 ## Request flows

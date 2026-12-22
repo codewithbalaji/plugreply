@@ -185,10 +185,11 @@ create table public.sources (
   id uuid primary key default gen_random_uuid(),
   account_id uuid not null references public.accounts(id) on delete cascade,
   bot_id uuid not null references public.bots(id) on delete cascade,
+  job_id uuid references public.jobs(id) on delete set null, -- the run this page is waiting in
   type text not null check (type in ('page','pdf','faq')),
   url text,                                    -- pages only
   title text,
-  file_key text,                               -- PDFs: key in the private R2 bucket
+  file_key text,                               -- PDFs: key in the private Supabase Storage bucket
   file_size integer check (file_size <= 10485760),
   faq_question text check (char_length(faq_question) <= 300),
   faq_answer text check (char_length(faq_answer) <= 2000),
@@ -196,7 +197,7 @@ create table public.sources (
   priority integer not null default 0,         -- higher = learn first (home, policies, sitemap order)
   status text not null default 'pending'
     check (status in ('pending','learned','skipped','failed')),
-  status_reason text,                          -- plain words for the owner: Couldn’t read this page
+  status_reason text,                          -- a code (SourceReason in packages/shared); the screens turn it into words
   last_learned_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
@@ -204,6 +205,7 @@ create table public.sources (
 );
 create index sources_bot_status on public.sources (bot_id, status);
 create index sources_account_type on public.sources (account_id, type, status);
+create index sources_job_id on public.sources (job_id);
 
 create table public.chunks (
   id bigint generated always as identity primary key,
@@ -231,21 +233,30 @@ create table public.jobs (
   id uuid primary key default gen_random_uuid(),
   account_id uuid not null references public.accounts(id) on delete cascade,
   bot_id uuid not null references public.bots(id) on delete cascade,
-  type text not null check (type in ('learn_site','relearn_site','learn_pdf','learn_faq')),
+  type text not null check (type in ('learn_site','relearn_site')),
   status text not null default 'queued'
     check (status in ('queued','running','done','failed','cancelled')),
   total integer not null default 0,
   done integer not null default 0,
   skipped integer not null default 0,
   failed integer not null default 0,
-  error text,
+  left_out integer not null default 0,         -- pages over the plan’s limit
+  error text,                                  -- a code (JobError in packages/shared)
+  error_detail text,                           -- for other_site: the website it opens as
   created_at timestamptz not null default now(),
   started_at timestamptz,
   finished_at timestamptz,
   updated_at timestamptz not null default now()
 );
 create index jobs_bot_created on public.jobs (bot_id, created_at desc);
+create unique index jobs_one_active on public.jobs (bot_id) where status in ('queued','running');
 ```
+
+A job is one run over a website. A PDF or an answer has no job, because its own status is enough. `sources.job_id` says which run is waiting for a page and is cleared when the page is counted, so a repeated message is never counted twice. A run with no change for 15 minutes counts as dead. `create_job` refuses with `TOO_SOON` within an hour of a run that worked, and after 10 runs in 24 hours for one account, because all businesses share the day’s free AI. A run that failed can be tried again at once.
+
+When there are more pages than the plan allows, pages that couldn’t be read last time go behind pages never tried, so they don’t hold a place for ever.
+
+When a page can’t be opened during “Learn again”, what the bot knew from it stays. When the page is gone, blocked or removed, its pieces are deleted. A page the owner removed keeps its row, so “Learn again” doesn’t bring it back.
 
 Re-learning a page replaces its chunks in one transaction (delete by `source_id`, insert new), so a retried queue message never leaves duplicates. Each bot has at most about 8,000 chunks (2,000 pages), so if HNSW with a `bot_id` filter returns too few rows, an exact scan on `chunks_bot_id` is fast enough too; check with `explain analyze` on seeded data.
 
@@ -445,7 +456,7 @@ All functions below are `security definer` with `set search_path = public, exten
 | `use_message(p_account_id)` | Chat API, before calling the AI | Adds one message if under the limit, in one atomic step; returns allowed, used, limit |
 | `release_message(p_account_id)` | Chat API, when the AI call fails | Gives the message back (minus one, never below zero) |
 | `match_chunks(p_bot_id, p_embedding, p_query, p_match_count, p_candidates)` | Chat API | Hybrid search inside one bot; returns chunk, source, url, heading, content, similarity, whether a keyword matched, score |
-| `replace_source_chunks(p_source_id, p_chunks jsonb)` | Learning worker | Deletes and re-inserts a source’s chunks in one transaction, sets status learned |
+| `replace_source_chunks(p_source_id, p_title, p_content_hash, p_embedding_model, p_chunks jsonb)` | Learning worker | Deletes and re-inserts a source’s chunks in one transaction, sets status learned. Raises `REMOVED` when the page is no longer wanted |
 | `account_page_count(p_account_id)` | Learning worker | Learned pages across the account, for the plan’s page limit |
 | `mark_bot_seen(p_bot_id)` | Chat API, config request | Sets `first_seen_at` once and `last_seen_at` at most every 10 minutes |
 | `purge_expired_history()` | Daily cleanup | Deletes conversations older than each plan’s `history_days` (messages go with them) |
@@ -455,11 +466,13 @@ The rule that server code touches data only through functions means each phase a
 
 | Phase | Functions to add |
 | --- | --- |
-| 2 | `create_job`, `add_sources`, `save_faq`, `set_source_status`, `finish_job_step`, `delete_source`, `enqueue_alert`, `claim_alerts`, `finish_alert` |
-| 3 | `start_conversation`, `get_history`, `save_exchange`, `save_lead`, `save_handover` |
-| 4 | `list_expired_files` for the R2 cleanup, `request_account_deletion`, `delete_bot` (returns the file keys to remove), with their screens |
+| 2 | `create_job`, `get_job`, `add_sources`, `get_source`, `set_source_status`, `finish_job_step`, `fail_job`, `name_business`, `save_faq`, `add_pdf`, `delete_source`, and two used only inside these: `lock_account`, `refresh_bot` |
+| 3 | `enqueue_alert`, `claim_alerts`, `finish_alert`, `start_conversation`, `get_history`, `save_exchange`, `save_lead`, `save_handover` |
+| 4 | `list_expired_files` for the file cleanup, `request_account_deletion`, `delete_bot` (returns the file keys to remove; deleting a bot deletes its runs, so it must not give the account 10 new ones), with their screens |
 | 5 | `apply_billing_event` (one transaction per webhook), `end_expired_plans` |
 | 6 | `db_ping` for the deep health check |
+
+Every phase 2 function that writes locks the account’s row first and only then reads what it decides on, so two at the same moment take turns. Later functions that touch bots, sources or jobs must do the same, `delete_bot` too.
 
 The three that must be exactly right. All of them were run against Supabase Postgres 17 on 22 Dec 2026, including 50 calls at once to `use_message` at 99 of 100 (one got through):
 
@@ -603,7 +616,7 @@ Each migration is written in the phase that first needs it:
 | 2 | `plans_accounts`, `plans_rows` | Plans and their rows, accounts, `my_account_id`, sign-up trigger, RLS | 1 |
 | 3 | `bots` | Bots, triggers, RLS, column grants | 1 |
 | 4 | `knowledge` | Sources, chunks, jobs, indexes, `replace_source_chunks`, `match_chunks`, `account_page_count` | 2 |
-| 5 | `outbox` | Alerts, product events | 2 |
+| 5 | `outbox` | Alerts, product events | 3 |
 | 6 | `chats` | Conversations, messages, leads, handovers, triggers, Realtime | 3 |
 | 7 | `usage` | Usage and its functions, `resolve_bot`, `mark_bot_seen`, `settings` | 3 |
 | 8 | `cleanup` | Purge functions | 4 |
@@ -614,7 +627,7 @@ After each migration, run `supabase gen types typescript --local > packages/db/s
 
 ## Seed data for development
 
-`packages/db/supabase/seed.sql` creates two test owners, Store A and Store B, each with a bot. 20 FAQ sources and a few conversations each join with their tables. A separate script, `pnpm db:seed:volume`, adds 10,000 conversations to Store A for the Chats speed check. Seed data is made up and never copied from a real business.
+`packages/db/supabase/seed.sql` creates two test owners, Store A and Store B, each with a bot. 20 made-up answers are split between them, still waiting to be learned. A few conversations each join with their table. A separate script, `pnpm db:seed:volume`, adds 10,000 conversations to Store A for the Chats speed check. Seed data is made up and never copied from a real business.
 
 ## Operator tools
 

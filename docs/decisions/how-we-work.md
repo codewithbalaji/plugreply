@@ -1,0 +1,18 @@
+# How we work
+
+Plans, order of work, GitHub and testing.
+
+| Date | Decision | By |
+| --- | --- | --- |
+| 22 Dec 2026 | Private GitHub repo; deploys wait for CI, because GitHub Free can’t protect `main` in a private repo | Balaji |
+| 22 Dec 2026 | Latest stable versions of everything (Node 26, Next.js 16, Tailwind 4) | Balaji |
+| 22 Dec 2026 | Production, its deploys and backups start in phase 6 | Balaji |
+| 22 Dec 2026 | Every piece of work gets a plan in `plans/`, reviewed before building | Balaji |
+| 22 Dec 2026 | Deleting a bot or an account is built in phase 4, with its screens | Balaji |
+| 22 Dec 2026 | Heavy tests run in GitHub CI. On Balaji’s laptop only light checks; ask before anything heavy, because it ran out of memory on 22 Dec | Balaji |
+| 22 Dec 2026 | Every plan has one Mermaid diagram of the feature’s flow, in plain words, near the top | Balaji |
+| 22 Dec 2026 | Decisions live in this folder. Rules and lessons live in `AGENTS.md`, kept short; `CLAUDE.md` only loads it | Balaji |
+| 22 Dec 2026 | The “Your bot is ready” email, `alerts` and `product_events` move to phase 3, because the email says to ask the bot a question | Balaji, with the phase 2 plan |
+| 22 Dec 2026 | The answer model is chosen at the start of phase 3. Phase 2 tests only the search | Balaji, with the phase 2 plan |
+| 22 Dec 2026 | The search test (`pnpm evals`) runs by hand from GitHub until phase 3, not every night | Balaji, with the phase 2 plan |
+| 22 Dec 2026 | `AGENTS.md` corrected: Node 26, every kind of business, plan first, change `schemas/` first | Balaji, with the phase 2 plan |

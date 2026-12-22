@@ -4,7 +4,7 @@ This folder is the root of the PlugReply repo, a pnpm monorepo. The Next.js app 
 
 1. Read `docs/00-start-here.md`.
 2. Every piece of work has a plan in `plans/`. Nothing is built until Balaji approves its plan.
-3. Open Claude Code in this folder. It picks up `CLAUDE.md` by itself.
+3. Open Claude Code in this folder. It picks up `AGENTS.md` by itself.
 
 ## Run it on your computer
 
@@ -36,7 +36,8 @@ The dashboard is at http://localhost:3000 and the chat API at http://localhost:8
 
 | Path | What it is |
 | --- | --- |
-| `CLAUDE.md` | Rules for the coding agent, kept at the repo root |
+| `AGENTS.md` | Rules and lessons for the coding agent. `CLAUDE.md` only loads it |
+| `docs/decisions/` | What is decided, by whom and when |
 | `docs/00` to `docs/07` | Start here, product, architecture, database, API, security, testing, operations |
 | `docs/build-plan.md` | Phases 0 to 9 |
 | `docs/planning.md` | The 15 launch features, plans and prices |

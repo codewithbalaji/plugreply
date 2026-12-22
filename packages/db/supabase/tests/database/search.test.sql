@@ -1,0 +1,127 @@
+-- What a bot knows: answers, PDFs, their pieces and the search. Two businesses that must never mix.
+begin;
+select plan(49);
+
+-- Runs one statement as an owner (or signed out, for null) and says how many rows it touched, or the error.
+create function pg_temp.run(owner uuid, statement text) returns text language plpgsql as $$
+declare touched integer;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', owner)::text, true);
+  perform set_config('role', case when owner is null then 'anon' else 'authenticated' end, true);
+  execute statement;
+  get diagnostics touched = row_count;
+  perform set_config('role', 'none', true);
+  return touched || ' rows';
+exception when others then
+  return case sqlstate when 'P0001' then sqlerrm when '42501' then 'refused' else sqlstate end;
+end $$;
+-- Runs one statement as our servers and gives its first value, or the error.
+create function pg_temp.try(statement text) returns text language plpgsql as $$
+declare result text;
+begin
+  perform set_config('role', 'service_role', true);
+  execute statement into result;
+  perform set_config('role', 'none', true);
+  return result;
+exception when others then
+  return case sqlstate when 'P0001' then sqlerrm else sqlstate end;
+end $$;
+-- Numbers that point in one of 1,024 directions, with a little of the next one.
+create function pg_temp.numbers(direction integer) returns jsonb language sql as $$
+  select jsonb_agg(case i when direction then 1 when direction + 1 then 0.5 else 0 end order by i) from generate_series(1, 1024) i
+$$;
+create function pg_temp.piece(content text, direction integer) returns jsonb language sql as $$
+  select jsonb_build_object('heading', 'Help', 'content', content, 'token_count', 3, 'embedding', pg_temp.numbers(direction))
+$$;
+create function pg_temp.search(bot uuid, direction integer, words text) returns setof text language sql as $$
+  select content from public.match_chunks(bot, pg_temp.numbers(direction)::text::extensions.halfvec(1024), words)
+$$;
+
+insert into auth.users (id, email) values
+  ('aaaaaaaa-0000-0000-0000-000000000000', 'a@example.com'),
+  ('bbbbbbbb-0000-0000-0000-000000000000', 'b@example.com');
+insert into public.bots (account_id, name, store_name, website_url)
+select id, 'Help', 'Shop', 'https://' || left(owner_user_id::text, 1) || '.example' from public.accounts
+where owner_user_id in ('aaaaaaaa-0000-0000-0000-000000000000', 'bbbbbbbb-0000-0000-0000-000000000000');
+select account_id as a, id as bot_a from public.bots where website_url = 'https://a.example' \gset
+select account_id as b, id as bot_b from public.bots where website_url = 'https://b.example' \gset
+\set A '\'aaaaaaaa-0000-0000-0000-000000000000\'::uuid'
+\set B '\'bbbbbbbb-0000-0000-0000-000000000000\'::uuid'
+-- A plan with small limits, so the tests stay small.
+insert into public.plans select 'tiny', 'Tiny', 0, 1, 2, 3, 1, 2, 1, '{en}', true, 'none', false, false, false;
+update public.accounts set plan_id = 'tiny' where id in (:'a', :'b');
+
+-- Answers
+select is(pg_temp.try(format('select public.save_faq(%L, %L, null, %L, %L)', :'a', :'bot_b', 'Q', 'A')), 'NOT_FOUND', 'an answer can''t go to another account''s bot');
+select public.save_faq(:'a', :'bot_a', null, 'Do you deliver on Sunday?', 'Yes, before noon.') as faq \gset
+select is((select concat_ws(' ', type, status, faq_question, faq_answer) from public.sources where id = :'faq'), 'faq pending Do you deliver on Sunday? Yes, before noon.', 'a new answer waits to be learned');
+select is((select status from public.bots where id = :'bot_a'), 'learning', 'so the bot isn''t ready yet');
+select public.replace_source_chunks(:'faq', null, 'h1', 'test', jsonb_build_array(pg_temp.piece('Sunday yes', 1), pg_temp.piece('before noon', 2)));
+select is((select status from public.bots where id = :'bot_a'), 'ready', 'a bot taught only by hand gets ready');
+select results_eq(format('select chunk_index, content, account_id, bot_id, url from public.chunks where source_id = %L order by 1', :'faq'),
+  format($$ values (0, 'Sunday yes', %1$L::uuid, %2$L::uuid, null::text), (1, 'before noon', %1$L, %2$L, null) $$, :'a', :'bot_a'),
+  'its pieces are saved in order, under the right business');
+select is(pg_temp.try(format('select public.save_faq(%L, %L, %L, %L, %L)', :'a', :'bot_a', :'faq', 'Do you deliver on Sunday?', 'No.')), :'faq', 'an answer can be changed');
+select is((select concat_ws(' ', status, faq_answer, content_hash, (select count(*) from public.chunks where source_id = :'faq')) from public.sources where id = :'faq'), 'pending No. 2', 'it waits again and keeps its old pieces until then');
+select public.replace_source_chunks(:'faq', 'Sunday', 'h2', 'test', jsonb_build_array(pg_temp.piece('Sunday no', 1)));
+select is((select string_agg(content, ', ') from public.chunks where source_id = :'faq'), 'Sunday no', 'the new pieces replace all the old ones');
+select is((select concat_ws(' ', title, status, content_hash) from public.sources where id = :'faq'), 'Sunday learned h2', 'and it is learned');
+select is(pg_temp.try(format('select public.replace_source_chunks(%L, null, %L, %L, %L)', :'faq', 'h3', 'test', '[{"content": "new", "token_count": 1, "embedding": [1, 2]}]')), '22000', 'pieces with the wrong amount of numbers are refused');
+select is((select string_agg(content, ', ') from public.chunks where source_id = :'faq'), 'Sunday no', 'and the old ones are still there');
+select is(pg_temp.try(format('select public.save_faq(%L, %L, %L, %L, %L)', :'b', :'bot_b', :'faq', 'Q', 'Bad')), 'NOT_FOUND', 'another account can''t change it');
+select is(pg_temp.try(format('select public.save_faq(%L, %L, %L, %L, %L)', :'b', :'bot_a', :'faq', 'Q', 'Bad')), 'NOT_FOUND', 'also not with the right bot');
+select isnt(pg_temp.try(format('select public.save_faq(%L, %L, null, %L, %L)', :'a', :'bot_a', 'Q2', 'A2')), 'LIMIT_REACHED', 'a second answer fits the plan');
+select is(pg_temp.try(format('select public.save_faq(%L, %L, null, %L, %L)', :'a', :'bot_a', 'Q3', 'A3')), 'LIMIT_REACHED', 'a third doesn''t');
+select is(pg_temp.try(format('select public.save_faq(%L, %L, %L, %L, %L)', :'a', :'bot_a', :'faq', 'Q', 'No.')), :'faq', 'a full plan can still change an answer');
+
+-- PDFs
+select is(pg_temp.try(format('select public.add_pdf(%L, %L, %L, %L, 10)', :'a', :'bot_b', 'Prices', 'a/1.pdf')), 'NOT_FOUND', 'a PDF can''t go to another account''s bot');
+select is(pg_temp.try(format('select public.add_pdf(%L, %L, %L, %L, 10485761)', :'a', :'bot_a', 'Prices', 'a/1.pdf')), '23514', 'a PDF over 10 MB is refused');
+select public.add_pdf(:'a', :'bot_a', 'Prices', 'a/1.pdf', 10485760) as pdf \gset
+select is(pg_temp.try(format('select public.add_pdf(%L, %L, %L, %L, 10)', :'a', :'bot_a', 'More', 'a/2.pdf')), 'LIMIT_REACHED', 'a PDF over the plan''s limit is refused');
+select is(pg_temp.try(format('select public.save_faq(%L, %L, %L, %L, %L)', :'a', :'bot_a', :'pdf', 'Q', 'A')), 'NOT_FOUND', 'a PDF can''t be changed into an answer');
+select is(pg_temp.try(format('select public.delete_source(%L, %L)', :'b', :'pdf')), 'NOT_FOUND', 'another account can''t remove it');
+select is(pg_temp.try(format('select public.delete_source(%L, %L)', :'a', :'pdf')), 'a/1.pdf', 'removing a PDF gives back its file');
+select is((select count(*)::int from public.sources where id = :'pdf'), 0, 'and its row is gone');
+select is(pg_temp.try(format('select public.replace_source_chunks(%L, null, %L, %L, %L)', :'pdf', 'h', 'test', '[]')), 'REMOVED', 'a PDF removed while it was read isn''t saved');
+select isnt(pg_temp.try(format('select public.add_pdf(%L, %L, %L, %L, 10)', :'a', :'bot_a', 'More', 'a/2.pdf')), 'LIMIT_REACHED', 'which makes room for another');
+
+-- Search: both businesses have the same text, with the same numbers
+select public.save_faq(:'b', :'bot_b', null, 'Q', 'A') as faq_b \gset
+select public.replace_source_chunks(:'faq_b', null, 'h', 'test', jsonb_build_array(pg_temp.piece('Sunday no', 1), pg_temp.piece('Refund in 7 days', 5)));
+select results_eq(format('select source_id, content, similarity > 0.99, keyword_match from public.match_chunks(%L, %L, %L)', :'bot_a', pg_temp.numbers(1), 'sunday'),
+  format($$ values (%L::uuid, 'Sunday no', true, true) $$, :'faq'), 'A''s search finds A''s piece, by meaning and by word');
+select is_empty(format('select * from public.match_chunks(%L, %L, %L) where source_id <> %L', :'bot_a', pg_temp.numbers(5), 'refund OR sunday', :'faq'), 'and never B''s, even when B''s fits better');
+select results_eq(format('select pg_temp.search(%L, 5, %L)', :'bot_b', 'nothing'), $$ values ('Refund in 7 days'), ('Sunday no') $$, 'the closest meaning comes first');
+select results_eq(format('select pg_temp.search(%L, 9, %L)', :'bot_b', 'refund'), $$ values ('Refund in 7 days'), ('Sunday no') $$, 'and a word that matches lifts its piece');
+select is((select count(*)::int from public.match_chunks(:'bot_b', pg_temp.numbers(1)::text::extensions.halfvec(1024), '', 1)), 1, 'no words and a smaller number of results are fine');
+select is((select count(*)::int from public.match_chunks(:'bot_a', pg_temp.numbers(5)::text::extensions.halfvec(1024), '', 5, 1)), 1, 'B''s closer piece doesn''t push A''s out');
+select is_empty(format('select pg_temp.search(%L, 1, %L)', gen_random_uuid(), 'sunday'), 'a bot that doesn''t exist finds nothing');
+
+-- What a browser can reach
+select from public.create_job(:'a', :'bot_a', 'learn_site');
+select from public.create_job(:'b', :'bot_b', 'learn_site');
+select is(pg_temp.run(:A, 'select * from public.sources'), '3 rows', 'Store A reads its own answers and PDF');
+select is(pg_temp.run(:A, 'select * from public.jobs'), '1 rows', 'and its own run');
+select is(pg_temp.run(:A, format('select * from public.sources where account_id = %L or bot_id = %L or id = %L', :'b', :'bot_b', :'faq_b')), '0 rows', 'but not Store B''s sources');
+select is(pg_temp.run(:A, format('select * from public.jobs where account_id = %L or bot_id = %L', :'b', :'bot_b')), '0 rows', 'or Store B''s runs');
+select is(pg_temp.run(null, 'select * from public.sources'), 'refused', 'signed-out visitors can''t read sources');
+select is(pg_temp.run(null, 'select * from public.jobs'), 'refused', 'or runs');
+select is(pg_temp.run(:A, 'select id from public.chunks'), 'refused', 'nobody reads the pieces from a browser');
+select is(pg_temp.run(null, 'select id from public.chunks'), 'refused', 'signed out neither');
+select ok(not has_sequence_privilege('anon', 'public.chunks_id_seq', 'usage, select, update') and not has_sequence_privilege('authenticated', 'public.chunks_id_seq', 'usage, select, update'), 'or touches their numbering');
+select is(pg_temp.run(:A, format($$insert into public.sources (account_id, bot_id, type) values (%L, %L, 'faq')$$, :'a', :'bot_a')), 'refused', 'an owner can''t add a source past the limits');
+select is(pg_temp.run(:A, $$update public.sources set status = 'learned'$$), 'refused', 'or change one');
+select is(pg_temp.run(:A, 'delete from public.sources'), 'refused', 'or delete one');
+select is(pg_temp.run(:A, $$update public.jobs set status = 'done'$$), 'refused', 'or change a run');
+select is(pg_temp.run(:A, format('select pg_temp.search(%L, 1, %L)', :'bot_b', 'sunday')), 'refused', 'or search a bot from the browser');
+select is(pg_temp.run(:A, format('select public.delete_source(%L, %L)', :'b', :'faq_b')), 'refused', 'or remove another business''s answer');
+
+-- Leaving
+update public.accounts set deleted_at = now() where id = :'a';
+select is(pg_temp.run(:A, 'select * from public.sources'), '0 rows', 'a deleted account reads no sources');
+delete from auth.users where id = :B;
+select is((select count(*)::int from public.chunks where account_id = :'b'), 0, 'deleting the sign-in user deletes everything the bot knew');
+
+select * from finish();
+rollback;

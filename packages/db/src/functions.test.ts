@@ -1,0 +1,62 @@
+import { expect, test, vi } from "vitest";
+import { serverClient } from "./client";
+import { addSources, createJob, getSource, matchChunks, replaceSourceChunks } from "./functions";
+
+/** A client whose requests get this answer, and the body of the last request. */
+function answering(status: number, body: unknown) {
+  const fetch = vi.fn(async (_url: unknown, _init?: RequestInit) =>
+    Response.json(body, { status }),
+  );
+  vi.stubGlobal("fetch", fetch);
+  const sent = () => JSON.parse(String(fetch.mock.lastCall?.[1]?.body));
+  return { db: serverClient("https://db.example", "sb_secret_test"), sent };
+}
+
+test("rows come back in our own names", async () => {
+  const { db, sent } = answering(200, [{ source_id: "s1", url: "https://a.example/" }]);
+  const pages = [{ url: "https://a.example/", priority: 100, blocked: false }];
+  expect(await addSources(db, { jobId: "j1", pages })).toEqual([
+    { sourceId: "s1", url: "https://a.example/" },
+  ]);
+  expect(sent()).toEqual({ p_job_id: "j1", p_pages: pages });
+});
+
+test("a source that doesn't exist is undefined", async () => {
+  const { db } = answering(200, []);
+  expect(await getSource(db, { sourceId: "s1" })).toBeUndefined();
+});
+
+test("pieces are sent the way the database reads them, with an empty title as null", async () => {
+  const { db, sent } = answering(200, null);
+  await replaceSourceChunks(db, {
+    sourceId: "s1",
+    title: null,
+    contentHash: "h",
+    embeddingModel: "m",
+    chunks: [{ heading: null, content: "Hi", tokenCount: 1, embedding: [0.5, 1] }],
+  });
+  expect(sent()).toMatchObject({
+    p_title: null,
+    p_chunks: [{ heading: null, content: "Hi", token_count: 1, embedding: [0.5, 1] }],
+  });
+});
+
+test("a search sends its numbers as one text and leaves out what wasn't given", async () => {
+  const { db, sent } = answering(200, []);
+  await matchChunks(db, { botId: "b1", embedding: [0.5, 1], query: "refund" });
+  expect(sent()).toEqual({ p_bot_id: "b1", p_embedding: "[0.5,1]", p_query: "refund" });
+});
+
+test.each([
+  ["what the function raised", 400, { code: "P0001", message: "JOB_RUNNING" }, "JOB_RUNNING"],
+  ["or the Postgres code", 400, { code: "23514", message: "secret text" }, "23514"],
+  ["or that there was no answer", 502, { message: "secret text" }, "NO_ANSWER"],
+])("an error says %s, never the text", async (_name, status, body, code) => {
+  const { db } = answering(status, body);
+  const job = { accountId: "a1", botId: "b1", type: "learn_site" } as const;
+  await expect(createJob(db, job)).rejects.toMatchObject({
+    name: "DbError",
+    code,
+    message: `create_job: ${code}`,
+  });
+});
