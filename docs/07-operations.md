@@ -89,7 +89,7 @@ Worker names: `plugreply-dashboard`, `plugreply-chat`, `plugreply-learn`, each w
 }
 ```
 
-The chat API’s config adds `assets` for the widget build (`apps/widget/dist`), the `routes` for `chat.plugreply.com/*` once the domain exists, and producers only. The Free plan’s 5 cron triggers are per account, so dev and prod together use 6 if both run crons: dev’s learning worker runs only `*/5` and `30 21` (no daily summary), keeping the total at 5.
+The chat API’s config adds `assets` for the widget build (`apps/widget/dist`), the `routes` for `chat.plugreply.com/*` once the domain exists, and producers only. This Cloudflare account also runs Balaji’s other websites, which share its free limits; check whether they use cron triggers before phase 2 adds any. The Free plan’s 5 cron triggers are per account, so dev and prod together use 6 if both run crons: dev’s learning worker runs only `*/5` and `30 21` (no daily summary), keeping the total at 5.
 
 The dashboard serves pages made at build time from its static files (OpenNext’s static assets cache), so they use almost none of the 10 ms CPU limit. Those pages change only with a deploy; a page that must refresh by itself needs the R2 cache.
 

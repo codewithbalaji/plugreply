@@ -1,14 +1,14 @@
 # Phase 0: Setup
 
-Status: **approved by Balaji 22 Dec 2026; steps 1 to 9 built, step 10 waits for the accounts below**
+Status: **done, confirmed by Balaji on 22 Dec 2026** · Live on dev from pull request 1
 
 **Goal:** an empty project that deploys itself, so later phases are only about features.
 
 **Done when** (from docs/build-plan.md):
 
-- [ ] A push to `main` deploys a "Hello PlugReply" page
-- [ ] The same push deploys a Worker that returns `ok`
-- [ ] CI fails on a lint error
+- [x] A push to `main` deploys a "Hello PlugReply" page
+- [x] The same push deploys a Worker that returns `ok`
+- [x] CI fails on a lint error
 
 ## Decisions (agreed 22 Dec 2026)
 
@@ -135,11 +135,11 @@ GitHub commands will use your `codewithbalaji` login for this repo only; your wo
 
 Needed only before step 10; steps 1 to 9 don't wait for it.
 
-- [ ] **GitHub:** repo → Settings → General → Danger Zone → Change visibility → Private
-- [ ] **Cloudflare:** sign up on the Free plan. Choose your `workers.dev` name in Workers & Pages. Copy the Account ID. Create an API token from the "Edit Cloudflare Workers" template, for this account only
-- [ ] **Supabase:** create a free project `plugreply-dev`, in Mumbai if offered, otherwise Singapore. Save the database password, copy the project ref, create an access token
-- [ ] **GitHub secrets** (Settings → Secrets and variables → Actions): `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD_DEV`, `SUPABASE_PROJECT_REF_DEV`
-- [ ] **GitHub variable** (same page, Variables tab): `WORKERS_SUBDOMAIN`, your `workers.dev` name
+- [x] **GitHub:** repo → Settings → General → Danger Zone → Change visibility → Private
+- [x] **Cloudflare:** sign up on the Free plan. Choose your `workers.dev` name in Workers & Pages. Copy the Account ID. Create an API token from the "Edit Cloudflare Workers" template, for this account only
+- [x] **Supabase:** create a free project `plugreply-dev`, in Mumbai if offered, otherwise Singapore. Save the database password, copy the project ref, create an access token
+- [x] **GitHub secrets** (Settings → Secrets and variables → Actions): `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD_DEV`, `SUPABASE_PROJECT_REF_DEV`
+- [x] **GitHub variable** (same page, Variables tab): `WORKERS_SUBDOMAIN`, your `workers.dev` name
 
 ## Risks
 
@@ -168,4 +168,4 @@ Checked against docs 00, 02, 03, 05, 06, 07 and the build plan.
 - Tested: the `schemas/` folder with Supabase CLI 3.7.0 and all the SQL in docs/03. The tool picks its own file order, which left `accounts` open to browsers. Explicit `revoke` lines fix it, and the pgTAP test caught it.
 - Tested: Vitest 5 with Testing Library for React 19 and Preact 11.
 - Found while building: the hello page was rebuilt on every visit, and the new Supabase CLI's `db push` goes to the local database unless `--remote` is given. Both fixed.
-- Not tested yet: a real deploy to Cloudflare (step 10), and Mumbai on Supabase's free plan (seen when you create the project).
+- Deployed 22 Dec: all three "Done when" checks proven online. For the first few minutes new `workers.dev` addresses gave some 404s, which is why the live check retries.
