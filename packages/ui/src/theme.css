@@ -1,0 +1,96 @@
+/* PlugReply's design tokens as a Tailwind 4 theme. The values stay in design/system/tokens.css. */
+@import "tailwindcss";
+@import "../../../design/system/tokens.css";
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+@theme inline {
+  /* Remove Tailwind's own palette and sizes, so only PlugReply's can be used. */
+  --color-*: initial;
+  --text-*: initial;
+  --font-*: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
+
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-sunken: var(--surface-sunken);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-action: var(--action);
+  --color-action-hover: var(--action-hover);
+  --color-action-text: var(--action-text);
+  --color-on-action: var(--on-action);
+  --color-brand: var(--brand);
+  --color-brand-deep: var(--brand-deep);
+  --color-brand-bright: var(--brand-bright);
+  --color-brand-tint: var(--brand-tint);
+  --color-brand-tint-ink: var(--brand-tint-ink);
+  --color-logo-prong: var(--logo-prong);
+  --color-logo-plug: var(--logo-plug);
+  --color-mint-white: var(--mint-white);
+  --color-night: var(--night);
+  --color-success: var(--success);
+  --color-success-tint: var(--success-tint);
+  --color-warning: var(--warning);
+  --color-warning-tint: var(--warning-tint);
+  --color-error: var(--error);
+  --color-error-tint: var(--error-tint);
+  --color-on-error: var(--on-error);
+  --color-info: var(--info);
+  --color-info-tint: var(--info-tint);
+  --color-accent: var(--accent);
+  --color-accent-tint: var(--accent-tint);
+  --color-whatsapp: var(--whatsapp);
+  --color-on-whatsapp: var(--on-whatsapp);
+  --color-knob: var(--knob);
+  --color-scrim: var(--scrim);
+
+  --spacing: 4px;
+  --height-control-lg: var(--control-lg);
+  --height-control-md: var(--control-md);
+  --height-control-sm: var(--control-sm);
+
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius-md);
+  --radius-lg: var(--radius-lg);
+  --radius-xl: var(--radius-xl);
+  --radius-full: var(--radius-full);
+
+  --shadow-sm: var(--shadow-sm);
+  --shadow-md: var(--shadow-md);
+  --shadow-lg: var(--shadow-lg);
+  --shadow-focus: var(--focus-ring);
+
+  /* --font-nunito and --font-nunito-sans come from the app that loads the fonts. */
+  --font-heading: var(--font-nunito, Nunito), "Nunito Sans", system-ui, sans-serif;
+  --font-body:
+    var(--font-nunito-sans, "Nunito Sans"), Nunito, system-ui, "Noto Sans Tamil", sans-serif;
+
+  --text-display: 36px;
+  --text-display--line-height: 44px;
+  --text-display--font-weight: 800;
+  --text-h1: 28px;
+  --text-h1--line-height: 36px;
+  --text-h1--font-weight: 800;
+  --text-h2: 22px;
+  --text-h2--line-height: 30px;
+  --text-h2--font-weight: 700;
+  --text-h3: 18px;
+  --text-h3--line-height: 26px;
+  --text-h3--font-weight: 700;
+  --text-body-lg: 18px;
+  --text-body-lg--line-height: 28px;
+  --text-body: 16px;
+  --text-body--line-height: 24px;
+  --text-label: 15px;
+  --text-label--line-height: 20px;
+  --text-label--font-weight: 600;
+  --text-small: 14px;
+  --text-small--line-height: 20px;
+  --text-caption: 13px;
+  --text-caption--line-height: 18px;
+  --text-caption--font-weight: 700;
+}
