@@ -76,7 +76,7 @@ test("nothing is sent before the human check is done", async () => {
   human = false;
   render(<SignIn />);
   askForLink("priya@example.com");
-  expect((await screen.findByRole("alert")).textContent).toMatch(/One moment/);
+  expect((await screen.findByRole("alert")).textContent).toMatch(/tick it/);
   expect(auth.signInWithOtp).not.toHaveBeenCalled();
 });
 

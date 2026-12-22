@@ -6,8 +6,8 @@ Status: **approved by Balaji on 22 Dec 2026, with all suggestions** · On 22 Dec
 
 **Done when** (from docs/build-plan.md):
 
-- [ ] Two test owners can each create a bot
-- [ ] Neither can read the other's bot, even by calling the Supabase API directly with their own sign-in
+- [x] Two test owners can each create a bot (browser test, and Balaji on the live dev site with two Google accounts, 22 Dec 2026)
+- [x] Neither can read the other's bot (pgTAP and browser tests), even by calling the Supabase API directly with their own sign-in
 
 ## Decisions for Balaji
 
@@ -137,7 +137,7 @@ Branch `feat/sign-in`. Needs your accounts, below.
 - `config.jsonc`: Auth, its API and the test mailbox, with links that last 1 hour and Cloudflare's public Turnstile test keys. Studio, storage and the rest stay off to save memory.
 - **Check:** ask for a link, open it from the test mailbox, sign in. Then the same with the link opened in a different browser. Google is tested on dev only.
 
-**9. Prove it on dev**
+**9. Prove it on dev** ✅ done
 
 - **Check:** you sign in with Google and with email on your phone, also with the email opened on a different device. A second person's email address gets a link too, and it doesn't land in spam.
 
@@ -199,16 +199,16 @@ All free. Steps 1 and 2 can be built before any of this.
 
 **Before step 9**
 
-- [ ] **Google Cloud:** a project "PlugReply", its consent screen, and an OAuth client of type "Web application". I give you the exact redirect address. Ask only for name, email and profile
+- [x] **Google Cloud:** a project "PlugReply", its consent screen, and an OAuth client of type "Web application". I give you the exact redirect address. Ask only for name, email and profile
 - [x] **Resend:** add the domain `plugreply.bkads.in`, with click and open tracking off
-- [ ] **Resend:** create an API key that can only send, for this domain only
-- [ ] **Cloudflare Turnstile:** a widget for `plugreply.bkads.in`. Put its site key in the GitHub variable `TURNSTILE_SITE_KEY_DEV`
-- [ ] **Supabase → Authentication:** paste in the Google client ID and secret, the Resend key as custom SMTP, the Turnstile secret, our addresses, and the email text. The click list is `docs/sign-in-setup.md`
+- [x] **Resend:** create an API key that can only send, for this domain only
+- [x] **Cloudflare Turnstile:** a widget for `plugreply.bkads.in`. Put its site key in the GitHub variable `TURNSTILE_SITE_KEY_DEV`
+- [x] **Supabase → Authentication:** paste in the Google client ID and secret, the Resend key as custom SMTP, the Turnstile secret, our addresses, and the email text. The click list is `docs/sign-in-setup.md`
 
 **During the phase**
 
 - [ ] Say yes or no before each heavy step 🔶, push, pull request and merge
-- [ ] Have a second Google account ready for step 13
+- [x] Have a second Google account ready for step 13
 
 ## Risks
 

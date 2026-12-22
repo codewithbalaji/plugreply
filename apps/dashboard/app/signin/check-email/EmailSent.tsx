@@ -23,7 +23,9 @@ export function EmailSent() {
   async function sendAgain() {
     if (!email) return;
     if (!token) {
-      setMessage("One moment, we're checking that you're a person. Try again in a few seconds.");
+      setMessage(
+        "We're still checking that you're a person. If you see a box to tick, tick it. Then try again.",
+      );
       return;
     }
     setWait(60);

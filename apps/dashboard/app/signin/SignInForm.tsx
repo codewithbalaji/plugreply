@@ -39,7 +39,9 @@ export function SignInForm() {
     setEmailError(address.success ? undefined : "Enter an email like name@shop.in");
     if (!address.success) return;
     if (!token) {
-      setError("One moment, we're checking that you're a person. Try again in a few seconds.");
+      setError(
+        "We're still checking that you're a person. If you see a box to tick, tick it. Then try again.",
+      );
       return;
     }
     setBusy("email");
