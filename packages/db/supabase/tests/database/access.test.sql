@@ -13,7 +13,12 @@ select is(
                               order by grantee, table_name, privilege_type), '')
    from information_schema.role_table_grants
    where table_schema = 'public' and grantee in ('PUBLIC', 'anon', 'authenticated')),
-  '',
+  array_to_string(array[
+    'anon:plans:SELECT',
+    'authenticated:accounts:SELECT',
+    'authenticated:bots:SELECT',
+    'authenticated:plans:SELECT'
+  ], ' '),
   'browsers have only these rights on whole tables'
 );
 
@@ -26,7 +31,25 @@ select is(
        select from information_schema.role_table_grants t
        where t.table_schema = 'public' and t.table_name = c.table_name
          and t.grantee = c.grantee and t.privilege_type = c.privilege_type)),
-  '',
+  array_to_string(array[
+    'authenticated:accounts:alert_settings:UPDATE',
+    'authenticated:accounts:name:UPDATE',
+    'authenticated:bots:account_id:INSERT',
+    'authenticated:bots:allowed_domains:INSERT',
+    'authenticated:bots:allowed_domains:UPDATE',
+    'authenticated:bots:languages:INSERT',
+    'authenticated:bots:languages:UPDATE',
+    'authenticated:bots:look:INSERT',
+    'authenticated:bots:look:UPDATE',
+    'authenticated:bots:name:INSERT',
+    'authenticated:bots:name:UPDATE',
+    'authenticated:bots:rules:INSERT',
+    'authenticated:bots:rules:UPDATE',
+    'authenticated:bots:store_name:INSERT',
+    'authenticated:bots:store_name:UPDATE',
+    'authenticated:bots:website_url:INSERT',
+    'authenticated:bots:website_url:UPDATE'
+  ], ' '),
   'browsers have only these rights on single columns'
 );
 
@@ -35,7 +58,9 @@ select is(
    from pg_proc p, pg_roles r
    where p.pronamespace = 'public'::regnamespace and r.rolname in ('anon', 'authenticated')
      and has_function_privilege(r.oid, p.oid, 'execute')),
-  '',
+  array_to_string(array[
+    'authenticated:my_account_id'
+  ], ' '),
   'browsers can call only these functions'
 );
 
