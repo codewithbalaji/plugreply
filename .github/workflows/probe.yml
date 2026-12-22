@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: [checker, front, behind]
+        mode: [checker, front, legacy, alone]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -21,6 +21,6 @@ jobs:
       - uses: ./.github/actions/setup
       - run: pnpm exec playwright install --with-deps webkit
       - run: pnpm --filter @plugreply/dashboard build
-      - run: pnpm test:e2e --project phone probe --repeat-each 90 --trace off | grep -E 'PROBE|passed|failed'
+      - run: pnpm test:e2e --project=phone probe --repeat-each 90 --trace off | grep -E 'PROBE|passed|failed'
         env:
           MODE: ${{ matrix.mode }}

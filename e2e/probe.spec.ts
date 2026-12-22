@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { test } from "@playwright/test";
 
-test("probe", async ({ page, context }) => {
+test("probe", async ({ page }) => {
   const mode = process.env.MODE;
   await page.addInitScript(() => {
     const w = window as unknown as { heard: number };
@@ -10,13 +10,26 @@ test("probe", async ({ page, context }) => {
   });
   await page.goto("/signin");
   await page.emulateMedia({ colorScheme: "light" });
-  if (mode === "behind") await context.newPage();
-  else await new AxeBuilder({ page }).exclude("iframe").analyze();
+  if (mode !== "alone") {
+    await new AxeBuilder({ page })
+      .exclude("iframe")
+      .setLegacyMode(mode === "legacy")
+      .analyze();
+  }
   if (mode === "front") await page.bringToFront();
   await page.screenshot({ fullPage: true });
   await page.emulateMedia({ colorScheme: "dark" });
   const look = () =>
-    page.evaluate(() => ({
+    page.evaluate(async () => ({
+      drawn: await new Promise((resolve) => {
+        let frames = 0;
+        const count = () => {
+          frames++;
+          requestAnimationFrame(count);
+        };
+        requestAnimationFrame(count);
+        setTimeout(() => resolve(frames), 400);
+      }),
       theme: document.documentElement.dataset.theme,
       knows: matchMedia("(prefers-color-scheme: dark)").matches,
       heard: (window as unknown as { heard: number }).heard,
@@ -27,6 +40,8 @@ test("probe", async ({ page, context }) => {
     await page.waitForTimeout(wait);
     result.push(await look());
   }
+  await page.screenshot(); // does a picture wake it up?
+  result.push("after a picture", await look());
   const last = result[1] as { theme: string };
   if (last.theme !== "dark") {
     await page.bringToFront();
