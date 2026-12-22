@@ -3,6 +3,7 @@
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
+      "env": ["VERSION"],
       "outputs": [".next/**", "!.next/cache/**", ".open-next/**", "dist/**"]
     },
     "typecheck": {},
