@@ -1,6 +1,6 @@
 # Phase 1: Accounts and bots
 
-Status: **approved by Balaji on 22 Dec 2026, with all suggestions** · Steps 1 and 2 done, nothing pushed yet
+Status: **approved by Balaji on 22 Dec 2026, with all suggestions** · On 22 Dec he also said to go ahead and complete the phase without a stop at each step · Pull request A is live on dev
 
 **Goal:** an owner can sign in, create a bot for their website, and only ever see their own data.
 
@@ -98,14 +98,14 @@ Branch `feat/dashboard-security`. It also carries this plan and the commit that 
 
 Branch `feat/accounts-and-bots-db`. The SQL is already in docs/03; schema files first, then generated migrations.
 
-**4. Plans and accounts** 🔶 local database
+**4. Plans and accounts** ✅ done
 
 - `schemas/accounts.sql`: `plans`, `accounts`, `my_account_id`, the sign-up trigger, RLS, `revoke` for every table and function, then only the grants in docs/03.
 - A hand-written migration adds the three plans, because rows can't live in `schemas/`.
 - `tests/database/accounts.test.sql`, and the exact list of browser rights in `access.test.sql` grows.
 - **Check:** the generated migration contains the sign-up trigger, which sits on Supabase's own `auth.users` table. If the tool leaves it out, it goes in by hand and the docs say so.
 
-**5. Bots** 🔶 local database
+**5. Bots** ✅ done
 
 - `schemas/bots.sql`: table, index, the triggers `bots_enforce_limits`, `bots_normalize` and `set_updated_at`, RLS, `revoke`, column grants.
 - One addition to docs/03: the database itself accepts only `https://` website addresses. Owners can write this column straight from the browser, so the form's check isn't enough.

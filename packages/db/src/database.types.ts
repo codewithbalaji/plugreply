@@ -5,13 +5,69 @@ export type Database = {
   
   "public": {
           Tables: {
-            [_ in never]: never
+            "accounts": {
+                  Row: {
+                    "alert_settings": NonNullable<Json>,"created_at": string,"deleted_at": string | null,"id": string,"name": string,"owner_user_id": string,"period_anchor": string,"plan_expires_at": string | null,"plan_id": string,"plan_source": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "alert_settings"?: NonNullable<Json>,"created_at"?: string,"deleted_at"?: string | null,"id"?: string,"name"?: string,"owner_user_id": string,"period_anchor"?: string,"plan_expires_at"?: string | null,"plan_id"?: string,"plan_source"?: string,"updated_at"?: string
+                  }
+                  Update: {
+                    "alert_settings"?: NonNullable<Json>,"created_at"?: string,"deleted_at"?: string | null,"id"?: string,"name"?: string,"owner_user_id"?: string,"period_anchor"?: string,"plan_expires_at"?: string | null,"plan_id"?: string,"plan_source"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "accounts_plan_id_fkey"
+      columns: ["plan_id"]
+isOneToOne: false
+      referencedRelation: "plans"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"bots": {
+                  Row: {
+                    "account_id": string,"allowed_domains": (string)[],"created_at": string,"first_seen_at": string | null,"id": string,"languages": (string)[],"last_seen_at": string | null,"look": NonNullable<Json>,"name": string,"public_key": string,"rules": NonNullable<Json>,"status": string,"store_name": string,"updated_at": string,"website_url": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "account_id": string,"allowed_domains"?: (string)[],"created_at"?: string,"first_seen_at"?: string | null,"id"?: string,"languages"?: (string)[],"last_seen_at"?: string | null,"look"?: NonNullable<Json>,"name": string,"public_key"?: string,"rules"?: NonNullable<Json>,"status"?: string,"store_name": string,"updated_at"?: string,"website_url": string
+                  }
+                  Update: {
+                    "account_id"?: string,"allowed_domains"?: (string)[],"created_at"?: string,"first_seen_at"?: string | null,"id"?: string,"languages"?: (string)[],"last_seen_at"?: string | null,"look"?: NonNullable<Json>,"name"?: string,"public_key"?: string,"rules"?: NonNullable<Json>,"status"?: string,"store_name"?: string,"updated_at"?: string,"website_url"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "bots_account_id_fkey"
+      columns: ["account_id"]
+isOneToOne: false
+      referencedRelation: "accounts"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"plans": {
+                  Row: {
+                    "auto_relearn": string,"has_alerts": boolean,"has_insights": boolean,"history_days": number,"id": string,"is_active": boolean,"languages": (string)[],"max_bots": number,"max_faqs": number,"max_pages": number,"max_pdfs": number,"messages_per_month": number,"name": string,"price_inr_paise": number,"show_powered_by": boolean
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "auto_relearn": string,"has_alerts": boolean,"has_insights": boolean,"history_days": number,"id": string,"is_active"?: boolean,"languages": (string)[],"max_bots": number,"max_faqs": number,"max_pages": number,"max_pdfs": number,"messages_per_month": number,"name": string,"price_inr_paise": number,"show_powered_by": boolean
+                  }
+                  Update: {
+                    "auto_relearn"?: string,"has_alerts"?: boolean,"has_insights"?: boolean,"history_days"?: number,"id"?: string,"is_active"?: boolean,"languages"?: (string)[],"max_bots"?: number,"max_faqs"?: number,"max_pages"?: number,"max_pdfs"?: number,"messages_per_month"?: number,"name"?: string,"price_inr_paise"?: number,"show_powered_by"?: boolean
+                  }
+                  Relationships: [
+                    
+                  ]
+                }
           }
           Views: {
             [_ in never]: never
           }
           Functions: {
-            [_ in never]: never
+            "my_account_id":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           }
           }
           Enums: {
             [_ in never]: never

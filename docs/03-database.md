@@ -134,7 +134,8 @@ create table public.bots (
   account_id uuid not null references public.accounts(id) on delete cascade,
   name text not null check (char_length(name) between 2 and 40), -- the bot's name in the chat window
   store_name text not null check (char_length(store_name) between 1 and 60), -- from the website's title, else its address
-  website_url text not null,                   -- https://store.example
+  website_url text not null                    -- https://store.example, no path; owners can write it from the browser
+    check (website_url ~ '^https://[a-z0-9-]+(\.[a-z0-9-]+)+$' and char_length(website_url) <= 261),
   public_key text not null unique
     default ('pk_' || encode(extensions.gen_random_bytes(18), 'hex')),
   allowed_domains text[] not null default '{}'
@@ -173,8 +174,8 @@ The JSON shapes live as zod schemas in `packages/shared/src/schemas/bot-settings
 
 Triggers on `bots`:
 
-- `bots_enforce_limits` (before insert): locks the account row (`select ... for update`), then refuses a new bot when the account already has `plans.max_bots` bots. Without the lock, two requests at the same moment could both pass.
-- `bots_normalize` (before insert or update): lower-cases `allowed_domains`, strips `https://`, paths and ports, and drops `languages` the plan doesn’t include.
+- `bots_enforce_limits` (after insert, so RLS has already refused other owners’ accounts): locks the account row (`for no key update`), then refuses the bot with `LIMIT_REACHED` when the account now has more than `plans.max_bots`. Without the lock, two requests at the same moment could both pass; 8 at once let exactly one through on 22 Dec 2026.
+- `bots_normalize` (before insert or update): lower-cases `allowed_domains`, strips `https://`, a leading `www.`, paths and ports, removes repeats, and refuses anything else that isn’t a plain host with `INVALID_WEBSITE`, because the chat window’s security header is built from them. Drops `languages` the plan doesn’t include.
 - `set_updated_at` (before update).
 
 ## What the bot knows: sources, chunks, jobs
@@ -454,10 +455,9 @@ The rule that server code touches data only through functions means each phase a
 
 | Phase | Functions to add |
 | --- | --- |
-| 1 | `request_account_deletion`, `delete_bot` (returns the file keys to remove) |
 | 2 | `create_job`, `add_sources`, `save_faq`, `set_source_status`, `finish_job_step`, `delete_source`, `enqueue_alert`, `claim_alerts`, `finish_alert` |
 | 3 | `start_conversation`, `get_history`, `save_exchange`, `save_lead`, `save_handover` |
-| 4 | `list_expired_files` for the R2 cleanup |
+| 4 | `list_expired_files` for the R2 cleanup, `request_account_deletion`, `delete_bot` (returns the file keys to remove), with their screens |
 | 5 | `apply_billing_event` (one transaction per webhook), `end_expired_plans` |
 | 6 | `db_ping` for the deep health check |
 
@@ -600,7 +600,7 @@ Each migration is written in the phase that first needs it:
 | Order | Name | Holds | Phase |
 | --- | --- | --- | --- |
 | 1 | `extensions` | Extensions, `set_updated_at`, closed-by-default privileges | 0 |
-| 2 | `plans_accounts` | Plans with seed, accounts, `my_account_id`, sign-up trigger, RLS | 1 |
+| 2 | `plans_accounts`, `plans_rows` | Plans and their rows, accounts, `my_account_id`, sign-up trigger, RLS | 1 |
 | 3 | `bots` | Bots, triggers, RLS, column grants | 1 |
 | 4 | `knowledge` | Sources, chunks, jobs, indexes, `replace_source_chunks`, `match_chunks`, `account_page_count` | 2 |
 | 5 | `outbox` | Alerts, product events | 2 |
@@ -614,7 +614,7 @@ After each migration, run `supabase gen types typescript --local > packages/db/s
 
 ## Seed data for development
 
-`packages/db/supabase/seed.sql` creates two test owners, Store A and Store B, each with a bot, 20 FAQ sources and a few conversations. A separate script, `pnpm db:seed:volume`, adds 10,000 conversations to Store A for the Chats speed check. Seed data is made up and never copied from a real store.
+`packages/db/supabase/seed.sql` creates two test owners, Store A and Store B, each with a bot. 20 FAQ sources and a few conversations each join with their tables. A separate script, `pnpm db:seed:volume`, adds 10,000 conversations to Store A for the Chats speed check. Seed data is made up and never copied from a real store.
 
 ## Operator tools
 
