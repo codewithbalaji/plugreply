@@ -125,7 +125,7 @@ Add a row whenever something changes, with the reason in the doc it changes.
 | When to buy `plugreply.com` (costs money). Until then `plugreply.bkads.in` is used, for emails too. Move before real stores add the chat button, because their website holds our chat address | Phase 6 | Balaji |
 | Should a shopper’s left message reach Free owners by email? Planning feature 13 says yes, the product spec says no | Phase 7 | Balaji |
 | Answer model: Gemma 4 26B-A4B vs others, after the language test | Phase 2 | Test result |
-| Dashboard rendering on the free 10 ms CPU limit, or spend $5 on Workers Paid | Phase 4 | Test result, then Balaji |
+| Dashboard on the free 10 ms CPU limit, or spend $5 on Workers Paid. On dev on 22 Dec 2026 the slowest 1% of requests used 172 ms, with no errors: Cloudflare allows going over now and then, not all the time | Phase 2 finds which requests are slow; decide before real owners use it | Test result, then Balaji |
 | Supabase region on the free plan (Mumbai or Singapore) | Phase 0 | At setup |
 | Does R2 need a card on file | Phase 2 | At setup |
 

@@ -1,6 +1,6 @@
 # Phase 1: Accounts and bots
 
-Status: **approved by Balaji on 22 Dec 2026, with all suggestions** · On 22 Dec he also said to go ahead and complete the phase without a stop at each step · Pull requests A to D are merged
+Status: **approved by Balaji on 22 Dec 2026, with all suggestions** · On 22 Dec he also said to go ahead and complete the phase without a stop at each step · **Finished on 22 Dec 2026**
 
 **Goal:** an owner can sign in, create a bot for their website, and only ever see their own data.
 
@@ -170,10 +170,10 @@ Branch `feat/create-bot`.
 - **Every screen:** accessibility check (axe), light and dark.
 - **Check:** green in CI. I note how many CI minutes it takes.
 
-**13. Prove it on dev and close the phase**
+**13. Prove it on dev and close the phase** ✅ done
 
 - Two of your Google accounts each create a bot. We go through "Done when" on your phone.
-- I look at the CPU time of `POST /api/bots` on Cloudflare. It is the first page or route that Next.js runs live.
+- I look at the CPU time of `POST /api/bots` on Cloudflare. It is the first page or route that Next.js runs live. **Result, 22 Dec:** all requests of the day together, 1,120 of them: the slowest 1% used 172 ms, over the free 10 ms, with 0 errors. Not split by page or route yet. Cloudflare's docs allow going over now and then. Pages and links are served without starting Next.js; unknown addresses, which bots scan for, and `POST /api/bots` do start it.
 - Docs updated: 00 (decisions), 03, 04, 05, 06, 07 and `screens.md`. Then stop; phase 2 gets its own plan.
 
 ## Tests
@@ -216,7 +216,7 @@ All free. Steps 1 and 2 can be built before any of this.
 | --- | --- |
 | The laptop runs out of memory again | Heavy work goes to CI. On the laptop: ask first, one at a time, smallest set of services |
 | The nonce in our Worker file fails on dev, though it works locally | Seen in step 3, before any screen depends on it. Backup: our own hashes |
-| `POST /api/bots` goes over Cloudflare's free 10 ms | Measured on dev in step 13. Backup: the browser adds the bot directly, which RLS and the limit trigger already guard |
+| `POST /api/bots` goes over Cloudflare's free 10 ms | Not measured on its own; see step 13. The first step of phase 2 splits the CPU time by route. Backup: the browser adds the bot directly, which RLS and the limit trigger already guard |
 | Sign-in emails land in spam, because the sender is new | Tested with Gmail in step 9. Google sign-in is the first button |
 | Your other websites share the name `bkads.in` with the dashboard | Sign-in cookies stay on `plugreply.bkads.in` only, and every change checks where the request came from |
 | The phase 0 API token can't change the address | The deploy stops with an error and the old version stays. You widen the token, for `bkads.in` only |
