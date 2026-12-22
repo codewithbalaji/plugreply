@@ -1,6 +1,6 @@
 # Phase 1: Accounts and bots
 
-Status: **approved by Balaji on 22 Dec 2026, with all suggestions** · On 22 Dec he also said to go ahead and complete the phase without a stop at each step · Pull request A is live on dev
+Status: **approved by Balaji on 22 Dec 2026, with all suggestions** · On 22 Dec he also said to go ahead and complete the phase without a stop at each step · Pull requests A to D are merged
 
 **Goal:** an owner can sign in, create a bot for their website, and only ever see their own data.
 
@@ -88,7 +88,7 @@ Branch `feat/dashboard-security`. It also carries this plan and the commit that 
 - `scripts/check-bundle.sh`: fails when browser files contain a Supabase secret key (`sb_secret_...`) or `service_role`. Runs in CI after the build.
 - **Check:** a planted fake key makes the script fail; the clean build passes in CI.
 
-**3. Prove it on dev**
+**3. Prove it on dev** ✅ done
 
 - You OK the push, the pull request and the merge.
 - `plugreply.bkads.in` already shows the dashboard: Balaji added it in Cloudflare on 22 Dec. This step also writes it in `wrangler.jsonc`, so the code and Cloudflare agree. The old `workers.dev` address of the dashboard is switched off, so there is only one. The live check in the deploy uses the new address.
@@ -117,13 +117,13 @@ Branch `feat/accounts-and-bots-db`. The SQL is already in docs/03; schema files 
 
 Branch `feat/sign-in`. Needs your accounts, below.
 
-**6. Building blocks**
+**6. Building blocks** ✅ done
 
 - `packages/ui`: Button, TextInput, Card and EmptyState from the design system, using its colours only. 48 px touch targets.
 - `apps/dashboard/lib/supabase/`: one browser client and one server client. Cookies are `Secure` online and `SameSite=Lax`; the library doesn't promise `Secure` by itself, so we set it.
 - **Check:** Vitest for each component.
 
-**7. Sign-in screens**
+**7. Sign-in screens** ✅ done
 
 - `/signin`: Google button, or email with the Turnstile human check. Same page for new and returning owners.
 - `/signin/check-email`: send again after 60 seconds, change email. The email address is kept in the browser tab, never in the web address.
@@ -132,7 +132,7 @@ Branch `feat/sign-in`. Needs your accounts, below.
 - `supabase/templates/sign-in.html`: the email, with the words in docs/01.
 - **Check:** Vitest: each message, the saving state, and no banned words.
 
-**8. Local sign-in** 🔶 more of local Supabase
+**8. Local sign-in** ✅ done
 
 - `config.jsonc`: Auth, its API and the test mailbox, with links that last 1 hour and Cloudflare's public Turnstile test keys. Studio, storage and the rest stay off to save memory.
 - **Check:** ask for a link, open it from the test mailbox, sign in. Then the same with the link opened in a different browser. Google is tested on dev only.
@@ -145,7 +145,7 @@ Branch `feat/sign-in`. Needs your accounts, below.
 
 Branch `feat/create-bot`.
 
-**10. `POST /api/bots`**
+**10. `POST /api/bots`** ✅ done
 
 - `packages/shared`: the zod schema first, one function that cleans a website address, error codes with `AppError`, and `limits.ts`.
 - `priyasarees.in` works without `https`; `http` becomes `https`; the path is dropped; IP addresses and `localhost` are refused.
@@ -153,7 +153,7 @@ Branch `feat/create-bot`.
 - It returns `botId` and `publicKey`. `jobId` joins in phase 2 with learning.
 - **Check:** Vitest: good address, bad address, signed out, wrong origin, unknown field, limit reached.
 
-**11. Setup and the dashboard frame**
+**11. Setup and the dashboard frame** ✅ done
 
 - `/app/setup`: "What's your website address?" and one button.
 - Menu on the left, a bar at the bottom on a phone: Home, Chats, Leads, Your bot, Settings.
@@ -161,7 +161,7 @@ Branch `feat/create-bot`.
 - A signed-out visitor to `/app` goes to `/signin`. The page itself holds no data, so nothing shows before that.
 - **Check:** Vitest: loading, empty, error and filled; owner text such as `<img onerror>` shows as letters.
 
-**12. First Playwright test** 🔶 build, local Supabase and browsers
+**12. First Playwright test** ✅ done: 12 tests, about 4 CI minutes
 
 - `e2e/`, `pnpm test:e2e`, and a CI job that runs only when app code changed. Chromium, plus WebKit at 390×844.
 - **Two owners:** each signs in and creates a bot. Then each asks the Supabase API directly for the other's bot and gets nothing, and can't change it either.
@@ -203,7 +203,7 @@ All free. Steps 1 and 2 can be built before any of this.
 - [x] **Resend:** add the domain `plugreply.bkads.in`, with click and open tracking off
 - [ ] **Resend:** create an API key that can only send, for this domain only
 - [ ] **Cloudflare Turnstile:** a widget for `plugreply.bkads.in`. Put its site key in the GitHub variable `TURNSTILE_SITE_KEY_DEV`
-- [ ] **Supabase → Authentication:** paste in the Google client ID and secret, the Resend key as custom SMTP, the Turnstile secret, our addresses, and the email text. I write the click-by-click list, with every value that isn't secret
+- [ ] **Supabase → Authentication:** paste in the Google client ID and secret, the Resend key as custom SMTP, the Turnstile secret, our addresses, and the email text. The click list is `docs/sign-in-setup.md`
 
 **During the phase**
 
@@ -220,7 +220,7 @@ All free. Steps 1 and 2 can be built before any of this.
 | Sign-in emails land in spam, because the sender is new | Tested with Gmail in step 9. Google sign-in is the first button |
 | Your other websites share the name `bkads.in` with the dashboard | Sign-in cookies stay on `plugreply.bkads.in` only, and every change checks where the request came from |
 | The phase 0 API token can't change the address | The deploy stops with an error and the old version stays. You widen the token, for `bkads.in` only |
-| Turning on Turnstile in Supabase also affects Google sign-in | Its page doesn't say. Checked on dev in step 9 |
+| Turning on Turnstile in Supabase also affects Google sign-in | It doesn't: tested on the local Supabase on 22 Dec |
 | A mistake in a policy shows one store's data to another | pgTAP, Playwright, and you read each policy with me |
 | Private repo has 2,000 CI minutes a month | Browser and database tests run only when their code changed |
 | Anyone who finds the dev address can sign in with Google | They get an empty Free account on dev. No real store data goes on dev in this phase |
