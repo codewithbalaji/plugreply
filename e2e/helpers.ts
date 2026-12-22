@@ -25,15 +25,25 @@ export async function linkFor(email: string): Promise<string> {
   return link;
 }
 
+/**
+ * Switches the device to light or dark and waits until the page follows.
+ * WebKit without a screen sometimes stops drawing for a while (6 of 360 tries), and it tells a page about the
+ * switch only when it draws. Taking a picture makes it draw. A page that never follows still fails.
+ */
+export async function switchTo(page: Page, scheme: "light" | "dark") {
+  await page.emulateMedia({ colorScheme: scheme });
+  await expect(async () => {
+    await page.screenshot();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", scheme, { timeout: 1000 });
+  }).toPass({ timeout: 30_000 });
+}
+
 /** Checks one screen in light and dark: security header there, nothing blocked, accessible. Keeps a picture of each. */
 export async function checkScreen(page: Page, name: string, project: string) {
   for (const scheme of ["light", "dark"] as const) {
-    await page.emulateMedia({ colorScheme: scheme });
-    await expect(page.locator("html")).toHaveAttribute("data-theme", scheme);
+    await switchTo(page, scheme);
     const { violations } = await new AxeBuilder({ page }).exclude("iframe").analyze();
     const bad = violations.filter((v) => v.impact === "serious" || v.impact === "critical");
-    // The checker opens a tab of its own. Safari's engine may not tell a page behind another tab about dark mode.
-    await page.bringToFront();
     expect(bad.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(", ")}`)).toEqual([]);
     const sideways = await page.evaluate(
       () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
