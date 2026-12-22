@@ -1,0 +1,310 @@
+{
+  "known": [
+    {
+      "question": "how many days to get parcel in chennai",
+      "page": "/pages/shipping",
+      "fact": "2 to 4 working days"
+    },
+    {
+      "question": "free delivery above how much?",
+      "page": "/pages/shipping",
+      "fact": "free on orders of ₹1,999"
+    },
+    {
+      "question": "do u send to london",
+      "page": "/pages/international-shipping",
+      "fact": "10 to 15 working days"
+    },
+    {
+      "question": "custom duty who pays if i order from usa",
+      "page": "/pages/international-shipping",
+      "fact": "paid by you when the parcel arrives"
+    },
+    {
+      "question": "how long i have to send back somthing",
+      "page": "/pages/returns",
+      "fact": "7 days from the day of delivery"
+    },
+    {
+      "question": "when will my money come back",
+      "page": "/pages/returns",
+      "fact": "5 to 7 working days"
+    },
+    {
+      "question": "item came broken what to do",
+      "page": "/pages/returns",
+      "fact": "within 48 hours and send a video"
+    },
+    {
+      "question": "blouse is too tight can u fix",
+      "page": "/pages/custom-order-exchanges",
+      "fact": "alter it one time without charge"
+    },
+    {
+      "question": "wrong name printed on lamp",
+      "page": "/pages/custom-order-exchanges",
+      "fact": "we make a new piece at our cost"
+    },
+    {
+      "question": "i want to cancel my order",
+      "page": "/pages/faq",
+      "fact": "cancelled within 12 hours"
+    },
+    {
+      "question": "gst invoice milega",
+      "page": "/pages/faq",
+      "fact": "tax invoice with our GST number"
+    },
+    {
+      "question": "can i see saree on vdo call",
+      "page": "/pages/faq",
+      "fact": "WhatsApp video call"
+    },
+    { "question": "whatsapp no pls", "page": "/pages/contact", "fact": "90000 00001" },
+    { "question": "shop started which year", "page": "/pages/about", "fact": "began in 2009" },
+    { "question": "gpay ok?", "page": "/pages/payment-methods", "fact": "Any UPI app" },
+    {
+      "question": "money cut but order not showing",
+      "page": "/pages/payment-methods",
+      "fact": "Do not pay again straight away"
+    },
+    { "question": "cod limit", "page": "/pages/cash-on-delivery", "fact": "up to ₹5,000" },
+    {
+      "question": "extra charge if i pay at door",
+      "page": "/pages/cash-on-delivery",
+      "fact": "add ₹50"
+    },
+    {
+      "question": "where is my parcel how to check",
+      "page": "/pages/track-order",
+      "fact": "Tap the courier link"
+    },
+    {
+      "question": "showing delivered but i didnt get",
+      "page": "/pages/track-order",
+      "fact": "Ask your neighbours and building security"
+    },
+    {
+      "question": "will you give my number to others",
+      "page": "/pages/privacy",
+      "fact": "do not sell or rent your details"
+    },
+    { "question": "sunday open?", "page": "/pages/visit-us", "fact": "Closed" },
+    {
+      "question": "nearest bus stand to ur shop",
+      "page": "/pages/visit-us",
+      "fact": "R.S. Puram bus stop"
+    },
+    {
+      "question": "need 60 pieces for marriage any offer",
+      "page": "/pages/bulk-orders",
+      "fact": "15%"
+    },
+    { "question": "blouse stiching charges", "page": "/pages/custom-orders", "fact": "₹650" },
+    {
+      "question": "can you write our family name on brass how much",
+      "page": "/pages/custom-orders",
+      "fact": "₹250"
+    },
+    {
+      "question": "can i put silk saree in washing machine",
+      "page": "/pages/saree-care",
+      "fact": "Dry clean only"
+    },
+    {
+      "question": "new cotton saree colour going what to do",
+      "page": "/pages/saree-care",
+      "fact": "salt water for 15 minutes"
+    },
+    {
+      "question": "how to make old lamp shiny again",
+      "page": "/pages/brass-care",
+      "fact": "tamarind and salt"
+    },
+    {
+      "question": "what size blouse for 36 chest",
+      "page": "/pages/size-guide",
+      "fact": "35 to 37"
+    },
+    {
+      "question": "can u pack it as present n hide the rate",
+      "page": "/pages/gift-wrapping",
+      "fact": "leave the price off the packing slip"
+    },
+    {
+      "question": "wedding saree pure silk price",
+      "page": "/products/kanchi-silk-saree",
+      "fact": "₹12,500"
+    },
+    {
+      "question": "light weight silk in blue colour",
+      "page": "/products/soft-silk-saree",
+      "fact": "peacock blue"
+    },
+    {
+      "question": "daily wear cotton saree rate",
+      "page": "/products/kovai-cotton-saree",
+      "fact": "₹1,350"
+    },
+    {
+      "question": "chetinad saree available now?",
+      "page": "/products/chettinad-cotton-saree",
+      "fact": "New stock is expected in 4 weeks"
+    },
+    {
+      "question": "linen saree how many meter",
+      "page": "/products/linen-saree",
+      "fact": "6.2 metres"
+    },
+    {
+      "question": "small 1 ft deepam stand price",
+      "page": "/products/kuthu-vilakku-12",
+      "fact": "₹1,450"
+    },
+    {
+      "question": "swan lamp how heavy",
+      "page": "/products/kuthu-vilakku-annam-15",
+      "fact": "1.6 kg"
+    },
+    {
+      "question": "lakshmi diya for return gift cost",
+      "page": "/products/kamakshi-lamp",
+      "fact": "₹690"
+    },
+    {
+      "question": "hanging vilakku chain how long",
+      "page": "/products/hanging-lamp",
+      "fact": "24 inches"
+    },
+    {
+      "question": "flower floating vessel for entrance size",
+      "page": "/products/brass-urli",
+      "fact": "14 inches"
+    },
+    {
+      "question": "tanjore krishna photo frame rate",
+      "page": "/products/thanjavur-painting",
+      "fact": "₹6,400"
+    },
+    {
+      "question": "sofa pillow covers pack of how many",
+      "page": "/products/cushion-covers",
+      "fact": "5 covers, fillers not included"
+    },
+    {
+      "question": "elephant showpiece which wood",
+      "page": "/products/wooden-elephant",
+      "fact": "Vaagai wood"
+    },
+    {
+      "question": "dining table cloth strip length",
+      "page": "/products/table-runner",
+      "fact": "13 x 72 inches"
+    },
+    { "question": "gift under 1000 rs", "page": "/collections/gifts", "fact": "Under ₹1,000" },
+    {
+      "question": "which lamp is good for a small flat",
+      "page": "/collections/brass-lamps",
+      "fact": "A small shelf in a flat"
+    },
+    {
+      "question": "which oil to use for vilaku",
+      "page": "/blogs/lighting-lamps-at-home",
+      "fact": "Sesame oil and ghee"
+    },
+    {
+      "question": "what colour saree for mrng muhurtham",
+      "page": "/blogs/choosing-a-wedding-silk",
+      "fact": "yellows, oranges and bright reds"
+    },
+    {
+      "question": "how many days to weave one saree",
+      "page": "/blogs/meet-our-weavers",
+      "fact": "about two days"
+    }
+  ],
+  "unknown": [
+    { "question": "do you have mens dhoti" },
+    { "question": "emi option available?" },
+    { "question": "any student discount" },
+    { "question": "do u have job vacancy" },
+    { "question": "can i rent a saree for one day" },
+    { "question": "do you teach weaving classes" },
+    { "question": "silver lamps available?" },
+    { "question": "do you do saree fall and pico" },
+    { "question": "can you polish my old lamp if i bring it" },
+    { "question": "franchise available in madurai?" },
+    { "question": "do you have loyalty points" },
+    { "question": "any diwali sale coupon code" },
+    { "question": "do you have kids pattu pavadai" },
+    { "question": "is there toilet for customers in shop" },
+    { "question": "can i pay with crypto" },
+    { "question": "do you buy old silk sarees" },
+    { "question": "do u have imitation jewellery" },
+    { "question": "do you sell wooden furniture" },
+    { "question": "do you have a shop in chennai also" },
+    { "question": "do you have a mobile app" }
+  ],
+  "languages": [
+    {
+      "question": "क्या कैश ऑन डिलीवरी मिलती है? कितने तक?",
+      "page": "/pages/cash-on-delivery",
+      "fact": "up to ₹5,000",
+      "language": "hi"
+    },
+    {
+      "question": "सामान वापस करने के लिए कितने दिन मिलते हैं",
+      "page": "/pages/returns",
+      "fact": "7 days from the day of delivery",
+      "language": "hi"
+    },
+    {
+      "question": "रविवार को दुकान खुली रहती है क्या",
+      "page": "/pages/visit-us",
+      "fact": "Sunday",
+      "language": "hi"
+    },
+    {
+      "question": "रेशम की साड़ी घर पर कैसे धोएं",
+      "page": "/pages/saree-care",
+      "fact": "Dry clean only",
+      "language": "hi"
+    },
+    {
+      "question": "பார்சல் வர எத்தனை நாள் ஆகும்?",
+      "page": "/pages/shipping",
+      "fact": "2 to 4 working days",
+      "language": "ta"
+    },
+    {
+      "question": "பித்தளை விளக்கை எப்படி சுத்தம் செய்வது",
+      "page": "/pages/brass-care",
+      "fact": "tamarind and salt",
+      "language": "ta"
+    },
+    {
+      "question": "உங்கள் கடை எங்கே இருக்கிறது",
+      "page": "/pages/visit-us",
+      "fact": "12 Temple Tank Street",
+      "language": "ta"
+    },
+    {
+      "question": "videsh me parcel bhejte ho kya? kitna charge lagega",
+      "page": "/pages/international-shipping",
+      "fact": "₹1,800",
+      "language": "hinglish"
+    },
+    {
+      "question": "shaadi ke liye 100 piece chahiye, discount milega?",
+      "page": "/pages/bulk-orders",
+      "fact": "Ask for a quote",
+      "language": "hinglish"
+    },
+    {
+      "question": "blouse ka naap kaise lena hai",
+      "page": "/pages/size-guide",
+      "fact": "Measure the bust",
+      "language": "hinglish"
+    }
+  ]
+}

@@ -3,6 +3,7 @@ packages:
   - apps/widget/*
   - workers/*
   - packages/*
+  - evals
 
 # Packages that ask to run a script on install. Neither needs it.
 allowBuilds:

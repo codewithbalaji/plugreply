@@ -8,6 +8,7 @@ export default defineConfig({
       "apps/dashboard/worker",
       { test: { name: "shared", include: ["packages/shared/src/**/*.test.ts"] } },
       { test: { name: "db", include: ["packages/db/src/**/*.test.ts"] } },
+      { test: { name: "ai", include: ["packages/ai/src/**/*.test.ts"] } },
       { test: { name: "ui", include: ["packages/ui/src/**/*.test.ts"] } },
       {
         plugins: [react()],
