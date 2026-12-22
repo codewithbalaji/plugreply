@@ -84,6 +84,14 @@ jobs:
           echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$key" >> "$GITHUB_ENV"
       - run: pnpm --filter @plugreply/dashboard build
       - run: pnpm test:e2e
+      - name: TEMPORARY, compare 40 runs with and without the fix
+        if: always()
+        run: |
+          cp e2e/helpers.ts /tmp/new.ts
+          sed -i '/bringToFront/d' e2e/helpers.ts
+          echo "OLD WAY"; pnpm test:e2e --project phone -g "the first page" --repeat-each 40 --trace off | grep -E '^ +[0-9]+ (passed|failed)|Expected: |Received: ' | sort | uniq -c || true
+          cp /tmp/new.ts e2e/helpers.ts
+          echo "NEW WAY"; pnpm test:e2e --project phone -g "the first page" --repeat-each 40 --trace off | grep -E '^ +[0-9]+ (passed|failed)|Expected: |Received: ' | sort | uniq -c || true
       - name: Keep pictures of the screens
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

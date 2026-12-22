@@ -32,6 +32,8 @@ export async function checkScreen(page: Page, name: string, project: string) {
     await expect(page.locator("html")).toHaveAttribute("data-theme", scheme);
     const { violations } = await new AxeBuilder({ page }).exclude("iframe").analyze();
     const bad = violations.filter((v) => v.impact === "serious" || v.impact === "critical");
+    // The checker opens a tab of its own. Safari's engine may not tell a page behind another tab about dark mode.
+    await page.bringToFront();
     expect(bad.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(", ")}`)).toEqual([]);
     const sideways = await page.evaluate(
       () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
