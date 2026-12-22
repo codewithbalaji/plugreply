@@ -136,7 +136,14 @@ The crawler fetches addresses an owner typed, so it must not become a way to rea
 
 ## HTTP headers
 
-Dashboard (`plugreply.com`): `Content-Security-Policy` with `default-src 'self'`, the Supabase host in `connect-src` (`https` and `wss`, for live updates), Turnstile in `script-src` and `frame-src`, the chat host in `frame-src` (for the preview), `frame-ancestors 'none'`; `Strict-Transport-Security: max-age=31536000; includeSubDomains`; `X-Content-Type-Options: nosniff`; `Referrer-Policy: strict-origin-when-cross-origin`; `Permissions-Policy` turning off camera, microphone and location. Chat window: see API spec. Next.js puts small inline scripts in its pages, which `default-src 'self'` blocks; choose between a nonce and hashes in phase 1. Set them in `next.config.ts` (`headers()`) and in the chat Worker’s responses, and test them in CI. Keep `proxy.ts` (the new name for middleware in Next.js 16) for refreshing the sign-in session only: OpenNext still calls it experimental on Cloudflare. It worked in a local test on 22 Dec 2026; test it on dev early in phase 1.
+Dashboard (`plugreply.com`): `Content-Security-Policy` with `default-src 'self'`, the Supabase host in `connect-src` (`https` and `wss`, for live updates), Turnstile in `script-src` and `frame-src`, the chat host in `frame-src` (for the preview), `frame-ancestors 'none'`; `Strict-Transport-Security: max-age=31536000; includeSubDomains`; `X-Content-Type-Options: nosniff`; `Referrer-Policy: strict-origin-when-cross-origin`; `Permissions-Policy` turning off camera, microphone and location. Chat window: see API spec.
+
+How it is done: `apps/dashboard/worker/` sits in front of Next.js and adds these headers to every answer; files get theirs from `public/_headers`. Next.js puts small inline scripts in its pages, so each inline script gets a one-time code (nonce) that is also in the header, and pages stay ready-made. Two rules follow:
+
+- Never put owner or shopper text into a page on the server: every inline script in the page is trusted. Load it in the browser.
+- Pages are never answered from a saved copy (`Cache-Control: private, no-cache`, no `ETag`), because the old copy has an old code and its scripts would be blocked.
+
+Inline styles are allowed, because Next.js sets one on its images. `next dev` doesn't send these headers; use the local Cloudflare runtime to check them. The chat Worker sets its own. `proxy.ts` isn't used: the browser refreshes the sign-in session itself (decided 22 Dec 2026).
 
 ## Privacy and the DPDP Act
 

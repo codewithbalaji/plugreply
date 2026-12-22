@@ -13,5 +13,5 @@
     "**/*.tsx",
     "**/*.mjs"
   ],
-  "exclude": ["node_modules", ".open-next"]
+  "exclude": ["node_modules", ".open-next", "worker"]
 }

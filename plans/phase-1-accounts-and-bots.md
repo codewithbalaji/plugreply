@@ -1,6 +1,6 @@
 # Phase 1: Accounts and bots
 
-Status: **waiting for Balaji's OK** · Written 22 Dec 2026 · Nothing is built yet
+Status: **approved by Balaji on 22 Dec 2026, with all suggestions** · Step 1 done, nothing pushed yet
 
 **Goal:** an owner can sign in, create a bot for their website, and only ever see their own data.
 
@@ -50,7 +50,7 @@ The address in number 1 is decided. For the rest, say "yes to all" or tell me wh
 | --- | --- | --- |
 | Nonce, the Next.js way | Official | Every page is built on each visit: slower, and risky on the free 10 ms limit. Needs `proxy.ts` |
 | Hashes from Next.js (`sri`) | Pages stay ready-made | Experimental. It covers script files; whether it also covers the inline scripts isn't proven |
-| **Nonce added by our Worker (suggested)** | Pages stay ready-made. No `proxy.ts` | It trusts every script in the page we send, so owner and shopper text must never be built into a page on the server. Not tested yet |
+| **Nonce added by our Worker (suggested)** | Pages stay ready-made. No `proxy.ts` | It trusts every script in the page we send, so owner and shopper text must never be built into a page on the server |
 | Allow all inline scripts | Easy | Weak: the sign-in cookies depend on this header |
 
 If the suggested one fails in step 1, the backup is our own list of hashes made during the build, sent by the same Worker file.
@@ -74,9 +74,9 @@ Making a migration needs the local database for a short time, so that part of st
 
 Branch `feat/dashboard-security`. It also carries this plan and the commit that closes phase 0.
 
-**1. Security headers** 🔶 one dashboard build
+**1. Security headers** ✅ done, without a heavy build
 
-- `apps/dashboard/worker.ts`: wraps the OpenNext Worker, adds the nonce and the headers in docs/05. `wrangler.jsonc` points to it.
+- `apps/dashboard/worker/`: wraps the OpenNext Worker, adds the nonce and the headers in docs/05. `wrangler.jsonc` points to it.
 - The header allows only our own site and Turnstile; step 2 adds the Supabase address. Inline styles stay allowed if Next.js needs them; scripts don't.
 - `public/_headers`: the plain safety headers for files that skip the Worker.
 - **Check:** in the local Cloudflare runtime the page loads and responds to a click with no blocked scripts, and an inline script without the nonce is blocked.
@@ -215,7 +215,7 @@ All free. Steps 1 and 2 can be built before any of this.
 | Risk | What we do |
 | --- | --- |
 | The laptop runs out of memory again | Heavy work goes to CI. On the laptop: ask first, one at a time, smallest set of services |
-| The nonce in our Worker file doesn't work | Tested first, in step 1. Backup: our own hashes |
+| The nonce in our Worker file fails on dev, though it works locally | Seen in step 3, before any screen depends on it. Backup: our own hashes |
 | `POST /api/bots` goes over Cloudflare's free 10 ms | Measured on dev in step 13. Backup: the browser adds the bot directly, which RLS and the limit trigger already guard |
 | Sign-in emails land in spam, because the sender is new | Tested with Gmail in step 9. Google sign-in is the first button |
 | Your other websites share the name `bkads.in` with the dashboard | Sign-in cookies stay on `plugreply.bkads.in` only, and every change checks where the request came from |
@@ -256,5 +256,6 @@ Checked against docs 00, 01, 03, 04, 05, 06, 07, the build plan, `screens.md`, t
 - Changed at Balaji's request: `plugreply.bkads.in` for now instead of `workers.dev` and Resend's test sender. A public lookup shows `bkads.in` on Cloudflare, mail at Zoho, and `plugreply.bkads.in` unused.
 - Checked online on 22 Dec: `https://plugreply.bkads.in` shows the phase 0 page with a valid certificate, `www.bkads.in` still works, and Resend shows the domain as verified.
 - **Not checked:** what the API token may change. Only you can see that.
-- **Not tested:** the nonce in our Worker file, the Next.js hashes and `proxy.ts` on Cloudflare. The laptop ran out of memory during these tests, so step 1 does the first one, with your OK.
+- Tested in step 1, in the local Cloudflare runtime: the page loads and React starts, all inline scripts carry the code, and scripts without it are blocked.
+- **Not tested:** the Next.js hashes and `proxy.ts` on Cloudflare. We use neither.
 - Read on the official pages: Supabase's sender and email text limits, Resend's sender and free plan limits, Cloudflare's rules for custom addresses, OpenNext's `proxy.ts` status, the Next.js header guide, and what Turnstile needs in the header. Google's page says apps that ask only for name, email and profile don't need a list of test users.
