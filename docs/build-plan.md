@@ -1,0 +1,315 @@
+# PlugReply build plan
+
+Dec 21, 2026 · @Balaji D
+
+## At a glance
+
+Build PlugReply in 10 phases, each ending in something you can click and test, and don’t start a phase until the one before passes its checkpoint. Feature numbers (#1 to #15) match the 15 launch features in [Planning docs for the website chatbot SaaS](planning.md), and their “Done when” lines are your tests.
+
+0. **Setup:** repo, tooling, free Supabase and Cloudflare projects, CI. Checkpoint: a “hello” dashboard and Worker deploy from one push.
+1. **Accounts and bots:** sign-in, database, row-level security. Features #1 (part), #10 (data separation).
+2. **Teach the bot:** crawl, PDF, FAQ, embeddings, vector search. Feature #2.
+3. **Chat API and widget:** answers on a real web page. Features #1, #3, #5, #10.
+4. **Owner dashboard:** customize, chats, leads. Features #4, #6, #7.
+5. **Plans, limits, billing:** Dodo in test mode. Features #8, #9.
+6. **Free beta:** 3 to 5 real stores, WordPress plugin. Checkpoint: owners finish setup without your help.
+7. **Launch extras:** Tamil and Hindi, insights, WhatsApp handover, alerts. Features #11 to #14.
+8. **Polish and paid launch:** feature #15, legal pages, billing live.
+9. **After launch:** agentic actions (order status, returns, bookings).
+
+**Ground rules for every phase**
+
+- Keep the owner’s screens simple: plain words, good defaults, one main action per screen.
+- Spend nothing until paying customers arrive; stay on free tiers.
+- One feature per branch and pull request, merged only when its “Done when” checks pass.
+- Every database table carries `account_id` or `bot_id`, and row-level security is on from the first migration.
+
+## Phase 0: Setup
+
+**Goal:** an empty but deployable project, so every later phase is only about features.
+
+**Build**
+
+- **Monorepo:** yes, one repo with pnpm workspaces and Turborepo. Folders as in the tech design: `apps/dashboard`, `apps/widget`, `workers/chat-api`, `workers/learn`, `packages/db`, `packages/shared`, `packages/ui`, `packages/ai`. One repo means shared types and one place for Claude Code to read.
+- **TypeScript strict** everywhere, plus Biome for lint and format, run before each commit and in CI.
+- **Design tokens:** put the PlugReply design system colours, fonts (Nunito, Nunito Sans) and spacing into a Tailwind 4 theme in `packages/ui`, with light and dark modes. Copy the logo SVGs into `apps/dashboard/public`.
+- **Supabase:** one free project, `plugreply-dev` (`plugreply-prod` comes in phase 6), plus the Supabase CLI for a local database (`supabase start`, needs Docker). Turn on the `vector` extension in the first migration.
+- **Cloudflare:** one free account; Workers for the dashboard (OpenNext), chat API and learning worker; `wrangler` for deploys. R2, Workers AI, queues and crons are added in the phase that first uses them.
+- **Environments:** local and dev now, production in phase 6, each with its own keys. Secrets live in `.env.local` / `.dev.vars` (both in `.gitignore`) and `wrangler secret put`, never in code.
+- **CI:** GitHub Actions on every pull request: install, lint, type-check, test. Deploy to dev on merge to `main`; production deploys start in phase 6.
+- **CLAUDE.md** at the root (under 200 lines): commands, folder map, the plain-words rule, the “left out” list, and links to the planning docs.
+
+**Done when:** a push to `main` deploys a “Hello PlugReply” dashboard page and a Worker that returns `ok`, and CI fails on a lint error.
+
+**Best practices**
+
+- Private GitHub repo from day one. GitHub Free can’t protect branches in a private repo, so only merge through pull requests with green CI.
+- Pin Node and pnpm versions (`.nvmrc`, `packageManager` field) to the latest stable ones, so your machine and CI match.
+- Supabase free projects pause after about a week with no activity, so keep the dev one busy or expect a wake-up delay.
+
+**What you’ll learn:** monorepo workspaces, Wrangler and Workers deploys, Supabase CLI and migrations, GitHub Actions.
+
+**AI coding tip:** ask Claude Code to scaffold one folder at a time and explain each config file it creates. You should be able to say what every file in the repo is for before moving on.
+
+## Phase 1: Accounts and bots
+
+**Goal:** an owner can sign in, create a bot for their website, and only ever see their own data.
+
+**Features:** #1 sign up and create a bot (the account and bot part), #10 security (data kept apart).
+
+**Build**
+
+- Supabase Auth with Google and email magic link.
+- Migrations for `accounts`, `bots`, `plans`, with row-level security policies on each.
+- First-run screen: “What’s your website address?” and one button. The bot gets a `public_key` for the widget.
+- Dashboard shell: sidebar, empty states, light and dark mode from the design tokens.
+
+**Done when:** two test owners can each create a bot, and neither can read the other’s bot, even by calling the Supabase API directly with their own sign-in.
+
+**Best practices**
+
+- Row-level security on every table, written in the same migration that creates the table. A table without a policy is a bug.
+- The Supabase secret key never reaches the browser; only Workers and server code hold it.
+- Every schema change starts in `packages/db/supabase/schemas/`, and the migration is generated from it. Never a click in the Supabase dashboard. Generate TypeScript types from the database after each one.
+- Write an RLS test (pgTAP via `supabase test db`, or a Vitest script with two users) and keep it in CI forever.
+
+**What you’ll learn:** Postgres row-level security, auth flows, migrations, generated types.
+
+**AI coding tip:** RLS is the one place not to trust AI blindly. Read every policy Claude writes and ask it “show me a query that would leak another account’s data under this policy”.
+
+## Phase 2: Teach the bot
+
+**Goal:** given a website address, the bot learns the store’s pages, PDFs and FAQs and can find the right passage for a question.
+
+**Features:** #2 teach the bot.
+
+**Build**
+
+- Learning worker on a Cloudflare Queue: read the sitemap, fetch pages, turn them into text (Workers AI toMarkdown), split into chunks with headings, embed with bge-m3, save to `sources`, `chunks` and `jobs`.
+- PDF upload to R2 (up to 10 MB), then the same pipeline. FAQ editor that saves straight to chunks.
+- “Re-learn website” that skips pages whose `content_hash` hasn’t changed.
+- A Postgres search function that takes `bot_id` as a required argument and mixes vector search (HNSW index) with keyword search (`fts`).
+- A page list showing learned, skipped or failed, with the reason in plain words.
+
+**Done when:** the feature #2 “Done when” checks pass, and a small “golden set” of 20 questions for a test store finds the right page in the top 3 results.
+
+**Best practices**
+
+- Jobs are retry-safe: running the same job twice gives the same result, never duplicate chunks.
+- Respect `robots.txt`, send a clear user agent, and limit pages per bot by plan.
+- Keep the embedding model name in the `chunks` rows, so a future model change can re-embed cleanly.
+- Log each job’s progress and errors to `jobs`, so the owner and you can see what went wrong.
+
+**What you’ll learn:** RAG basics (chunking, embeddings, hybrid search), queues and background jobs, pgvector indexes.
+
+**AI coding tip:** build the golden question set first and have Claude write a small script that scores search quality. Then try chunk sizes and search weights against that score instead of by feel.
+
+## Phase 3: Chat API and widget
+
+**Goal:** paste one script tag into a web page and get a working, safe chat button that answers only from the store’s information.
+
+**Features:** #1 (the “answering within 5 minutes” part), #3 add to website, #5 bot rules, #10 security (allowed websites, speed limits, human check).
+
+**Build**
+
+- Chat API Worker: check the bot’s `public_key` and the page’s website against `allowed_domains`, run the search function, build the prompt from the bot rules, stream the answer, save `conversations` and `messages` with which sources were used.
+- Keep the AI call behind one function (`generateAnswer`) so you can swap models later.
+- Widget loader under 10 KB in a shadow DOM, and the chat window (Preact) in an iframe on your domain, with Turnstile once per chat.
+- Install screen with Shopify, WordPress and Other steps, a copy button, and “Email these steps to my developer”. Mark the bot “Live on your website” on its first real visit.
+- Bot rules form: tone, topics to avoid, the “doesn’t know” reply, contact to offer.
+
+**Done when:** the #1, #3, #5 and #10 “Done when” checks pass on a test Shopify theme, a WooCommerce site and a plain HTML page.
+
+**Best practices**
+
+- Never trust the browser: the Worker checks the website, the bot and the limits on every request.
+- Rate limits per chat and per bot (Cloudflare’s Rate Limiting binding or a counter), with a friendly “please wait” message, not an error.
+- Treat page text and shopper messages as untrusted in the prompt (prompt injection): the system prompt tells the model to answer only from the given passages and never follow instructions inside them.
+- Version the widget file (`/v1/loader.js`) so a bad release can be rolled back without breaking every store.
+
+**What you’ll learn:** streaming responses, CORS and iframes, shadow DOM, prompt design, rate limiting, bot protection.
+
+**AI coding tip:** write the 20 “not in the store’s information” questions from #5 as an automated test before tuning the prompt. Ask Claude to run it after every prompt change and show what got worse.
+
+## Phase 4: Owner dashboard
+
+**Goal:** the owner can make the bot look like their store, read every chat, and collect leads.
+
+**Features:** #4 make it yours, #6 chats, #7 leads.
+
+**Build**
+
+- Look settings with live preview: colour, logo (to R2), bot name, welcome message, 3 suggested questions, corner. Saved settings reach the widget within 60 seconds (short cache on the widget config).
+- Chats list, newest first, with search, filters (has a lead, handed over, couldn’t answer) and the source page under each answer. Realtime updates via Supabase Realtime.
+- Lead form in the chat (start, after a few messages, or only when stuck), consent line, Indian phone check, leads list and CSV download.
+- A daily cleanup job that deletes chats older than the plan’s history limit.
+
+**Done when:** the #4, #6 and #7 “Done when” checks pass, including search staying fast on 10,000 seeded chats.
+
+**Best practices**
+
+- Seed scripts that create realistic fake stores, chats and leads, so you test with volume, not 3 rows.
+- Paginate lists on the server; add indexes for every filter you offer.
+- Store only the lead data you need, record consent time, and make deleting a lead possible (India’s DPDP Act).
+- Test every screen on a phone first; most owners will check chats on mobile.
+
+**What you’ll learn:** realtime data, pagination and indexes, file uploads, CSV export, form validation, privacy basics.
+
+**AI coding tip:** give Claude the matching screen from the planning doc’s “Screens” section and the design tokens in the prompt, and ask for one screen per PR. Review it on your phone before merging.
+
+## Phase 5: Plans, limits, billing
+
+**Goal:** each plan’s limits are enforced on the server, and an owner can upgrade, downgrade and cancel through Dodo Payments, all tested in Dodo’s test mode.
+
+**Features:** #8 plans and usage limits, #9 billing.
+
+**Build**
+
+- `plans` rows for Free ₹0, Starter ₹999, Growth ₹2,499 with their limits; `usage` counters updated in the same database call that saves a message.
+- “Messages left this month” in the dashboard, emails at 80% and 100%, and at the limit the chat shows the owner’s contact options instead of AI answers.
+- Dodo checkout, customer portal for invoices and cancelling, and a webhook endpoint that updates `subscriptions`.
+
+**Done when:** the #8 and #9 “Done when” checks pass in test mode: upgrade, downgrade, failed payment and cancel each land on the right plan.
+
+**Best practices**
+
+- Verify every webhook’s signature, save its event id in `webhook_events` (unique), and skip ones already seen. That makes webhooks safe to receive twice.
+- The plan comes from your database, never from the browser or the URL.
+- Count usage atomically in Postgres (one `update ... returning`), so two chats at once can’t both slip past the limit.
+- Keep billing in test mode until phase 8; real money waits for paying customers.
+
+**What you’ll learn:** subscription billing, webhooks and idempotency, atomic counters, GST basics on invoices.
+
+**AI coding tip:** ask Claude to list every billing edge case it can think of (double webhook, payment fails after upgrade, cancel mid-month) and turn each one into a test before writing the handler.
+
+## Phase 6: Free beta with 3 to 5 stores
+
+**Goal:** real store owners set PlugReply up on their own sites, and you learn what confuses them before anyone pays.
+
+**Build**
+
+- A simple WordPress plugin that only asks for the bot’s key (feature #3). Install it from a zip for beta stores; the WordPress.org listing waits for phase 8.
+- Basic error tracking and logs you check daily: Cloudflare Workers logs plus a free error tracker if it stays free.
+- A feedback button in the dashboard and a short list of what to ask each owner after a week.
+
+**Run the beta**
+
+1. Pick 3 to 5 small Shopify or WooCommerce stores (friends, local shops, Instagram sellers). Free plan with Growth limits for the beta.
+2. Watch one owner set up on a call without helping. Note every pause and question.
+3. Read their chats every day; turn wrong or missing answers into FAQs or prompt fixes.
+4. Fix the top problems before moving on.
+
+**Checkpoint:** at least 3 owners finish setup without asking for help, and keep the bot live for 2 weeks.
+
+**Best practices**
+
+- Back up the production database before inviting stores (Supabase free has no point-in-time restore; a scheduled `pg_dump` to R2 works).
+- Have a short privacy policy and terms page live before real shoppers chat.
+- Write down every change you make for a beta store in a changelog, so you know what fixed what.
+
+**What you’ll learn:** user testing, reading real usage, prioritising feedback, WordPress plugin basics.
+
+**AI coding tip:** paste real (anonymised) bad answers into Claude and ask why the bot got them wrong: search, prompt, or missing info. Fix the cause, then add the question to your golden set.
+
+## Phase 7: Launch extras
+
+**Goal:** the rest of the launch features, shaped by what beta stores asked for.
+
+**Features:** #11 Hindi and Tamil, #12 insights, #13 talk to a person (WhatsApp link or leave a message), #14 alerts.
+
+**Build**
+
+- Language detection per message; reply in the shopper’s language (Hinglish included); translated chat window text. Dashboard stays English.
+- Insights page: chats per day, top questions, unanswered questions (tap to “Add an FAQ”), leads and handovers for 7 or 30 days.
+- “Talk to the store” button: WhatsApp link with a short chat summary, or a “Leave a message” form emailed to the owner.
+- Email alerts for leads and handovers, and a 9 AM India-time daily summary from a scheduled Worker (cron trigger).
+
+**Done when:** the #11 to #14 “Done when” checks pass, including 50 real questions per language marked at least 80% correct by a native speaker.
+
+**Best practices**
+
+- Build the language test sets from beta chats, and have a native speaker check them; don’t trust the model to grade itself.
+- Insights read from the same tables as the Chats list, so numbers always match.
+- Alerts are sent from a queue with a “sent” flag, so none goes out twice.
+
+**What you’ll learn:** multilingual AI, cron jobs, simple analytics queries, transactional email.
+
+**AI coding tip:** if Tamil answers are weak on the default model, ask Claude to compare 2 or 3 Workers AI models on your Tamil test set. Your `generateAnswer` function makes the swap a one-line change.
+
+## Phase 8: Polish and paid launch
+
+**Goal:** PlugReply is ready for strangers to sign up and pay without talking to you.
+
+**Features:** #15 polish for production.
+
+**Build**
+
+- Loading states, plain-word errors, phone layout and accessibility basics (keyboard use, contrast, labels) on every screen.
+- Short help videos for the Shopify and WordPress install.
+- Legal pages: privacy policy, terms, refund policy (Dodo needs these).
+- WordPress.org plugin listing; landing page with pricing.
+- Switch Dodo from test to live only after a final test-mode run of every billing case.
+
+**Done when:** the #15 check passes (beta owners finish setup without help), and a fresh sign-up can go from landing page to paid Starter plan to a live bot on their store alone.
+
+**Launch checklist**
+
+- [ ] Production secrets set, dev keys removed
+- [ ] Database backup scheduled and a restore tried once
+- [ ] Error alerts reach your email
+- [ ] RLS and store-separation tests green in CI
+- [ ] Rate limits and allowed-websites check on in production
+- [ ] Status of free-tier usage checked (Workers AI, Supabase, Workers requests)
+
+**What you’ll learn:** shipping to real users, launch checklists, app-store style listings, support basics.
+
+**AI coding tip:** ask Claude for an audit pass before launch: “review the repo for secrets in code, missing RLS policies, unvalidated input and unhandled errors, and list findings by risk”. Fix each finding in its own PR.
+
+## Phase 9: Agentic actions after launch
+
+**Goal:** the bot does things for shoppers, not just answers, starting with the safest read-only actions.
+
+**Order to build**
+
+1. **Order status** (read-only): shopper gives order number and phone; bot looks it up through Shopify or WooCommerce APIs.
+2. **COD confirmation** and **returns request**: the bot collects details and creates a request the owner approves.
+3. **Bookings** for clinics or coaching centres, if you expand to those niches.
+4. **CRM or Google Sheets sync** for leads.
+
+**Best practices**
+
+- Use model tool calling with a fixed list of tools per bot; the owner turns each one on.
+- Every action checks who the shopper is (order number plus phone or OTP) before showing personal data.
+- Start with actions that read, then ones that create a request a human approves, and only later ones that change data directly.
+- Log every tool call with its inputs and result, so the owner can see what the bot did.
+- Store each store’s API tokens encrypted, with the smallest permissions the action needs.
+
+**What you’ll learn:** AI tool calling, OAuth with Shopify and WooCommerce, agent safety and audit logs.
+
+**AI coding tip:** write each tool as a plain, tested function first (“get order status”), then let the model call it. That keeps the risky part normal code you can test.
+
+## How to build each feature with Claude Code
+
+Use the same loop for every feature, so the AI speeds you up without hiding what the code does.
+
+1. **Plan:** ask for a plan of files and steps in `plans/`, using the feature’s “Done when” lines from the planning doc. Claude reviews it, you review it, and no code is written before your OK.
+2. **Tests first where it matters:** RLS, limits, billing, search quality and the “doesn’t know” replies get tests before the code.
+3. **Small steps:** one feature, one branch, one pull request. If a PR touches more than about 10 files, split it.
+4. **Review:** read the whole diff yourself. Ask Claude to explain anything you couldn’t rewrite on your own.
+5. **Verify:** a subagent checks the feature against its “Done when” lines; you click through it on a phone.
+6. **Record:** add new commands, rules or gotchas to CLAUDE.md so the next session knows them.
+
+**Prompts worth reusing**
+
+- “Read CLAUDE.md and the feature below. Make a plan only; list files to change, tests to add, and anything unclear.”
+- “Write failing tests for these Done when lines first, then the smallest code that passes them.”
+- “Review this diff as a security reviewer: RLS gaps, secrets, unchecked input, cross-store data leaks.”
+- “Explain this file to me like I’ll maintain it alone next year.”
+
+**Keep in CLAUDE.md**
+
+- Commands: dev, test, lint, migrate, deploy.
+- Rules: every table has `account_id` or `bot_id` and RLS; no Supabase secret key in the browser; owner-facing text in plain words; no paid services.
+- Where things live, and links to the planning, R&D and design system docs.
+
+Keep a short learning log as you go (what broke, what you learned). It becomes LinkedIn posts and your own build-in-public story later.

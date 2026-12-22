@@ -1,0 +1,30 @@
+# Start here
+
+This folder is the root of the PlugReply repo, a pnpm monorepo. The Next.js app goes in `apps/dashboard`, not at the root.
+
+1. Read `docs/00-start-here.md`.
+2. The setup steps are in `plans/phase-0-setup.md`. Nothing is built until Balaji approves that plan.
+3. Open Claude Code in this folder. It picks up `CLAUDE.md` by itself.
+
+## What's inside
+
+| Path | What it is |
+| --- | --- |
+| `CLAUDE.md` | Rules for the coding agent, kept at the repo root |
+| `docs/00` to `docs/07` | Start here, product, architecture, database, API, security, testing, operations |
+| `docs/build-plan.md` | Phases 0 to 9 |
+| `docs/planning.md` | The 15 launch features, plans and prices |
+| `docs/screens.md` | Build notes for all 58 screens, as text |
+| `docs/research.md`, `docs/niche.md` | Research behind the decisions |
+| `plans/` | The plan for each piece of work, and the docs review |
+| `design/prototype/index.html` | Clickable screens, open in a browser |
+| `design/light-and-dark.html` | The confirmed look in both modes |
+| `design/system/` | Design rules, `tokens.css`, `tailwind.config.js`, `tokens.json`, component examples |
+| `design/logo/` | Logo SVGs |
+| `design/explorations/` | Earlier logo and style options, for reference only. Don't build from these |
+
+## Good to know
+
+- **Logo:** use the two `-outlined.svg` files on the site. Their text is drawn as shapes, so they look right without the Nunito font. The other two need Nunito installed.
+- **Tailwind:** `tailwind.config.js` is written for Tailwind 3 and we use Tailwind 4. Phase 0 turns it into `packages/ui/src/theme.css`, using the same `tokens.css`.
+- **Still open:** the unanswered decisions are listed under "Open questions" in `docs/00-start-here.md`.

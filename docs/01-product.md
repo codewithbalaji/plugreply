@@ -1,0 +1,234 @@
+# PlugReply product spec
+
+Dec 22, 2026 · @Balaji D
+
+What PlugReply does for whom, screen by screen, in enough detail to build without guessing. The 15 launch features and their “Done when” checks live in Planning docs for the website chatbot SaaS; this doc doesn’t repeat them. It adds who uses each screen, the route, the flows between screens, every field with its default and check, the words on screen and in emails, and what is out of scope. How each screen looks is in the PlugReply screens prototype (../design/prototype/index.html) and the design system page; where they disagree on look, the prototype wins; on behaviour and routes, this doc wins.
+
+## Who it’s for
+
+| Person | Who they are | What they need from PlugReply |
+| --- | --- | --- |
+| Store owner | Runs a Shopify or WooCommerce store in India, often alone or with one helper; not technical; on a phone most of the day | Fewer repeat questions on WhatsApp, more sales from late-night visitors, phone numbers of interested buyers |
+| Store helper | Someone the owner asks to install it or read chats | The same dashboard (no separate roles at launch: they share the owner’s login or the owner forwards install steps) |
+| Shopper | Visits the store on a phone, often in Hindi, Tamil or mixed English | A fast, honest answer about shipping, returns, sizes, COD, delivery time; a way to reach a person |
+| You (operator) | Runs PlugReply | Every store kept apart, costs inside free tiers, warnings before something breaks |
+
+One rule above all: an owner who has never heard the words “AI”, “crawl” or “embed” must be able to finish setup on a phone in under 10 minutes. The plain-words table in the planning doc is binding for every label, error and email.
+
+## Words used in the product
+
+| Say | Never say |
+| --- | --- |
+| Your bot | Agent, assistant instance |
+| What it knows | Knowledge base, training data, sources, chunks |
+| Learn your website, learn again | Crawl, index, re-embed |
+| Add to website | Embed, install script, snippet |
+| Chats | Conversations, sessions |
+| Leads | Contacts, CRM |
+| Messages this month | Tokens, credits, queries |
+| Website addresses | Domains, allow-list, origins |
+| Couldn’t answer | Fallback, no match |
+
+## Screens
+
+Every owner screen sits under `/app`. Names match the features list and the prototype. On a phone the left menu becomes a bottom bar with Home, Chats, Leads, Your bot and More (Insights, Plan and billing, Settings).
+
+| Screen | Route | Features | Purpose |
+| --- | --- | --- | --- |
+| Landing | `/` | Polish (#15) | Explain, show a live demo bot, Start free |
+| Pricing | `/pricing` | Plans (#8) | Three plans in rupees, FAQ |
+| Privacy, Terms, Refunds, Data addendum | `/privacy`, `/terms`, `/refunds`, `/dpa` | Security (#10) | Required by Dodo and the DPDP Act |
+| Help | `/help`, `/help/shopify` | Add to website (#3), Polish (#15) | Short guides, install first |
+| About our page reader | `/bot` | Teach (#2) | For website owners: what PlugReplyBot is and how to block it |
+| Sign in | `/signin` | Sign up (#1) | Google button and email link; the same page for new and returning owners |
+| Check your email | `/signin/check-email` | Sign up (#1) | After an email link is sent |
+| Setup, 3 steps | `/app/setup` | Sign up (#1), Teach (#2), Add to website (#3) | First bot, guided |
+| Home | `/app` | All | Is it working, what needs you |
+| Chats | `/app/chats` | Chats (#6) | Every shopper chat, newest first |
+| One chat | `/app/chats/[id]` | Chats (#6) | Full transcript, lead and handover details |
+| Leads | `/app/leads` | Leads (#7) | Names and numbers, download |
+| Your bot: What it knows | `/app/bot/knows` | Teach (#2) | Pages, PDFs, FAQs, learn again |
+| Your bot: Look | `/app/bot/look` | Make it yours (#4) | Colour, logo, welcome, position |
+| Your bot: Rules | `/app/bot/rules` | Bot rules (#5), Talk to a person (#13), Leads (#7), Hindi and Tamil (#11) | How it talks, what it avoids, contact options |
+| Your bot: Add to website | `/app/bot/install` | Add to website (#3) | Code, WordPress plugin, Shopify steps, website addresses |
+| Insights | `/app/insights` | Insights (#12) | Top questions, couldn’t-answer list, trends |
+| Plan and billing | `/app/plan` | Plans (#8), Billing (#9) | Usage, upgrade, invoices |
+| Settings | `/app/settings` | Alerts (#14), Security (#10) | Name, email, alerts, light or dark, delete account |
+| Operator view | `/app/ops` | None (you only) | Health numbers, errors, failed jobs |
+
+With more than one bot (Growth plan), a bot switcher sits at the top of the menu and every `/app/bot/*`, Chats, Leads and Insights screen shows the selected bot; the choice is kept in the URL as `?bot=<botId>` so links can be shared. Starter and Free never see the switcher.
+
+A chat window preview (the real widget in an iframe with `?preview=1`) sits beside Look and Rules on wide screens and behind a Preview button on phones.
+
+## Flows
+
+### First visit to a live bot (sign-up)
+
+1. Landing, Start free.
+2. Sign in: Google, or email link. A new email gets an account on the free plan (no separate sign-up page).
+3. Setup step 1, “Your website”: one box, the website address. Next starts learning in the background and takes the store’s name from the website.
+4. Setup step 2, “Look”: bot name, colour (from the store’s logo if found, else PlugReply teal), welcome message, all filled in, Next. Learning progress shows at the top: “Reading your website: 34 of 50 pages”.
+5. Setup step 3, “Add to website”: three tabs, Shopify, WooCommerce or WordPress, Any other website. Each has numbered steps with screenshots and a Copy button. “I’ll do this later” goes to Home.
+6. Home shows “Waiting for your bot to appear on your website” until the config endpoint sees it, then “Your bot is live on yourstore.in” with a celebration once.
+
+If learning finishes before step 3, the preview on step 2 already answers real questions; that is the moment owners trust it, so suggested questions in the preview come from the store’s own pages.
+
+### Teach the bot something it got wrong
+
+From One chat or Insights, a bot answer marked “Couldn’t answer” or a shopper question has “Add an answer”. It opens an FAQ sheet with the question filled in; saving adds it to What it knows and shows “Your bot will use this within a minute.”
+
+### Upgrade
+
+Any limit message has an Upgrade button to Plan and billing, which shows the three plans with the current one marked. Choosing a plan goes to Dodo’s checkout; coming back shows “Confirming your payment…” until the webhook lands (PlugReply API spec, Billing).
+
+### Message limit reached
+
+At 80%: email and a yellow banner on Home. At 100%: email, a red banner, and the bot keeps greeting shoppers and offering contact options, never a broken window. A new month resets on the account’s billing date (free plan: the sign-up date).
+
+### Payment fails
+
+Dodo retries; PlugReply gives 3 days of grace with a banner “Your payment didn’t go through. Your plan stays active for 3 more days.” After 3 days the account moves to Free limits; nothing is deleted, but extra bots are paused and pages over the Free limit stop being used (the newest kept).
+
+### Delete account
+
+Settings, Delete account, type DELETE. Cancels the plan, pauses bots at once, emails a confirmation, removes everything within 30 days.
+
+## Fields, defaults and checks
+
+All limits live in `packages/shared/src/limits.ts`; plan numbers come from the `plans` table.
+
+### Your website (setup step 1)
+
+| Field | Default | Check | Error words |
+| --- | --- | --- | --- |
+| Website address | Empty | A real https address; `http` is upgraded; a path is dropped to the home page | “That doesn’t look like a website address. Try yourstore.in” |
+
+### Look
+
+| Field | Default | Check |
+| --- | --- | --- |
+| Store name | From the website’s title | Up to 60 characters; used in the welcome message, consent line and emails |
+| Colour | Colour from the store’s logo if found, else `#0F766E` | Hex; if the text on it fails 4.5:1 contrast, white or dark text is picked automatically |
+| Logo | None (a chat icon) | PNG, JPEG or WebP, up to 1 MB, shown at 40 px |
+| Bot name | Store name + “ Help”, cut to fit | 2 to 40 characters |
+| Welcome message | “Hi! Ask me anything about {store name}: orders, shipping, returns or products.” | Up to 200 characters |
+| Suggested questions | Three taken from the store’s FAQ or shipping pages, else “How long does delivery take?”, “Do you have cash on delivery?”, “What is your return policy?” | Up to 3, 60 characters each |
+| Position | Bottom right | Left or right |
+| Button text | None | Up to 20 characters |
+
+### Rules
+
+| Field | Default | Check |
+| --- | --- | --- |
+| How it talks | Friendly | Friendly or Formal |
+| Language | Match the shopper | Match the shopper, English only (Hindi and Tamil need Starter) |
+| Topics to avoid | Empty | Up to 10 lines, 60 characters each |
+| When it doesn’t know | “I’m not sure about that. You can ask the store directly.” + contact buttons | Up to 300 characters |
+| Ask for name and phone | Only when it can’t answer | Only when it can’t answer, At the start, After 3 messages, Never. Asks for a name, and a phone or email |
+| Shoppers must fill it in | Off | On or off |
+| WhatsApp number | Empty | Indian mobile, 10 digits, stored as +91 |
+| Store email | Account email | Valid email |
+| Leave a message | On | On or off |
+| Never make up prices, stock or discounts | On, locked | Can’t be turned off |
+
+The last rule is part of every prompt and isn’t an owner setting; it is shown so owners know it is there.
+
+### What it knows
+
+| Item | Limit by plan (Free / Starter / Growth) | Notes |
+| --- | --- | --- |
+| Pages | 50 / 500 / 2,000 | Counted across the account |
+| PDFs | 2 / 20 / 100, 10 MB each | Text PDFs only; scanned PDFs show “We couldn’t read text in this PDF” |
+| FAQs | 50 / 500 / 2,000 | Question up to 300 characters, answer up to 2,000 |
+| Learn again | Manual, once an hour / weekly + manual / daily + manual |  |
+| Website addresses | Up to 3 per bot | The shop and its www form count as one |
+
+These limits other than messages are open, like prices; FAQ limits are new in this doc.
+
+### Lead form in the chat window
+
+Shows when the owner’s rule says, once per chat, and can be skipped unless the owner made it required. Phone accepts 10 digits or +91; email is checked by shape only. The consent line under the button: “By sharing, you agree that {store name} may contact you about your question.” That exact sentence is saved with the lead.
+
+## Chat window behaviour
+
+| Situation | What the shopper sees |
+| --- | --- |
+| First open | Welcome message, up to 3 suggested question chips, the input box, “Powered by PlugReply” (removable on Starter and Growth) |
+| Waiting for an answer | Three dots after 300 ms |
+| Answer used store pages | Up to 3 links under the answer: “From: Shipping policy” |
+| Couldn’t answer | The owner’s “doesn’t know” text and the contact buttons that are turned on |
+| Messages used up | Welcome text and contact buttons; typing is still allowed and goes to Leave a message |
+| AI not working | “I can’t answer right now.” + contact buttons |
+| Offline | “You’re offline. We’ll send your message when you’re back.” |
+| Shopper language | Hindi or Tamil in, same language out (Starter and Growth); Hinglish and Tanglish answered in the same mix |
+| Reopened within 24 hours | The same chat continues on that browser |
+| Phone screen | Opens full screen with a close button; the store page behind doesn’t scroll |
+
+Keyboard: Tab reaches every control, Enter sends, Escape closes. Screen readers hear new answers through a polite live region.
+
+## Emails
+
+All emails are plain, short, from “PlugReply <hello@plugreply.com>” (address assumed), with one button and a footer link to Settings to turn alerts off. Sign-in emails can’t be turned off.
+
+| Email | When | Subject | Body (short) |
+| --- | --- | --- | --- |
+| Sign-in link | Email sign-in | Your PlugReply sign-in link | “Tap to sign in. The link works for 1 hour.” |
+| Bot ready | Learning finished the first time | Your bot has learned {store name} | “It read {n} pages. Try asking it a question.” |
+| Bot live | First seen on the store | Your bot is live | “Shoppers on {site} can now chat with it.” |
+| New lead | Lead saved | New lead: {name or phone} | Name, phone, email, the question, View chat |
+| Shopper wants to talk | Handover saved | A shopper wants to talk to you | Their message and contact, the chat summary |
+| 80% used | Crossing 80% | You’ve used 80% of this month’s messages | Used and left, reset date, Upgrade |
+| 100% used | Crossing 100% | Your bot has used this month’s messages | What shoppers see now, Upgrade |
+| Payment failed | Grace starts | Your payment didn’t go through | Update card by {date} |
+| Daily summary | 9 AM, opt-in | Yesterday on {store name} | Chats, leads, couldn’t-answer count |
+| Install steps | Owner taps “Email these steps to my developer” | How to add {store name}’s chat to the website | The steps and the code, sent on the owner’s behalf |
+| Card problem | Dodo says the card will fail next time | Your card needs an update | Update card before {date} |
+| Bot very busy | Over 300 messages a minute | Your bot is getting unusual traffic | Shoppers see contact options for 10 minutes |
+| Account deleted | Delete confirmed | Your PlugReply account is deleted | What happens in 30 days |
+
+Lead and handover emails are sent at most once per chat. The first goes out at once; more leads in the next 5 minutes are grouped into one email.
+
+On the Free plan only sign-in, bot ready, bot live, install steps, usage and account emails are sent; new lead, shopper wants to talk and the daily summary need Starter (`plans.has_alerts`). Free owners still see leads and handovers in the dashboard. Insights on Free shows the screen with a short “Available on Starter” note (`plans.has_insights`), and “Powered by PlugReply” can be removed on Starter and Growth (`plans.show_powered_by`).
+
+## Home screen
+
+In order from the top: one banner if something needs the owner (waiting to go live, learning failed, 80% or 100% used, payment failed; only the most urgent shows); a “This month” card with messages used against the limit; three numbers for the last 7 days (chats, leads, couldn’t answer); the newest 5 chats; a “Teach it” card with the 3 most-asked questions it couldn’t answer. Empty states use the copy in the planning doc.
+
+## What we measure
+
+Product events go to the `product_events` table (no third-party analytics at launch).
+
+| Event | When | Used for |
+| --- | --- | --- |
+| `signed_up` | Account created | Funnel start |
+| `bot_created` | Setup step 1 done | Funnel |
+| `learning_done` | First learning finished | Funnel, time to learn |
+| `preview_question` | Owner asks in the preview | Trust moment |
+| `bot_live` | First seen on the store | Activation |
+| `first_shopper_message` | First real shopper message | Activation |
+| `lead_captured` | Lead saved | Value |
+| `handover` | Shopper asks for the store | Value |
+| `plan_upgraded`, `plan_cancelled` | Webhook | Revenue |
+
+The launch goals: half of sign-ups reach `bot_live` within a day, and three in four live bots answer at least 70% of questions without “Couldn’t answer”.
+
+## Out of scope at launch
+
+- Taking actions: order status, COD confirmation, returns, bookings (phase 9).
+- Team members with separate logins and roles.
+- Shopify App Store listing and Shopify billing (script tag steps on Shopify are fine).
+- WhatsApp Business API sending, SMS, voice.
+- Live chat where the owner types back inside the widget.
+- Languages other than English, Hindi and Tamil.
+- Images in chat, file uploads by shoppers.
+- A public API for owners, webhooks to owners, Zapier.
+- Custom domains for the widget, white-labelling beyond removing “Powered by”.
+- Mobile apps for owners (the dashboard works on a phone browser).
+
+## Open and assumed
+
+- Prices and message limits: the planning doc’s numbers stand until Balaji confirms them.
+- FAQ limits and “manual learn again once an hour” are new here.
+- “Powered by PlugReply” removal on Starter and Growth follows the plans table in the database doc.
+- Sender address `hello@plugreply.com` assumes the domain is bought.
+- Colour taken from the store’s logo is a nice-to-have; drop it if it costs more than a day.

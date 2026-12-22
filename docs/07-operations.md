@@ -1,0 +1,187 @@
+# PlugReply deployment and operations
+
+Dec 22, 2026 · @Balaji D
+
+How PlugReply is set up, configured, deployed, watched and recovered, on free tiers until there are paying customers. Accounts are created by Balaji, not by the coding agent: the agent writes config and workflows and lists what it needs.
+
+## Environments
+
+| Environment | Purpose | Supabase | Cloudflare | Address |
+| --- | --- | --- | --- | --- |
+| Local | Building and tests | `supabase start` (Docker) | `wrangler dev` with Miniflare | `localhost:3000` dashboard, `localhost:8787` chat API, `localhost:8788` learning worker |
+| Dev | Shared testing, nightly evaluation, beta before launch | Project `plugreply-dev` (free) | Workers named `*-dev` | `*.workers.dev` |
+| Prod (from phase 6) | Real stores | Project `plugreply-prod` (free until the first spend) | Workers named without suffix | `plugreply.com`, `chat.plugreply.com` once the domain is bought; `*.workers.dev` before |
+
+The free Supabase plan allows two active projects, which is exactly dev and prod. The limit counts every active project you own, including ones for other work. Each environment has its own keys for everything; nothing is shared between dev and prod.
+
+## Accounts to create (Balaji)
+
+All free. Each signs up with the PlugReply business email, kept separate from any work account.
+
+| Service | Used for | When |
+| --- | --- | --- |
+| GitHub | Repo, CI, backups workflow | Phase 0 |
+| Cloudflare | Workers, Queues, Workers AI, R2, Turnstile, DNS | Phase 0 |
+| Supabase | Two projects | Phase 0 (dev), phase 6 (prod) |
+| Resend (suggested, open) | Sign-in and alert emails | Phase 1 |
+| Dodo Payments | Test mode first, live at paid launch | Phase 5 (test), phase 8 (live: needs KYC) |
+| Google Cloud | Google sign-in OAuth client | Phase 1 |
+| UptimeRobot (not checked) | Uptime pings every 5 minutes | Phase 6 |
+| Shopify Partners | A free development store for tests | Phase 6 |
+| Domain registrar | `plugreply.com` (costs money: open) | Before the beta (phase 6), because email to real owners needs it |
+
+R2 may ask for a payment method even on the free tier (Cloudflare’s own pages don’t settle it; confirm when phase 2 first needs it). If he doesn’t want to add one yet, logos and PDFs can go in Supabase Storage (1 GB free) until then; the code reaches files only through `packages/shared/src/files.ts`, so switching is one file.
+
+## Configuration
+
+Every value is read through a zod-checked `env` object in each app; a missing value stops the app at start with the variable’s name. `.env.example` (dashboard) and `.dev.vars.example` (each Worker) list every name with a fake value.
+
+| Name | Dashboard | Chat API | Learning | Secret? |
+| --- | --- | --- | --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_URL` | ✓ | ✓ | ✓ | No |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | ✓ |  |  | No |
+| `SUPABASE_SECRET_KEY` | ✓ (server only) | ✓ | ✓ | Yes |
+| `SESSION_SIGNING_KEY` (32 bytes, base64) |  | ✓ |  | Yes |
+| `NEXT_PUBLIC_TURNSTILE_SITE_KEY` (dashboard), `TURNSTILE_SITE_KEY` (chat API) | ✓ | ✓ |  | No |
+| `TURNSTILE_SECRET_KEY` | ✓ | ✓ |  | Yes |
+| `DODO_API_KEY`, `DODO_WEBHOOK_SECRET` | ✓ |  |  | Yes |
+| `DODO_PRODUCT_STARTER_MONTHLY`, `DODO_PRODUCT_GROWTH_MONTHLY` | ✓ |  |  | No |
+| `DODO_ENV` (`test_mode` or `live_mode`) | ✓ |  |  | No |
+| `RESEND_API_KEY` |  |  | ✓ | Yes |
+| `EMAIL_FROM` |  |  | ✓ | No |
+| `PUBLIC_FILES_URL` | ✓ | ✓ |  | No |
+| `APP_URL`, `CHAT_URL` | ✓ | ✓ | ✓ | No |
+| `APP_ENV` (`local`, `dev` or `prod`) | ✓ | ✓ | ✓ | No |
+| `VERSION` (the commit, set by the deploy) |  | ✓ |  | No |
+| `AI_ANSWER_MODEL`, `AI_EMBED_MODEL` |  | ✓ | ✓ | No |
+
+Supabase’s older `anon` and `service_role` keys are being phased out, so only the new publishable (`sb_publishable_...`) and secret (`sb_secret_...`) keys are used. `NEXT_PUBLIC_*` values are built into the browser code, so the deploy workflow needs them at build time, as GitHub variables.
+
+Bindings (in `wrangler.jsonc`, not env vars): `AI` (Workers AI), `LEARN_QUEUE` and `ALERTS_QUEUE` producers, `FILES_PUBLIC` and `FILES_PRIVATE` R2 buckets, `RATE_LIMITER` (if available on the free plan). Secrets are set with `wrangler secret put` for Workers and the Cloudflare dashboard for the Next.js Worker; GitHub Actions gets `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD_DEV`, `SUPABASE_DB_PASSWORD_PROD`, `SUPABASE_PROJECT_REF_DEV`, `SUPABASE_PROJECT_REF_PROD`, `BACKUP_ENCRYPTION_KEY`, `R2_BACKUP_ACCESS_KEY_ID`, `R2_BACKUP_SECRET`, plus the variable `WORKERS_SUBDOMAIN`. Phase 0 needs only the Cloudflare ones, `SUPABASE_ACCESS_TOKEN` and the two dev ones; the rest come in phase 6.
+
+Google sign-in and custom SMTP are set in each Supabase project’s Auth settings, with redirect URLs for that environment only.
+
+### Worker config sketch
+
+Worker names: `plugreply-dashboard`, `plugreply-chat`, `plugreply-learn`, each with `-dev` on dev.
+
+```jsonc
+// workers/learn/wrangler.jsonc (prod; dev uses env.dev with -dev names)
+{
+  "name": "plugreply-learn",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "ai": { "binding": "AI" },
+  "queues": {
+    "consumers": [
+      { "queue": "learn-pages", "max_batch_size": 1, "max_retries": 3, "dead_letter_queue": "learn-dlq" },
+      { "queue": "alerts", "max_batch_size": 10, "max_retries": 5, "dead_letter_queue": "alerts-dlq" }
+    ],
+    "producers": [
+      { "queue": "learn-pages", "binding": "LEARN_QUEUE" },
+      { "queue": "alerts", "binding": "ALERTS_QUEUE" }
+    ]
+  },
+  "r2_buckets": [{ "binding": "FILES_PRIVATE", "bucket_name": "plugreply-private" }],
+  "triggers": { "crons": ["*/5 * * * *", "30 3 * * *", "30 21 * * *"] },
+  "observability": { "enabled": true }
+}
+```
+
+The chat API’s config adds `assets` for the widget build (`apps/widget/dist`), the `routes` for `chat.plugreply.com/*` once the domain exists, and producers only. The Free plan’s 5 cron triggers are per account, so dev and prod together use 6 if both run crons: dev’s learning worker runs only `*/5` and `30 21` (no daily summary), keeping the total at 5.
+
+## Repo and branches
+
+- One private repo, `main` always deployable. Work on short branches named `feat/...`, `fix/...`; squash-merge pull requests with Conventional Commit titles (`feat(chat): stream answers`).
+- Turborepo runs tasks only for changed packages.
+- Node 26 LTS (`.nvmrc`), pnpm 12 (pinned in `package.json` `packageManager`). Use the latest stable version of every tool; Dependabot suggests updates weekly.
+
+## Workflows (GitHub Actions)
+
+| Workflow | Trigger | Does |
+| --- | --- | --- |
+| `ci.yml` | Pull request; also called by the deploy workflows | Everything in the testing doc’s CI list |
+| `deploy-dev.yml` | Push to `main` | Run CI, apply migrations to dev (`supabase db push`), deploy both Workers and the dashboard to dev, smoke test |
+| `deploy-prod.yml` | Manual (`workflow_dispatch`) or a tag `v*` | Same for prod, after a backup (from phase 6). GitHub Free has no approval step for private repos, so a manual run asks you to type `prod` |
+| `backup.yml` | Nightly 20:30 UTC (2 AM India) | `pg_dump` prod, encrypt with `age`, upload to the R2 backups bucket, keep 14 daily + 8 weekly |
+| `keepalive.yml` | Every 3 days | One query to dev so the free project isn’t paused after a week idle |
+| `evals.yml` | Nightly | AI evaluation against dev, results saved as an artifact |
+
+Prod stays awake from real traffic once stores use it; before that, the uptime monitor’s deep health check (one query every 5 minutes) keeps it active.
+
+## Deploying
+
+Order for every release, done by `deploy-prod.yml`:
+
+1. Backup (the backup job runs first).
+2. Database migrations. Migrations only add: new tables, new nullable columns, new functions. A column is removed only in a later release after no code reads it (expand, then contract), so old Workers keep working during the deploy.
+3. Learning worker, then chat API, then dashboard.
+4. Widget files: the new loader is uploaded under its hash name first; `/v1/loader.js` is switched last.
+5. Smoke test: health endpoints, config for the demo bot, one preview chat with the demo bot.
+6. If the smoke test fails: `wrangler rollback` for each Worker (Cloudflare keeps earlier versions) and repoint the loader. Migrations aren’t rolled back; the expand-only rule makes that safe.
+
+Local commands the agent should create in the root `package.json`:
+
+| Command | Does |
+| --- | --- |
+| `pnpm dev` | Local Supabase, both Workers, dashboard, widget watch |
+| `pnpm test` | Unit, component, Worker tests |
+| `pnpm test:db` | pgTAP |
+| `pnpm test:e2e` | Playwright |
+| `pnpm db:new <name>` | New migration file |
+| `pnpm db:reset` | Recreate local DB with seed |
+| `pnpm db:types` | Regenerate `database.types.ts` |
+| `pnpm db:seed:volume` | 10,000 chats for speed checks |
+| `pnpm evals` | AI evaluation against dev |
+| `pnpm build:widget` | Build loader and window, check size |
+
+## Watching it
+
+| What | Where | Alert when |
+| --- | --- | --- |
+| Up or down | UptimeRobot on `/api/v1/health?deep=1` and the dashboard home | 2 failed checks in a row, by email |
+| Errors | Workers logs (observability on), a daily error count in the operator view | Over 20 server errors in 5 minutes |
+| Workers AI daily use | Neurons per day from the AI binding’s usage, stored daily | Over 80% of the free 10,000 |
+| Workers requests | Cloudflare dashboard | Over 70,000 in a day |
+| Queue backlog | Jobs older than 10 minutes in `jobs` | Any, from the 5-minute cron |
+| Database size | `pg_database_size` stored daily | Over 400 MB of 500 |
+| Emails | Resend dashboard, `alerts` table failures | Over 80 in a day (of 100) |
+| Signups and activation | `product_events` | Weekly look, no alert |
+
+Alerts to the operator are emails through the same `alerts` outbox, to an operator address in `settings`.
+
+An operator view at `/app/ops`, visible only to accounts listed in the `settings` row `operator_user_ids`, shows these numbers, the newest errors, failed jobs and the DLQ size. It reads through security definer functions that check the caller is an operator.
+
+## Runbooks
+
+| Problem | Do |
+| --- | --- |
+| Workers AI daily allowance used up | Chat answers fall back to contact options automatically. If it happens twice in a week, that’s the signal to move to Workers Paid ($5 a month) |
+| Supabase paused (dev) | Restore from the Supabase dashboard; check `keepalive.yml` ran |
+| Queue messages in a dead-letter queue | Open the operator view, read the error, fix, then re-queue with `pnpm ops:requeue <jobId>` |
+| A store reports wrong answers | Read the chat, add an FAQ for them or fix their pages; if it’s the model, add the question to the golden set |
+| A webhook didn’t update a plan | Check `webhook_events`; replay from Dodo’s dashboard; never change `plan_id` by hand without a matching Dodo record |
+| Abuse on one bot | Set `bots.status = 'paused'` and email the owner |
+| Something is badly wrong | Set `settings.chat_enabled` to false (every widget shows contact options), then follow incident response in PlugReply security |
+| Restore a backup | Download the newest dump from R2, decrypt, restore into a new Supabase project, check it, then switch the Workers’ Supabase secrets; practise once before the paid launch |
+
+## Free tiers and the first spends
+
+Nothing here costs money until one of these happens. The numbers are in PlugReply architecture, Free-tier budget.
+
+| Trigger | Spend | About |
+| --- | --- | --- |
+| Workers AI, requests or CPU limits hit more than twice a week, or the dashboard needs server rendering | Workers Paid | $5 a month |
+| Database over 400 MB, or real customers who need daily backups and no pausing | Supabase Pro | $25 a month |
+| Over 100 emails a day | Resend paid tier or a second free sender | Open |
+| Launching publicly | Domain | Open, yearly |
+
+The rule from Balaji stands: no spending until there are paying customers. Each trigger above is raised to him with the numbers before anything is bought.
+
+## Open and assumed
+
+- Domain not bought; all addresses assume `plugreply.com`. Resend sends only from a domain you own.
+- Email provider (Resend suggested) and whether R2 needs a card on file are to confirm.
+- UptimeRobot’s free plan wasn’t checked; any free 5-minute monitor will do.
+- Supabase region for prod: Mumbai if offered on free, else Singapore.

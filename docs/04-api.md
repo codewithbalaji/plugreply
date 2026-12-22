@@ -1,0 +1,302 @@
+# PlugReply API spec
+
+Dec 22, 2026 · @Balaji D
+
+Every endpoint PlugReply exposes, with request and response shapes, errors and limits. Two surfaces: the public chat API on `chat.plugreply.com` (shoppers, no login) and the dashboard’s server routes on `plugreply.com/api` (owners, Supabase login). Most owner reads and writes don’t need an endpoint: the dashboard talks to Supabase directly and RLS keeps each owner to their own rows (PlugReply database design). Shapes are written as TypeScript types; the real source is the zod schemas in `packages/shared/src/api/`, and these types are generated from them.
+
+## Rules for every endpoint
+
+- JSON in and out, UTF-8, `Content-Type: application/json`, except the message stream (server-sent events) and file uploads (multipart).
+- Every body is validated with its zod schema before anything else; unknown fields are rejected.
+- Ids are UUIDs. Bots are addressed publicly only by `publicKey` (`pk_` + 36 hex characters), never by their UUID.
+- Times are ISO 8601 in UTC (`2026-12-22T09:30:00Z`); the dashboard shows them in India time.
+- Never trust `bot_id`, `account_id` or plan data sent by a browser. The chat API takes them from the signed session token; the dashboard takes them from the signed-in user.
+- Every response carries `x-request-id` (a UUID); logs use the same id.
+- Addresses here are the production ones. In code they come from `APP_URL`, `CHAT_URL` and `PUBLIC_FILES_URL`, so local and dev work the same way.
+- Version is in the path (`/api/v1`). A breaking change means `/api/v2`, with v1 kept for at least 90 days because store pages cache the loader.
+
+### Error shape
+
+```ts
+type ApiError = {
+  error: {
+    code: ErrorCode;      // stable, for code
+    message: string;      // plain English, safe to show
+    retryAfter?: number;  // seconds, with RATE_LIMITED
+    fields?: Record<string, string>; // with VALIDATION_FAILED
+  };
+};
+```
+
+| Code | HTTP | When | Shopper sees |
+| --- | --- | --- | --- |
+| `BOT_NOT_FOUND` | 404 | Unknown, deleted or paused bot | Nothing: the button doesn’t show |
+| `DOMAIN_NOT_ALLOWED` | 403 | Origin not in the bot’s website addresses | Nothing: the button doesn’t show |
+| `TURNSTILE_FAILED` | 403 | Bot check failed | “We couldn’t start the chat. Please refresh the page.” |
+| `SESSION_EXPIRED` | 401 | Token missing, bad or older than 30 minutes | Nothing: the window gets a new session and resends once |
+| `RATE_LIMITED` | 429 | Over a rate limit | “You’re sending messages quickly. Please wait a moment.” |
+| `MESSAGE_TOO_LONG` | 413 | Over 500 characters | Counter turns red; Send is disabled before this happens |
+| `CHAT_TOO_LONG` | 409 | 30 shopper messages in one chat | “This chat is full. Start a new chat to keep going.” |
+| `VALIDATION_FAILED` | 400 | Body doesn’t match the schema | Field message, for example “Enter a 10-digit phone number” |
+| `UNAUTHORIZED` | 401 | Dashboard route without a valid login | Redirect to sign-in |
+| `FORBIDDEN` | 403 | Signed in but not the owner, or the plan doesn’t allow it | “This needs the Starter plan” (with Upgrade) |
+| `LIMIT_REACHED` | 409 | A plan limit on pages, PDFs, FAQs or bots | Plain limit message with Upgrade |
+| `INTERNAL` | 500 | Anything else | “Something went wrong. Please try again.” |
+
+The chat window never shows an error for AI trouble or a used-up message limit: those come back as fallbacks inside a normal reply (below).
+
+## Chat API (chat.plugreply.com)
+
+Served by `workers/chat-api` with Hono. The chat window page and the API share one origin, so the API sends no CORS headers except on the config endpoint, which the loader calls from the store’s page.
+
+| Method and path | Purpose | Auth |
+| --- | --- | --- |
+| `GET /v1/loader.js` | The widget loader | None |
+| `GET /w/:publicKey` | The chat window page (iframe) | None, CSP limits where it can be shown |
+| `GET /api/v1/config/:publicKey` | Bot look and welcome text | None, Origin checked |
+| `POST /api/v1/session` | Start or resume a chat | Turnstile token |
+| `POST /api/v1/messages` | Send a message, stream the answer | Session token |
+| `POST /api/v1/leads` | Save the lead form | Session token |
+| `POST /api/v1/handover` | Talk to the store | Session token |
+| `GET /api/v1/health` | Uptime check | None |
+
+### GET /v1/loader.js
+
+Static file, under 10 KB gzipped, `Cache-Control: public, max-age=300`. Older versions stay at `/v1/loader.<hash>.js` with a one-year cache so a bad release can be rolled back by repointing `/v1/loader.js`. The script reads `data-bot` from its own tag; missing or malformed means it does nothing and logs one console warning.
+
+Optional tag attributes: `data-position='left|right'` (overrides the bot setting), `data-open='true'` (opens on load, for a contact page). Nothing else is configurable from the tag, so owners don’t need to edit code after install.
+
+### GET /w/:publicKey
+
+Returns the chat window HTML. Headers: `Content-Security-Policy: frame-ancestors https://<each allowed domain> https://www.<each allowed domain>; default-src 'self'; script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; img-src 'self' https://files.plugreply.com data:; connect-src 'self'`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin`. Unknown or paused bot: 404 with an empty page. The dashboard preview uses `/w/:publicKey?preview=1`, which also allows `https://plugreply.com` as a frame ancestor and never counts messages (preview questions go through the same API with `preview: true` on the session, see below).
+
+### GET /api/v1/config/:publicKey
+
+```ts
+type BotConfig = {
+  publicKey: string;
+  name: string;                 // shown in the window header
+  storeName: string;            // used in the consent line
+  language: 'en' | 'auto';      // 'auto' = match the shopper, when the plan has more than English
+  look: {
+    color: string;              // #RRGGBB
+    position: 'left' | 'right';
+    logoUrl: string | null;     // files.plugreply.com only
+    buttonText: string | null;  // null = icon only
+  };
+  welcome: string;              // max 200 chars
+  suggestedQuestions: string[]; // up to 3
+  leadForm: { mode: 'off' | 'start' | 'after_3' | 'when_stuck'; required: boolean }; // asks name, and phone or email
+  contact: { whatsapp: boolean; email: boolean; leaveMessage: boolean };
+  turnstileSiteKey: string;
+  status: 'ready' | 'learning'; // 'learning' still shows, answers may be thin
+};
+```
+
+`Access-Control-Allow-Origin` is set to the request Origin only when that Origin is allowed; otherwise 403 `DOMAIN_NOT_ALLOWED`. Cached at the edge for 60 seconds per `publicKey` and Origin. Side effect: if the bot has no `first_seen_at`, call `mark_bot_seen` (this is how “Your bot is live” appears in the dashboard). Contact details themselves (phone, email) are not in the config; the window only learns them through `/handover`, so scrapers can’t harvest them from a public GET.
+
+### POST /api/v1/session
+
+```ts
+type SessionRequest = {
+  publicKey: string;
+  origin: string;          // from the postMessage handshake (event.origin)
+  pageUrl: string;         // the store page, max 2,000 chars
+  visitorId: string;       // UUID kept in the window's localStorage
+  turnstileToken: string;
+  conversationId?: string; // resume a chat from the last 24 hours
+  preview?: boolean;       // dashboard preview only, see below
+};
+
+type SessionResponse = {
+  token: string;           // HS256, 30 minutes
+  expiresAt: string;
+  conversationId: string;
+  history: ChatMessage[];  // when resuming, up to the last 30
+};
+
+type ChatMessage = {
+  id: string;
+  role: 'shopper' | 'bot';
+  text: string;
+  sources?: { title: string; url: string | null }[];
+  createdAt: string;
+};
+```
+
+Steps: verify Turnstile with the secret and the client IP; `resolve_bot(publicKey)`; check `origin` against `allowed_domains` (exact host or `www.` form; `localhost` only when `APP_ENV` is `local`, for tests); resume the conversation only if it belongs to this bot and visitor; otherwise insert a new one. Token claims: `{ bid, aid, cid, vid, org, prv, exp }` (bot, account, conversation, visitor, origin, preview flag, expiry). Preview sessions need the owner’s Supabase access token in `Authorization`, checked against the bot’s account, and are stored with `is_preview = true` so they never count toward usage or show in Chats.
+
+### POST /api/v1/messages
+
+Header `Authorization: Bearer <session token>`.
+
+```ts
+type MessageRequest = {
+  text: string;            // 1 to 500 chars after trimming
+  clientMessageId: string; // UUID, makes resends safe
+};
+```
+
+Response: `text/event-stream`. Events, in order:
+
+| Event | Data | Notes |
+| --- | --- | --- |
+| `meta` | `{ messageId, conversationId }` | Always first |
+| `delta` | `{ text }` | Zero or more pieces of the answer |
+| `sources` | `{ items: { title, url }[] }` | Up to 3, only when the answer used them |
+| `fallback` | `{ reason: 'not_found' \| 'limit_reached' \| 'ai_unavailable', text, contact }` | Instead of `delta`; `contact` says which buttons to show |
+| `done` | `{ counted: boolean }` | Always last on success |
+| `error` | `ApiError` | Only for rate limit, length, chat full or internal errors |
+
+A repeat `clientMessageId` within the conversation returns the saved answer as one `delta` + `done` without searching or counting again. The flow (rate limit, `peek_usage`, search, threshold, `use_message`, AI, `release_message`) is in PlugReply architecture, flow 4; keep the order exactly, because it is what keeps not-found and failed answers from being counted.
+
+### POST /api/v1/leads
+
+```ts
+type LeadRequest = {
+  name?: string;            // max 80
+  phone?: string;           // E.164 after normalising; Indian 10-digit numbers get +91
+  email?: string;           // max 254
+  note?: string;            // max 500
+  consentText: string;      // the exact sentence shown next to the checkbox
+  consent: true;            // must be literally true
+};
+type LeadResponse = { leadId: string };
+```
+
+At least one of phone or email is required. One lead per conversation; a second call updates it. Queues a `lead` alert.
+
+### POST /api/v1/handover
+
+```ts
+type HandoverRequest = {
+  channel: 'whatsapp' | 'email' | 'message';
+  message?: string;   // required for 'message', max 500
+  contact?: { name?: string; phone?: string; email?: string }; // for 'message'
+};
+type HandoverResponse =
+  | { channel: 'whatsapp'; url: string }   // https://wa.me/<number>?text=<summary>
+  | { channel: 'email'; url: string }      // mailto: with subject and summary
+  | { channel: 'message'; handoverId: string };
+```
+
+The summary is built without AI from the last 6 messages, under 500 characters, starting “Hi, I was chatting on your website about…”. A channel the owner turned off returns 400 `VALIDATION_FAILED`. Saves a `handovers` row and queues a `handover` alert for every channel.
+
+### GET /api/v1/health
+
+`{ ok: true, version: string }` without touching the database (so free-plan pings don’t use database time). A deeper check is `GET /api/v1/health?deep=1`, which runs `select 1` and is used only by the uptime monitor every 5 minutes.
+
+### Rate limits
+
+| Limit | Value | Key | Over the limit |
+| --- | --- | --- | --- |
+| Messages per chat | 20 a minute | conversation | 429 `RATE_LIMITED` |
+| Requests per visitor IP | 60 a minute | IP | 429 |
+| Messages per bot | 300 a minute | bot | 429 |
+| Sessions per IP | 10 a minute | IP | 429 |
+| Leads and handovers per chat | 5 an hour | conversation | 429 |
+
+The per-minute limits use the Workers rate limiting binding where available, otherwise a per-minute counter row in Postgres (see Open in PlugReply architecture). The binding only counts over 10 or 60 seconds, so `save_lead` and `save_handover` check the hourly limit by counting rows. All values live in `packages/shared/src/limits.ts`.
+
+## Dashboard server routes (plugreply.com/api)
+
+These exist only for work the browser can’t do with RLS alone: anything needing a secret, a queue, a file upload or an outside service. Each checks the Supabase session from the cookie and loads the account from the database, never from the body. Mutating routes need the `Origin` header to be `https://plugreply.com` (CSRF guard) on top of the cookie being `SameSite=Lax`.
+
+| Method and path | Purpose | Plan check |
+| --- | --- | --- |
+| `POST /api/bots` | Create a bot and start learning | Bot count |
+| `DELETE /api/bots/:botId` | Delete a bot, its chats and its files | None |
+| `POST /api/bots/:botId/email-steps` | “Email these steps to my developer” | One email per address an hour |
+| `POST /api/bots/:botId/learn` | Learn again now, or learn new website addresses | Pages; manual relearn once an hour |
+| `POST /api/bots/:botId/faqs` | Add or edit an FAQ, queue it | FAQ count |
+| `POST /api/uploads/pdf` | Upload a PDF and queue it | PDF count, 10 MB each |
+| `POST /api/uploads/logo` | Upload a logo | 1 MB, PNG/JPEG/WebP only |
+| `DELETE /api/sources/:sourceId` | Forget a page, PDF or FAQ | None |
+| `GET /api/leads.csv?botId=` | Download leads | None |
+| `POST /api/billing/checkout` | Start a Dodo checkout | Not already on that plan |
+| `POST /api/billing/portal` | Open Dodo’s customer portal | Has a subscription |
+| `POST /api/webhooks/dodo` | Dodo events | Signature, no login |
+| `POST /api/account/delete` | Delete the account | Typed confirmation |
+| `GET /api/account/export` | Download all your data as JSON | None, once a day |
+
+### POST /api/bots
+
+```ts
+type CreateBotRequest = { website: string }; // https URL, normalised to host
+type CreateBotResponse = { botId: string; publicKey: string; jobId: string };
+```
+
+The store name comes from the website’s title (its address if there is none) and the bot’s name is the store name plus “ Help”, cut to 40 characters; the owner can change both in Look. Inserts the bot through the user’s Supabase client (so RLS and the `bots_enforce_limits` trigger apply), then with the service key creates the job and sends the `discover` queue message. A website that doesn’t answer within 10 seconds still creates the bot and shows “We couldn’t reach your website. Check the address or try again.”
+
+### POST /api/bots/:botId/learn
+
+```ts
+type LearnRequest = { addresses?: string[] }; // extra pages to learn; defaults to a full relearn
+type LearnResponse = { jobId: string };
+```
+
+409 `LIMIT_REACHED` when the plan’s page limit is full; the message says how many pages are left.
+
+### POST /api/bots/:botId/faqs
+
+```ts
+type FaqRequest = { sourceId?: string; question: string; answer: string }; // 300 / 2,000 chars
+type FaqResponse = { sourceId: string };
+```
+
+### POST /api/uploads/pdf and /api/uploads/logo
+
+`multipart/form-data` with `botId` and `file`. The server checks the size, then the file’s first bytes (`%PDF-` for PDFs; PNG, JPEG or WebP magic bytes for logos), never just the extension or the browser’s type. SVG logos are refused because they can carry scripts. Files are stored under random names: `pdf/<accountId>/<uuid>.pdf` in the private bucket, `logo/<botId>/<uuid>.<ext>` in the public one. PDF response `{ sourceId, jobId }`; logo response `{ logoUrl }`.
+
+### Billing
+
+```ts
+type CheckoutRequest = { planId: 'starter' | 'growth'; interval: 'month' | 'year' };
+type CheckoutResponse = { url: string }; // Dodo hosted checkout
+type PortalResponse = { url: string };
+```
+
+Checkout passes `metadata.account_id`, the owner’s email and a return URL of `/app/plan?status=success`. The success page never changes the plan itself; it waits for the webhook and shows “Confirming your payment…” until the plan changes (Realtime on `accounts`), up to 2 minutes, then “This is taking longer than usual. We’ll email you when it’s done.” Yearly prices are open.
+
+### POST /api/webhooks/dodo
+
+Reads the raw body before parsing. Verifies `webhook-signature` (HMAC SHA256 over `<webhook-id>.<webhook-timestamp>.<body>` with the secret, constant-time compare), rejects a `webhook-timestamp` more than 5 minutes off, inserts `(provider, event_id)` into `webhook_events`; a duplicate returns 200 at once. Then, in one transaction:
+
+| Event | Effect |
+| --- | --- |
+| `subscription.active` | Upsert `subscriptions`; set `accounts.plan_id`, `plan_source = 'subscription'`, `period_anchor` |
+| `subscription.renewed` | Update period dates |
+| `subscription.plan_changed` | Change `plan_id` at once (upgrade) or at period end (downgrade) |
+| `subscription.past_due` | Status `past_due`, `grace_until = now + 3 days`, queue a `payment_failed` alert |
+| `subscription.on_hold` | Status `on_hold`; set the same grace only if none is running |
+| `subscription.payment_method_inactive` | No plan change (the next renewal would fail); queue a `payment_method` alert |
+| `subscription.unpaused`, `payment.succeeded` | Clear grace, status `active` |
+| `subscription.cancelled`, `subscription.expired` | Keep the plan until the period ends, then the 5-minute cron moves the account to free |
+| Anything else | Store and ignore |
+
+The subscription event names were checked against Dodo’s docs on 22 Dec 2026. Dodo sends its own deadline, `past_due_ends_at`, with `subscription.past_due`; set the same 3 days there in phase 5. Return 200 only after the transaction commits; any error returns 500 so Dodo retries (up to 8 times).
+
+### Account delete and export
+
+`POST /api/account/delete` with `{ confirm: 'DELETE' }`: cancels any Dodo subscription first, sets `accounts.deleted_at`, signs the user out and pauses all bots at once. The nightly cleanup removes the data within 30 days (PlugReply database design, retention). `GET /api/account/export` returns bots, sources (no files), chats, leads and usage as one JSON file.
+
+## Messages between the loader and the chat window
+
+`postMessage` with a fixed shape; each side checks `event.origin` (the window only accepts its parent’s origin learned in the handshake; the loader only accepts `https://chat.plugreply.com`).
+
+```ts
+type WidgetMessage =
+  | { type: 'pr:hello'; v: 1 }                         // window -> loader, on load
+  | { type: 'pr:init'; v: 1; pageUrl: string; open: boolean } // loader -> window
+  | { type: 'pr:resize'; v: 1; state: 'open' | 'closed' }    // window -> loader
+  | { type: 'pr:unread'; v: 1; count: number };             // window -> loader, badge
+```
+
+Anything else is ignored.
+
+## Open and assumed
+
+- Dodo’s list of subscription status values wasn’t found in its docs; check it in test mode in phase 5.
+- Rate limit values are starting guesses; tune after the beta.
+- Yearly billing (`interval: 'year'`) is in the shape but its price is open; leave it hidden until the price is set.
+- `data-open` and `data-position` tag attributes are additions in this spec; drop them if they complicate the WordPress plugin.

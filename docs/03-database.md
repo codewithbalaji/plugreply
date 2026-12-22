@@ -1,0 +1,645 @@
+# PlugReply database design
+
+Dec 22, 2026 · @Balaji D
+
+PlugReply keeps all its data in one Supabase Postgres database with pgvector, and every row that belongs to a store carries `account_id` so row-level security (RLS) can keep stores apart. This doc is the schema to build from: tables, indexes, RLS policies, database functions, retention and migration order. It extends the data model in Planning docs for the website chatbot SaaS (section 4) and wins where the two differ.
+
+## Rules for every table
+
+1. Every store-owned table has `account_id uuid not null`, and child tables of a bot also have `bot_id`. Yes, this repeats data on purpose: RLS policies stay one line and fast.
+2. RLS is enabled in the same migration that creates the table. A table with RLS on and no policy is closed to the browser, which is the default we want.
+3. The dashboard reads with the owner’s login (`authenticated` role). Workers use the Supabase secret key (`sb_secret_...`, the `service_role` database role), which skips RLS, so Workers only call the database functions in this doc, and each takes a `bot_id` or `account_id` worked out on the server.
+4. Owners can only change the columns listed under “Owner can update”. Plan, status, keys and usage are never writable from the browser.
+5. Names: `snake_case`, plural table names, `id uuid` primary keys (except high-volume tables, which use `bigint identity`), `created_at` and `updated_at` as `timestamptz` in UTC.
+6. `packages/db/supabase/schemas/` shows the database as it is now. Change it there first, then generate the migration from it. Never edit a migration that has run, and never change the schema by clicking in the Supabase dashboard.
+
+## Tables at a glance
+
+| Table | One row is | Written by | Owner can |
+| --- | --- | --- | --- |
+| `plans` | A plan (free, starter, growth) | Migration seed | Read (also signed out) |
+| `accounts` | One owner’s account | Sign-up trigger, server | Read, update name and alert settings |
+| `bots` | One bot for one website | Dashboard, server | Read, create, update settings (delete through the server, so files go too) |
+| `sources` | A page, PDF or FAQ the bot knows | Learning worker, server | Read (delete through the server, so files go too) |
+| `chunks` | A searchable piece of a source with its embedding | Learning worker | Nothing |
+| `jobs` | One learning run and its progress | Server, learning worker | Read |
+| `conversations` | One shopper chat | Chat API | Read, delete (messages go with it) |
+| `messages` | One shopper or bot message | Chat API | Read |
+| `leads` | A shopper’s name and phone or email | Chat API | Read, delete |
+| `handovers` | A shopper asking for the store | Chat API | Read |
+| `usage` | Messages used by one account in one month | `use_message()` | Read |
+| `subscriptions` | The account’s Dodo subscription | Billing webhook | Read |
+| `webhook_events` | A webhook already handled | Billing webhook | Nothing |
+| `alerts` | An email waiting to be sent, or sent | Chat API, jobs | Nothing |
+| `product_events` | A product milestone for your own metrics | Server, Workers | Nothing |
+| `settings` | A global switch for the operator | You, by SQL | Nothing |
+
+`handovers`, `alerts` and `product_events` are new compared with the planning doc. `usage` has no `pages_used`: pages are a running total, so they are counted from `sources`.
+
+## Extensions and helpers
+
+```sql
+-- first migration: extensions
+create extension if not exists vector with schema extensions;   -- pgvector 0.8+ (halfvec, iterative scan)
+create extension if not exists pgcrypto with schema extensions; -- gen_random_bytes
+
+-- updated_at helper used by every table that has updated_at
+create or replace function public.set_updated_at() returns trigger
+language plpgsql as $$ begin new.updated_at := now(); return new; end $$;
+
+-- Nothing new is open to browsers unless a migration grants it.
+alter default privileges in schema public revoke all on tables from anon, authenticated;
+alter default privileges in schema public revoke all on sequences from anon, authenticated;
+alter default privileges in schema public revoke execute on functions from anon, authenticated;
+alter default privileges revoke execute on functions from public;
+alter default privileges in schema public grant execute on functions to service_role;
+```
+
+The last five lines matter: Supabase can give the browser roles access to every new table and function by itself. They are a safety net only: the Supabase CLI chooses the order of the schema files itself, and in a test on 22 Dec 2026 it created `accounts` before these lines ran, which let an owner change their own plan. So every table and function also gets its own `revoke`, as shown in the next sections.
+
+## Plans and accounts
+
+```sql
+create table public.plans (
+  id text primary key,                         -- 'free' | 'starter' | 'growth'
+  name text not null,
+  price_inr_paise integer not null,            -- OPEN: final prices and GST
+  messages_per_month integer not null,
+  max_bots integer not null,
+  max_pages integer not null,                  -- total learned pages across the account
+  max_pdfs integer not null,
+  max_faqs integer not null,
+  history_days integer not null,
+  languages text[] not null,                   -- subset of {en,hi,ta}
+  show_powered_by boolean not null,
+  auto_relearn text not null check (auto_relearn in ('none','weekly','daily')),
+  has_insights boolean not null,
+  has_alerts boolean not null,                 -- lead, handover and daily summary emails
+  is_active boolean not null default true
+);
+
+insert into public.plans values
+ ('free',    'Free',    0,      100,  1, 50,   2,   50,   14,  '{en}',       true,  'none',   false, false, true),
+ ('starter', 'Starter', 99900,  2000, 1, 500,  20,  500,  90,  '{en,hi,ta}', false, 'weekly', true,  true,  true),
+ ('growth',  'Growth',  249900, 6000, 3, 2000, 100, 2000, 365, '{en,hi,ta}', false, 'daily',  true,  true,  true);
+
+create table public.accounts (
+  id uuid primary key default gen_random_uuid(),
+  owner_user_id uuid not null unique references auth.users(id) on delete cascade,
+  name text not null default '' check (char_length(name) <= 80),
+  plan_id text not null default 'free' references public.plans(id),
+  plan_source text not null default 'default'
+    check (plan_source in ('default','subscription','beta')),
+  plan_expires_at timestamptz,                 -- end of a beta offer; null = no end
+  period_anchor timestamptz not null default now(), -- free accounts: usage month starts on this day
+  alert_settings jsonb not null
+    default '{"lead":true,"handover":true,"daily_summary":false}',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  deleted_at timestamptz                       -- set when the owner deletes the account
+);
+
+-- The signed-in owner’s account id. Used by every RLS policy.
+create or replace function public.my_account_id() returns uuid
+language sql stable security definer set search_path = public as $$
+  select id from public.accounts
+  where owner_user_id = (select auth.uid()) and deleted_at is null
+$$;
+grant execute on function public.my_account_id() to authenticated;
+```
+
+Policies call it as `(select public.my_account_id())` so Postgres runs it once per query, not once per row. It lives in this migration, not the first one, because it can't be created before `accounts` exists.
+
+The plan numbers are the planning doc’s suggested limits; prices and GST are still open, so change the seed, not the code, when they’re decided. One owner has one account at launch (no team logins). A trigger on `auth.users` creates the account at sign-up:
+
+```sql
+create or replace function public.handle_new_user() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  insert into public.accounts (owner_user_id, name)
+  values (new.id, left(coalesce(new.raw_user_meta_data->>'full_name', ''), 80));
+  return new;
+end $$;
+
+create trigger on_auth_user_created after insert on auth.users
+  for each row execute function public.handle_new_user();
+```
+
+## Bots
+
+```sql
+create table public.bots (
+  id uuid primary key default gen_random_uuid(),
+  account_id uuid not null references public.accounts(id) on delete cascade,
+  name text not null check (char_length(name) between 2 and 40), -- the bot's name in the chat window
+  store_name text not null check (char_length(store_name) between 1 and 60), -- from the website's title, else its address
+  website_url text not null,                   -- https://store.example
+  public_key text not null unique
+    default ('pk_' || encode(extensions.gen_random_bytes(18), 'hex')),
+  allowed_domains text[] not null default '{}'
+    check (cardinality(allowed_domains) <= 3), -- bare hosts: 'store.example', 'staging.store.example'
+  look jsonb not null default '{}' check (pg_column_size(look) < 8192),   -- shape: BotLook in packages/shared
+  rules jsonb not null default '{}' check (pg_column_size(rules) < 16384), -- shape: BotRules in packages/shared
+  languages text[] not null default '{en}',
+  status text not null default 'learning'
+    check (status in ('learning','ready','paused')),
+  first_seen_at timestamptz,                   -- first load on a real allowed site = Live on your website
+  last_seen_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index bots_account_id on public.bots (account_id);
+```
+
+The JSON shapes live as zod schemas in `packages/shared/src/schemas/bot-settings.ts`, and the dashboard and Workers both validate with them. Owners save these straight from the browser, so the Workers must check them again when reading and use the default for anything invalid (for example a `logoUrl` that isn’t on our files address):
+
+| Field | Type | Default |
+| --- | --- | --- |
+| `look.color` | hex colour | Colour from the store’s logo if found, else `#0F766E` |
+| `look.logoUrl` | URL on the public files bucket, or null | null (shows the PlugReply bubble icon) |
+| `look.welcome` | text, max 200 | “Hi! Ask me anything about {store name}: orders, shipping, returns or products.” |
+| `look.suggestions` | 0 to 3 texts, max 60 each | Delivery time, cash on delivery, return policy |
+| `look.position` | `right` or `left` | `right` |
+| `look.buttonText` | text, max 20, or null | null (icon only) |
+| `rules.tone` | `friendly` or `formal` | `friendly` |
+| `rules.avoidTopics` | up to 10 texts, max 60 each | empty |
+| `rules.unknownReply` | text, max 300 | “I’m not sure about that. You can ask the store directly.” |
+| `rules.whatsappNumber` | E.164, India `+91` and 10 digits from 6 to 9 | null |
+| `rules.contactEmail` | email | the owner’s sign-in email |
+| `rules.leaveMessage` | boolean | true |
+| `rules.leadMode` | `off`, `start`, `after_3`, `when_stuck` | `when_stuck` |
+| `rules.leadRequired` | boolean | false |
+
+Triggers on `bots`:
+
+- `bots_enforce_limits` (before insert): locks the account row (`select ... for update`), then refuses a new bot when the account already has `plans.max_bots` bots. Without the lock, two requests at the same moment could both pass.
+- `bots_normalize` (before insert or update): lower-cases `allowed_domains`, strips `https://`, paths and ports, and drops `languages` the plan doesn’t include.
+- `set_updated_at` (before update).
+
+## What the bot knows: sources, chunks, jobs
+
+```sql
+create table public.sources (
+  id uuid primary key default gen_random_uuid(),
+  account_id uuid not null references public.accounts(id) on delete cascade,
+  bot_id uuid not null references public.bots(id) on delete cascade,
+  type text not null check (type in ('page','pdf','faq')),
+  url text,                                    -- pages only
+  title text,
+  file_key text,                               -- PDFs: key in the private R2 bucket
+  file_size integer check (file_size <= 10485760),
+  faq_question text check (char_length(faq_question) <= 300),
+  faq_answer text check (char_length(faq_answer) <= 2000),
+  content_hash text,                           -- sha-256 of the cleaned text; skip re-learning if unchanged
+  priority integer not null default 0,         -- higher = learn first (home, policies, sitemap order)
+  status text not null default 'pending'
+    check (status in ('pending','learned','skipped','failed')),
+  status_reason text,                          -- plain words for the owner: Couldn’t read this page
+  last_learned_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (bot_id, url)
+);
+create index sources_bot_status on public.sources (bot_id, status);
+create index sources_account_type on public.sources (account_id, type, status);
+
+create table public.chunks (
+  id bigint generated always as identity primary key,
+  account_id uuid not null references public.accounts(id) on delete cascade,
+  bot_id uuid not null references public.bots(id) on delete cascade,
+  source_id uuid not null references public.sources(id) on delete cascade,
+  chunk_index integer not null,
+  heading text,
+  content text not null,
+  url text,                                    -- page URL, or null for PDF and FAQ
+  token_count integer not null,
+  embedding extensions.halfvec(1024) not null, -- bge-m3
+  embedding_model text not null,               -- '@cf/baai/bge-m3'
+  fts tsvector generated always as
+    (to_tsvector('simple', coalesce(heading,'') || ' ' || content)) stored,
+  created_at timestamptz not null default now(),
+  unique (source_id, chunk_index)
+);
+create index chunks_bot_id on public.chunks (bot_id);
+create index chunks_embedding_hnsw on public.chunks
+  using hnsw (embedding extensions.halfvec_cosine_ops);
+create index chunks_fts on public.chunks using gin (fts);
+
+create table public.jobs (
+  id uuid primary key default gen_random_uuid(),
+  account_id uuid not null references public.accounts(id) on delete cascade,
+  bot_id uuid not null references public.bots(id) on delete cascade,
+  type text not null check (type in ('learn_site','relearn_site','learn_pdf','learn_faq')),
+  status text not null default 'queued'
+    check (status in ('queued','running','done','failed','cancelled')),
+  total integer not null default 0,
+  done integer not null default 0,
+  skipped integer not null default 0,
+  failed integer not null default 0,
+  error text,
+  created_at timestamptz not null default now(),
+  started_at timestamptz,
+  finished_at timestamptz,
+  updated_at timestamptz not null default now()
+);
+create index jobs_bot_created on public.jobs (bot_id, created_at desc);
+```
+
+Re-learning a page replaces its chunks in one transaction (delete by `source_id`, insert new), so a retried queue message never leaves duplicates. Each bot has at most about 8,000 chunks (2,000 pages), so if HNSW with a `bot_id` filter returns too few rows, an exact scan on `chunks_bot_id` is fast enough too; check with `explain analyze` on seeded data.
+
+## Chats, leads and handovers
+
+```sql
+create table public.conversations (
+  id uuid primary key default gen_random_uuid(),
+  account_id uuid not null references public.accounts(id) on delete cascade,
+  bot_id uuid not null references public.bots(id) on delete cascade,
+  visitor_id text not null,                    -- random id kept in the chat window’s storage
+  page_url text,
+  language text,                               -- en, hi, ta, hinglish (phase 2)
+  is_preview boolean not null default false,   -- dashboard preview: never counted, never in Chats
+  shopper_message_count integer not null default 0,
+  unanswered_count integer not null default 0,
+  has_lead boolean not null default false,
+  handed_over boolean not null default false,
+  started_at timestamptz not null default now(),
+  last_message_at timestamptz not null default now()
+);
+create index conversations_bot_last on public.conversations (bot_id, last_message_at desc) where not is_preview;
+create index conversations_account_started on public.conversations (account_id, started_at);
+
+create table public.messages (
+  id bigint generated always as identity primary key,
+  account_id uuid not null references public.accounts(id) on delete cascade,
+  bot_id uuid not null references public.bots(id) on delete cascade,
+  conversation_id uuid not null references public.conversations(id) on delete cascade,
+  client_message_id uuid,                      -- shopper rows: makes resends safe
+  role text not null check (role in ('shopper','bot')),
+  content text not null check (char_length(content) <= 4000),
+  source_ids uuid[] not null default '{}',
+  outcome text check (outcome in ('answered','not_found','limit_reached','ai_unavailable')), -- bot rows
+  counted boolean not null default false,      -- true if it used one of the month’s messages
+  model text,
+  tokens_in integer,
+  tokens_out integer,
+  latency_ms integer,
+  content_fts tsvector generated always as (to_tsvector('simple', content)) stored,
+  created_at timestamptz not null default now()
+);
+create index messages_conversation on public.messages (conversation_id, created_at);
+create index messages_bot_created on public.messages (bot_id, created_at);
+create index messages_fts on public.messages using gin (content_fts);
+create unique index messages_client_id on public.messages (conversation_id, client_message_id)
+  where client_message_id is not null;
+
+create table public.leads (
+  id uuid primary key default gen_random_uuid(),
+  account_id uuid not null references public.accounts(id) on delete cascade,
+  bot_id uuid not null references public.bots(id) on delete cascade,
+  conversation_id uuid references public.conversations(id) on delete set null,
+  name text check (char_length(name) <= 80),
+  phone text,                                  -- E.164
+  email text check (char_length(email) <= 254),
+  note text check (char_length(note) <= 500),
+  consent_text text not null,                  -- the exact consent line the shopper saw
+  consent_at timestamptz not null,
+  created_at timestamptz not null default now(),
+  check (phone is not null or email is not null)
+);
+create unique index leads_conversation on public.leads (conversation_id) where conversation_id is not null;
+create index leads_bot_created on public.leads (bot_id, created_at desc);
+
+create table public.handovers (
+  id uuid primary key default gen_random_uuid(),
+  account_id uuid not null references public.accounts(id) on delete cascade,
+  bot_id uuid not null references public.bots(id) on delete cascade,
+  conversation_id uuid references public.conversations(id) on delete set null,
+  channel text not null check (channel in ('whatsapp','email','message')),
+  shopper_name text,
+  shopper_contact text,
+  message text check (char_length(message) <= 500),
+  created_at timestamptz not null default now()
+);
+create index handovers_bot_created on public.handovers (bot_id, created_at desc);
+```
+
+Triggers set `conversations.has_lead` when a lead is inserted and `handed_over` when a handover is inserted, so the Chats filters stay correct without extra code. Turn on Supabase Realtime for `conversations`, `messages`, `jobs` (learning progress), `bots` (goes live) and `accounts` (plan changes after payment); Realtime applies RLS, so owners only receive their own rows.
+
+## Usage, billing and outbox
+
+```sql
+create table public.usage (
+  account_id uuid not null references public.accounts(id) on delete cascade,
+  period_start date not null,
+  messages_used integer not null default 0,
+  primary key (account_id, period_start)
+);
+
+create table public.subscriptions (
+  account_id uuid primary key references public.accounts(id) on delete cascade,
+  provider text not null default 'dodo',
+  provider_customer_id text,
+  provider_subscription_id text unique,
+  plan_id text references public.plans(id),
+  status text not null check (status in
+    ('pending','active','past_due','on_hold','cancelled','expired','failed')),
+  current_period_start timestamptz,
+  current_period_end timestamptz,
+  cancel_at_period_end boolean not null default false,
+  grace_until timestamptz,                     -- payment failed: plan stays until this time (3 days)
+  updated_at timestamptz not null default now()
+);
+
+create table public.webhook_events (
+  provider text not null,
+  event_id text not null,                      -- Dodo’s webhook-id header
+  type text not null,
+  received_at timestamptz not null default now(),
+  processed_at timestamptz,
+  error text,
+  primary key (provider, event_id)
+);
+
+create table public.alerts (
+  id uuid primary key default gen_random_uuid(),
+  account_id uuid references public.accounts(id) on delete cascade, -- null only for operator alerts
+  kind text not null check (kind in
+    ('lead','handover','daily_summary','usage_80','usage_100','payment_failed','payment_method',
+     'learn_done','bot_live','bot_busy','install_steps','account_deleted','operator')),
+  dedupe_key text not null unique,             -- lead:<id>, usage_80:<account>:<period>, daily:<account>:<date>
+  payload jsonb not null default '{}',         -- ids only (plus the address for install_steps); the sender reads fresh data
+  status text not null default 'pending' check (status in ('pending','sent','failed','skipped')),
+  attempts integer not null default 0,
+  last_error text,
+  created_at timestamptz not null default now(),
+  sent_at timestamptz,
+  check (account_id is not null or kind = 'operator')
+);
+create index alerts_pending on public.alerts (status, created_at) where status = 'pending';
+
+create table public.product_events (
+  id bigint generated always as identity primary key,
+  account_id uuid references public.accounts(id) on delete cascade,
+  name text not null,                          -- see Product spec, Metrics
+  props jsonb not null default '{}',
+  created_at timestamptz not null default now()
+);
+```
+
+The `dedupe_key` unique index is what makes “no alert is sent twice” true: inserting the same alert again fails quietly with `on conflict do nothing`.
+
+## Row-level security policies
+
+In the same schema file as each table, right after it: turn RLS on, `revoke all` from `anon` and `authenticated`, then grant only what this table lists. Everything else stays closed.
+
+| Table | Select | Insert | Update | Delete |
+| --- | --- | --- | --- | --- |
+| `plans` | Everyone, `is_active` rows (also `anon`, for the pricing page) | No | No | No |
+| `accounts` | `owner_user_id = auth.uid()` | No (trigger) | Columns `name`, `alert_settings` | No (server route) |
+| `bots` | Own account | Own account, limit trigger | Columns `name`, `store_name`, `website_url`, `allowed_domains`, `look`, `rules`, `languages` | No (server route) |
+| `sources`, `jobs`, `messages`, `handovers`, `usage`, `subscriptions` | Own account | No | No | No (sources: server route) |
+| `conversations`, `leads` | Own account | No | No | Own account |
+| `chunks`, `webhook_events`, `alerts`, `product_events`, `settings` | No | No | No | No |
+
+```sql
+alter table public.bots enable row level security;
+revoke all on public.bots from anon, authenticated;
+
+create policy bots_select on public.bots for select to authenticated
+  using (account_id = (select public.my_account_id()));
+create policy bots_insert on public.bots for insert to authenticated
+  with check (account_id = (select public.my_account_id()));
+create policy bots_update on public.bots for update to authenticated
+  using (account_id = (select public.my_account_id()))
+  with check (account_id = (select public.my_account_id()));
+
+-- Column-level limits: RLS decides which rows, grants decide which columns.
+grant select on public.bots to authenticated;
+grant insert (account_id, name, store_name, website_url, allowed_domains, look, rules, languages)
+  on public.bots to authenticated;
+grant update (name, store_name, website_url, allowed_domains, look, rules, languages)
+  on public.bots to authenticated;
+
+revoke all on public.accounts from anon, authenticated;
+grant select on public.accounts to authenticated;
+grant update (name, alert_settings) on public.accounts to authenticated;
+
+-- Signed-out visitors can read plans and nothing else.
+revoke all on public.plans from anon, authenticated;
+grant select on public.plans to anon, authenticated;
+```
+
+Write the other tables’ policies and grants in the same pattern; a table with a policy but no grant stays closed. The column grants matter as much as the policies: without them an owner could set their own `plan_id` to growth from the browser console.
+
+## Database functions
+
+All functions below are `security definer` with `set search_path = public, extensions`. After each function, write `revoke all on function public.<name>(<argument types>) from public, anon, authenticated;` so only `service_role` (Workers and server routes) can call it. The one exception is `my_account_id`, which owners need for the policies. Trigger functions get the `revoke` too.
+
+| Function | Called by | Does |
+| --- | --- | --- |
+| `resolve_bot(p_public_key)` | Chat API, session start | Returns bot id, account id, allowed domains, look, rules, languages, status and plan flags, or nothing if the bot, account or plan is not active |
+| `current_period_start(p_account_id)` | Usage functions | The latest monthly anniversary of `period_anchor` (UTC), for every plan. The billing webhook moves `period_anchor` when a plan starts, so yearly plans still get their messages monthly |
+| `peek_usage(p_account_id)` | Chat API, before searching | Returns used and limit, no change (cheap early exit) |
+| `use_message(p_account_id)` | Chat API, before calling the AI | Adds one message if under the limit, in one atomic step; returns allowed, used, limit |
+| `release_message(p_account_id)` | Chat API, when the AI call fails | Gives the message back (minus one, never below zero) |
+| `match_chunks(p_bot_id, p_embedding, p_query, p_match_count, p_candidates)` | Chat API | Hybrid search inside one bot; returns chunk, source, url, heading, content, similarity, whether a keyword matched, score |
+| `replace_source_chunks(p_source_id, p_chunks jsonb)` | Learning worker | Deletes and re-inserts a source’s chunks in one transaction, sets status learned |
+| `account_page_count(p_account_id)` | Learning worker | Learned pages across the account, for the plan’s page limit |
+| `mark_bot_seen(p_bot_id)` | Chat API, config request | Sets `first_seen_at` once and `last_seen_at` at most every 10 minutes |
+| `purge_expired_history()` | Daily cleanup | Deletes conversations older than each plan’s `history_days` (messages go with them) |
+| `purge_deleted_accounts()` | Daily cleanup | Deletes the sign-in user of accounts with `deleted_at` older than 7 days (assumption; must be within 30). Everything else goes with it. Deleting only the `accounts` row would leave the owner’s email behind |
+
+The rule that server code touches data only through functions means each phase also adds the ones it needs. Write them with the migration for that phase:
+
+| Phase | Functions to add |
+| --- | --- |
+| 1 | `request_account_deletion`, `delete_bot` (returns the file keys to remove) |
+| 2 | `create_job`, `add_sources`, `save_faq`, `set_source_status`, `finish_job_step`, `delete_source`, `enqueue_alert`, `claim_alerts`, `finish_alert` |
+| 3 | `start_conversation`, `get_history`, `save_exchange`, `save_lead`, `save_handover` |
+| 4 | `list_expired_files` for the R2 cleanup |
+| 5 | `apply_billing_event` (one transaction per webhook), `end_expired_plans` |
+| 6 | `db_ping` for the deep health check |
+
+The three that must be exactly right. All of them were run against Supabase Postgres 17 on 22 Dec 2026, including 50 calls at once to `use_message` at 99 of 100 (one got through):
+
+```sql
+create or replace function public.current_period_start(p_account_id uuid) returns date
+language sql stable security definer set search_path = public as $$
+  select (d.anchor + make_interval(months =>
+    (extract(year from age(d.today, d.anchor)) * 12 + extract(month from age(d.today, d.anchor)))::int))::date
+  from (select (period_anchor at time zone 'utc')::date as anchor, (now() at time zone 'utc')::date as today
+        from accounts where id = p_account_id) d
+$$;
+
+create or replace function public.use_message(p_account_id uuid)
+returns table (allowed boolean, used integer, msg_limit integer)
+language plpgsql security definer set search_path = public, extensions as $$
+declare v_limit integer; v_period date; v_used integer;
+begin
+  select p.messages_per_month into v_limit
+  from accounts a join plans p on p.id = a.plan_id
+  where a.id = p_account_id and a.deleted_at is null;
+  if v_limit is null then return query select false, 0, 0; return; end if;
+
+  v_period := current_period_start(p_account_id);
+
+  insert into usage as u (account_id, period_start, messages_used)
+  values (p_account_id, v_period, 1)
+  on conflict (account_id, period_start)
+    do update set messages_used = u.messages_used + 1
+    where u.messages_used < v_limit
+  returning u.messages_used into v_used;
+
+  if v_used is null then          -- the where clause blocked it: limit reached
+    select u.messages_used into v_used from usage u
+    where u.account_id = p_account_id and u.period_start = v_period;
+    return query select false, v_used, v_limit; return;
+  end if;
+  return query select true, v_used, v_limit;
+end $$;
+
+create or replace function public.match_chunks(
+  p_bot_id uuid,
+  p_embedding extensions.halfvec(1024),
+  p_query text,
+  p_match_count integer default 5,
+  p_candidates integer default 20)
+returns table (chunk_id bigint, source_id uuid, url text, heading text,
+               content text, similarity real, keyword_match boolean, score real)
+language plpgsql security definer set search_path = public, extensions as $$
+#variable_conflict use_column
+begin
+  perform set_config('hnsw.iterative_scan', 'relaxed_order', true); -- this call only
+  return query
+  with vec as (
+    select c.id, 1 - (c.embedding <=> p_embedding) as similarity,
+           row_number() over (order by c.embedding <=> p_embedding) as rnk
+    from chunks c
+    where c.bot_id = p_bot_id
+    order by c.embedding <=> p_embedding
+    limit p_candidates
+  ),
+  kw as (
+    select c.id, row_number() over (order by ts_rank_cd(c.fts, q) desc) as rnk
+    from chunks c, websearch_to_tsquery('simple', p_query) q
+    where c.bot_id = p_bot_id and c.fts @@ q
+    order by ts_rank_cd(c.fts, q) desc
+    limit p_candidates
+  )
+  select c.id, c.source_id, c.url, c.heading, c.content,
+         coalesce(vec.similarity, 0)::real,
+         kw.id is not null,
+         (coalesce(1.0 / (60 + vec.rnk), 0) + coalesce(1.0 / (60 + kw.rnk), 0))::real
+  from vec full outer join kw on kw.id = vec.id
+  join chunks c on c.id = coalesce(vec.id, kw.id)
+  where c.bot_id = p_bot_id
+  order by 8 desc
+  limit p_match_count;
+end $$;
+
+create or replace function public.purge_deleted_accounts() returns integer
+language plpgsql security definer set search_path = public as $$
+declare v_count integer;
+begin
+  delete from auth.users u using accounts a
+  where a.owner_user_id = u.id and a.deleted_at < now() - interval '7 days';
+  get diagnostics v_count = row_count; return v_count;
+end $$;
+```
+
+`match_chunks` merges vector and keyword results with reciprocal rank fusion (k = 60). The Chat API treats the result as “not found” when the best `similarity` is under 0.5 and `keyword_match` is false on every row. The keyword search needs every word to match, so a full question rarely matches on its own; strip common words before passing `p_query` and tune it in phase 2. That 0.5 is an assumption to tune with the golden question set (Testing doc).
+
+## How much fits in the free 500 MB
+
+Rough estimate, to check against real data in the beta: a 400-token chunk is about 1.6 KB of text, 2 KB of halfvec embedding and about 2 KB of index, so about 6 KB in all. A 200-page store is about 800 chunks, or about 5 MB. Chats add about 1 KB per message with indexes, so 2,000 messages a month is about 2 MB. That puts the free database at roughly 30 to 50 active stores, in line with the R&D doc’s 30 to 35. Check the size weekly with `select pg_size_pretty(pg_database_size(current_database()))`.
+
+## Keeping and deleting data
+
+| Data | Kept for | Removed by |
+| --- | --- | --- |
+| Conversations and messages | Plan’s `history_days` (14, 90 or 365) | `purge_expired_history()`, daily |
+| Leads | Until the owner deletes them or the account | Owner, or account purge |
+| Handovers | Same as conversations | Daily cleanup |
+| Sources, chunks, PDFs | Until the owner removes them or the bot | Owner; the learning worker deletes the R2 file |
+| Jobs | 30 days | Daily cleanup |
+| Alerts | 30 days after sending | Daily cleanup |
+| Webhook events | 90 days | Daily cleanup |
+| Product events | 1 year | Daily cleanup |
+| A deleted account | 7 days grace, then everything (assumption; the promise is within 30 days) | `purge_deleted_accounts()` plus R2 cleanup |
+
+Old chats are deleted, not archived to R2, at launch. That keeps the privacy story simple; the planning doc’s mention of old chats in R2 is dropped.
+
+## Migration order
+
+### The schemas folder
+
+```text
+packages/db/supabase/
+  schemas/       the database as it is now: read and change this
+    extensions.sql  accounts.sql  bots.sql  knowledge.sql  outbox.sql
+    chats.sql  usage.sql  billing.sql  operator.sql
+  migrations/    the steps that got it there, generated, never edited after they run
+  tests/database/  pgTAP tests
+  seed.sql       made-up stores for local use only
+```
+
+To change the database:
+
+1. Edit the file in `schemas/`. A table, its indexes, triggers, RLS, `revoke` and grants stay together in one file.
+2. Run `pnpm db:new <name>`. It compares the files with the migrations (`supabase db schema declarative sync -f <name> --no-apply`) and writes the migration, with a timestamp in its name.
+3. Read the generated SQL. A rename can come out as a drop and an add, which loses data; write that migration by hand.
+4. Run `pnpm db:reset`, `pnpm test:db` and `pnpm db:types`, and commit the schema file, migration, tests and types together.
+
+Rows can’t go in `schemas/` (the tool refuses them). Rows that every environment needs, the plans and the global switches, go in a hand-written migration made with `supabase migration new <name>`. CI runs the comparison too and fails if the folder and the migrations don’t match.
+
+Tested with Supabase CLI 3.7.0 on 22 Dec 2026 using all the SQL in this doc: column grants, RLS and functions come through, a new column gives a two-statement migration, and no change gives no migration.
+
+Each migration is written in the phase that first needs it:
+
+| Order | Name | Holds | Phase |
+| --- | --- | --- | --- |
+| 1 | `extensions` | Extensions, `set_updated_at`, closed-by-default privileges | 0 |
+| 2 | `plans_accounts` | Plans with seed, accounts, `my_account_id`, sign-up trigger, RLS | 1 |
+| 3 | `bots` | Bots, triggers, RLS, column grants | 1 |
+| 4 | `knowledge` | Sources, chunks, jobs, indexes, `replace_source_chunks`, `match_chunks`, `account_page_count` | 2 |
+| 5 | `outbox` | Alerts, product events | 2 |
+| 6 | `chats` | Conversations, messages, leads, handovers, triggers, Realtime | 3 |
+| 7 | `usage` | Usage and its functions, `resolve_bot`, `mark_bot_seen`, `settings` | 3 |
+| 8 | `cleanup` | Purge functions | 4 |
+| 9 | `billing` | Subscriptions, webhook events | 5 |
+| 10 | `operator` | `grant_beta` | 6 |
+
+After each migration, run `supabase gen types typescript --local > packages/db/src/database.types.ts` and commit the result. The RLS tests in the Testing doc run against these migrations in CI.
+
+## Seed data for development
+
+`packages/db/supabase/seed.sql` creates two test owners, Store A and Store B, each with a bot, 20 FAQ sources and a few conversations. A separate script, `pnpm db:seed:volume`, adds 10,000 conversations to Store A for the Chats speed check. Seed data is made up and never copied from a real store.
+
+## Operator tools
+
+Two small pieces for you as the operator: `settings` comes with the `usage` migration, `grant_beta` with `operator`. Neither has an endpoint; run them from the Supabase SQL editor.
+
+```sql
+-- Global switches, read by the chat API with the cached config.
+create table public.settings (
+  key text primary key,
+  value jsonb not null,
+  updated_at timestamptz not null default now()
+);
+alter table public.settings enable row level security; -- no policies: service role only
+insert into public.settings values
+  ('chat_enabled', 'true'::jsonb, now()),
+  ('operator_user_ids', '[]'::jsonb, now()),   -- auth user ids allowed to open /app/ops
+  ('operator_email', '""'::jsonb, now());      -- where operator alerts go
+
+-- Give a beta store a paid plan until a date.
+create function public.grant_beta(p_account uuid, p_plan text, p_until timestamptz)
+returns void language sql security definer set search_path = public as $$
+  update public.accounts
+     set plan_id = p_plan, plan_source = 'beta', plan_expires_at = p_until, updated_at = now()
+   where id = p_account and plan_source <> 'subscription';
+$$;
+revoke all on function public.grant_beta(uuid, text, timestamptz) from public, anon, authenticated;
+```
+
+The 5-minute cron moves beta accounts back to Free when `plan_expires_at` passes. When `chat_enabled` is false, every widget shows its welcome text and contact options only (PlugReply security, incident response).

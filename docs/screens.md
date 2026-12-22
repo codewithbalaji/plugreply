@@ -1,0 +1,541 @@
+# PlugReply screens (58)
+
+Build notes for each screen in the prototype. Routes follow [01-product.md](01-product.md) and column names follow [03-database.md](03-database.md); the route labels inside the prototype are older.
+
+## Website and help pages
+
+### Landing page
+- Route: /
+- Phase: 1 · Build plan phase 8
+- Features: #1 Sign up and create a bot, #15 Polish for production
+- Shows: What PlugReply does, how setup works, who it is for, pricing teaser, install options, FAQ.
+- Main action: Start free
+- Data: Static page. Plans and prices come from the plans table so they match Pricing.
+- Rules: No made-up numbers or customer quotes. Indian price format. Works at 360px wide.
+
+### Pricing
+- Route: /pricing
+- Phase: 1 · Build plan phase 8
+- Features: #8 Plans and usage limits, #9 Billing
+- Shows: 3 plans side by side, a full comparison, and billing FAQ.
+- Main action: Start free (or Choose Starter / Growth)
+- Data: plans table (price_inr_paise, messages_per_month, max_bots, max_pages, history_days).
+- Rules: Starter is highlighted as the most picked plan. GST wording still to confirm with Dodo.
+
+### Help centre
+- Route: /help
+- Phase: 1 · Build plan phase 8
+- Features: #3 Add to your website, #15 Polish for production
+- Shows: Search and a short list of guides, install guides first.
+- Main action: Open a guide
+- Data: Static MDX pages in the repo.
+- Rules: Help video arrives in phase 2 polish. Keep each guide one screen of steps.
+
+### Help guide: add to Shopify
+- Route: /help/shopify
+- Phase: 1 · Build plan phase 8
+- Features: #3 Add to your website, #15 Polish for production
+- Shows: 4 numbered steps with a screenshot each, and a 1-minute video.
+- Main action: Copy code
+- Data: The owner’s code is shown only when signed in; signed out it says where to find it.
+- Rules: Video is phase 2 polish. Screenshots must match the current Shopify admin.
+
+### Privacy, terms, refunds, data addendum
+- Route: /privacy (and /terms, /refunds, /dpa)
+- Phase: 1 · Build plan phase 8
+- Features: #10 Security
+- Shows: One layout for the 4 legal pages, with tabs between them.
+- Main action: None (reading page)
+- Data: Static pages.
+- Rules: Needed before taking payments (feature doc). Text comes from a lawyer or a vetted template, not from the AI agent.
+
+### Page not found
+- Route: any unknown path
+- Phase: 2 · Build plan phase 8
+- Features: #15 Polish for production
+- Shows: Plain message and a way back.
+- Main action: Go to home
+- Data: None.
+- Rules: Signed-in owners go back to the dashboard Home instead.
+
+## Sign up and sign in
+
+### Sign up
+- Route: /signin (one page for new and returning owners)
+- Phase: 1 · Build plan phase 1
+- Features: #1 Sign up and create a bot
+- Shows: Google button, or email with a sign-in link. No password, no card.
+- Main action: Continue with Google
+- Data: Supabase Auth (Google OAuth + email magic link). Creates accounts row on first sign-in.
+- Rules: Turnstile human check on the email form. Error if the email looks wrong: "Enter an email like name@shop.in".
+
+### Log in
+- Route: /signin (the same page as Sign up)
+- Phase: 1 · Build plan phase 1
+- Features: #1 Sign up and create a bot
+- Shows: Same page as Sign up. Its words fit both new and returning owners.
+- Main action: Continue with Google
+- Data: Supabase Auth.
+- Rules: A new email here still works: it creates the account and goes to setup.
+
+### Check your email
+- Route: /signin/check-email
+- Phase: 1 · Build plan phase 1
+- Features: #1 Sign up and create a bot
+- Shows: Tells the owner a link was sent, with resend and change email.
+- Main action: Open my email app (phone) / none on desktop
+- Data: Supabase Auth OTP email.
+- Rules: Resend is disabled for 60 seconds. Expired link page: "This link has expired. Send a new one." with the same button.
+
+## Setup: 3 steps to a live bot
+
+### Setup step 1: your website
+- Route: /app/setup?step=website
+- Phase: 1 · Build plan phase 2
+- Features: #1 Sign up and create a bot, #2 Teach the bot
+- Shows: One question: the website address.
+- Main action: Start learning
+- Data: Creates bots row and a learn job (jobs table).
+- Rules: Accept "priyasarees.in" without https. Check the address opens before starting.
+
+### Setup step 1: website not found
+- Route: /app/setup?step=website (error)
+- Phase: 1 · Build plan phase 2
+- Features: #1 Sign up and create a bot, #15 Polish for production
+- Shows: What went wrong and two ways forward.
+- Main action: Try again
+- Data: None saved.
+- Rules: Never show error codes.
+
+### Setup step 1: reading your pages
+- Route: /app/setup?step=website (learning)
+- Phase: 1 · Build plan phase 2
+- Features: #2 Teach the bot
+- Shows: Live progress of the first learn.
+- Main action: Next: make it yours
+- Data: jobs (done, skipped, failed, total) via Supabase Realtime.
+- Rules: The owner can move on while learning runs. Over the plan page limit: "We read your 50 most important pages. 70 were left out. Upgrade to read them all."
+
+### Setup step 2: make it yours
+- Route: /app/setup?step=look
+- Phase: 1 · Build plan phase 4
+- Features: #4 Make it yours
+- Shows: Bot name, colour, welcome message, with a live preview and a test question box.
+- Main action: Next: add to your website
+- Data: bots (name, store_name, look). Colour is picked from the site logo where possible.
+- Rules: Every field is already filled in. Preview sits above the form on a phone, beside it on desktop.
+
+### Setup step 3: choose your website type
+- Route: /app/setup?step=install
+- Phase: 1 · Build plan phase 3
+- Features: #3 Add to your website
+- Shows: Three big choices: Shopify, WordPress, Other.
+- Main action: Pick a platform
+- Data: None until a platform is picked.
+- Rules: "I’ll do it later" goes to Home in the waiting state. Platform guessed from the site and shown first.
+
+### Setup step 3: Shopify steps
+- Route: /app/setup?step=install&on=shopify
+- Phase: 1 · Build plan phase 3
+- Features: #3 Add to your website
+- Shows: 4 numbered steps with the code and a copy button.
+- Main action: Copy code
+- Data: bots.public_key in the code line.
+- Rules: After the first visit from the store, this screen shows "Live on your website" and a Go to Home button.
+
+### Setup step 3: WordPress steps
+- Route: /app/setup?step=install&on=wordpress
+- Phase: 1 · Build plan phase 6
+- Features: #3 Add to your website
+- Shows: Install the plugin, then paste the key.
+- Main action: Copy key
+- Data: bots.public_key.
+- Rules: The plugin only asks for this key. Plugin zip in beta, WordPress.org listing at launch.
+
+### Setup step 3: any website
+- Route: /app/setup?step=install&on=other
+- Phase: 1 · Build plan phase 3
+- Features: #3 Add to your website
+- Shows: The one-line code with a copy button.
+- Main action: Copy code
+- Data: bots.public_key.
+- Rules: Code is the same for every platform.
+
+### Email the steps to my developer
+- Route: /app/setup?step=install (dialog)
+- Phase: 1 · Build plan phase 3
+- Features: #3 Add to your website
+- Shows: A dialog that sends the install steps and code to someone else.
+- Main action: Send the steps
+- Data: Sends one email (see "Steps sent to your developer" email).
+- Rules: One email per address per hour. Confirmation toast "Sent to ravi@example.com".
+
+## Home
+
+### Home: waiting to go live
+- Route: /app
+- Phase: 1 · Build plan phase 4
+- Features: #1 Sign up and create a bot, #3 Add to your website
+- Shows: Not live yet, a to-do card with "Add your bot to your website" first.
+- Main action: Add to your website
+- Data: bots.last_seen_at decides Live / Waiting.
+- Rules: Flips to Live within 1 minute of the first widget load from an allowed website.
+
+### Home
+- Route: /app
+- Phase: 1 · Build plan phase 4
+- Features: #1 Sign up and create a bot, #6 Chats, #8 Plans and usage limits
+- Shows: Live status, chats and leads of the last 7 days, messages left, to-do list, questions the bot couldn’t answer.
+- Main action: Fix the top item on the to-do card
+- Data: conversations and leads (last 7 days), usage, sources (failed), messages flagged unanswered.
+- Rules: On a phone the menu sits at the bottom; on desktop on the left.
+
+### Home: 80% of messages used
+- Route: /app
+- Phase: 1 · Build plan phase 5
+- Features: #8 Plans and usage limits
+- Shows: An amber banner above every dashboard page.
+- Main action: Upgrade
+- Data: usage.messages_used vs plan limit.
+- Rules: Same day the 80% email goes out.
+
+### Home: messages used up
+- Route: /app
+- Phase: 1 · Build plan phase 5
+- Features: #8 Plans and usage limits
+- Shows: A red banner. The bot has paused AI answers.
+- Main action: Upgrade
+- Data: usage, plans.
+- Rules: The chat window shows contact options only (see "Messages used up" chat screen). No extra charges.
+
+### Home: payment failed
+- Route: /app
+- Phase: 1 · Build plan phase 5
+- Features: #9 Billing
+- Shows: A red banner with 3 days of grace.
+- Main action: Update payment
+- Data: subscription status from Dodo webhooks.
+- Rules: After 3 days the account drops to Free limits, nothing is deleted.
+
+### Switch website (Growth plan)
+- Route: /app (menu open)
+- Phase: 1 · Build plan phase 4
+- Features: #8 Plans and usage limits
+- Shows: The website switcher with each bot and "Add another website".
+- Main action: Pick a website
+- Data: bots for this account; plans.max_bots limit.
+- Rules: Free and Starter see one website and an "Upgrade for 3 websites" line in place of Add.
+
+## Chats and leads
+
+### Chats
+- Route: /app/chats
+- Phase: 1 · Build plan phase 4
+- Features: #6 Chats
+- Shows: Every chat, newest first, with search and filters.
+- Main action: Open a chat
+- Data: conversations (has_lead, handed_over, language, started_at) + first message.
+- Rules: New chats appear within 5 seconds (Realtime). Must stay fast at 10,000 chats: paginate 30 at a time.
+
+### Chats: none yet
+- Route: /app/chats
+- Phase: 1 · Build plan phase 4
+- Features: #6 Chats, #15 Polish for production
+- Shows: Empty state with what to do next.
+- Main action: Add to website
+- Data: None.
+- Rules: Every empty screen says what to do next.
+
+### One chat
+- Route: /app/chats/[id]
+- Phase: 1 · Build plan phase 4
+- Features: #6 Chats, #7 Leads, #13 Talk to a person
+- Shows: The whole conversation, which page each answer came from, the lead, and quick ways to reply outside the app.
+- Main action: Reply on WhatsApp
+- Data: messages (role, content, source_ids), leads, conversations.
+- Rules: Owner can’t type into the chat window at launch (no live chat). "Add an answer" pre-fills the FAQ dialog with the question.
+
+### Leads
+- Route: /app/leads
+- Phase: 1 · Build plan phase 4
+- Features: #7 Leads
+- Shows: Name, phone or email, date, link to the chat.
+- Main action: Download CSV
+- Data: leads (name, phone, email, consent_at, conversation_id).
+- Rules: CSV opens cleanly in Excel and Google Sheets (UTF-8 with BOM). Phone numbers checked before saving.
+
+### Leads: none yet
+- Route: /app/leads
+- Phase: 1 · Build plan phase 4
+- Features: #7 Leads, #15 Polish for production
+- Shows: Empty state.
+- Main action: Lead settings
+- Data: None.
+
+## Your bot
+
+### Your bot: what it knows
+- Route: /app/bot/knows
+- Phase: 1 · Build plan phase 2
+- Features: #2 Teach the bot
+- Shows: Pages, PDFs and FAQs with status, and Re-learn website.
+- Main action: Add an FAQ
+- Data: sources (type, url, title, status, status_reason, last_learned_at), jobs.
+- Rules: Page statuses: Learned, Skipped (with reason), Couldn’t read. Re-learn only updates changed pages. Page and PDF counts show against plan limits.
+
+### Add an FAQ
+- Route: /app/bot/knows (dialog)
+- Phase: 1 · Build plan phase 2
+- Features: #2 Teach the bot, #12 Insights
+- Shows: Question and answer boxes. Opened from Home, Insights or a chat with the question already filled in.
+- Main action: Save FAQ
+- Data: sources (type faq) → chunked and embedded at once.
+- Rules: Answered correctly within 1 minute of saving.
+
+### Upload a PDF
+- Route: /app/bot/knows (dialog)
+- Phase: 1 · Build plan phase 2
+- Features: #2 Teach the bot
+- Shows: Drop or pick a PDF up to 10 MB.
+- Main action: Upload
+- Data: R2 for the file, sources (type pdf), jobs.
+- Rules: Over the plan PDF limit: "Your plan allows 20 PDFs. Remove one or upgrade."
+
+### Your bot: look
+- Route: /app/bot/look
+- Phase: 1 · Build plan phase 4
+- Features: #4 Make it yours
+- Shows: Colour, logo, bot name, welcome, 3 suggested questions, corner, with live preview.
+- Main action: Save
+- Data: bots (name, store_name, look).
+- Rules: Preview changes at once; the live site within 60 seconds of saving.
+
+### Your bot: rules
+- Route: /app/bot/rules
+- Phase: 1 · Build plan phase 3
+- Features: #5 Bot rules, #7 Leads, #11 Hindi and Tamil, #13 Talk to a person
+- Shows: Tone, topics to avoid, what to say when it doesn’t know, contact options, when to ask for details, languages.
+- Main action: Save
+- Data: bots (rules, languages).
+- Rules: Bot answers only from the store’s information. Languages are phase 2; Free plan sees "Upgrade to add Hindi and Tamil". Advanced options sit behind "More options".
+
+### Your bot: add to website
+- Route: /app/bot/install
+- Phase: 1 · Build plan phase 3
+- Features: #3 Add to your website, #10 Security
+- Shows: Live status, platform steps, the code, and allowed website addresses.
+- Main action: Copy code
+- Data: bots.public_key, bots.allowed_domains, bots.last_seen_at.
+- Rules: Same steps as setup step 3. Allowed websites: up to 3.
+
+## Insights, plan and settings
+
+### Insights
+- Route: /app/insights
+- Phase: 2 · Build plan phase 7
+- Features: #12 Insights
+- Shows: Chats per day, top questions, unanswered questions, leads and handovers, for 7 or 30 days.
+- Main action: Add an FAQ from an unanswered question
+- Data: Aggregates over conversations, messages, leads.
+- Rules: Numbers match the Chats list. Free plan sees a locked card with Upgrade.
+
+### Plan and billing
+- Route: /app/plan
+- Phase: 1 · Build plan phase 5
+- Features: #8 Plans and usage limits, #9 Billing
+- Shows: Current plan, usage bar, plan choices, invoices, cancel.
+- Main action: Upgrade
+- Data: plans, usage, subscription + invoices from Dodo.
+- Rules: Upgrade raises limits within 1 minute of payment (webhook). Limits enforced on the server.
+
+### Upgrade: confirm and pay
+- Route: /app/plan (dialog)
+- Phase: 1 · Build plan phase 5
+- Features: #9 Billing
+- Shows: What changes, the price, then hands over to Dodo Payments’ checkout page.
+- Main action: Continue to payment
+- Data: Creates a Dodo checkout session; result comes back by webhook.
+- Rules: Payment happens on Dodo’s page. Back on PlugReply: "You’re on Growth now" toast, or the failed payment banner.
+
+### Cancel or move to a lower plan
+- Route: /app/plan (dialog)
+- Phase: 1 · Build plan phase 5
+- Features: #9 Billing
+- Shows: What the owner keeps and loses, and when.
+- Main action: Keep my plan (cancel is the second button)
+- Data: Dodo subscription cancel.
+- Rules: Plan runs to the end of the paid month. Chats past the Free 14-day history are removed after that.
+
+### Settings
+- Route: /app/settings
+- Phase: 1 · Build plan phase 4
+- Features: #14 Alerts, #9 Billing
+- Shows: Account, email alerts, appearance, links to Plan and billing and Insights, log out, delete account.
+- Main action: Save
+- Data: accounts (name, alert_settings); email from the sign-in; light or dark is kept on the device.
+- Rules: Alerts are phase 2. On a phone this page is where Insights and Plan and billing live in the menu.
+
+### Delete account
+- Route: /app/settings (dialog)
+- Phase: 1 · Build plan phase 4
+- Features: #10 Security
+- Shows: Plain warning and a typed confirmation.
+- Main action: Delete everything (danger)
+- Data: Marks account for deletion; daily job removes data, files and chats within 30 days; cancels Dodo subscription.
+- Rules: The bot stops on the website straight away.
+
+## Chat window (what shoppers see)
+
+### Chat button on the store
+- Route: widget loader (/v1/loader.js)
+- Phase: 1 · Build plan phase 3
+- Features: #3 Add to your website, #4 Make it yours
+- Shows: The round chat button in the chosen corner, with an optional first nudge.
+- Main action: Open chat
+- Data: GET bot config by public key; session token after allowed-website check + Turnstile.
+- Rules: Under 10 KB loader, shadow DOM so store styles can’t break it. Won’t start on a website that isn’t allowed.
+
+### Chat open: welcome
+- Route: widget iframe
+- Phase: 1 · Build plan phase 3
+- Features: #4 Make it yours, #10 Security
+- Shows: Welcome message, 3 suggested questions, "Answers are by AI. Privacy policy", "Powered by" on Free.
+- Main action: Ask a question
+- Data: bots (name, welcome, suggestions, color).
+- Rules: Full screen on phones, 376px wide on desktop.
+
+### Chat: answer with its source
+- Route: widget iframe
+- Phase: 1 · Build plan phase 3
+- Features: #5 Bot rules, #6 Chats
+- Shows: Answer streams word by word, with "From: page name" under it.
+- Main action: Ask another question
+- Data: POST message → chat API streams answer; saves messages with source_ids.
+- Rules: First word in under 2 seconds. Max 500 characters per message, 30 turns per chat.
+
+### Chat: the bot doesn’t know
+- Route: widget iframe
+- Phase: 1 · Build plan phase 3
+- Features: #5 Bot rules, #13 Talk to a person
+- Shows: The owner’s "doesn’t know" reply and two ways to reach the store.
+- Main action: Talk to the store
+- Data: Marks message unanswered (feeds Home and Insights).
+- Rules: Never invents a price, policy or date. WhatsApp button only when the owner gave a number; else Leave a message only.
+
+### Chat: lead form
+- Route: widget iframe
+- Phase: 1 · Build plan phase 3
+- Features: #7 Leads
+- Shows: Name and phone or email, with a consent line and Skip.
+- Main action: Send my details
+- Data: leads (name, phone, email, consent_at).
+- Rules: When it shows follows the owner’s rule. Skip hidden only if the owner made it required. Indian numbers checked: "Enter all 10 digits of your number."
+
+### Chat: talk to the store on WhatsApp
+- Route: widget iframe → wa.me link
+- Phase: 2 · Build plan phase 7
+- Features: #13 Talk to a person
+- Shows: Confirms WhatsApp is opening, with the summary that will be filled in.
+- Main action: Open WhatsApp
+- Data: Sets conversations.handed_over. Summary text built from the chat.
+- Rules: Works on Android, iPhone and desktop (wa.me link with text).
+
+### Chat: leave a message
+- Route: widget iframe
+- Phase: 2 · Build plan phase 7
+- Features: #13 Talk to a person
+- Shows: Short form when the owner has no WhatsApp number, or the shopper prefers it.
+- Main action: Send message
+- Data: handovers (channel message) + conversations.handed_over; email alert to owner within 1 minute (Starter and Growth).
+
+### Chat: message sent
+- Route: widget iframe
+- Phase: 2 · Build plan phase 7
+- Features: #13 Talk to a person
+- Shows: Confirmation and when to expect a reply.
+- Main action: Back to chat
+- Data: None.
+
+### Chat: store’s messages used up
+- Route: widget iframe
+- Phase: 1 · Build plan phase 5
+- Features: #8 Plans and usage limits
+- Shows: Only the welcome and contact options. Never an error.
+- Main action: Talk to the store
+- Data: Chat API returns limit_reached before calling the AI.
+- Rules: Same view when the AI service is down or slow.
+
+### Chat in Tamil
+- Route: widget iframe
+- Phase: 2 · Build plan phase 7
+- Features: #11 Hindi and Tamil
+- Shows: Replies in the shopper’s language; the window’s own words are translated too.
+- Main action: Ask a question
+- Data: conversations.language detected per message.
+- Rules: Hinglish question gets a Hinglish or Hindi reply. Starter and Growth only.
+
+## WordPress plugin
+
+### WordPress plugin settings
+- Route: wp-admin → Settings → PlugReply
+- Phase: 1 · Build plan phase 6
+- Features: #3 Add to your website
+- Shows: One box for the key, Save, and a status line.
+- Main action: Save
+- Data: Stores the key in wp_options; prints the script tag in the footer.
+- Rules: The plugin asks for nothing else. Zip for the beta, WordPress.org listing at launch.
+
+## Emails PlugReply sends
+
+### Email: sign-in link
+- Route: Supabase Auth email template
+- Phase: 1 · Build plan phase 1
+- Features: #1 Sign up and create a bot
+- Shows: One button to sign in.
+- Main action: Sign in to PlugReply
+- Data: Supabase Auth.
+- Rules: Link works for 1 hour.
+
+### Email: steps sent to your developer
+- Route: transactional email
+- Phase: 1 · Build plan phase 3
+- Features: #3 Add to your website
+- Shows: The install steps and code, sent to someone else.
+- Main action: None (instructions)
+- Rules: From address says it was sent on Priya’s behalf.
+
+### Email: messages running low or used up
+- Route: transactional email
+- Phase: 1 · Build plan phase 5
+- Features: #8 Plans and usage limits
+- Shows: Sent at 80% and at 100%. This is the 80% version.
+- Main action: Upgrade
+- Data: usage.
+- Rules: Each sent once per month.
+
+### Email: new lead
+- Route: transactional email
+- Phase: 2 · Build plan phase 7
+- Features: #14 Alerts
+- Shows: Who, how to reach them, what they asked.
+- Main action: Open chat
+- Data: leads, conversations.
+- Rules: Arrives within 1 minute. Never sent twice. Can be turned off in Settings.
+
+### Email: shopper asked for the store
+- Route: transactional email
+- Phase: 2 · Build plan phase 7
+- Features: #13 Talk to a person, #14 Alerts
+- Shows: A left message or a WhatsApp handover, with the chat summary.
+- Main action: Open chat
+- Data: conversations.handed_over.
+- Rules: Arrives within 1 minute.
+
+### Email: daily summary
+- Route: scheduled email, 9 am India time
+- Phase: 2 · Build plan phase 7
+- Features: #14 Alerts
+- Shows: Yesterday’s chats, leads, handovers and questions the bot couldn’t answer.
+- Main action: Add answers
+- Data: Same numbers as Insights.
+- Rules: Skipped on days with no chats.
