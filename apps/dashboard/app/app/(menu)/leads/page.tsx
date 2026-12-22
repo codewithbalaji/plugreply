@@ -8,7 +8,7 @@ export default function Leads() {
       <h1 className="font-heading text-h1">Leads</h1>
       <Card>
         <EmptyState icon={<Users size={32} aria-hidden />} title="No leads yet">
-          Leads appear when shoppers share their phone or email.
+          Leads appear when visitors share their phone or email.
         </EmptyState>
       </Card>
     </>

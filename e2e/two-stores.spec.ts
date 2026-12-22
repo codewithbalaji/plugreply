@@ -65,7 +65,7 @@ test("every screen, from setup to signing out", async ({ browser }, { project })
   await checkScreen(page, "setup", project.name);
   await page.getByLabel("Website address").fill("my shop");
   await page.getByRole("button", { name: "Add my website" }).click();
-  await expect(page.getByRole("alert").filter({ hasText: "Try yourstore.in" })).toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: "Try yourbusiness.in" })).toBeVisible();
   await checkScreen(page, "setup-error", project.name);
   await addWebsite(page, "priyasarees.in");
   await checkScreen(page, "home", project.name);

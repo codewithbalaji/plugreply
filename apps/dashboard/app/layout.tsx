@@ -18,7 +18,7 @@ const nunitoSans = Nunito_Sans({
 
 export const metadata: Metadata = {
   title: "PlugReply",
-  description: "A chat helper for your online store.",
+  description: "A chat helper for your business website.",
   icons: { icon: appIcon.src },
   // The commit that was built. The deploy checks it to know the new version is live.
   other: { version: process.env.VERSION ?? "local" },

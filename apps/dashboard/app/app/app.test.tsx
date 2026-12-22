@@ -123,7 +123,7 @@ test("setup saves the website and goes on to Home", async () => {
   open("/app/setup", <Setup />);
   await screen.findByLabelText("Website address");
   add("my shop");
-  expect(screen.getByRole("alert").textContent).toMatch(/Try yourstore.in/);
+  expect(screen.getByRole("alert").textContent).toMatch(/Try yourbusiness.in/);
   expect(post).not.toHaveBeenCalled();
 
   bots.mockReturnValue({ data: [bot], error: null });

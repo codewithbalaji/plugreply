@@ -2,7 +2,7 @@
 
 Dec 21, 2026 · Research for your micro SaaS
 
-> Research from 21 Dec 2026, kept as it was. The planning doc has the current plans and prices.
+> Research from 21 Dec 2026, kept as it was. On 22 Dec Balaji chose every kind of business instead of one niche. The planning doc has the current plans and prices.
 
 ## The short answer
 

@@ -13,8 +13,8 @@ export default function Home() {
           Your bot for {bot?.store_name} is saved
         </h2>
         <p>
-          Next, it will learn your website, so it can answer questions about your products, delivery
-          and returns. That part isn't ready yet. There's nothing you need to do now.
+          Next, it will learn your website, so it can answer your visitors' questions. That part
+          isn't ready yet. There's nothing you need to do now.
         </p>
       </Card>
     </>

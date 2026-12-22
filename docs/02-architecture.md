@@ -2,7 +2,7 @@
 
 Dec 22, 2026 · @Balaji D
 
-PlugReply is one Next.js app for owners, two Cloudflare Workers (chat and learning), one Supabase database and Workers AI, all on free tiers. Shoppers only ever touch the chat Worker; owners only touch the Next.js app; the learning Worker has no public address. This doc says what each part does, how requests flow, and why it’s built this way. Table and function names come from PlugReply database design; endpoints from PlugReply API spec.
+PlugReply is one Next.js app for owners, two Cloudflare Workers (chat and learning), one Supabase database and Workers AI, all on free tiers. Visitors only ever touch the chat Worker; owners only touch the Next.js app; the learning Worker has no public address. This doc says what each part does, how requests flow, and why it’s built this way. Table and function names come from PlugReply database design; endpoints from PlugReply API spec.
 
 ## Web addresses
 
@@ -15,7 +15,7 @@ The domain isn’t bought yet, so these assume `plugreply.com`. Until it is, eve
 | `files.plugreply.com` | Public R2 bucket: bot logos only | R2 bucket `plugreply-public` |
 | (none) | Queue consumer and scheduled jobs | `workers/learn` |
 
-Shopper traffic lives on a different host from the owner dashboard on purpose: a bug in the chat window can’t read owner sign-in cookies, and a store can block or allow one host cleanly.
+Visitor traffic lives on a different host from the owner dashboard on purpose: a bug in the chat window can’t read owner sign-in cookies, and a business can block or allow one host cleanly.
 
 ## Parts
 
@@ -25,16 +25,16 @@ Shopper traffic lives on a different host from the owner dashboard on purpose: a
 | Widget loader (`apps/widget/loader`) | Plain TypeScript built to one file under 10 KB, served as static assets by the chat Worker | Chat window by `postMessage` | None |
 | Chat window (`apps/widget/window`) | Preact page in an iframe on `chat.plugreply.com` | Chat API, same origin, so no CORS | None (Turnstile site key is public) |
 | Chat API (`workers/chat-api`) | Cloudflare Worker with Hono for routing | Supabase with the secret key, only through database functions; Workers AI; Turnstile; Queue producer `alerts` | Supabase secret key, session signing key, Turnstile secret |
-| Learning worker (`workers/learn`) | Cloudflare Worker: Queue consumer plus Cron Triggers | Store websites (fetch), R2, Workers AI, Supabase with the secret key, email provider | Supabase secret key, email API key |
+| Learning worker (`workers/learn`) | Cloudflare Worker: Queue consumer plus Cron Triggers | Business websites (fetch), R2, Workers AI, Supabase with the secret key, email provider | Supabase secret key, email API key |
 | Database | Supabase Postgres + pgvector, Auth, Realtime | Nobody calls out from it | n/a |
 | AI | Workers AI: Gemma 4 26B-A4B (`@cf/google/gemma-4-26b-a4b-it`) for answers (to confirm, see Open), `@cf/baai/bge-m3` for embeddings, `toMarkdown` for pages and PDFs | n/a | n/a |
 | Files | R2: `plugreply-public` (logos), `plugreply-private` (PDFs), `plugreply-backups` (encrypted nightly dumps) | n/a | n/a |
 | Email | A free sending tier, Resend suggested (open) | n/a | n/a |
 | Payments | Dodo Payments: checkout, customer portal, webhooks | Dashboard webhook route | n/a |
 
-*Diagram: Shoppers reach only the chat Worker; owners only the dashboard (PlugReply parts · 9 boxes)*
+*Diagram: Visitors reach only the chat Worker; owners only the dashboard (PlugReply parts · 9 boxes)*
 
-Store website · loader.js + chat window\
+Business website · loader.js + chat window\
 Owner's browser · plugreply.com/app\
 Chat API Worker · chat.plugreply.com\
 Dashboard (Next.js) · pages, server routes\
@@ -43,7 +43,7 @@ Workers AI · answers, embeddings\
 Supabase · pgvector + RLS\
 Learning worker · queue + crons\
 R2 files · logos, PDFs, backups\
-shopper chats\
+visitor chats\
 signed in\
 queue\
 webhook
@@ -90,31 +90,31 @@ plugreply/
 
 One page per queue message keeps each run well inside the free plan’s 50 subrequests and 10 ms CPU per invocation, and lets a failed page retry alone (3 tries, then the dead-letter queue and `status = failed` with a plain reason).
 
-### 3. The widget loads on a store page
+### 3. The widget loads on a website page
 
-1. The store page includes `<script src='https://chat.plugreply.com/v1/loader.js' data-bot='pk_...' async>`.
+1. The website page includes `<script src='https://chat.plugreply.com/v1/loader.js' data-bot='pk_...' async>`.
 2. The loader fetches `GET /api/v1/config/:publicKey` (cached 60 s at Cloudflare’s edge). The browser sets the `Origin` header, so the chat API can call `mark_bot_seen` when that origin is an allowed domain: that’s how the dashboard knows the bot is live.
-3. The loader draws the round button inside a shadow DOM. Nothing else loads until the shopper taps it.
+3. The loader draws the round button inside a shadow DOM. Nothing else loads until the visitor taps it.
 4. On tap, the loader adds an iframe pointing at `/w/:publicKey`. That page is served with `Content-Security-Policy: frame-ancestors` set to the bot’s allowed domains, so browsers refuse to show the chat window on any other site.
-5. The window and the loader shake hands with `postMessage`; the window takes the store’s origin from the message event, which the browser fills in and a page can’t fake.
+5. The window and the loader shake hands with `postMessage`; the window takes the website’s origin from the message event, which the browser fills in and a page can’t fake.
 6. The window runs Turnstile, then calls `POST /api/v1/session` with the public key, the origin, the page URL, the Turnstile token and its `visitor_id`. The API checks the bot, the origin against `allowed_domains` and the Turnstile token, creates the conversation, and returns a session token signed with HMAC (30 minutes).
 
-### 4. A shopper message is answered
+### 4. A visitor message is answered
 
 1. `POST /api/v1/messages` with the session token. The API checks the token, the rate limits (20 a minute per chat, 60 per IP, 300 per bot), message length (500 characters) and the 30-turn cap.
 2. `peek_usage`: if the month’s messages are used up, reply with the `limit_reached` fallback (contact options) without calling the AI.
-3. Embed the question (with the previous shopper message for follow-ups) and call `match_chunks` for this bot.
+3. Embed the question (with the previous visitor message for follow-ups) and call `match_chunks` for this bot.
 4. If the best similarity is under the threshold and nothing matched by keyword, send the `not_found` fallback: the bot’s “doesn’t know” reply plus contact options. This doesn’t use a message.
 5. Otherwise `use_message`. If it says no, send `limit_reached`. If yes, build the prompt (bot rules + top 5 chunks + the last 6 turns) and stream the answer from `generateAnswer` as server-sent events.
 6. If the AI call fails or takes over 15 s for the first word, call `release_message` and send the `ai_unavailable` fallback.
-7. Save the shopper and bot messages with sources, outcome, token counts and latency. Bump conversation counters. Queue `usage_80` or `usage_100` alerts when a threshold is crossed.
+7. Save the visitor and bot messages with sources, outcome, token counts and latency. Bump conversation counters. Queue `usage_80` or `usage_100` alerts when a threshold is crossed.
 
 The target is the first word on screen in under 2 seconds.
 
-### 5. Leads and talking to the store
+### 5. Leads and talking to the business
 
 - Lead form submit: `POST /api/v1/leads`. Phone checked as E.164 (India by default), consent text and time stored, `lead` alert queued.
-- Talk to the store: `POST /api/v1/handover`. For WhatsApp the API returns a `wa.me` link with a short summary of the chat (written from the last 6 messages, no AI call, under 500 characters); the window opens it in a new tab. For “Leave a message” it saves the handover and queues a `handover` alert.
+- Talk to the business: `POST /api/v1/handover`. For WhatsApp the API returns a `wa.me` link with a short summary of the chat (written from the last 6 messages, no AI call, under 500 characters); the window opens it in a new tab. For “Leave a message” it saves the handover and queues a `handover` alert.
 
 ### 6. Billing
 
@@ -130,21 +130,21 @@ The free plan allows 5 Cron Triggers per account; PlugReply uses 3, all on the l
 | --- | --- | --- |
 | `*/5 * * * *` | Every 5 minutes | Re-queues stuck jobs and alerts still pending after 2 minutes; ends beta plans past `plan_expires_at`; applies payment grace endings |
 | `30 3 * * *` | 9:00 AM daily | Queues daily summary alerts for accounts that turned them on |
-| `30 21 * * *` | 3:00 AM daily | `purge_expired_history`, `purge_deleted_accounts`, old jobs, alerts and webhook events; queues weekly (Starter, Sundays) and daily (Growth) re-learn jobs. Only pages whose sitemap date changed get a message: one full Growth store (2,000 pages) would use 6,000 of the day’s 10,000 free queue operations |
+| `30 21 * * *` | 3:00 AM daily | `purge_expired_history`, `purge_deleted_accounts`, old jobs, alerts and webhook events; queues weekly (Starter, Sundays) and daily (Growth) re-learn jobs. Only pages whose sitemap date changed get a message: one full Growth business (2,000 pages) would use 6,000 of the day’s 10,000 free queue operations |
 
 The nightly database backup and the dev project’s keep-alive ping run as GitHub Actions, not Workers (PlugReply deployment and operations).
 
-### 8. Settings reach the store
+### 8. Settings reach the website
 
-Owner edits in the dashboard write straight to `bots` through RLS. The config endpoint is cached for 60 seconds, so a saved change shows on the store within a minute; the preview in the dashboard renders the same chat window with unsaved settings, so it changes at once.
+Owner edits in the dashboard write straight to `bots` through RLS. The config endpoint is cached for 60 seconds, so a saved change shows on the website within a minute; the preview in the dashboard renders the same chat window with unsaved settings, so it changes at once.
 
 ## Key decisions
 
 | Decision | Why | Turned down |
 | --- | --- | --- |
-| Own RAG on Supabase pgvector | One database, free, full control of store separation | Cloudflare AI Search (1,000 free queries a month), a separate vector database |
+| Own RAG on Supabase pgvector | One database, free, full control of business separation | Cloudflare AI Search (1,000 free queries a month), a separate vector database |
 | Workers AI behind `packages/ai` | Free daily allowance; one place to swap to a paid API later | Calling a model API from many places |
-| Chat window in an iframe on our own host | Store CSS can’t break it; CSP `frame-ancestors` blocks copying the bot to other sites; no CORS | Rendering the chat inside the store page |
+| Chat window in an iframe on our own host | The website’s CSS can’t break it; CSP `frame-ancestors` blocks copying the bot to other sites; no CORS | Rendering the chat inside the website page |
 | Workers call only database functions with `bot_id` from the server | The secret key skips RLS, so the functions are the guard rail | Workers writing ad-hoc SQL or trusting ids from the browser |
 | One page per queue message | Fits free-plan CPU and subrequest limits; failed pages retry alone | One long crawl per bot |
 | Outbox table for emails (`alerts`) | A unique key means no alert is sent twice, even after retries | Sending email inline in the chat request |
@@ -162,7 +162,7 @@ Limits checked on 21 to 22 December 2026 unless marked.
 | Workers AI | 10,000 neurons a day (R&D doc) | About 480 answered messages a day | Workers Paid, then pay per use |
 | Queues | 10,000 operations a day, messages kept 24 hours | About 3 operations per message, so roughly 3,000 pages learned a day | Workers Paid |
 | Cron Triggers | 5 per account | 3 | n/a |
-| Supabase | 500 MB database, 50,000 monthly users, pauses after a week idle, no backups | About 30 to 50 stores | Supabase Pro, $25 a month |
+| Supabase | 500 MB database, 50,000 monthly users, pauses after a week idle, no backups | About 30 to 50 businesses | Supabase Pro, $25 a month |
 | Supabase email | 2 emails an hour, team addresses only | Not usable for real owners | Custom SMTP from day one |
 | R2 | 10 GB stored (R&D doc) | Logos, PDFs, encrypted dumps | Pay per GB |
 | Resend | 100 emails a day, 3,000 a month | Sign-in links plus alerts | Paid tier or a second provider |
@@ -170,18 +170,18 @@ Limits checked on 21 to 22 December 2026 unless marked.
 
 ## When something fails
 
-| Failure | Shopper sees | Owner sees |
+| Failure | Visitor sees | Owner sees |
 | --- | --- | --- |
 | Workers AI down or slow | Contact options (`ai_unavailable`), never an error | Nothing; the message isn’t counted |
 | Monthly messages used up | Welcome text and contact options | Home banner and 100% email |
-| Supabase unreachable | “Chat is busy, please try again in a minute” plus the store’s contact options from the cached config | Dashboard error page in plain words |
+| Supabase unreachable | “Chat is busy, please try again in a minute” plus the business’s contact options from the cached config | Dashboard error page in plain words |
 | A page can’t be read | n/a | “Couldn’t read this page. Add its information as an FAQ.” |
-| Daily Workers request limit hit | The chat button doesn’t show (routes fail open, so the store page is unaffected) | Error emails to you, the operator |
+| Daily Workers request limit hit | The chat button doesn’t show (routes fail open, so the website page is unaffected) | Error emails to you, the operator |
 | Webhook processing fails | n/a | Plan updates when Dodo retries (up to 8 tries) |
 
 ## Room for phase 9 (agentic actions)
 
-Not built at launch, but the shapes leave room: `packages/ai` gains tool calling, a new `integrations` table holds each store’s encrypted Shopify or WooCommerce tokens, a `tool_calls` table logs every action, and the chat API gets a tool step between search and answer. Nothing in phases 0 to 8 should depend on these.
+Not built at launch, but the shapes leave room: `packages/ai` gains tool calling, a new `integrations` table holds each business’s encrypted Shopify or WooCommerce tokens, a `tool_calls` table logs every action, and the chat API gets a tool step between search and answer. Nothing in phases 0 to 8 should depend on these.
 
 ## Open and assumed
 

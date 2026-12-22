@@ -38,16 +38,16 @@ export function WebsiteForm() {
     <form onSubmit={save} noValidate className="flex flex-col gap-5">
       <h1 className="font-heading text-h1">What's your website address?</h1>
       <p className="text-ink-muted">
-        Your bot will answer shoppers from what is on your website: products, delivery and returns.
+        Your bot will answer your visitors from what is on your website.
       </p>
       <TextInput
         label="Website address"
-        hint="The address shoppers type to visit your store."
+        hint="The address people type to visit your website."
         name="website"
         inputMode="url"
         autoComplete="url"
         autoCapitalize="none"
-        placeholder="yourstore.in"
+        placeholder="yourbusiness.in"
         value={website}
         onChange={(event) => setWebsite(event.target.value)}
         error={error}

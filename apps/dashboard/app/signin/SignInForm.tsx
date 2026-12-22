@@ -36,7 +36,7 @@ export function SignInForm() {
     event.preventDefault();
     setError(undefined);
     const address = z.email().safeParse(email.trim());
-    setEmailError(address.success ? undefined : "Enter an email like name@shop.in");
+    setEmailError(address.success ? undefined : "Enter an email like name@business.in");
     if (!address.success) return;
     if (!token) {
       setError(
@@ -70,7 +70,7 @@ export function SignInForm() {
           type="email"
           name="email"
           autoComplete="email"
-          placeholder="you@yourshop.in"
+          placeholder="you@yourbusiness.in"
           value={email}
           onChange={(event) => setEmail(event.target.value)}
           error={emailError}

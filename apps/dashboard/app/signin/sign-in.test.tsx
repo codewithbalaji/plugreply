@@ -43,7 +43,7 @@ const askForLink = (email: string) => {
 test("a wrong email is explained and nothing is sent", async () => {
   render(<SignIn />);
   askForLink("priya");
-  expect(await screen.findByText("Enter an email like name@shop.in")).toBeDefined();
+  expect(await screen.findByText("Enter an email like name@business.in")).toBeDefined();
   expect(auth.signInWithOtp).not.toHaveBeenCalled();
 });
 

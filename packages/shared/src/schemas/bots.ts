@@ -8,7 +8,7 @@ export const createBotRequest = z.strictObject({
     if (host) return host;
     context.addIssue({
       code: "custom",
-      message: "That doesn't look like a website address. Try yourstore.in",
+      message: "That doesn't look like a website address. Try yourbusiness.in",
     });
     return z.NEVER;
   }),

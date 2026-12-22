@@ -1,6 +1,6 @@
 /**
  * The host of a website address someone typed, or undefined when it isn't one.
- * "http://www.Yourstore.in/shop" gives "www.yourstore.in".
+ * "http://www.Yourbusiness.in/about" gives "www.yourbusiness.in".
  */
 export function websiteHost(typed: string): string | undefined {
   const text = typed.trim();

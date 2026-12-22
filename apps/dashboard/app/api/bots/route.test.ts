@@ -58,8 +58,8 @@ test("something that isn't a website is explained", async () => {
   expect(status).toBe(400);
   expect(error).toEqual({
     code: "VALIDATION_FAILED",
-    message: "That doesn't look like a website address. Try yourstore.in",
-    fields: { website: "That doesn't look like a website address. Try yourstore.in" },
+    message: "That doesn't look like a website address. Try yourbusiness.in",
+    fields: { website: "That doesn't look like a website address. Try yourbusiness.in" },
   });
 });
 

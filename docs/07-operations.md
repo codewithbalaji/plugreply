@@ -10,7 +10,7 @@ How PlugReply is set up, configured, deployed, watched and recovered, on free ti
 | --- | --- | --- | --- | --- |
 | Local | Building and tests | `supabase start` (Docker) | `wrangler dev` with Miniflare | `localhost:3000` dashboard, `localhost:8787` chat API, `localhost:8788` learning worker |
 | Dev | Shared testing, nightly evaluation, beta before launch | Project `plugreply-dev` (free) | Workers named `*-dev` | `plugreply.bkads.in` dashboard, `plugreply-chat-dev.*.workers.dev` chat API until phase 3 |
-| Prod (from phase 6) | Real stores | Project `plugreply-prod` (free until the first spend) | Workers named without suffix | `plugreply.com`, `chat.plugreply.com` once the domain is bought; `*.workers.dev` before |
+| Prod (from phase 6) | Real businesses | Project `plugreply-prod` (free until the first spend) | Workers named without suffix | `plugreply.com`, `chat.plugreply.com` once the domain is bought; `*.workers.dev` before |
 
 The free Supabase plan allows two active projects, which is exactly dev and prod. The limit counts every active project you own, including ones for other work. Each environment has its own keys for everything; nothing is shared between dev and prod.
 
@@ -110,7 +110,7 @@ The dashboard serves pages made at build time from its static files (OpenNext’
 | `keepalive.yml` | Every 3 days | One query to dev so the free project isn’t paused after a week idle |
 | `evals.yml` | Nightly | AI evaluation against dev, results saved as an artifact |
 
-Prod stays awake from real traffic once stores use it; before that, the uptime monitor’s deep health check (one query every 5 minutes) keeps it active.
+Prod stays awake from real traffic once businesses use it; before that, the uptime monitor’s deep health check (one query every 5 minutes) keeps it active.
 
 ## Deploying
 
@@ -166,7 +166,7 @@ An operator view at `/app/ops`, visible only to accounts listed in the `settings
 | Workers AI daily allowance used up | Chat answers fall back to contact options automatically. If it happens twice in a week, that’s the signal to move to Workers Paid ($5 a month) |
 | Supabase paused (dev) | Restore from the Supabase dashboard; check `keepalive.yml` ran |
 | Queue messages in a dead-letter queue | Open the operator view, read the error, fix, then re-queue with `pnpm ops:requeue <jobId>` |
-| A store reports wrong answers | Read the chat, add an FAQ for them or fix their pages; if it’s the model, add the question to the golden set |
+| A business reports wrong answers | Read the chat, add an FAQ for them or fix their pages; if it’s the model, add the question to the golden set |
 | A webhook didn’t update a plan | Check `webhook_events`; replay from Dodo’s dashboard; never change `plan_id` by hand without a matching Dodo record |
 | Abuse on one bot | Set `bots.status = 'paused'` and email the owner |
 | Something is badly wrong | Set `settings.chat_enabled` to false (every widget shows contact options), then follow incident response in PlugReply security |

@@ -67,7 +67,7 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Shows: Google button, or email with a sign-in link. No password, no card.
 - Main action: Continue with Google
 - Data: Supabase Auth (Google OAuth + email magic link). Creates accounts row on first sign-in.
-- Rules: Turnstile human check on the email form. Error if the email looks wrong: "Enter an email like name@shop.in".
+- Rules: Turnstile human check on the email form. Error if the email looks wrong: "Enter an email like name@business.in".
 
 ### Log in
 - Route: /signin (the same page as Sign up)
@@ -141,7 +141,7 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Shows: 4 numbered steps with the code and a copy button.
 - Main action: Copy code
 - Data: bots.public_key in the code line.
-- Rules: After the first visit from the store, this screen shows "Live on your website" and a Go to Home button.
+- Rules: After the first visit from the website, this screen shows "Live on your website" and a Go to Home button.
 
 ### Setup step 3: WordPress steps
 - Route: /app/setup?step=install&on=wordpress
@@ -317,7 +317,7 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Shows: Tone, topics to avoid, what to say when it doesn’t know, contact options, when to ask for details, languages.
 - Main action: Save
 - Data: bots (rules, languages).
-- Rules: Bot answers only from the store’s information. Languages are phase 2; Free plan sees "Upgrade to add Hindi and Tamil". Advanced options sit behind "More options".
+- Rules: Bot answers only from the business’s information. Languages are phase 2; Free plan sees "Upgrade to add Hindi and Tamil". Advanced options sit behind "More options".
 
 ### Your bot: add to website
 - Route: /app/bot/install
@@ -384,16 +384,16 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Data: Marks account for deletion; daily job removes data, files and chats within 30 days; cancels Dodo subscription.
 - Rules: The bot stops on the website straight away.
 
-## Chat window (what shoppers see)
+## Chat window (what visitors see)
 
-### Chat button on the store
+### Chat button on the website
 - Route: widget loader (/v1/loader.js)
 - Phase: 1 · Build plan phase 3
 - Features: #3 Add to your website, #4 Make it yours
 - Shows: The round chat button in the chosen corner, with an optional first nudge.
 - Main action: Open chat
 - Data: GET bot config by public key; session token after allowed-website check + Turnstile.
-- Rules: Under 10 KB loader, shadow DOM so store styles can’t break it. Won’t start on a website that isn’t allowed.
+- Rules: Under 10 KB loader, shadow DOM so website styles can’t break it. Won’t start on a website that isn’t allowed.
 
 ### Chat open: welcome
 - Route: widget iframe
@@ -417,8 +417,8 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Route: widget iframe
 - Phase: 1 · Build plan phase 3
 - Features: #5 Bot rules, #13 Talk to a person
-- Shows: The owner’s "doesn’t know" reply and two ways to reach the store.
-- Main action: Talk to the store
+- Shows: The owner’s "doesn’t know" reply and two ways to reach the business.
+- Main action: Talk to us
 - Data: Marks message unanswered (feeds Home and Insights).
 - Rules: Never invents a price, policy or date. WhatsApp button only when the owner gave a number; else Leave a message only.
 
@@ -431,7 +431,7 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Data: leads (name, phone, email, consent_at).
 - Rules: When it shows follows the owner’s rule. Skip hidden only if the owner made it required. Indian numbers checked: "Enter all 10 digits of your number."
 
-### Chat: talk to the store on WhatsApp
+### Chat: talk to the business on WhatsApp
 - Route: widget iframe → wa.me link
 - Phase: 2 · Build plan phase 7
 - Features: #13 Talk to a person
@@ -444,7 +444,7 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Route: widget iframe
 - Phase: 2 · Build plan phase 7
 - Features: #13 Talk to a person
-- Shows: Short form when the owner has no WhatsApp number, or the shopper prefers it.
+- Shows: Short form when the owner has no WhatsApp number, or the visitor prefers it.
 - Main action: Send message
 - Data: handovers (channel message) + conversations.handed_over; email alert to owner within 1 minute (Starter and Growth).
 
@@ -456,12 +456,12 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Main action: Back to chat
 - Data: None.
 
-### Chat: store’s messages used up
+### Chat: this month’s messages used up
 - Route: widget iframe
 - Phase: 1 · Build plan phase 5
 - Features: #8 Plans and usage limits
 - Shows: Only the welcome and contact options. Never an error.
-- Main action: Talk to the store
+- Main action: Talk to us
 - Data: Chat API returns limit_reached before calling the AI.
 - Rules: Same view when the AI service is down or slow.
 
@@ -469,7 +469,7 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Route: widget iframe
 - Phase: 2 · Build plan phase 7
 - Features: #11 Hindi and Tamil
-- Shows: Replies in the shopper’s language; the window’s own words are translated too.
+- Shows: Replies in the visitor’s language; the window’s own words are translated too.
 - Main action: Ask a question
 - Data: conversations.language detected per message.
 - Rules: Hinglish question gets a Hinglish or Hindi reply. Starter and Growth only.
@@ -522,7 +522,7 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Data: leads, conversations.
 - Rules: Arrives within 1 minute. Never sent twice. Can be turned off in Settings.
 
-### Email: shopper asked for the store
+### Email: visitor asked for the business
 - Route: transactional email
 - Phase: 2 · Build plan phase 7
 - Features: #13 Talk to a person, #14 Alerts

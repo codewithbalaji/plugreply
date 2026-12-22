@@ -1,7 +1,7 @@
 /**
  * Adds the safety headers from docs/05 to everything Next.js answers.
  * Next.js puts small inline scripts in its ready-made pages; each one gets a one-time code here.
- * Every inline script in the page is trusted, so owner or shopper text must never be put in a page on the server.
+ * Every inline script in the page is trusted, so owner or visitor text must never be put in a page on the server.
  */
 export function secure(response: Response, supabaseUrl: string): Response {
   const nonce = crypto.randomUUID();
