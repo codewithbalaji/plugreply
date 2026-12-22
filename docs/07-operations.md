@@ -9,7 +9,7 @@ How PlugReply is set up, configured, deployed, watched and recovered, on free ti
 | Environment | Purpose | Supabase | Cloudflare | Address |
 | --- | --- | --- | --- | --- |
 | Local | Building and tests | `supabase start` (Docker) | `wrangler dev` with Miniflare | `localhost:3000` dashboard, `localhost:8787` chat API, `localhost:8788` learning worker |
-| Dev | Shared testing, nightly evaluation, beta before launch | Project `plugreply-dev` (free) | Workers named `*-dev` | `*.workers.dev` |
+| Dev | Shared testing, nightly evaluation, beta before launch | Project `plugreply-dev` (free) | Workers named `*-dev` | `plugreply.bkads.in` dashboard, `plugreply-chat-dev.*.workers.dev` chat API until phase 3 |
 | Prod (from phase 6) | Real stores | Project `plugreply-prod` (free until the first spend) | Workers named without suffix | `plugreply.com`, `chat.plugreply.com` once the domain is bought; `*.workers.dev` before |
 
 The free Supabase plan allows two active projects, which is exactly dev and prod. The limit counts every active project you own, including ones for other work. Each environment has its own keys for everything; nothing is shared between dev and prod.
@@ -38,7 +38,7 @@ Every value is read through a zod-checked `env` object in each app; a missing va
 
 | Name | Dashboard | Chat API | Learning | Secret? |
 | --- | --- | --- | --- | --- |
-| `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_URL` | ✓ | ✓ | ✓ | No |
+| `NEXT_PUBLIC_SUPABASE_URL` (dashboard pages), `SUPABASE_URL` (all Workers, also the dashboard’s for its security header) | ✓ | ✓ | ✓ | No |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | ✓ |  |  | No |
 | `SUPABASE_SECRET_KEY` | ✓ (server only) | ✓ | ✓ | Yes |
 | `SESSION_SIGNING_KEY` (32 bytes, base64) |  | ✓ |  | Yes |
@@ -55,9 +55,9 @@ Every value is read through a zod-checked `env` object in each app; a missing va
 | `VERSION` (the commit, set by the deploy) |  | ✓ |  | No |
 | `AI_ANSWER_MODEL`, `AI_EMBED_MODEL` |  | ✓ | ✓ | No |
 
-Supabase’s older `anon` and `service_role` keys are being phased out, so only the new publishable (`sb_publishable_...`) and secret (`sb_secret_...`) keys are used. `NEXT_PUBLIC_*` values are built into the browser code, so the deploy workflow needs them at build time, as GitHub variables.
+Supabase’s older `anon` and `service_role` keys are being phased out, so only the new publishable (`sb_publishable_...`) and secret (`sb_secret_...`) keys are used. `NEXT_PUBLIC_*` values are built into the browser code, so the deploy workflow needs them at build time, from GitHub. The dashboard refuses a publishable key that doesn’t start with `sb_publishable_`, so the secret key can’t be pasted there by mistake. Never put a `NEXT_PUBLIC_*` name in the dashboard’s `wrangler.jsonc`: OpenNext prefers that file over the real value.
 
-Bindings (in `wrangler.jsonc`, not env vars): `AI` (Workers AI), `LEARN_QUEUE` and `ALERTS_QUEUE` producers, `FILES_PUBLIC` and `FILES_PRIVATE` R2 buckets, `RATE_LIMITER` (if available on the free plan). Secrets are set with `wrangler secret put` for Workers and the Cloudflare dashboard for the Next.js Worker; GitHub Actions gets `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD_DEV`, `SUPABASE_DB_PASSWORD_PROD`, `SUPABASE_PROJECT_REF_DEV`, `SUPABASE_PROJECT_REF_PROD`, `BACKUP_ENCRYPTION_KEY`, `R2_BACKUP_ACCESS_KEY_ID`, `R2_BACKUP_SECRET`, plus the variable `WORKERS_SUBDOMAIN`. Phase 0 needs only the Cloudflare ones, `SUPABASE_ACCESS_TOKEN` and the two dev ones; the rest come in phase 6.
+Bindings (in `wrangler.jsonc`, not env vars): `AI` (Workers AI), `LEARN_QUEUE` and `ALERTS_QUEUE` producers, `FILES_PUBLIC` and `FILES_PRIVATE` R2 buckets, `RATE_LIMITER` (if available on the free plan). Secrets are set with `wrangler secret put` for Workers and the Cloudflare dashboard for the Next.js Worker; GitHub Actions gets `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD_DEV`, `SUPABASE_DB_PASSWORD_PROD`, `SUPABASE_PROJECT_REF_DEV`, `SUPABASE_PROJECT_REF_PROD`, `BACKUP_ENCRYPTION_KEY`, `R2_BACKUP_ACCESS_KEY_ID`, `R2_BACKUP_SECRET`, plus `SUPABASE_URL_DEV` and `SUPABASE_PUBLISHABLE_KEY_DEV` (public values, but kept with the secrets) and the variable `WORKERS_SUBDOMAIN`. Phase 0 needs only the Cloudflare ones, `SUPABASE_ACCESS_TOKEN` and the two dev ones; the rest come in phase 6.
 
 Google sign-in and custom SMTP are set in each Supabase project’s Auth settings, with redirect URLs for that environment only.
 
@@ -89,7 +89,7 @@ Worker names: `plugreply-dashboard`, `plugreply-chat`, `plugreply-learn`, each w
 }
 ```
 
-The chat API’s config adds `assets` for the widget build (`apps/widget/dist`), the `routes` for `chat.plugreply.com/*` once the domain exists, and producers only. The Free plan’s 5 cron triggers are per account, so dev and prod together use 6 if both run crons: dev’s learning worker runs only `*/5` and `30 21` (no daily summary), keeping the total at 5.
+The chat API’s config adds `assets` for the widget build (`apps/widget/dist`), the `routes` for `chat.plugreply.com/*` once the domain exists, and producers only. This Cloudflare account also runs Balaji’s other websites, which share its free limits; check whether they use cron triggers before phase 2 adds any. The Free plan’s 5 cron triggers are per account, so dev and prod together use 6 if both run crons: dev’s learning worker runs only `*/5` and `30 21` (no daily summary), keeping the total at 5.
 
 The dashboard serves pages made at build time from its static files (OpenNext’s static assets cache), so they use almost none of the 10 ms CPU limit. Those pages change only with a deploy; a page that must refresh by itself needs the R2 cache.
 

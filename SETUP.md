@@ -14,6 +14,12 @@ You need Node 26, pnpm and Docker (running).
 pnpm install
 ```
 
+The first time only, make your own settings file. The example values are fine for now:
+
+```bash
+cp apps/dashboard/.env.example apps/dashboard/.env.local
+```
+
 ```bash
 pnpm dev
 ```

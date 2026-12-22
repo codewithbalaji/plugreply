@@ -6,15 +6,19 @@
     "dev": "next dev --port 3000",
     "build": "opennextjs-cloudflare build",
     "preview": "pnpm build && opennextjs-cloudflare preview --env dev --port 3000",
-    "typecheck": "next typegen && tsc"
+    "typecheck": "next typegen && tsc && tsc -p worker"
   },
   "dependencies": {
+    "@plugreply/shared": "workspace:*",
     "@plugreply/ui": "workspace:*",
     "next": "^16.5.3",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@cloudflare/vitest-plugin": "^1.13.0",
+    "@cloudflare/workers-types": "^5.20261217.1",
     "@opennextjs/cloudflare": "^1.21.2",
     "@tailwindcss/postcss": "^4.3.5",
     "@testing-library/dom": "^10.4.2",

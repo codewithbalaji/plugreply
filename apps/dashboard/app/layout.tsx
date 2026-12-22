@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Nunito, Nunito_Sans } from "next/font/google";
 import type { ReactNode } from "react";
 import appIcon from "../../../design/logo/plugreply-app-icon.svg";
+import "../env"; // stops the build when a setting is missing
 import "./globals.css";
 
 const nunito = Nunito({
