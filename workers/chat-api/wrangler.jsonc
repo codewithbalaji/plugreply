@@ -1,0 +1,11 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "plugreply-chat",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+  "vars": { "APP_ENV": "local", "VERSION": "local" },
+  // Deployed as plugreply-chat-dev. The deploy sets VERSION to the commit. Prod is set up in phase 6.
+  "env": { "dev": { "vars": { "APP_ENV": "dev", "VERSION": "unknown" } } }
+}
