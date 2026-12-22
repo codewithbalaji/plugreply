@@ -222,9 +222,11 @@ These exist only for work the browser can’t do with RLS alone: anything needin
 ### POST /api/bots
 
 ```ts
-type CreateBotRequest = { website: string }; // https URL, normalised to host
+type CreateBotRequest = { website: string }; // what the owner typed, cleaned to its host
 type CreateBotResponse = { botId: string; publicKey: string; jobId: string };
 ```
+
+Until phase 2 there is no learning: no `jobId`, the website isn’t opened, and the address stands in for the store’s name. `priyasarees.in/shop` is saved as `https://priyasarees.in`; an email, an IP address, a port or `localhost` is refused with `VALIDATION_FAILED`. A bot over the plan’s limit is `LIMIT_REACHED`. The shared checks (origin, signed-in owner, one error shape, `x-request-id`) are in `apps/dashboard/lib/owner-route.ts`; every new route uses it.
 
 The store name comes from the website’s title (its address if there is none) and the bot’s name is the store name plus “ Help”, cut to 40 characters; the owner can change both in Look. Inserts the bot through the user’s Supabase client (so RLS and the `bots_enforce_limits` trigger apply), then with the service key creates the job and sends the `discover` queue message. A website that doesn’t answer within 10 seconds still creates the bot and shows “We couldn’t reach your website. Check the address or try again.”
 

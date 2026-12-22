@@ -6,16 +6,20 @@
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
   "observability": { "enabled": true },
-  // Deployed as plugreply-dashboard-dev. Prod is set up in phase 6.
-  // SUPABASE_URL here is for your computer; the deploy replaces it. Not named NEXT_PUBLIC_..., because
-  // OpenNext would then use this value instead of the real one.
   "env": {
+    // On your computer and in CI. Apart from dev, because with a real address in its config wrangler dev
+    // changes the Origin of every request to that address, and our server routes refuse it.
+    // SUPABASE_URL isn't named NEXT_PUBLIC_..., because OpenNext would then use it instead of the build's value.
+    "local": {
+      "vars": { "SUPABASE_URL": "http://127.0.0.1:54621", "APP_URL": "http://localhost:3000" }
+    },
+    // Deployed as plugreply-dashboard-dev; the deploy adds SUPABASE_URL. Prod is set up in phase 6.
     "dev": {
       // The only address, until plugreply.com is bought.
       "routes": [{ "pattern": "plugreply.bkads.in", "custom_domain": true }],
       "workers_dev": false,
       "preview_urls": false,
-      "vars": { "SUPABASE_URL": "http://127.0.0.1:54621" }
+      "vars": { "APP_URL": "https://plugreply.bkads.in" }
     }
   }
 }

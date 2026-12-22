@@ -43,7 +43,7 @@ Every value is read through a zod-checked `env` object in each app; a missing va
 | `SUPABASE_SECRET_KEY` | ✓ (server only) | ✓ | ✓ | Yes |
 | `SESSION_SIGNING_KEY` (32 bytes, base64) |  | ✓ |  | Yes |
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` (dashboard), `TURNSTILE_SITE_KEY` (chat API) | ✓ | ✓ |  | No |
-| `TURNSTILE_SECRET_KEY` | ✓ | ✓ |  | Yes |
+| `TURNSTILE_SECRET_KEY` (sign-in’s own is in Supabase’s Auth settings) |  | ✓ |  | Yes |
 | `DODO_API_KEY`, `DODO_WEBHOOK_SECRET` | ✓ |  |  | Yes |
 | `DODO_PRODUCT_STARTER_MONTHLY`, `DODO_PRODUCT_GROWTH_MONTHLY` | ✓ |  |  | No |
 | `DODO_ENV` (`test_mode` or `live_mode`) | ✓ |  |  | No |
@@ -57,9 +57,9 @@ Every value is read through a zod-checked `env` object in each app; a missing va
 
 Supabase’s older `anon` and `service_role` keys are being phased out, so only the new publishable (`sb_publishable_...`) and secret (`sb_secret_...`) keys are used. `NEXT_PUBLIC_*` values are built into the browser code, so the deploy workflow needs them at build time, from GitHub. The dashboard refuses a publishable key that doesn’t start with `sb_publishable_`, so the secret key can’t be pasted there by mistake. Never put a `NEXT_PUBLIC_*` name in the dashboard’s `wrangler.jsonc`: OpenNext prefers that file over the real value.
 
-Bindings (in `wrangler.jsonc`, not env vars): `AI` (Workers AI), `LEARN_QUEUE` and `ALERTS_QUEUE` producers, `FILES_PUBLIC` and `FILES_PRIVATE` R2 buckets, `RATE_LIMITER` (if available on the free plan). Secrets are set with `wrangler secret put` for Workers and the Cloudflare dashboard for the Next.js Worker; GitHub Actions gets `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD_DEV`, `SUPABASE_DB_PASSWORD_PROD`, `SUPABASE_PROJECT_REF_DEV`, `SUPABASE_PROJECT_REF_PROD`, `BACKUP_ENCRYPTION_KEY`, `R2_BACKUP_ACCESS_KEY_ID`, `R2_BACKUP_SECRET`, plus `SUPABASE_URL_DEV` and `SUPABASE_PUBLISHABLE_KEY_DEV` (public values, but kept with the secrets) and the variable `WORKERS_SUBDOMAIN`. Phase 0 needs only the Cloudflare ones, `SUPABASE_ACCESS_TOKEN` and the two dev ones; the rest come in phase 6.
+Bindings (in `wrangler.jsonc`, not env vars): `AI` (Workers AI), `LEARN_QUEUE` and `ALERTS_QUEUE` producers, `FILES_PUBLIC` and `FILES_PRIVATE` R2 buckets, `RATE_LIMITER` (if available on the free plan). Secrets are set with `wrangler secret put` for Workers and the Cloudflare dashboard for the Next.js Worker; GitHub Actions gets `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD_DEV`, `SUPABASE_DB_PASSWORD_PROD`, `SUPABASE_PROJECT_REF_DEV`, `SUPABASE_PROJECT_REF_PROD`, `BACKUP_ENCRYPTION_KEY`, `R2_BACKUP_ACCESS_KEY_ID`, `R2_BACKUP_SECRET`, plus `SUPABASE_URL_DEV` and `SUPABASE_PUBLISHABLE_KEY_DEV` (public values, but kept with the secrets), `TURNSTILE_SITE_KEY_DEV` (also public; until it is set, dev uses Cloudflare’s test key) and the variable `WORKERS_SUBDOMAIN`. Phase 0 needs only the Cloudflare ones, `SUPABASE_ACCESS_TOKEN` and the two dev ones; the rest come in phase 6.
 
-Google sign-in and custom SMTP are set in each Supabase project’s Auth settings, with redirect URLs for that environment only.
+Google sign-in and custom SMTP are set in each Supabase project’s Auth settings, with redirect URLs for that environment only. The sign-in email is `packages/db/supabase/templates/sign-in.html`: when it changes, paste it into both Supabase projects. The settings themselves are listed in `docs/sign-in-setup.md`.
 
 ### Worker config sketch
 

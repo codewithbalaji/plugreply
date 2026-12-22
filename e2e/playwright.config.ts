@@ -14,7 +14,7 @@ export default defineConfig({
   ],
   webServer: {
     command:
-      "pnpm --filter @plugreply/dashboard exec opennextjs-cloudflare preview --env dev --port 3000",
+      "pnpm --filter @plugreply/dashboard exec opennextjs-cloudflare preview --env local --port 3000",
     url: "http://localhost:3000/theme.js",
     reuseExistingServer: !process.env.CI,
     timeout: 60_000,

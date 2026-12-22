@@ -3,7 +3,7 @@
 This folder is the root of the PlugReply repo, a pnpm monorepo. The Next.js app goes in `apps/dashboard`, not at the root.
 
 1. Read `docs/00-start-here.md`.
-2. The setup steps are in `plans/phase-0-setup.md`. Nothing is built until Balaji approves that plan.
+2. Every piece of work has a plan in `plans/`. Nothing is built until Balaji approves its plan.
 3. Open Claude Code in this folder. It picks up `CLAUDE.md` by itself.
 
 ## Run it on your computer
@@ -22,6 +22,12 @@ cp apps/dashboard/.env.example apps/dashboard/.env.local
 
 ```bash
 pnpm dev
+```
+
+To sign in on your computer, start the small local Supabase (about 200 MB of memory) and put the publishable key it prints into `.env.local`. The sign-in emails arrive at http://localhost:54624, not in a real mailbox. `pnpm db:stop` stops it.
+
+```bash
+pnpm stack:start
 ```
 
 The dashboard is at http://localhost:3000 and the chat API at http://localhost:8787/api/v1/health. All commands are in `docs/07-operations.md`.

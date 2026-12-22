@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "next dev --port 3000",
     "build": "opennextjs-cloudflare build",
-    "preview": "pnpm build && opennextjs-cloudflare preview --env dev --port 3000",
+    "preview": "pnpm build && opennextjs-cloudflare preview --env local --port 3000",
     "typecheck": "next typegen && tsc && tsc -p worker"
   },
   "dependencies": {

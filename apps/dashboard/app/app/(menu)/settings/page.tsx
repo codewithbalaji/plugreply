@@ -1,0 +1,39 @@
+"use client";
+
+import { Button } from "@plugreply/ui/button";
+import { Card } from "@plugreply/ui/card";
+import { useState } from "react";
+import { useOwner } from "../../../../components/Owner";
+import { supabase } from "../../../../lib/supabase";
+
+export default function Settings() {
+  const { email } = useOwner();
+  const [state, setState] = useState<"ready" | "busy" | "failed">("ready");
+
+  async function signOut() {
+    setState("busy");
+    const { error } = await supabase().auth.signOut({ scope: "global" });
+    if (error) setState("failed"); // when it works, OwnerGate goes to sign-in
+  }
+
+  return (
+    <>
+      <h1 className="font-heading text-h1">Settings</h1>
+      <Card className="flex flex-col items-start gap-4">
+        <div className="w-full">
+          <p className="text-small text-ink-muted">You're signed in as</p>
+          <p className="font-semibold break-words">{email}</p>
+        </div>
+        <Button variant="secondary" onClick={signOut} disabled={state === "busy"}>
+          {state === "busy" ? "Signing out…" : "Sign out everywhere"}
+        </Button>
+        <p className="text-small text-ink-muted">This signs you out on every phone and computer.</p>
+        {state === "failed" && (
+          <p role="alert" className="font-semibold text-error">
+            We couldn't sign you out. Check your internet and try again.
+          </p>
+        )}
+      </Card>
+    </>
+  );
+}

@@ -78,10 +78,11 @@ jobs:
       - name: Install the browsers
         run: pnpm exec playwright install --with-deps chromium webkit
       - run: pnpm stack:start
-      - name: Build the dashboard for the local Supabase
+      - name: Use the local Supabase's key
         run: |
           key=$(pnpm --silent --filter @plugreply/db exec supabase status -o env | sed -n 's/^PUBLISHABLE_KEY="\(.*\)"$/\1/p')
-          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$key pnpm --filter @plugreply/dashboard build
+          echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$key" >> "$GITHUB_ENV"
+      - run: pnpm --filter @plugreply/dashboard build
       - run: pnpm test:e2e
       - name: Keep pictures of the screens
         if: always()
