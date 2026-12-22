@@ -1,6 +1,6 @@
 # Phase 1: Accounts and bots
 
-Status: **approved by Balaji on 22 Dec 2026, with all suggestions** · Step 1 done, nothing pushed yet
+Status: **approved by Balaji on 22 Dec 2026, with all suggestions** · Steps 1 and 2 done, nothing pushed yet
 
 **Goal:** an owner can sign in, create a bot for their website, and only ever see their own data.
 
@@ -81,7 +81,7 @@ Branch `feat/dashboard-security`. It also carries this plan and the commit that 
 - `public/_headers`: the plain safety headers for files that skip the Worker.
 - **Check:** in the local Cloudflare runtime the page loads and responds to a click with no blocked scripts, and an inline script without the nonce is blocked.
 
-**2. Settings and the secret check**
+**2. Settings and the secret check** ✅ done; the clean build is checked in CI with the pull request
 
 - `apps/dashboard/env.ts`: reads the settings with `parseEnv`. `turbo.json` learns the new names, so a build made with old settings is never reused.
 - CI and deploy: the public settings come from GitHub variables. The CI build uses fake ones.

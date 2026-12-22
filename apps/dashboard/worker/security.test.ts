@@ -1,5 +1,7 @@
 import { expect, test } from "vitest";
-import { askForFullPage, secure } from "./security";
+import { askForFullPage, secure as secureFor } from "./security";
+
+const secure = (response: Response) => secureFor(response, "https://db.test/");
 
 const page = (body: string) =>
   new Response(body, {
@@ -50,4 +52,10 @@ test("other answers keep their body, status and cookies", async () => {
   expect(response.headers.get("ETag")).toBe('"2"');
   expect(response.headers.get("X-Content-Type-Options")).toBe("nosniff");
   expect(await response.json()).toEqual({ ok: true });
+});
+
+test("the browser may talk to our own site and Supabase only", () => {
+  expect(secure(page("")).headers.get("Content-Security-Policy")).toContain(
+    "connect-src 'self' https://db.test wss://db.test;",
+  );
 });

@@ -3,8 +3,9 @@
  * Next.js puts small inline scripts in its ready-made pages; each one gets a one-time code here.
  * Every inline script in the page is trusted, so owner or shopper text must never be put in a page on the server.
  */
-export function secure(response: Response): Response {
+export function secure(response: Response, supabaseUrl: string): Response {
   const nonce = crypto.randomUUID();
+  const supabase = new URL(supabaseUrl).origin;
   const secured = new Response(response.body, response);
   const { headers } = secured;
 
@@ -13,6 +14,7 @@ export function secure(response: Response): Response {
     [
       "default-src 'self'",
       `script-src 'self' 'nonce-${nonce}' https://challenges.cloudflare.com`,
+      `connect-src 'self' ${supabase} ${supabase.replace("http", "ws")}`, // ws: live updates
       "style-src 'self' 'unsafe-inline'", // Next.js sets a style on its images
       "frame-src https://challenges.cloudflare.com", // Turnstile
       "object-src 'none'",

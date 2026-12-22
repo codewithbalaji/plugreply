@@ -22,6 +22,8 @@ jobs:
       NEXT_TELEMETRY_DISABLED: 1
       SUPABASE_TELEMETRY_DISABLED: 1
       VERSION: ${{ github.sha }}
+      NEXT_PUBLIC_SUPABASE_URL: ${{ vars.SUPABASE_URL_DEV }}
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY_DEV }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -29,6 +31,8 @@ jobs:
       - uses: ./.github/actions/setup
       - name: Build the dashboard
         run: pnpm --filter @plugreply/dashboard build
+      - name: Look for secrets in browser files
+        run: sh scripts/check-bundle.sh apps/dashboard/.open-next/assets apps/dashboard/.open-next/cache
       - name: Update the database
         working-directory: packages/db
         env:
@@ -43,7 +47,7 @@ jobs:
         run: |
           pnpm --filter @plugreply/learn exec wrangler deploy --env dev
           pnpm --filter @plugreply/chat-api exec wrangler deploy --env dev --var "VERSION:$VERSION"
-          pnpm --filter @plugreply/dashboard exec opennextjs-cloudflare deploy --env dev
+          pnpm --filter @plugreply/dashboard exec opennextjs-cloudflare deploy --env dev --var "SUPABASE_URL:$NEXT_PUBLIC_SUPABASE_URL"
       - name: Check that this version is live
         env:
           SUBDOMAIN: ${{ vars.WORKERS_SUBDOMAIN }}
