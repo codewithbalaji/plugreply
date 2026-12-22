@@ -37,9 +37,7 @@ export function WebsiteForm() {
   return (
     <form onSubmit={save} noValidate className="flex flex-col gap-5">
       <h1 className="font-heading text-h1">What's your website address?</h1>
-      <p className="text-ink-muted">
-        Your bot will answer your visitors from what is on your website.
-      </p>
+      <p className="text-ink-muted">Your chatbot will learn from this website.</p>
       <TextInput
         label="Website address"
         hint="The address people type to visit your website."
@@ -53,7 +51,7 @@ export function WebsiteForm() {
         error={error}
       />
       <Button type="submit" size="lg" disabled={busy}>
-        {busy ? "Saving…" : "Add my website"}
+        {busy ? "Saving…" : "Save"}
       </Button>
     </form>
   );

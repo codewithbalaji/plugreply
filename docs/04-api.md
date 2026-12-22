@@ -37,7 +37,7 @@ type ApiError = {
 | `RATE_LIMITED` | 429 | Over a rate limit | “You’re sending messages quickly. Please wait a moment.” |
 | `MESSAGE_TOO_LONG` | 413 | Over 500 characters | Counter turns red; Send is disabled before this happens |
 | `CHAT_TOO_LONG` | 409 | 30 visitor messages in one chat | “This chat is full. Start a new chat to keep going.” |
-| `VALIDATION_FAILED` | 400 | Body doesn’t match the schema | Field message, for example “Enter a 10-digit phone number” |
+| `VALIDATION_FAILED` | 400 | Body doesn’t match the schema | Field message, for example “Enter all 10 digits of your number.” |
 | `UNAUTHORIZED` | 401 | Dashboard route without a valid login | Redirect to sign-in |
 | `FORBIDDEN` | 403 | Signed in but not the owner, or the plan doesn’t allow it | “This needs the Starter plan” (with Upgrade) |
 | `LIMIT_REACHED` | 409 | A plan limit on pages, PDFs, FAQs or bots | Plain limit message with Upgrade |

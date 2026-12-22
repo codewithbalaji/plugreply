@@ -25,7 +25,7 @@ export function POST(request: Request) {
       .select("id, public_key")
       .single();
     if (bot.error?.message === "LIMIT_REACHED") {
-      throw new AppError("LIMIT_REACHED", "You already have all the bots in your plan.");
+      throw new AppError("LIMIT_REACHED", "Your plan doesn't allow more bots.");
     }
     if (bot.error) throw bot.error;
     return { botId: bot.data.id, publicKey: bot.data.public_key };

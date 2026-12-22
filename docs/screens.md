@@ -8,7 +8,7 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Route: /
 - Phase: 1 · Build plan phase 8
 - Features: #1 Sign up and create a bot, #15 Polish for production
-- Shows: What PlugReply does, how setup works, who it is for, pricing teaser, install options, FAQ.
+- Shows: What PlugReply does, how setup works, who it is for, pricing teaser, install options, common questions.
 - Main action: Start free
 - Data: Static page. Plans and prices come from the plans table so they match Pricing.
 - Rules: No made-up numbers or customer quotes. Indian price format. Works at 360px wide.
@@ -17,7 +17,7 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Route: /pricing
 - Phase: 1 · Build plan phase 8
 - Features: #8 Plans and usage limits, #9 Billing
-- Shows: 3 plans side by side, a full comparison, and billing FAQ.
+- Shows: 3 plans side by side, a full comparison, and common billing questions.
 - Main action: Start free (or Choose Starter / Growth)
 - Data: plans table (price_inr_paise, messages_per_month, max_bots, max_pages, history_days).
 - Rules: Starter is highlighted as the most picked plan. GST wording still to confirm with Dodo.
@@ -53,10 +53,10 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Route: any unknown path
 - Phase: 2 · Build plan phase 8
 - Features: #15 Polish for production
-- Shows: Plain message and a way back.
+- Shows: "Page not found" and a way back.
 - Main action: Go to home
 - Data: None.
-- Rules: Signed-in owners go back to the dashboard Home instead.
+- Rules: Built early, with a button to the first page. In phase 8, signed-in owners go back to the dashboard Home instead.
 
 ## Sign up and sign in
 
@@ -69,7 +69,7 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Data: Supabase Auth (Google OAuth + email magic link). Creates accounts row on first sign-in.
 - Rules: Turnstile human check on the email form. Error if the email looks wrong: "Enter an email like name@business.in".
 
-### Log in
+### Sign in
 - Route: /signin (the same page as Sign up)
 - Phase: 1 · Build plan phase 1
 - Features: #1 Sign up and create a bot
@@ -85,7 +85,7 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Shows: Tells the owner a link was sent, with resend and change email.
 - Main action: Open Gmail, for Gmail addresses. A web page can’t open other email apps
 - Data: Supabase Auth OTP email.
-- Rules: Resend is disabled for 60 seconds. Expired link page: "This link has expired. Send a new one." with the same button.
+- Rules: Resend is disabled for 60 seconds. Used or expired link page: "This link didn’t work. Please get a new one." with the button "Get a new link".
 
 ## Setup: 3 steps to a live bot
 
@@ -94,7 +94,7 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Phase: 1 · Build plan phase 2
 - Features: #1 Sign up and create a bot, #2 Teach the bot
 - Shows: One question: the website address.
-- Main action: Add my website. “Start learning” from phase 2, when it learns
+- Main action: Save. “Start learning” from phase 2, when it learns
 - Data: Creates bots row and a learn job (jobs table).
 - Rules: Accept "priyasarees.in" without https. Check the address opens before starting.
 
@@ -185,7 +185,7 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Route: /app
 - Phase: 1 · Build plan phase 4
 - Features: #1 Sign up and create a bot, #6 Chats, #8 Plans and usage limits
-- Shows: Live status, chats and leads of the last 7 days, messages left, to-do list, questions the bot couldn’t answer.
+- Shows: Live status, chats and enquiries of the last 7 days, messages left, to-do list, questions the bot couldn’t answer.
 - Main action: Fix the top item on the to-do card
 - Data: conversations and leads (last 7 days), usage, sources (failed), messages flagged unanswered.
 - Rules: On a phone the menu sits at the bottom; on desktop on the left.
@@ -226,7 +226,7 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Data: bots for this account; plans.max_bots limit.
 - Rules: Free and Starter see one website and an "Upgrade for 3 websites" line in place of Add.
 
-## Chats and leads
+## Chats and enquiries
 
 ### Chats
 - Route: /app/chats
@@ -250,26 +250,26 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Route: /app/chats/[id]
 - Phase: 1 · Build plan phase 4
 - Features: #6 Chats, #7 Leads, #13 Talk to a person
-- Shows: The whole conversation, which page each answer came from, the lead, and quick ways to reply outside the app.
+- Shows: The whole conversation, which page each answer came from, the enquiry, and quick ways to reply outside the app.
 - Main action: Reply on WhatsApp
 - Data: messages (role, content, source_ids), leads, conversations.
-- Rules: Owner can’t type into the chat window at launch (no live chat). "Add an answer" pre-fills the FAQ dialog with the question.
+- Rules: Owner can’t type into the chat window at launch (no live chat). "Add an answer" pre-fills the answer dialog with the question.
 
-### Leads
+### Enquiries
 - Route: /app/leads
 - Phase: 1 · Build plan phase 4
 - Features: #7 Leads
 - Shows: Name, phone or email, date, link to the chat.
-- Main action: Download CSV
+- Main action: Download
 - Data: leads (name, phone, email, consent_at, conversation_id).
-- Rules: CSV opens cleanly in Excel and Google Sheets (UTF-8 with BOM). Phone numbers checked before saving.
+- Rules: The file is a CSV. It opens cleanly in Excel and Google Sheets (UTF-8 with BOM). Phone numbers checked before saving.
 
-### Leads: none yet
+### Enquiries: none yet
 - Route: /app/leads
 - Phase: 1 · Build plan phase 4
 - Features: #7 Leads, #15 Polish for production
 - Shows: Empty state.
-- Main action: Lead settings
+- Main action: Enquiry settings
 - Data: None.
 
 ## Your bot
@@ -278,17 +278,17 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Route: /app/bot/knows
 - Phase: 1 · Build plan phase 2
 - Features: #2 Teach the bot
-- Shows: Pages, PDFs and FAQs with status, and Re-learn website.
-- Main action: Add an FAQ
+- Shows: Pages, PDFs and answers with status, and Learn again.
+- Main action: Add an answer
 - Data: sources (type, url, title, status, status_reason, last_learned_at), jobs.
-- Rules: Page statuses: Learned, Skipped (with reason), Couldn’t read. Re-learn only updates changed pages. Page and PDF counts show against plan limits.
+- Rules: Page statuses: Learned, Skipped (with reason), Couldn’t read. Learn again only updates changed pages. Page and PDF counts show against plan limits.
 
-### Add an FAQ
+### Add an answer
 - Route: /app/bot/knows (dialog)
 - Phase: 1 · Build plan phase 2
 - Features: #2 Teach the bot, #12 Insights
-- Shows: Question and answer boxes. Opened from Home, Insights or a chat with the question already filled in.
-- Main action: Save FAQ
+- Shows: Question and answer boxes. Opened from Home, Reports or a chat with the question already filled in.
+- Main action: Save answer
 - Data: sources (type faq) → chunked and embedded at once.
 - Rules: Answered correctly within 1 minute of saving.
 
@@ -323,19 +323,19 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Route: /app/bot/install
 - Phase: 1 · Build plan phase 3
 - Features: #3 Add to your website, #10 Security
-- Shows: Live status, platform steps, the code, and allowed website addresses.
+- Shows: Live status, platform steps, the code, and website addresses.
 - Main action: Copy code
 - Data: bots.public_key, bots.allowed_domains, bots.last_seen_at.
-- Rules: Same steps as setup step 3. Allowed websites: up to 3.
+- Rules: Same steps as setup step 3. Website addresses: up to 3.
 
-## Insights, plan and settings
+## Reports, plan and settings
 
-### Insights
+### Reports
 - Route: /app/insights
 - Phase: 2 · Build plan phase 7
 - Features: #12 Insights
-- Shows: Chats per day, top questions, unanswered questions, leads and handovers, for 7 or 30 days.
-- Main action: Add an FAQ from an unanswered question
+- Shows: Chats per day, top questions, unanswered questions, enquiries and handovers, for 7 or 30 days.
+- Main action: Add an answer to an unanswered question
 - Data: Aggregates over conversations, messages, leads.
 - Rules: Numbers match the Chats list. Free plan sees a locked card with Upgrade.
 
@@ -370,10 +370,10 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Route: /app/settings
 - Phase: 1 · Build plan phase 4
 - Features: #14 Alerts, #9 Billing
-- Shows: Account, email alerts, appearance, links to Plan and billing and Insights, log out, delete account.
+- Shows: Account, email alerts, appearance, links to Plan and billing and Reports, sign out, delete account.
 - Main action: Save
 - Data: accounts (name, alert_settings); email from the sign-in; light or dark is kept on the device.
-- Rules: Alerts are phase 2. On a phone this page is where Insights and Plan and billing live in the menu.
+- Rules: Alerts are phase 2. On a phone this page is where Reports and Plan and billing live in the menu.
 
 ### Delete account
 - Route: /app/settings (dialog)
@@ -399,7 +399,7 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Route: widget iframe
 - Phase: 1 · Build plan phase 3
 - Features: #4 Make it yours, #10 Security
-- Shows: Welcome message, 3 suggested questions, "Answers are by AI. Privacy policy", "Powered by" on Free.
+- Shows: Welcome message, 3 suggested questions, "AI answers. Check important details with us.", a Privacy policy link, "Powered by" on Free.
 - Main action: Ask a question
 - Data: bots (name, welcome, suggestions, color).
 - Rules: Full screen on phones, 376px wide on desktop.
@@ -419,7 +419,7 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Features: #5 Bot rules, #13 Talk to a person
 - Shows: The owner’s "doesn’t know" reply and two ways to reach the business.
 - Main action: Talk to us
-- Data: Marks message unanswered (feeds Home and Insights).
+- Data: Marks message unanswered (feeds Home and Reports).
 - Rules: Never invents a price, policy or date. WhatsApp button only when the owner gave a number; else Leave a message only.
 
 ### Chat: lead form
@@ -494,7 +494,7 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Shows: One button to sign in.
 - Main action: Sign in to PlugReply
 - Data: Supabase Auth.
-- Rules: Link works for 1 hour.
+- Rules: The link works once, for 1 hour.
 
 ### Email: steps sent to your developer
 - Route: transactional email
@@ -513,7 +513,7 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Data: usage.
 - Rules: Each sent once per month.
 
-### Email: new lead
+### Email: new enquiry
 - Route: transactional email
 - Phase: 2 · Build plan phase 7
 - Features: #14 Alerts
@@ -535,7 +535,7 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Route: scheduled email, 9 am India time
 - Phase: 2 · Build plan phase 7
 - Features: #14 Alerts
-- Shows: Yesterday’s chats, leads, handovers and questions the bot couldn’t answer.
+- Shows: Yesterday’s chats, enquiries, handovers and questions the bot couldn’t answer.
 - Main action: Add answers
-- Data: Same numbers as Insights.
+- Data: Same numbers as Reports.
 - Rules: Skipped on days with no chats.

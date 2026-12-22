@@ -11,7 +11,7 @@ export default function YourBot() {
       <Card>
         <dl className="flex flex-col gap-4 break-words">
           <div>
-            <dt className="text-small text-ink-muted">Name</dt>
+            <dt className="text-small text-ink-muted">Bot name</dt>
             <dd className="font-semibold">{bot?.name}</dd>
           </div>
           <div>

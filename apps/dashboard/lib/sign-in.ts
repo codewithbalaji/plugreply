@@ -10,7 +10,7 @@ export async function sendLink(email: string, captchaToken: string): Promise<str
   const { error } = await supabase().auth.signInWithOtp({ email, options: { captchaToken } });
   if (!error) return;
   if (error.code === "captcha_failed") {
-    return "We couldn't check that you're a person. Refresh the page and try again.";
+    return "The safety check didn't work. Refresh the page and try again.";
   }
   if (error.status === 429) return "Please wait a minute before asking for another link.";
   return "We couldn't send the email. Check the address and try again.";

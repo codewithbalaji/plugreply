@@ -7,7 +7,7 @@ const apikey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "";
 
 // docs/01, "Words used in the product": owners never see these.
 const neverShow =
-  /\b(stores?|shops?|shoppers?|knowledge base|training data|chunks?|crawl\w*|index\w*|embed\w*|snippet|tokens?|credits|quer(y|ies)|domains?|allow-list|origins?|fallback|tenant|api key|conversations?)\b/i;
+  /\b(stores?|shops?|shoppers?|knowledge base|training data|chunks?|crawl\w*|index\w*|embed\w*|snippet|tokens?|credits|quer(y|ies)|domains?|allow-list|origins?|fallback|tenant|api key|conversations?|leads?|faqs?|insights|csv|re-?learn\w*|log ?(?:in|out))\b/i;
 
 /** A new address each time, so tests never share an owner. */
 export const newEmail = () => `owner-${crypto.randomUUID()}@example.com`;

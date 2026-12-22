@@ -175,7 +175,7 @@ Limits checked on 21 to 22 December 2026 unless marked.
 | Workers AI down or slow | Contact options (`ai_unavailable`), never an error | Nothing; the message isn’t counted |
 | Monthly messages used up | Welcome text and contact options | Home banner and 100% email |
 | Supabase unreachable | “Chat is busy, please try again in a minute” plus the business’s contact options from the cached config | Dashboard error page in plain words |
-| A page can’t be read | n/a | “Couldn’t read this page. Add its information as an FAQ.” |
+| A page can’t be read | n/a | “Couldn’t read this page. Add an answer for it.” |
 | Daily Workers request limit hit | The chat button doesn’t show (routes fail open, so the website page is unaffected) | Error emails to you, the operator |
 | Webhook processing fails | n/a | Plan updates when Dodo retries (up to 8 tries) |
 

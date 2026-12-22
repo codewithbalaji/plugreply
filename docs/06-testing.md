@@ -85,10 +85,10 @@ Against the local stack (`pnpm stack:start`) with the fake AI. Each test makes i
 | --- | --- |
 | New owner to live bot | Sign in as a new email, complete setup with the local test site (`e2e/site/`, a static shop with a sitemap), see “Learning” then “Ready”, copy the code, load the test site with it, see “Your bot is live” |
 | Visitor chat | On the test site: open the widget, ask a question in the seed FAQ, see the answer and a source link, see it in Chats |
-| Doesn’t know | Ask something absent, see the doesn’t-know text and contact buttons, see it in Insights |
-| Lead | Answer 2 questions, fill the lead form, see it in Leads, download CSV |
+| Doesn’t know | Ask something absent, see the doesn’t-know text and contact buttons, see it in Reports |
+| Lead | Answer 2 questions, fill the lead form, see it in Enquiries, download the file |
 | Talk to the business | Tap WhatsApp, check the opened URL; leave a message, see it in Chats |
-| Teach from a chat | From the doesn’t-know chat, Add an answer, ask again, get the FAQ answer |
+| Teach from a chat | From the doesn’t-know chat, Add an answer, ask again, get that answer |
 | Message limit | Seed usage at 99 of 100, send 2 messages, second shows contact options, Home shows the red banner |
 | Wrong site | Load the widget on a second local origin not in the list: no button |
 | Upgrade | Click Upgrade, intercept the Dodo redirect, post a signed `subscription.active` fixture, see Starter limits |
@@ -151,7 +151,7 @@ Load tests never run against production or the real AI.
 | #9 Billing | Webhook tests; E2E upgrade; manual Dodo test-mode purchase |
 | #10 Security | pgTAP RLS suite; two-store E2E; headers test; gitleaks; audit |
 | #11 Hindi and Tamil | Language evaluation set |
-| #12 Insights | Component tests with seeded data; E2E doesn’t-know shows in Insights |
+| #12 Insights | Component tests with seeded data; E2E doesn’t-know shows in Reports |
 | #13 Talk to a person | E2E talk to the business; handover tests |
 | #14 Alerts | Alert outbox tests; Mailpit check of email content |
 | #15 Polish | axe on every screen; phone and dark-mode E2E; Lighthouse on landing |

@@ -111,6 +111,7 @@ They live in [CLAUDE.md](../CLAUDE.md) only, so there is one copy to keep right.
 | 22 Dec 2026 | Docs review: 3 days of grace after a failed payment, tone is Friendly or Formal, lead form choices as in the prototype | Docs review, for Balaji to confirm |
 | 22 Dec 2026 | Until `plugreply.com` is bought, dev runs on Balaji’s own domain: `plugreply.bkads.in`, `chat.plugreply.bkads.in` from phase 3, and emails from the same domain | Balaji |
 | 22 Dec 2026 | PlugReply is for every kind of business, not only online stores. We write “business” and “visitor”, never “store” or “shopper”. Older words in the prototype, `planning.md`, `research.md`, `niche.md` and finished plans stay as they were; this row wins | Balaji |
+| 22 Dec 2026 | Short, simple, common words everywhere. On screen we say “chatbot” first, then “your bot”, and “Enquiries”, “Reports” and “Add an answer” instead of Leads, Insights and FAQ. The list and the writing rules are in 01-product.md; names in the code stay | Balaji |
 | 22 Dec 2026 | Resend sends the sign-in emails, from `hello@plugreply.bkads.in` on dev | Balaji |
 | 22 Dec 2026 | The link in the sign-in email opens a page with one “Sign in” button, because some email apps open links by themselves and would use up a link that works once | Balaji |
 | 22 Dec 2026 | Deleting a bot or an account is built in phase 4, with its screens | Balaji |

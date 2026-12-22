@@ -85,16 +85,16 @@ test("the menu shows where you are", async () => {
   expect(screen.getAllByRole("link").map((link) => link.textContent)).toEqual([
     "Home",
     "Chats",
-    "Leads",
+    "Enquiries",
     "Your bot",
     "Settings",
   ]);
   expect(screen.getByText("No chats yet")).toBeDefined();
 });
 
-test("leads are empty too, and owner text stays text", async () => {
+test("enquiries are empty too, and owner text stays text", async () => {
   open("/app/leads", <Leads />);
-  expect(await screen.findByText("No leads yet")).toBeDefined();
+  expect(await screen.findByText("No enquiries yet")).toBeDefined();
   open("/app/bot", <YourBot />);
   expect(await screen.findByText(bot.name)).toBeDefined();
   expect(document.querySelector("img[src=x]")).toBeNull();
@@ -114,7 +114,7 @@ test("signing out ends it everywhere and goes to sign-in, or says it failed", as
 
 const add = (website: string) => {
   fireEvent.change(screen.getByLabelText("Website address"), { target: { value: website } });
-  fireEvent.click(screen.getByRole("button", { name: "Add my website" }));
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
 };
 
 test("setup saves the website and goes on to Home", async () => {
@@ -123,7 +123,7 @@ test("setup saves the website and goes on to Home", async () => {
   open("/app/setup", <Setup />);
   await screen.findByLabelText("Website address");
   add("my shop");
-  expect(screen.getByRole("alert").textContent).toMatch(/Try yourbusiness.in/);
+  expect(screen.getByRole("alert").textContent).toMatch(/like yourbusiness.in/);
   expect(post).not.toHaveBeenCalled();
 
   bots.mockReturnValue({ data: [bot], error: null });
@@ -137,7 +137,7 @@ test("setup saves the website and goes on to Home", async () => {
 
 test("setup says what went wrong, from the server or without internet", async () => {
   bots.mockReturnValue({ data: [], error: null });
-  const error = { code: "LIMIT_REACHED", message: "You already have all the bots in your plan." };
+  const error = { code: "LIMIT_REACHED", message: "Your plan doesn't allow more bots." };
   vi.spyOn(globalThis, "fetch")
     .mockResolvedValueOnce(Response.json({ error }, { status: 409 }))
     .mockRejectedValueOnce(new TypeError("offline"));
@@ -145,6 +145,6 @@ test("setup says what went wrong, from the server or without internet", async ()
   await screen.findByLabelText("Website address");
   add("priyasarees.in");
   expect(await screen.findByText(error.message)).toBeDefined();
-  fireEvent.click(screen.getByRole("button", { name: "Add my website" }));
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
   expect(await screen.findByText(/Check your internet/)).toBeDefined();
 });

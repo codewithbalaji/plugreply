@@ -4,7 +4,7 @@ import Home from "./page";
 
 test("greets the visitor", () => {
   render(<Home />);
-  expect(screen.getByRole("heading", { name: "Hello PlugReply" })).toBeDefined();
+  expect(screen.getByRole("heading", { name: "A chatbot for your website" })).toBeDefined();
 });
 
 test("has a described logo for light and for dark", () => {
