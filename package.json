@@ -12,7 +12,14 @@
     "lint": "biome ci .",
     "format": "biome check --write .",
     "typecheck": "turbo run typecheck",
-    "test": "vitest run"
+    "test": "vitest run",
+    "db:start": "pnpm --filter @plugreply/db db:start",
+    "db:stop": "pnpm --filter @plugreply/db db:stop",
+    "db:new": "pnpm --filter @plugreply/db db:new",
+    "db:check": "pnpm --filter @plugreply/db db:check",
+    "db:reset": "pnpm --filter @plugreply/db db:reset",
+    "db:types": "pnpm --filter @plugreply/db db:types",
+    "test:db": "pnpm --filter @plugreply/db test:db"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.11",
