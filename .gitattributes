@@ -1,0 +1,2 @@
+# The same line endings on every computer, so lint gives the same answer here and in CI.
+* text=auto eol=lf

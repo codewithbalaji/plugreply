@@ -1,0 +1,22 @@
+# Technical decisions
+
+Tools, structure, addresses and sign-in.
+
+| Date | Decision | By |
+| --- | --- | --- |
+| 21 Dec 2026 | Supabase vector search (pgvector), own RAG | Balaji |
+| 21 Dec 2026 | Stack: Next.js, Supabase, Cloudflare, Dodo Payments | Balaji |
+| 21 Dec 2026 | Free tools only until there are paying customers | Balaji |
+| 22 Dec 2026 | Chat window in an iframe on its own host; Hono for the chat Worker; Preact widget | These docs |
+| 22 Dec 2026 | One page per queue message; outbox table for emails | These docs |
+| 22 Dec 2026 | Supabase’s new publishable and secret keys, not `anon` and `service_role` | Balaji |
+| 22 Dec 2026 | Migrations have timestamp names; each is written in the phase that needs it; R2, Workers AI, queues and crons too | Balaji |
+| 22 Dec 2026 | A `schemas/` folder shows the current database and migrations are generated from it; Vitest for the frontend and pgTAP for the database from phase 0 | Balaji |
+| 22 Dec 2026 | Until `plugreply.com` is bought, dev runs on Balaji’s own domain: `plugreply.bkads.in`, `chat.plugreply.bkads.in` from phase 3, and emails from the same domain | Balaji |
+| 22 Dec 2026 | Resend sends the sign-in emails, from `hello@plugreply.bkads.in` on dev | Balaji |
+| 22 Dec 2026 | The link in the sign-in email opens a page with one “Sign in” button, because some email apps open links by themselves and would use up a link that works once | Balaji |
+| 22 Dec 2026 | No `proxy.ts`: the browser refreshes the sign-in by itself, because OpenNext calls `proxy.ts` experimental on Cloudflare | Balaji |
+| 22 Dec 2026 | Our own Worker file adds a one-time code (nonce) to each page’s scripts, so pages stay ready-made and the security header stays strict | Balaji |
+| 22 Dec 2026 | Uploaded PDFs go in Supabase Storage, not Cloudflare R2: R2 needs a checkout to switch on and charges above the free amount. Logos and backups are decided in phases 4 and 6 | Balaji, with the phase 2 plan |
+| 22 Dec 2026 | The progress bar asks for the numbers every 3 seconds. Supabase Realtime joins in phase 3, with chats | Balaji, with the phase 2 plan |
+| 22 Dec 2026 | No timers in phase 2. The first comes in phase 4 with the nightly clean-up, because Cloudflare allows 5 for the whole account | Balaji, with the phase 2 plan |

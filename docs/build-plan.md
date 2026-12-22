@@ -37,7 +37,7 @@ Build PlugReply in 10 phases, each ending in something you can click and test, a
 - **Cloudflare:** one free account; Workers for the dashboard (OpenNext), chat API and learning worker; `wrangler` for deploys. R2, Workers AI, queues and crons are added in the phase that first uses them.
 - **Environments:** local and dev now, production in phase 6, each with its own keys. Secrets live in `.env.local` / `.dev.vars` (both in `.gitignore`) and `wrangler secret put`, never in code.
 - **CI:** GitHub Actions on every pull request: install, lint, type-check, test. Deploy to dev on merge to `main`; production deploys start in phase 6.
-- **CLAUDE.md** at the root (under 200 lines): commands, folder map, the plain-words rule, the “left out” list, and links to the planning docs.
+- **AGENTS.md** at the root (under 100 lines, loaded by `CLAUDE.md`): commands, folder map, the plain-words rule, the “left out” list, and links to the planning docs.
 
 **Done when:** a push to `main` deploys a “Hello PlugReply” dashboard page and a Worker that returns `ok`, and CI fails on a lint error.
 
@@ -297,16 +297,16 @@ Use the same loop for every feature, so the AI speeds you up without hiding what
 3. **Small steps:** one feature, one branch, one pull request. If a PR touches more than about 10 files, split it.
 4. **Review:** read the whole diff yourself. Ask Claude to explain anything you couldn’t rewrite on your own.
 5. **Verify:** a subagent checks the feature against its “Done when” lines; you click through it on a phone.
-6. **Record:** add new commands, rules or gotchas to CLAUDE.md so the next session knows them.
+6. **Record:** decisions go in `docs/decisions/`, lessons in `AGENTS.md`, so the next session knows them. Keep that file short.
 
 **Prompts worth reusing**
 
-- “Read CLAUDE.md and the feature below. Make a plan only; list files to change, tests to add, and anything unclear.”
+- “Read the feature below. Make a plan only; list files to change, tests to add, and anything unclear.”
 - “Write failing tests for these Done when lines first, then the smallest code that passes them.”
 - “Review this diff as a security reviewer: RLS gaps, secrets, unchecked input, cross-business data leaks.”
 - “Explain this file to me like I’ll maintain it alone next year.”
 
-**Keep in CLAUDE.md**
+**Keep in AGENTS.md**
 
 - Commands: dev, test, lint, migrate, deploy.
 - Rules: every table has `account_id` or `bot_id` and RLS; no Supabase secret key in the browser; owner-facing text in plain words; no paid services.

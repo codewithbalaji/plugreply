@@ -45,6 +45,64 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"chunks": {
+                  Row: {
+                    "account_id": string,"bot_id": string,"chunk_index": number,"content": string,"created_at": string,"embedding": unknown,"embedding_model": string,"fts": unknown,"heading": string | null,"id": number,"source_id": string,"token_count": number,"url": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "account_id": string,"bot_id": string,"chunk_index": number,"content": string,"created_at"?: string,"embedding": unknown,"embedding_model": string,"fts"?: never,"heading"?: string | null,"id"?: never,"source_id": string,"token_count": number,"url"?: string | null
+                  }
+                  Update: {
+                    "account_id"?: string,"bot_id"?: string,"chunk_index"?: number,"content"?: string,"created_at"?: string,"embedding"?: unknown,"embedding_model"?: string,"fts"?: never,"heading"?: string | null,"id"?: never,"source_id"?: string,"token_count"?: number,"url"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "chunks_account_id_fkey"
+      columns: ["account_id"]
+isOneToOne: false
+      referencedRelation: "accounts"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "chunks_bot_id_fkey"
+      columns: ["bot_id"]
+isOneToOne: false
+      referencedRelation: "bots"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "chunks_source_id_fkey"
+      columns: ["source_id"]
+isOneToOne: false
+      referencedRelation: "sources"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"jobs": {
+                  Row: {
+                    "account_id": string,"bot_id": string,"created_at": string,"done": number,"error": string | null,"error_detail": string | null,"failed": number,"finished_at": string | null,"id": string,"left_out": number,"skipped": number,"started_at": string | null,"status": string,"total": number,"type": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "account_id": string,"bot_id": string,"created_at"?: string,"done"?: number,"error"?: string | null,"error_detail"?: string | null,"failed"?: number,"finished_at"?: string | null,"id"?: string,"left_out"?: number,"skipped"?: number,"started_at"?: string | null,"status"?: string,"total"?: number,"type": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "account_id"?: string,"bot_id"?: string,"created_at"?: string,"done"?: number,"error"?: string | null,"error_detail"?: string | null,"failed"?: number,"finished_at"?: string | null,"id"?: string,"left_out"?: number,"skipped"?: number,"started_at"?: string | null,"status"?: string,"total"?: number,"type"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "jobs_account_id_fkey"
+      columns: ["account_id"]
+isOneToOne: false
+      referencedRelation: "accounts"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "jobs_bot_id_fkey"
+      columns: ["bot_id"]
+isOneToOne: false
+      referencedRelation: "bots"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"plans": {
                   Row: {
                     "auto_relearn": string,"has_alerts": boolean,"has_insights": boolean,"history_days": number,"id": string,"is_active": boolean,"languages": (string)[],"max_bots": number,"max_faqs": number,"max_pages": number,"max_pdfs": number,"messages_per_month": number,"name": string,"price_inr_paise": number,"show_powered_by": boolean
@@ -59,14 +117,102 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"sources": {
+                  Row: {
+                    "account_id": string,"bot_id": string,"content_hash": string | null,"created_at": string,"faq_answer": string | null,"faq_question": string | null,"file_key": string | null,"file_size": number | null,"id": string,"job_id": string | null,"last_learned_at": string | null,"priority": number,"status": string,"status_reason": string | null,"title": string | null,"type": string,"updated_at": string,"url": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "account_id": string,"bot_id": string,"content_hash"?: string | null,"created_at"?: string,"faq_answer"?: string | null,"faq_question"?: string | null,"file_key"?: string | null,"file_size"?: number | null,"id"?: string,"job_id"?: string | null,"last_learned_at"?: string | null,"priority"?: number,"status"?: string,"status_reason"?: string | null,"title"?: string | null,"type": string,"updated_at"?: string,"url"?: string | null
+                  }
+                  Update: {
+                    "account_id"?: string,"bot_id"?: string,"content_hash"?: string | null,"created_at"?: string,"faq_answer"?: string | null,"faq_question"?: string | null,"file_key"?: string | null,"file_size"?: number | null,"id"?: string,"job_id"?: string | null,"last_learned_at"?: string | null,"priority"?: number,"status"?: string,"status_reason"?: string | null,"title"?: string | null,"type"?: string,"updated_at"?: string,"url"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "sources_account_id_fkey"
+      columns: ["account_id"]
+isOneToOne: false
+      referencedRelation: "accounts"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sources_bot_id_fkey"
+      columns: ["bot_id"]
+isOneToOne: false
+      referencedRelation: "bots"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sources_job_id_fkey"
+      columns: ["job_id"]
+isOneToOne: false
+      referencedRelation: "jobs"
+      referencedColumns: ["id"]
+    }
+                  ]
                 }
           }
           Views: {
             [_ in never]: never
           }
           Functions: {
-            "my_account_id":
+            "account_page_count":
+{ Args: { "p_account_id": string }; Returns: number
+                           },
+"add_pdf":
+{ Args: { "p_account_id": string,"p_bot_id": string,"p_file_key": string,"p_file_size": number,"p_title": string }; Returns: string
+                           },
+"add_sources":
+{ Args: { "p_job_id": string,"p_pages": Json }; Returns: {
+              "source_id": string,"url": string
+            }[]
+                           },
+"create_job":
+{ Args: { "p_account_id": string,"p_bot_id": string,"p_type": string }; Returns: string
+                           },
+"delete_source":
+{ Args: { "p_account_id": string,"p_source_id": string }; Returns: string
+                           },
+"fail_job":
+{ Args: { "p_detail"?: string,"p_error": string,"p_job_id": string }; Returns: undefined
+                           },
+"finish_job_step":
+{ Args: { "p_job_id": string,"p_outcome": string,"p_source_id": string }; Returns: boolean
+                           },
+"get_job":
+{ Args: { "p_job_id": string }; Returns: {
+              "account_id": string,"bot_id": string,"job_id": string,"status": string,"type": string,"updated_at": string,"website_url": string
+            }[]
+                           },
+"get_source":
+{ Args: { "p_source_id": string }; Returns: {
+              "account_id": string,"bot_id": string,"content_hash": string,"job_id": string,"source_id": string,"status": string,"title": string,"type": string,"url": string,"website_url": string
+            }[]
+                           },
+"lock_account":
+{ Args: { "p_account_id": string,"p_bot_id": string }; Returns: undefined
+                           },
+"match_chunks":
+{ Args: { "p_bot_id": string,"p_candidates"?: number,"p_embedding": unknown,"p_match_count"?: number,"p_query": string }; Returns: {
+              "chunk_id": number,"content": string,"heading": string,"keyword_match": boolean,"score": number,"similarity": number,"source_id": string,"url": string
+            }[]
+                           },
+"my_account_id":
 { Args: Record<PropertyKey, never>; Returns: string
+                           },
+"name_business":
+{ Args: { "p_bot_id": string,"p_name": string }; Returns: undefined
+                           },
+"refresh_bot":
+{ Args: { "p_bot_id": string }; Returns: undefined
+                           },
+"replace_source_chunks":
+{ Args: { "p_chunks": Json,"p_content_hash": string,"p_embedding_model": string,"p_source_id": string,"p_title": string }; Returns: undefined
+                           },
+"save_faq":
+{ Args: { "p_account_id": string,"p_answer": string,"p_bot_id": string,"p_question": string,"p_source_id": string }; Returns: string
+                           },
+"set_source_status":
+{ Args: { "p_reason": string,"p_source_id": string,"p_status": string }; Returns: undefined
                            }
           }
           Enums: {

@@ -1,0 +1,33 @@
+name: Search score
+
+# Only by hand: it spends some of the day's free AI.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  SUPABASE_TELEMETRY_DISABLED: 1
+
+jobs:
+  search:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: pnpm stack:start
+      - name: Use the local Supabase's keys
+        run: |
+          key=$(pnpm --silent --filter @plugreply/db exec supabase status -o env | sed -n 's/^SECRET_KEY="\(.*\)"$/\1/p')
+          test -n "$key"
+          echo "::add-mask::$key"
+          echo "SUPABASE_SECRET_KEY=$key" >> "$GITHUB_ENV"
+          echo "SUPABASE_URL=http://127.0.0.1:54621" >> "$GITHUB_ENV"
+      - run: pnpm evals
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WORKERS_AI_TOKEN: ${{ secrets.WORKERS_AI_TOKEN }}

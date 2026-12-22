@@ -1,0 +1,94 @@
+# PlugReply
+
+Website chatbot for every kind of business in India. Owners are
+not technical: every screen must be usable on a phone by someone who has
+never heard "AI", "crawl" or "embed". Docs: docs/00-start-here.md first.
+Decided: docs/decisions/.
+
+## Stack
+- pnpm monorepo + Turborepo, Node 26, TypeScript strict everywhere
+- apps/dashboard: Next.js (App Router) on Cloudflare Workers via OpenNext
+- apps/widget: loader (plain TS, <10 KB gz) + chat window (Preact, iframe)
+- workers/chat-api: Hono on Workers; workers/learn: queue consumer + crons
+- packages/shared (zod schemas, limits, prompt, i18n), packages/db
+  (migrations, types, function wrappers), packages/ui (Tailwind tokens),
+  packages/ai (the ONLY place that calls Workers AI)
+- Supabase Postgres + pgvector, Auth, Realtime; R2; Dodo Payments
+
+## Commands
+pnpm dev | pnpm test | pnpm test:db | pnpm test:e2e | pnpm db:new <name>
+pnpm db:reset | pnpm db:types | pnpm build:widget | pnpm evals
+
+## Hard rules
+1. Every table has account_id and RLS. New table => RLS + policies +
+   pgTAP tests in the same PR. Never turn RLS off.
+2. Service-role code (Workers, server routes) touches data ONLY through
+   database functions, with bot_id/account_id from the session token or
+   the signed-in user, never from the request body.
+3. Vector search always filters by bot_id inside the query.
+4. The plan changes only from Dodo webhooks or grant_beta. Never from the
+   browser or the checkout return page.
+5. Order of the message path is fixed: rate limit -> peek_usage -> search
+   -> not found? fallback (not counted) -> use_message -> AI ->
+   release_message on failure. Read docs/04-api.md before changing it.
+6. No secrets in client code or logs. No message text, phone, email or
+   full IP in logs.
+7. Shopper and owner text is rendered as text. No dangerouslySetInnerHTML,
+   no eval, no SVG uploads.
+8. Plain words in the UI (docs/01-product.md table). Never show: knowledge
+   base, tokens, embed, crawl, fallback, tenant, API key.
+9. Free tiers only. Don't add a paid service, SDK or dependency that
+   needs one. Ask first.
+10. Limits and plan numbers live in packages/shared/src/limits.ts and the
+    plans table, never hard-coded in components.
+
+## How to work
+- Plan first: every piece of work has a plan in plans/, and nothing is built
+  until Balaji approves it.
+- Read the doc section for the task before writing code; if the docs are
+  unclear or disagree, stop and ask instead of guessing.
+- Small PRs. Tests in the same PR (docs/06-testing.md "Done means").
+- Database: change schemas/ first, then make the migration from it.
+  Migrations only add (expand, then contract later). Regenerate types.
+- Zod schema first, then the endpoint, then the UI.
+- Biome for lint/format; Conventional Commits; branch feat/... or fix/...
+- Design tokens from packages/ui only; 48 px touch targets; check phone
+  size and dark mode.
+- Keep up to date in the same PR: docs/ (behaviour), docs/decisions/ (what
+  Balaji decides), the lessons below.
+- Never skip, delete or weaken a failing test to make CI pass.
+
+## Lessons from earlier sessions
+
+### Keep this file good
+
+- Add a line when Balaji corrects you, or when something cost time and the code and docs don't say it. Do it in the same session, without being asked, and tell Balaji in one line.
+- One lesson, one line: what to do, then why. At most 100 lines in the whole file, because every session loads it.
+- Change or remove a line when it is wrong, or when a test, a script or a doc now covers it.
+- Something Balaji decided goes in `docs/decisions/`, not here. How the product works goes in `docs/`.
+- Never write secrets, or data about a person or a business.
+
+### Working with Balaji
+
+- Every plan has one Mermaid diagram of the feature's flow near the top, in plain words. Draw it and look at it before you hand over the plan.
+- Explain in short, simple words. Say what is not done or not tested.
+- Ask before every push, pull request and merge: a merge to `main` puts the change on dev.
+
+### This computer
+
+- The laptop runs out of memory. Run heavy things (dashboard build, local Supabase, all pgTAP tests, Playwright) in CI. If one must run here, ask first and run one at a time.
+- When the local database already runs, test new SQL lightly: one `psql` session with `begin; <new migration>; <test file>; rollback;`. It changes nothing and needs no reset.
+- Python isn't installed. Use Node for scripts that edit files.
+- The docs use curly apostrophes (’) and the code uses straight ones ('). Search for both.
+
+### Keep the context small
+
+- Read only the doc sections the task needs: list the headings first, then read those lines. The docs are about 3,700 lines, and reading most of them at once helped fill 82% of one session.
+- Cut long output (`head`, `grep`, `sed -n`), and never load a big guide "just in case". One drawing guide we didn't use took more room than any doc.
+- After building, let a fresh agent try to break the change. In phase 2 that found about 15 real problems after every test had passed.
+- One session per pull request. The plan, `docs/decisions/` and this file carry everything the next session needs.
+
+### Things that surprised us
+
+- Shopify's own policy pages (`/policies/...`) were in none of the page lists of 3 shops we checked, but they do open.
+- A Free account has one bot, so testing several websites on dev means reusing it. Never change a plan by hand to get around that.

@@ -289,10 +289,20 @@ importers:
   packages/ai: {}
 
   packages/db:
+    dependencies:
+      '@supabase/supabase-js':
+        specifier: ^2.120.1
+        version: 2.120.1
     devDependencies:
       supabase:
         specifier: ^3.7.0
         version: 3.7.0
+      typescript:
+        specifier: ^7.1.2
+        version: 7.1.2
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@types/node@26.6.12)(jsdom@31.3.0)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.46.0)(yaml@2.9.1))
 
   packages/shared:
     dependencies:
