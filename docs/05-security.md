@@ -132,7 +132,7 @@ The crawler fetches addresses an owner typed, so it must not become a way to rea
 - `.dev.vars` and `.env*.local` are in `.gitignore`; examples live in `.env.example` with fake values.
 - gitleaks runs in CI and as a pre-commit hook. A leaked key is rotated the same day, whatever the repo’s visibility.
 - Dev and prod use different keys for everything, and different Supabase projects.
-- The bundle check in CI fails if the dashboard’s client JavaScript contains `sb_secret_`, `service_role` or the Dodo key prefix. It is `scripts/check-bundle.sh`, and the deploy runs it too, before anything goes online. The Dodo prefix joins in phase 5.
+- The bundle check in CI fails if the dashboard’s client JavaScript contains a Supabase secret key (`sb_secret_` and what follows; the library itself contains the bare word), `service_role` or the Dodo key prefix. It is `scripts/check-bundle.sh`, and the deploy runs it too, before anything goes online. The Dodo prefix joins in phase 5.
 
 ## HTTP headers
 

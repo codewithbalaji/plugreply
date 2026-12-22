@@ -14,6 +14,7 @@ env:
   # Made up: CI builds the dashboard but never puts it online.
   NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54621
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_fake
+  NEXT_PUBLIC_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
 
 jobs:
   checks:
@@ -21,19 +22,22 @@ jobs:
     timeout-minutes: 10
     outputs:
       db: ${{ steps.changed.outputs.db }}
+      app: ${{ steps.changed.outputs.app }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0 # the secret scan and the change check read the history
           persist-credentials: false
-      - name: Did the database change?
+      - name: Did the database or the app change?
         id: changed
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
           # When the base commit can't be compared, run the database tests to be safe.
           if git diff --quiet "$BASE" HEAD -- packages/db; then db=false; else db=true; fi
+          if git diff --quiet "$BASE" HEAD -- apps packages e2e pnpm-lock.yaml .github; then app=false; else app=true; fi
           echo "db=$db" >> "$GITHUB_OUTPUT"
+          echo "app=$app" >> "$GITHUB_OUTPUT"
       - name: Look for secrets
         run: docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/repo" -w /repo ghcr.io/gitleaks/gitleaks:v8.30.1 git --redact --no-banner
       - uses: ./.github/actions/setup
@@ -60,3 +64,31 @@ jobs:
       - run: pnpm test:db
       - name: Types match the database
         run: pnpm db:types && git diff --exit-code packages/db/src/database.types.ts
+
+  browser:
+    needs: checks
+    if: needs.checks.outputs.app == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Install the browsers
+        run: pnpm exec playwright install --with-deps chromium webkit
+      - run: pnpm stack:start
+      - name: Build the dashboard for the local Supabase
+        run: |
+          key=$(pnpm --silent --filter @plugreply/db exec supabase status -o env | sed -n 's/^PUBLISHABLE_KEY="\(.*\)"$/\1/p')
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$key pnpm --filter @plugreply/dashboard build
+      - run: pnpm test:e2e
+      - name: Keep pictures of the screens
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: screens
+          path: |
+            e2e/screens
+            e2e/results
+          retention-days: 7

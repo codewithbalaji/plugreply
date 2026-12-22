@@ -1,0 +1,12 @@
+<!-- The sign-in email. Dev and prod keep their own copy: paste this into Supabase, Authentication, Emails,
+     under both "Confirm sign up" and "Magic link". Subject: Your PlugReply sign-in link -->
+<div style="background:#F5FAF9;padding:32px 16px;font-family:'Nunito Sans',Arial,sans-serif;color:#0B1F1E">
+  <div style="max-width:480px;margin:0 auto;background:#FFFFFF;border:1px solid #D7E5E2;border-radius:16px;padding:24px">
+    <p style="margin:0 0 24px;font-size:20px;font-weight:800;color:#0F766E">PlugReply</p>
+    <h1 style="margin:0 0 12px;font-size:22px;line-height:30px">Sign in to PlugReply</h1>
+    <p style="margin:0 0 24px;font-size:16px;line-height:24px">Tap to sign in. The link works for 1 hour.</p>
+    <a href="{{ .SiteURL }}/signin/confirm#token_hash={{ .TokenHash }}"
+       style="display:inline-block;background:#0F766E;color:#FFFFFF;font-size:18px;font-weight:700;text-decoration:none;padding:16px 24px;border-radius:12px">Sign in to PlugReply</a>
+    <p style="margin:24px 0 0;font-size:14px;line-height:20px;color:#4A5D5B">Didn't ask for this? You can ignore this email.</p>
+  </div>
+</div>

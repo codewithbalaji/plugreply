@@ -12,8 +12,16 @@ export default defineConfig({
         plugins: [react()],
         test: {
           name: "dashboard",
-          include: ["apps/dashboard/app/**/*.test.tsx"],
+          include: [
+            "apps/dashboard/{app,components,lib}/**/*.test.{ts,tsx}",
+            "packages/ui/src/**/*.test.tsx",
+          ],
           environment: "jsdom",
+          env: {
+            NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:54621",
+            NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test",
+            NEXT_PUBLIC_TURNSTILE_SITE_KEY: "1x00000000000000000000AA",
+          },
           globals: true, // lets Testing Library clean the page after each test
         },
       },

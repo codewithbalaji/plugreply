@@ -2,8 +2,12 @@
   "name": "@plugreply/db",
   "private": true,
   "type": "module",
+  "exports": {
+    "./types": "./src/database.types.ts"
+  },
   "scripts": {
     "db:start": "supabase db start",
+    "stack:start": "supabase start -x realtime,storage-api,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor",
     "db:stop": "supabase stop",
     "db:new": "supabase db schema declarative sync --no-apply -f",
     "db:check": "sh scripts/check-schemas.sh",
