@@ -109,6 +109,7 @@ They live in [CLAUDE.md](../CLAUDE.md) only, so there is one copy to keep right.
 | 22 Dec 2026 | A `schemas/` folder shows the current database and migrations are generated from it; Vitest for the frontend and pgTAP for the database from phase 0 | Balaji |
 | 22 Dec 2026 | Every piece of work gets a plan in `plans/`, reviewed before building | Balaji |
 | 22 Dec 2026 | Docs review: 3 days of grace after a failed payment, tone is Friendly or Formal, lead form choices as in the prototype | Docs review, for Balaji to confirm |
+| 22 Dec 2026 | Until `plugreply.com` is bought, dev runs on Balaji’s own domain: `plugreply.bkads.in`, `chat.plugreply.bkads.in` from phase 3, and emails from the same domain | Balaji |
 
 Add a row whenever something changes, with the reason in the doc it changes.
 
@@ -118,7 +119,7 @@ Add a row whenever something changes, with the reason in the doc it changes.
 | --- | --- | --- |
 | Final prices, yearly prices, GST shown on prices | Phase 5 | Balaji |
 | Message, page, PDF and FAQ limits per plan | Phase 5 | Balaji |
-| When to buy `plugreply.com` (costs money). Emails to real owners need a domain you own, so sign-in links and alerts won’t reach them before that | Phase 6 | Balaji |
+| When to buy `plugreply.com` (costs money). Until then `plugreply.bkads.in` is used, for emails too. Move before real stores add the chat button, because their website holds our chat address | Phase 6 | Balaji |
 | Should a shopper’s left message reach Free owners by email? Planning feature 13 says yes, the product spec says no | Phase 7 | Balaji |
 | Email provider (Resend suggested) and sender address | Phase 1 | Balaji |
 | Answer model: Gemma 4 26B-A4B vs others, after the language test | Phase 2 | Test result |
@@ -128,7 +129,7 @@ Add a row whenever something changes, with the reason in the doc it changes.
 
 ## Assumptions in these docs
 
-- The domain `plugreply.com` with `chat.` and `files.` subdomains; workers.dev until bought.
+- The domain `plugreply.com` with `chat.` and `files.` subdomains; `plugreply.bkads.in` until bought.
 - Dodo’s subscription status values (the event names were checked on 22 Dec 2026).
 - The not-found similarity threshold of 0.5 (tune with the golden set).
 - Rate limit numbers, FAQ limits, 3-day payment grace, manual relearn once an hour.

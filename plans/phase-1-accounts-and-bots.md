@@ -11,11 +11,11 @@ Status: **waiting for Balaji's OK** · Written 22 Dec 2026 · Nothing is built y
 
 ## Decisions for Balaji
 
-Say "yes to all", or tell me which ones to change.
+The address in number 1 is decided. For the rest, say "yes to all" or tell me which ones to change.
 
 | # | Question | My suggestion | Why |
 | --- | --- | --- | --- |
-| 1 | How does email sign-in work on dev before we own `plugreply.com`? | A free Resend account with its test sender. It can email only your own Resend address | Supabase's own sender reaches only your Supabase team, 2 emails an hour, and new free projects can't change the email text while they use it. When the domain is bought, only the sender address changes |
+| 1 | Which web address and email sender until we own `plugreply.com`? | **Decided by Balaji, 22 Dec:** his own domain, `plugreply.bkads.in`, and we move later. Still my suggestion: send the emails with a free Resend account, from `hello@plugreply.bkads.in` | See "The address for now" below |
 | 2 | What happens when the owner taps the link in the email? | It opens a PlugReply page with one "Sign in" button | Some email apps open links by themselves to check them, which uses up a one-time link. The button prevents that. It costs one extra tap |
 | 3 | Use `proxy.ts` to refresh the sign-in? (docs/05 says yes) | No. The browser refreshes it by itself | OpenNext calls it experimental on Cloudflare. Our owner pages are ready-made and load data in the browser, so nothing in phase 1 needs it. The cost: an iPhone owner who stays away for over 7 days may have to sign in again |
 | 4 | How does the security header allow Next.js's inline scripts? | A nonce (a one-time code), added by a few lines in our own Worker file as the page is sent | Pages stay ready-made. See "The security header" below |
@@ -24,6 +24,23 @@ Say "yes to all", or tell me which ones to change.
 | 7 | Where do the heavy tests run? | In GitHub CI. On your laptop only the light checks, and I ask before anything heavy | Your laptop ran out of memory on 22 Dec |
 
 **If you say no to 3:** step 1 also tests `proxy.ts` on dev, before any screen depends on it.
+
+## The address for now
+
+`bkads.in` is already managed by Cloudflare, so its sub-domains are free to use.
+
+| What | For now | After the move |
+| --- | --- | --- |
+| Dashboard | `plugreply.bkads.in` | `plugreply.com` |
+| Chat (from phase 3) | `chat.plugreply.bkads.in` | `chat.plugreply.com` |
+| Email sender | `hello@plugreply.bkads.in`, through Resend | `hello@plugreply.com` |
+
+- This is the address of **dev**. Prod still starts in phase 6.
+- Your website at `www.bkads.in` and your Zoho mail don't change. We only add records under `plugreply`.
+- Sign-in emails can now reach any owner, not only you. Resend's free plan allows 100 emails a day for the whole account.
+- The address is written in settings, never inside the code, so moving is a change of settings.
+
+**Moving later:** change the address in the Worker settings, Supabase, Google, Turnstile and Resend. Owners sign in once more, and their data stays. **Move before real stores add the chat button.** The code in their website contains our chat address, so after that the old address must keep working until every store has changed it.
 
 ## The security header
 
@@ -74,7 +91,8 @@ Branch `feat/dashboard-security`. It also carries this plan and the commit that 
 **3. Prove it on dev**
 
 - You OK the push, the pull request and the merge.
-- **Check:** the dev page works on your phone, with the header there and nothing blocked.
+- `wrangler.jsonc` gives the dashboard the address `plugreply.bkads.in`. Cloudflare makes the DNS record and the certificate at the first deploy. The old `workers.dev` address of the dashboard is switched off, so there is only one. The live check in the deploy uses the new address.
+- **Check:** `https://plugreply.bkads.in` works on your phone, with the header there and nothing blocked. `www.bkads.in` still works.
 
 ### Pull request B: the database
 
@@ -121,7 +139,7 @@ Branch `feat/sign-in`. Needs your accounts, below.
 
 **9. Prove it on dev**
 
-- **Check:** you sign in with Google and with email on your phone, also with the email opened on a different device.
+- **Check:** you sign in with Google and with email on your phone, also with the email opened on a different device. A second person's email address gets a link too, and it doesn't land in spam.
 
 ### Pull request D: create a bot
 
@@ -175,13 +193,14 @@ All free. Steps 1 and 2 can be built before any of this.
 **Before step 3**
 
 - [ ] **Supabase** (`plugreply-dev` → Settings → API Keys): copy the project URL and the **publishable** key. Leave the secret key where it is
+- [ ] **Cloudflare:** check that `bkads.in` is in the same Cloudflare account as PlugReply, and that the API token from phase 0 may change `bkads.in` (Zone → Workers Routes → Edit)
 - [ ] **GitHub variables** (Settings → Secrets and variables → Actions → Variables): `SUPABASE_URL_DEV`, `SUPABASE_PUBLISHABLE_KEY_DEV`. Both are safe to show
 
 **Before step 9**
 
 - [ ] **Google Cloud:** a project "PlugReply", its consent screen, and an OAuth client of type "Web application". I give you the exact redirect address. Ask only for name, email and profile
-- [ ] **Resend:** sign up with the address you will test with. Create an API key that can only send
-- [ ] **Cloudflare Turnstile:** a widget for the dev dashboard address. Put its site key in the GitHub variable `TURNSTILE_SITE_KEY_DEV`
+- [ ] **Resend:** add the domain `plugreply.bkads.in` and copy the DNS records it shows into Cloudflare. Create an API key that can only send, for this domain only. `bkads.in` already has records that look like an email service such as Resend; if you have an account, use it and leave those records alone
+- [ ] **Cloudflare Turnstile:** a widget for `plugreply.bkads.in`. Put its site key in the GitHub variable `TURNSTILE_SITE_KEY_DEV`
 - [ ] **Supabase → Authentication:** paste in the Google client ID and secret, the Resend key as custom SMTP, the Turnstile secret, our addresses, and the email text. I write the click-by-click list, with every value that isn't secret
 
 **During the phase**
@@ -196,7 +215,9 @@ All free. Steps 1 and 2 can be built before any of this.
 | The laptop runs out of memory again | Heavy work goes to CI. On the laptop: ask first, one at a time, smallest set of services |
 | The nonce in our Worker file doesn't work | Tested first, in step 1. Backup: our own hashes |
 | `POST /api/bots` goes over Cloudflare's free 10 ms | Measured on dev in step 13. Backup: the browser adds the bot directly, which RLS and the limit trigger already guard |
-| Resend's test sender is refused through Supabase | Use Supabase's own sender on dev: works for you only, 2 emails an hour, standard text, and the link must open in the same browser |
+| Sign-in emails land in spam, because the sender is new | Tested with Gmail in step 9. Google sign-in is the first button |
+| Your other websites share the name `bkads.in` with the dashboard | Sign-in cookies stay on `plugreply.bkads.in` only, and every change checks where the request came from |
+| The phase 0 API token can't add the address | The deploy stops with an error and the old version stays. You widen the token, for `bkads.in` only |
 | Turning on Turnstile in Supabase also affects Google sign-in | Its page doesn't say. Checked on dev in step 9 |
 | A mistake in a policy shows one store's data to another | pgTAP, Playwright, and you read each policy with me |
 | Private repo has 2,000 CI minutes a month | Browser and database tests run only when their code changed |
@@ -218,7 +239,7 @@ Step 13 fixes the docs. Tell me if you want any of these the other way.
 
 ## Not in phase 1
 
-Reading the website, PDFs, FAQs and the learning worker (phase 2); the chat button and chat window (phase 3); editing the bot, choosing light or dark by hand, alerts, deleting a bot or account (phase 4); more than one bot and the website switcher (phases 4 and 5); counting sign-ups in `product_events` (its table comes in phase 2); emails to real owners (needs the domain); prod (phase 6). The first page stays "Hello PlugReply", with a link to sign in.
+Reading the website, PDFs, FAQs and the learning worker (phase 2); the chat button and chat window (phase 3); editing the bot, choosing light or dark by hand, alerts, deleting a bot or account (phase 4); more than one bot and the website switcher (phases 4 and 5); counting sign-ups in `product_events` (its table comes in phase 2); alert emails (phase 7); buying `plugreply.com` and moving to it; prod (phase 6). The first page stays "Hello PlugReply", with a link to sign in.
 
 `CLAUDE.md` isn't changed. Your three suggested edits still wait for a yes: Node 22 to 26, "plan first", and "change `schemas/` first".
 
@@ -230,5 +251,7 @@ Checked against docs 00, 01, 03, 04, 05, 06, 07, the build plan, `screens.md`, t
 - Fixed: steps 1 and 2 were said to need your accounts. Only step 3 does.
 - Fixed: heavy tests can only run in CI once a pull request exists, so they open as drafts.
 - Tested in a scratch copy: a dashboard page that needs clicks still comes out ready-made, with 7 inline scripts in it.
+- Changed at Balaji's request: `plugreply.bkads.in` for now instead of `workers.dev` and Resend's test sender. A public lookup shows `bkads.in` on Cloudflare, mail at Zoho, and `plugreply.bkads.in` unused.
+- **Not checked:** whether `bkads.in` is in the same Cloudflare account, and what the API token may change. Only you can see those.
 - **Not tested:** the nonce in our Worker file, the Next.js hashes and `proxy.ts` on Cloudflare. The laptop ran out of memory during these tests, so step 1 does the first one, with your OK.
-- Read on the official pages: Supabase's sender and email text limits, Resend's test sender limit, OpenNext's `proxy.ts` status, the Next.js header guide, and what Turnstile needs in the header. Google's page says apps that ask only for name, email and profile don't need a list of test users.
+- Read on the official pages: Supabase's sender and email text limits, Resend's sender and free plan limits, Cloudflare's rules for custom addresses, OpenNext's `proxy.ts` status, the Next.js header guide, and what Turnstile needs in the header. Google's page says apps that ask only for name, email and profile don't need a list of test users.
