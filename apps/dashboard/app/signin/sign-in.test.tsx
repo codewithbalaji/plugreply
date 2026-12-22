@@ -43,7 +43,7 @@ const askForLink = (email: string) => {
 test("a wrong email is explained and nothing is sent", async () => {
   render(<SignIn />);
   askForLink("priya");
-  expect(await screen.findByText("Enter an email like name@shop.in")).toBeDefined();
+  expect(await screen.findByText("Enter an email like name@business.in")).toBeDefined();
   expect(auth.signInWithOtp).not.toHaveBeenCalled();
 });
 
@@ -62,7 +62,7 @@ test("a good email gets a link, and the address stays out of the web address", a
 
 test.each([
   [{ status: 429 }, /wait a minute/],
-  [{ status: 400, code: "captcha_failed" }, /that you're a person/],
+  [{ status: 400, code: "captcha_failed" }, /safety check didn't work/],
   [{ status: 500 }, /couldn't send the email/],
 ])("when sending fails with %o the owner is told what to do", async (error, words) => {
   auth.signInWithOtp.mockResolvedValue({ error });
@@ -98,11 +98,11 @@ test("the link can be sent again after 60 seconds", async () => {
   render(<CheckEmail />);
   expect(screen.getByText("priya@gmail.com")).toBeDefined();
   expect(screen.getByRole("link", { name: "Open Gmail" })).toBeDefined();
-  expect(button("Send it again in 60 s").disabled).toBe(true);
+  expect(button("Send again in 60 sec").disabled).toBe(true);
   for (let second = 0; second < 60; second++) act(() => vi.advanceTimersByTime(1000));
-  await act(async () => fireEvent.click(button("Send it again")));
+  await act(async () => fireEvent.click(button("Send again")));
   expect(auth.signInWithOtp).toHaveBeenCalledOnce();
-  expect(screen.getByRole("status").textContent).toBe("We sent it again.");
+  expect(screen.getByRole("status").textContent).toBe("New link sent. Use the newest email.");
 });
 
 test("the link in the email signs in only after the tap", async () => {
@@ -122,9 +122,9 @@ test.each(["token_hash=old", ""])("a used or broken link (%s) offers a new one",
   render(<Confirm />);
   fireEvent.click(button("Sign in"));
   expect((await screen.findByRole("alert")).textContent).toBe(
-    "This link has expired. Send a new one.",
+    "This link didn't work. Please get a new one.",
   );
-  expect(screen.getByRole("link", { name: "Send a new link" })).toBeDefined();
+  expect(screen.getByRole("link", { name: "Get a new link" })).toBeDefined();
 });
 
 test("coming back from Google goes on to Home, or says it didn't finish", async () => {

@@ -1,5 +1,7 @@
 # Planning docs for the website chatbot SaaS
 
+> Written for online stores. Since 22 Dec 2026 PlugReply is for every kind of business: read “store” as business and “shopper” as visitor.
+
 Dec 21, 2026 · @Balaji D
 
 These five docs turn the research into a build plan for a plug-and-play AI chatbot for Indian online stores: launch with phase 1 and phase 2 polished for production, and add agentic actions after launch. Each feature’s “Done when” line in doc 2 is the definition of done for you and your Claude Code agent team.

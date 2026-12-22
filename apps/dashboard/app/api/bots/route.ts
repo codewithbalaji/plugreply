@@ -10,7 +10,7 @@ export function POST(request: Request) {
     const account = await supabase.from("accounts").select("id").single();
     if (account.error) throw account.error;
 
-    // The address stands in for the store's name until phase 2 reads the real one.
+    // The address stands in for the business's name until phase 2 reads the real one.
     const storeName = website.replace(/^www\./, "").slice(0, limits.storeName);
     const help = " Help";
     const bot = await supabase
@@ -25,7 +25,7 @@ export function POST(request: Request) {
       .select("id, public_key")
       .single();
     if (bot.error?.message === "LIMIT_REACHED") {
-      throw new AppError("LIMIT_REACHED", "You already have all the bots in your plan.");
+      throw new AppError("LIMIT_REACHED", "Your plan doesn't allow more bots.");
     }
     if (bot.error) throw bot.error;
     return { botId: bot.data.id, publicKey: bot.data.public_key };

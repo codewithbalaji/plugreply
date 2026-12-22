@@ -58,8 +58,8 @@ test("something that isn't a website is explained", async () => {
   expect(status).toBe(400);
   expect(error).toEqual({
     code: "VALIDATION_FAILED",
-    message: "That doesn't look like a website address. Try yourstore.in",
-    fields: { website: "That doesn't look like a website address. Try yourstore.in" },
+    message: "Enter a website like yourbusiness.in",
+    fields: { website: "Enter a website like yourbusiness.in" },
   });
 });
 
@@ -95,7 +95,7 @@ test("the plan's limit is said in plain words", async () => {
   insert.mockReturnValue({ data: null, error: { message: "LIMIT_REACHED", code: "P0001" } });
   expect(await problem(await post({ website: "a.in" }))).toMatchObject([
     409,
-    { code: "LIMIT_REACHED", message: "You already have all the bots in your plan." },
+    { code: "LIMIT_REACHED", message: "Your plan doesn't allow more bots." },
   ]);
 });
 

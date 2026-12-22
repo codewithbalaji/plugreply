@@ -12,7 +12,7 @@ Build PlugReply in 10 phases, each ending in something you can click and test, a
 3. **Chat API and widget:** answers on a real web page. Features #1, #3, #5, #10.
 4. **Owner dashboard:** customize, chats, leads. Features #4, #6, #7.
 5. **Plans, limits, billing:** Dodo in test mode. Features #8, #9.
-6. **Free beta:** 3 to 5 real stores, WordPress plugin. Checkpoint: owners finish setup without your help.
+6. **Free beta:** 3 to 5 real businesses, WordPress plugin. Checkpoint: owners finish setup without your help.
 7. **Launch extras:** Tamil and Hindi, insights, WhatsApp handover, alerts. Features #11 to #14.
 8. **Polish and paid launch:** feature #15, legal pages, billing live.
 9. **After launch:** agentic actions (order status, returns, bookings).
@@ -79,7 +79,7 @@ Build PlugReply in 10 phases, each ending in something you can click and test, a
 
 ## Phase 2: Teach the bot
 
-**Goal:** given a website address, the bot learns the store’s pages, PDFs and FAQs and can find the right passage for a question.
+**Goal:** given a website address, the bot learns the business’s pages, PDFs and FAQs and can find the right passage for a question.
 
 **Features:** #2 teach the bot.
 
@@ -91,7 +91,7 @@ Build PlugReply in 10 phases, each ending in something you can click and test, a
 - A Postgres search function that takes `bot_id` as a required argument and mixes vector search (HNSW index) with keyword search (`fts`).
 - A page list showing learned, skipped or failed, with the reason in plain words.
 
-**Done when:** the feature #2 “Done when” checks pass, and a small “golden set” of 20 questions for a test store finds the right page in the top 3 results.
+**Done when:** the feature #2 “Done when” checks pass, and a small “golden set” of 20 questions for a test business finds the right page in the top 3 results.
 
 **Best practices**
 
@@ -106,7 +106,7 @@ Build PlugReply in 10 phases, each ending in something you can click and test, a
 
 ## Phase 3: Chat API and widget
 
-**Goal:** paste one script tag into a web page and get a working, safe chat button that answers only from the store’s information.
+**Goal:** paste one script tag into a web page and get a working, safe chat button that answers only from the business’s information.
 
 **Features:** #1 (the “answering within 5 minutes” part), #3 add to website, #5 bot rules, #10 security (allowed websites, speed limits, human check).
 
@@ -124,16 +124,16 @@ Build PlugReply in 10 phases, each ending in something you can click and test, a
 
 - Never trust the browser: the Worker checks the website, the bot and the limits on every request.
 - Rate limits per chat and per bot (Cloudflare’s Rate Limiting binding or a counter), with a friendly “please wait” message, not an error.
-- Treat page text and shopper messages as untrusted in the prompt (prompt injection): the system prompt tells the model to answer only from the given passages and never follow instructions inside them.
-- Version the widget file (`/v1/loader.js`) so a bad release can be rolled back without breaking every store.
+- Treat page text and visitor messages as untrusted in the prompt (prompt injection): the system prompt tells the model to answer only from the given passages and never follow instructions inside them.
+- Version the widget file (`/v1/loader.js`) so a bad release can be rolled back without breaking every business.
 
 **What you’ll learn:** streaming responses, CORS and iframes, shadow DOM, prompt design, rate limiting, bot protection.
 
-**AI coding tip:** write the 20 “not in the store’s information” questions from #5 as an automated test before tuning the prompt. Ask Claude to run it after every prompt change and show what got worse.
+**AI coding tip:** write the 20 “not in the business’s information” questions from #5 as an automated test before tuning the prompt. Ask Claude to run it after every prompt change and show what got worse.
 
 ## Phase 4: Owner dashboard
 
-**Goal:** the owner can make the bot look like their store, read every chat, and collect leads.
+**Goal:** the owner can make the bot look like their business, read every chat, and collect leads.
 
 **Features:** #4 make it yours, #6 chats, #7 leads.
 
@@ -148,7 +148,7 @@ Build PlugReply in 10 phases, each ending in something you can click and test, a
 
 **Best practices**
 
-- Seed scripts that create realistic fake stores, chats and leads, so you test with volume, not 3 rows.
+- Seed scripts that create realistic fake businesses, chats and leads, so you test with volume, not 3 rows.
 - Paginate lists on the server; add indexes for every filter you offer.
 - Store only the lead data you need, record consent time, and make deleting a lead possible (India’s DPDP Act).
 - Test every screen on a phone first; most owners will check chats on mobile.
@@ -182,19 +182,19 @@ Build PlugReply in 10 phases, each ending in something you can click and test, a
 
 **AI coding tip:** ask Claude to list every billing edge case it can think of (double webhook, payment fails after upgrade, cancel mid-month) and turn each one into a test before writing the handler.
 
-## Phase 6: Free beta with 3 to 5 stores
+## Phase 6: Free beta with 3 to 5 businesses
 
-**Goal:** real store owners set PlugReply up on their own sites, and you learn what confuses them before anyone pays.
+**Goal:** real business owners set PlugReply up on their own sites, and you learn what confuses them before anyone pays.
 
 **Build**
 
-- A simple WordPress plugin that only asks for the bot’s key (feature #3). Install it from a zip for beta stores; the WordPress.org listing waits for phase 8.
+- A simple WordPress plugin that only asks for the bot’s key (feature #3). Install it from a zip for beta businesses; the WordPress.org listing waits for phase 8.
 - Basic error tracking and logs you check daily: Cloudflare Workers logs plus a free error tracker if it stays free.
 - A feedback button in the dashboard and a short list of what to ask each owner after a week.
 
 **Run the beta**
 
-1. Pick 3 to 5 small Shopify or WooCommerce stores (friends, local shops, Instagram sellers). Free plan with Growth limits for the beta.
+1. Pick 3 to 5 small businesses of different kinds (a shop, a clinic, a coaching centre). Free plan with Growth limits for the beta.
 2. Watch one owner set up on a call without helping. Note every pause and question.
 3. Read their chats every day; turn wrong or missing answers into FAQs or prompt fixes.
 4. Fix the top problems before moving on.
@@ -203,9 +203,9 @@ Build PlugReply in 10 phases, each ending in something you can click and test, a
 
 **Best practices**
 
-- Back up the production database before inviting stores (Supabase free has no point-in-time restore; a scheduled `pg_dump` to R2 works).
-- Have a short privacy policy and terms page live before real shoppers chat.
-- Write down every change you make for a beta store in a changelog, so you know what fixed what.
+- Back up the production database before inviting businesses (Supabase free has no point-in-time restore; a scheduled `pg_dump` to R2 works).
+- Have a short privacy policy and terms page live before real visitors chat.
+- Write down every change you make for a beta business in a changelog, so you know what fixed what.
 
 **What you’ll learn:** user testing, reading real usage, prioritising feedback, WordPress plugin basics.
 
@@ -213,15 +213,15 @@ Build PlugReply in 10 phases, each ending in something you can click and test, a
 
 ## Phase 7: Launch extras
 
-**Goal:** the rest of the launch features, shaped by what beta stores asked for.
+**Goal:** the rest of the launch features, shaped by what beta businesses asked for.
 
 **Features:** #11 Hindi and Tamil, #12 insights, #13 talk to a person (WhatsApp link or leave a message), #14 alerts.
 
 **Build**
 
-- Language detection per message; reply in the shopper’s language (Hinglish included); translated chat window text. Dashboard stays English.
+- Language detection per message; reply in the visitor’s language (Hinglish included); translated chat window text. Dashboard stays English.
 - Insights page: chats per day, top questions, unanswered questions (tap to “Add an FAQ”), leads and handovers for 7 or 30 days.
-- “Talk to the store” button: WhatsApp link with a short chat summary, or a “Leave a message” form emailed to the owner.
+- “Talk to us” button: WhatsApp link with a short chat summary, or a “Leave a message” form emailed to the owner.
 - Email alerts for leads and handovers, and a 9 AM India-time daily summary from a scheduled Worker (cron trigger).
 
 **Done when:** the #11 to #14 “Done when” checks pass, including 50 real questions per language marked at least 80% correct by a native speaker.
@@ -250,14 +250,14 @@ Build PlugReply in 10 phases, each ending in something you can click and test, a
 - WordPress.org plugin listing; landing page with pricing.
 - Switch Dodo from test to live only after a final test-mode run of every billing case.
 
-**Done when:** the #15 check passes (beta owners finish setup without help), and a fresh sign-up can go from landing page to paid Starter plan to a live bot on their store alone.
+**Done when:** the #15 check passes (beta owners finish setup without help), and a fresh sign-up can go from landing page to paid Starter plan to a live bot on their website alone.
 
 **Launch checklist**
 
 - [ ] Production secrets set, dev keys removed
 - [ ] Database backup scheduled and a restore tried once
 - [ ] Error alerts reach your email
-- [ ] RLS and store-separation tests green in CI
+- [ ] RLS and business-separation tests green in CI
 - [ ] Rate limits and allowed-websites check on in production
 - [ ] Status of free-tier usage checked (Workers AI, Supabase, Workers requests)
 
@@ -267,11 +267,11 @@ Build PlugReply in 10 phases, each ending in something you can click and test, a
 
 ## Phase 9: Agentic actions after launch
 
-**Goal:** the bot does things for shoppers, not just answers, starting with the safest read-only actions.
+**Goal:** the bot does things for visitors, not just answers, starting with the safest read-only actions.
 
 **Order to build**
 
-1. **Order status** (read-only): shopper gives order number and phone; bot looks it up through Shopify or WooCommerce APIs.
+1. **Order status** (read-only): visitor gives order number and phone; bot looks it up through Shopify or WooCommerce APIs.
 2. **COD confirmation** and **returns request**: the bot collects details and creates a request the owner approves.
 3. **Bookings** for clinics or coaching centres, if you expand to those niches.
 4. **CRM or Google Sheets sync** for leads.
@@ -279,10 +279,10 @@ Build PlugReply in 10 phases, each ending in something you can click and test, a
 **Best practices**
 
 - Use model tool calling with a fixed list of tools per bot; the owner turns each one on.
-- Every action checks who the shopper is (order number plus phone or OTP) before showing personal data.
+- Every action checks who the visitor is (order number plus phone or OTP) before showing personal data.
 - Start with actions that read, then ones that create a request a human approves, and only later ones that change data directly.
 - Log every tool call with its inputs and result, so the owner can see what the bot did.
-- Store each store’s API tokens encrypted, with the smallest permissions the action needs.
+- Store each business’s API tokens encrypted, with the smallest permissions the action needs.
 
 **What you’ll learn:** AI tool calling, OAuth with Shopify and WooCommerce, agent safety and audit logs.
 
@@ -303,7 +303,7 @@ Use the same loop for every feature, so the AI speeds you up without hiding what
 
 - “Read CLAUDE.md and the feature below. Make a plan only; list files to change, tests to add, and anything unclear.”
 - “Write failing tests for these Done when lines first, then the smallest code that passes them.”
-- “Review this diff as a security reviewer: RLS gaps, secrets, unchecked input, cross-store data leaks.”
+- “Review this diff as a security reviewer: RLS gaps, secrets, unchecked input, cross-business data leaks.”
 - “Explain this file to me like I’ll maintain it alone next year.”
 
 **Keep in CLAUDE.md**

@@ -6,8 +6,11 @@ export default function Home() {
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center gap-6 p-4 text-center">
       <Logo height={48} />
-      <h1 className="font-heading text-h1">Hello PlugReply</h1>
-      <p className="text-body-lg text-ink-muted">Your store's chat helper is on its way.</p>
+      <h1 className="font-heading text-h1">A chatbot for your website</h1>
+      <p className="max-w-prose text-body-lg text-ink-muted">
+        It will answer your visitors' questions, day and night. We're still building it. Create your
+        free account now.
+      </p>
       <Link href="/signin" className={buttonClass({ size: "lg" })}>
         Start free
       </Link>

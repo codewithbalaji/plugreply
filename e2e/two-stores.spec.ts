@@ -3,10 +3,8 @@ import { checkScreen, direct, newOwner, watchForBlocked } from "./helpers";
 
 async function addWebsite(page: Page, website: string) {
   await page.getByLabel("Website address").fill(website);
-  await page.getByRole("button", { name: "Add my website" }).click();
-  await expect(
-    page.getByRole("heading", { name: `Your bot for ${website} is saved` }),
-  ).toBeVisible();
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("heading", { name: `${website} is saved` })).toBeVisible();
 }
 
 // The "Done when" of phase 1.
@@ -64,14 +62,14 @@ test("every screen, from setup to signing out", async ({ browser }, { project })
   await expect(page.getByLabel("Website address")).toBeVisible();
   await checkScreen(page, "setup", project.name);
   await page.getByLabel("Website address").fill("my shop");
-  await page.getByRole("button", { name: "Add my website" }).click();
-  await expect(page.getByRole("alert").filter({ hasText: "Try yourstore.in" })).toBeVisible();
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "like yourbusiness.in" })).toBeVisible();
   await checkScreen(page, "setup-error", project.name);
   await addWebsite(page, "priyasarees.in");
   await checkScreen(page, "home", project.name);
 
   const menu = page.getByRole("navigation", { name: "Main" });
-  for (const place of ["Chats", "Leads", "Your bot", "Settings"]) {
+  for (const place of ["Chats", "Enquiries", "Your bot", "Settings"]) {
     await menu.getByRole("link", { name: place }).click();
     await expect(page.getByRole("heading", { level: 1, name: place })).toBeVisible();
     await checkScreen(page, place.toLowerCase().replace(" ", "-"), project.name);

@@ -32,7 +32,7 @@ test("a new owner signs in with the link in the email, on another device", async
   // The same link again
   await page.goto(link);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByText("This link has expired. Send a new one.")).toBeVisible();
+  await expect(page.getByText("This link didn't work. Please get a new one.")).toBeVisible();
   await other.close();
 });
 

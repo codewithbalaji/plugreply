@@ -28,9 +28,9 @@ export function ConfirmSignIn() {
   if (state === "expired") {
     return (
       <>
-        <p role="alert">This link has expired. Send a new one.</p>
+        <p role="alert">This link didn't work. Please get a new one.</p>
         <Link href="/signin" className={buttonClass({ size: "lg" })}>
-          Send a new link
+          Get a new link
         </Link>
       </>
     );

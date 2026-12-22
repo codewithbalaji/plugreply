@@ -2,7 +2,7 @@ import { Card } from "@plugreply/ui/card";
 import type { ReactNode } from "react";
 import { Logo } from "./Logo";
 
-/** The one centred card that every sign-in screen uses. */
+/** The one centred card for sign-in screens and "Page not found". */
 export function SignInCard({ title, children }: { title: string; children: ReactNode }) {
   return (
     <main className="flex min-h-dvh items-center justify-center p-4">

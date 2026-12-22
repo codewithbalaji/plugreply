@@ -7,7 +7,7 @@ import { usePathname } from "next/navigation";
 const places = [
   { href: "/app", name: "Home", Icon: House },
   { href: "/app/chats", name: "Chats", Icon: MessageCircle },
-  { href: "/app/leads", name: "Leads", Icon: Users },
+  { href: "/app/leads", name: "Enquiries", Icon: Users },
   { href: "/app/bot", name: "Your bot", Icon: Bot },
   { href: "/app/settings", name: "Settings", Icon: Settings },
 ];

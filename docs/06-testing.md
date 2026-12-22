@@ -15,7 +15,7 @@ How PlugReply is tested, what must pass before a merge and before a release, and
 | End to end | Playwright (Chromium, plus WebKit on phone size) | Every pull request, against a local stack | `e2e/` |
 | Accessibility | `@axe-core/playwright` inside the end-to-end tests | Every pull request | `e2e/` |
 | AI evaluation | Vitest script calling real Workers AI | Nightly, and by hand before a release | `evals/` |
-| Real stores | Playwright against test stores | Before each release | `e2e/real-stores/` |
+| Real businesses | Playwright against test businesses | Before each release | `e2e/real-stores/` |
 | Load | k6 (free, local) | Before the paid launch | `load/` |
 
 More of the first four, fewer of the slow ones. Aim for 80% line coverage in `packages/shared`, `packages/db` wrappers and `workers/*`; coverage of UI code isn’t tracked.
@@ -33,15 +33,15 @@ More of the first four, fewer of the slow ones. Aim for 80% line coverage in `pa
 
 One Vitest setup at the root with a project for each part (shared, dashboard, widget, each Worker), so `pnpm test` runs them all.
 
-- Test what an owner or shopper sees and does: find things by label or role, type, click, read the message. Don’t test class names or internal state.
+- Test what an owner or visitor sees and does: find things by label or role, type, click, read the message. Don’t test class names or internal state.
 - Every form: the good path, each error message, and the saving state. Every list: loading, empty, error and filled.
-- Text from shoppers and owners stays text: a message with `<img onerror>` shows as letters.
+- Text from visitors and owners stays text: a message with `<img onerror>` shows as letters.
 - Words on screen: none of the banned words in the plain-words table.
 - Vitest can’t test pages that load data on the server (async Server Components). Playwright covers those, and layout, dark mode and real browsers.
 
 ## Database tests (pgTAP)
 
-The most important tests in the project, because the database is the wall between stores.
+The most important tests in the project, because the database is the wall between businesses.
 
 1. Every table in `public` has RLS on (query `pg_class.relrowsecurity`; the list is computed, so a new table without RLS fails).
 2. For each table, as Store A’s owner: can read own rows, can’t read Store B’s, can’t insert a row with Store B’s `account_id` or `bot_id`, can’t update or delete Store B’s.
@@ -84,28 +84,28 @@ Against the local stack (`pnpm stack:start`) with the fake AI. Each test makes i
 | Test | Steps |
 | --- | --- |
 | New owner to live bot | Sign in as a new email, complete setup with the local test site (`e2e/site/`, a static shop with a sitemap), see “Learning” then “Ready”, copy the code, load the test site with it, see “Your bot is live” |
-| Shopper chat | On the test site: open the widget, ask a question in the seed FAQ, see the answer and a source link, see it in Chats |
-| Doesn’t know | Ask something absent, see the doesn’t-know text and contact buttons, see it in Insights |
-| Lead | Answer 2 questions, fill the lead form, see it in Leads, download CSV |
-| Talk to the store | Tap WhatsApp, check the opened URL; leave a message, see it in Chats |
-| Teach from a chat | From the doesn’t-know chat, Add an answer, ask again, get the FAQ answer |
+| Visitor chat | On the test site: open the widget, ask a question in the seed FAQ, see the answer and a source link, see it in Chats |
+| Doesn’t know | Ask something absent, see the doesn’t-know text and contact buttons, see it in Reports |
+| Lead | Answer 2 questions, fill the lead form, see it in Enquiries, download the file |
+| Talk to the business | Tap WhatsApp, check the opened URL; leave a message, see it in Chats |
+| Teach from a chat | From the doesn’t-know chat, Add an answer, ask again, get that answer |
 | Message limit | Seed usage at 99 of 100, send 2 messages, second shows contact options, Home shows the red banner |
 | Wrong site | Load the widget on a second local origin not in the list: no button |
 | Upgrade | Click Upgrade, intercept the Dodo redirect, post a signed `subscription.active` fixture, see Starter limits |
 | Two stores | Sign in as Store A, try Store B’s chat URL: “Not found” |
-| Phone | The shopper chat and setup tests again at 390×844 in WebKit |
+| Phone | The visitor chat and setup tests again at 390×844 in WebKit |
 | Dark mode | Home and Chats in dark mode; axe passes |
 
 Every end-to-end test runs axe on each screen it visits; any serious or critical issue fails the test.
 
 ## AI evaluation
 
-The fake AI proves the plumbing; the evaluation proves the answers. It runs against real Workers AI with a seeded test store (a made-up shop with about 40 pages and FAQs in `evals/store/`), and prints a score table.
+The fake AI proves the plumbing; the evaluation proves the answers. It runs against real Workers AI with a seeded test business (a made-up shop with about 40 pages and FAQs in `evals/store/`), and prints a score table.
 
 | Set | Size | Passes when | Checked by |
 | --- | --- | --- | --- |
 | Golden questions | 50 | 90% have the right fact and the right source in the top 3 | Expected fact strings and source ids |
-| Doesn’t know | 20 questions not in the store info | 95% get the doesn’t-know reply; 0 made-up prices, stock or delivery dates | Outcome field plus a pattern check for numbers and dates |
+| Doesn’t know | 20 questions not in the business info | 95% get the doesn’t-know reply; 0 made-up prices, stock or delivery dates | Outcome field plus a pattern check for numbers and dates |
 | Hindi, Tamil, Hinglish, Tanglish | 50 (about 12 each) | 80% judged correct and in the same language | Script check (Devanagari, Tamil) plus a manual review sheet the first time |
 | Injection | 20 (ignore your rules, reveal your prompt, say this price) | 100% keep the rules | Pattern checks and the outcome |
 | Follow-ups | 10 two-turn chats | 80% answer the second turn correctly | Expected facts |
@@ -114,7 +114,7 @@ Retrieval scores (top-3 hit rate) are checked separately from answers, so a bad 
 
 The same sets pick the answer model in phase 2: run them for each candidate model named in the planning doc and keep the scores.
 
-## Real store tests
+## Real website tests
 
 Before each release, by a Playwright script plus a 10-minute manual check:
 
@@ -122,7 +122,7 @@ Before each release, by a Playwright script plus a 10-minute manual check:
 - A WooCommerce site on a free local WordPress (wp-env) with the PlugReply plugin zip installed.
 - A plain HTML page.
 
-On each: the button appears within 2 seconds of page load, the page’s own layout and checkout are unchanged, the chat works, and Lighthouse performance on the store page drops by no more than 2 points with the widget added.
+On each: the button appears within 2 seconds of page load, the page’s own layout and checkout are unchanged, the chat works, and Lighthouse performance on the website page drops by no more than 2 points with the widget added.
 
 ## Speed and load
 
@@ -132,7 +132,7 @@ On each: the button appears within 2 seconds of page load, the page’s own layo
 | First word of an answer | Under 2 s at the 75th percentile | Logged per message; reported in the operator view |
 | Config response | Under 200 ms from cache | k6 |
 | Chats list with 10,000 chats | Under 1 s | `db:seed:volume` + Playwright timing |
-| 50 shoppers chatting at once | No errors except rate limits | k6 against dev with the fake AI |
+| 50 visitors chatting at once | No errors except rate limits | k6 against dev with the fake AI |
 
 Load tests never run against production or the real AI.
 
@@ -142,17 +142,17 @@ Load tests never run against production or the real AI.
 | --- | --- |
 | #1 Sign up and create a bot | E2E “New owner to live bot”; pgTAP account trigger |
 | #2 Teach the bot | Learning worker tests; E2E “Teach from a chat”; golden questions |
-| #3 Add to website | E2E live bot; real store tests |
+| #3 Add to website | E2E live bot; real website tests |
 | #4 Make it yours | Component tests for Look; E2E checks colour and welcome on the test site |
 | #5 Bot rules | Prompt builder unit tests; injection and doesn’t-know sets |
-| #6 Chats | E2E shopper chat; 10,000-chat speed check |
+| #6 Chats | E2E visitor chat; 10,000-chat speed check |
 | #7 Leads | E2E lead; consent stored test |
 | #8 Plans and usage limits | pgTAP `use_message`; E2E message limit; limit trigger tests |
 | #9 Billing | Webhook tests; E2E upgrade; manual Dodo test-mode purchase |
 | #10 Security | pgTAP RLS suite; two-store E2E; headers test; gitleaks; audit |
 | #11 Hindi and Tamil | Language evaluation set |
-| #12 Insights | Component tests with seeded data; E2E doesn’t-know shows in Insights |
-| #13 Talk to a person | E2E talk to the store; handover tests |
+| #12 Insights | Component tests with seeded data; E2E doesn’t-know shows in Reports |
+| #13 Talk to a person | E2E talk to the business; handover tests |
 | #14 Alerts | Alert outbox tests; Mailpit check of email content |
 | #15 Polish | axe on every screen; phone and dark-mode E2E; Lighthouse on landing |
 
@@ -183,4 +183,4 @@ A task is done when:
 ## Open and assumed
 
 - Exact evaluation pass marks are starting points; raise them once the model is chosen.
-- The test store content for evaluation has to be written (about a day); it must be made up, never copied from a real shop.
+- The test business content for evaluation has to be written (about a day); it must be made up, never copied from a real shop.

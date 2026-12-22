@@ -23,23 +23,21 @@ export function EmailSent() {
   async function sendAgain() {
     if (!email) return;
     if (!token) {
-      setMessage(
-        "We're still checking that you're a person. If you see a box to tick, tick it. Then try again.",
-      );
+      setMessage("Quick safety check. If you see a box, tick it and try again.");
       return;
     }
     setWait(60);
     const problem = await sendLink(email, token);
     setToken(undefined);
     setCheck(check + 1);
-    setMessage(problem ?? "We sent it again.");
+    setMessage(problem ?? "New link sent. Use the newest email.");
   }
 
   return (
     <>
       <p>
         We sent a sign-in link to {email ? <b className="break-words">{email}</b> : "your email"}.
-        Tap it to continue. It works for 1 hour.
+        Open the email and tap the button. It works once, for 1 hour.
       </p>
       <p className="text-small text-ink-muted">Not there? Check Spam or Promotions.</p>
       {email?.endsWith("@gmail.com") && (
@@ -51,7 +49,7 @@ export function EmailSent() {
         <>
           <HumanCheck key={check} onToken={setToken} />
           <Button variant="secondary" onClick={sendAgain} disabled={wait > 0}>
-            {wait > 0 ? `Send it again in ${wait} s` : "Send it again"}
+            {wait > 0 ? `Send again in ${wait} sec` : "Send again"}
           </Button>
         </>
       )}

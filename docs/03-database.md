@@ -2,11 +2,11 @@
 
 Dec 22, 2026 · @Balaji D
 
-PlugReply keeps all its data in one Supabase Postgres database with pgvector, and every row that belongs to a store carries `account_id` so row-level security (RLS) can keep stores apart. This doc is the schema to build from: tables, indexes, RLS policies, database functions, retention and migration order. It extends the data model in Planning docs for the website chatbot SaaS (section 4) and wins where the two differ.
+PlugReply keeps all its data in one Supabase Postgres database with pgvector, and every row that belongs to a business carries `account_id` so row-level security (RLS) can keep businesses apart. This doc is the schema to build from: tables, indexes, RLS policies, database functions, retention and migration order. It extends the data model in Planning docs for the website chatbot SaaS (section 4) and wins where the two differ.
 
 ## Rules for every table
 
-1. Every store-owned table has `account_id uuid not null`, and child tables of a bot also have `bot_id`. Yes, this repeats data on purpose: RLS policies stay one line and fast.
+1. Every business-owned table has `account_id uuid not null`, and child tables of a bot also have `bot_id`. Yes, this repeats data on purpose: RLS policies stay one line and fast.
 2. RLS is enabled in the same migration that creates the table. A table with RLS on and no policy is closed to the browser, which is the default we want.
 3. The dashboard reads with the owner’s login (`authenticated` role). Workers use the Supabase secret key (`sb_secret_...`, the `service_role` database role), which skips RLS, so Workers only call the database functions in this doc, and each takes a `bot_id` or `account_id` worked out on the server.
 4. Owners can only change the columns listed under “Owner can update”. Plan, status, keys and usage are never writable from the browser.
@@ -23,10 +23,10 @@ PlugReply keeps all its data in one Supabase Postgres database with pgvector, an
 | `sources` | A page, PDF or FAQ the bot knows | Learning worker, server | Read (delete through the server, so files go too) |
 | `chunks` | A searchable piece of a source with its embedding | Learning worker | Nothing |
 | `jobs` | One learning run and its progress | Server, learning worker | Read |
-| `conversations` | One shopper chat | Chat API | Read, delete (messages go with it) |
-| `messages` | One shopper or bot message | Chat API | Read |
-| `leads` | A shopper’s name and phone or email | Chat API | Read, delete |
-| `handovers` | A shopper asking for the store | Chat API | Read |
+| `conversations` | One visitor chat | Chat API | Read, delete (messages go with it) |
+| `messages` | One visitor or bot message | Chat API | Read |
+| `leads` | A visitor’s name and phone or email | Chat API | Read, delete |
+| `handovers` | A visitor asking for the business | Chat API | Read |
 | `usage` | Messages used by one account in one month | `use_message()` | Read |
 | `subscriptions` | The account’s Dodo subscription | Billing webhook | Read |
 | `webhook_events` | A webhook already handled | Billing webhook | Nothing |
@@ -133,7 +133,7 @@ create table public.bots (
   id uuid primary key default gen_random_uuid(),
   account_id uuid not null references public.accounts(id) on delete cascade,
   name text not null check (char_length(name) between 2 and 40), -- the bot's name in the chat window
-  store_name text not null check (char_length(store_name) between 1 and 60), -- from the website's title, else its address
+  store_name text not null check (char_length(store_name) between 1 and 60), -- from the website's title, else its address, the business’s name
   website_url text not null                    -- https://store.example, no path; owners can write it from the browser
     check (website_url ~ '^https://[a-z0-9-]+(\.[a-z0-9-]+)+$' and char_length(website_url) <= 261),
   public_key text not null unique
@@ -157,15 +157,15 @@ The JSON shapes live as zod schemas in `packages/shared/src/schemas/bot-settings
 
 | Field | Type | Default |
 | --- | --- | --- |
-| `look.color` | hex colour | Colour from the store’s logo if found, else `#0F766E` |
+| `look.color` | hex colour | Colour from the business’s logo if found, else `#0F766E` |
 | `look.logoUrl` | URL on the public files bucket, or null | null (shows the PlugReply bubble icon) |
-| `look.welcome` | text, max 200 | “Hi! Ask me anything about {store name}: orders, shipping, returns or products.” |
-| `look.suggestions` | 0 to 3 texts, max 60 each | Delivery time, cash on delivery, return policy |
+| `look.welcome` | text, max 200 | “Hi! How can I help you?” |
+| `look.suggestions` | 0 to 3 texts, max 60 each | What do you offer, prices, how to contact |
 | `look.position` | `right` or `left` | `right` |
 | `look.buttonText` | text, max 20, or null | null (icon only) |
 | `rules.tone` | `friendly` or `formal` | `friendly` |
 | `rules.avoidTopics` | up to 10 texts, max 60 each | empty |
-| `rules.unknownReply` | text, max 300 | “I’m not sure about that. You can ask the store directly.” |
+| `rules.unknownReply` | text, max 300 | “I’m not sure about that. You can ask us directly.” |
 | `rules.whatsappNumber` | E.164, India `+91` and 10 digits from 6 to 9 | null |
 | `rules.contactEmail` | email | the owner’s sign-in email |
 | `rules.leaveMessage` | boolean | true |
@@ -260,7 +260,7 @@ create table public.conversations (
   page_url text,
   language text,                               -- en, hi, ta, hinglish (phase 2)
   is_preview boolean not null default false,   -- dashboard preview: never counted, never in Chats
-  shopper_message_count integer not null default 0,
+  visitor_message_count integer not null default 0,
   unanswered_count integer not null default 0,
   has_lead boolean not null default false,
   handed_over boolean not null default false,
@@ -275,8 +275,8 @@ create table public.messages (
   account_id uuid not null references public.accounts(id) on delete cascade,
   bot_id uuid not null references public.bots(id) on delete cascade,
   conversation_id uuid not null references public.conversations(id) on delete cascade,
-  client_message_id uuid,                      -- shopper rows: makes resends safe
-  role text not null check (role in ('shopper','bot')),
+  client_message_id uuid,                      -- visitor rows: makes resends safe
+  role text not null check (role in ('visitor','bot')),
   content text not null check (char_length(content) <= 4000),
   source_ids uuid[] not null default '{}',
   outcome text check (outcome in ('answered','not_found','limit_reached','ai_unavailable')), -- bot rows
@@ -303,7 +303,7 @@ create table public.leads (
   phone text,                                  -- E.164
   email text check (char_length(email) <= 254),
   note text check (char_length(note) <= 500),
-  consent_text text not null,                  -- the exact consent line the shopper saw
+  consent_text text not null,                  -- the exact consent line the visitor saw
   consent_at timestamptz not null,
   created_at timestamptz not null default now(),
   check (phone is not null or email is not null)
@@ -317,8 +317,8 @@ create table public.handovers (
   bot_id uuid not null references public.bots(id) on delete cascade,
   conversation_id uuid references public.conversations(id) on delete set null,
   channel text not null check (channel in ('whatsapp','email','message')),
-  shopper_name text,
-  shopper_contact text,
+  visitor_name text,
+  visitor_contact text,
   message text check (char_length(message) <= 500),
   created_at timestamptz not null default now()
 );
@@ -552,7 +552,7 @@ end $$;
 
 ## How much fits in the free 500 MB
 
-Rough estimate, to check against real data in the beta: a 400-token chunk is about 1.6 KB of text, 2 KB of halfvec embedding and about 2 KB of index, so about 6 KB in all. A 200-page store is about 800 chunks, or about 5 MB. Chats add about 1 KB per message with indexes, so 2,000 messages a month is about 2 MB. That puts the free database at roughly 30 to 50 active stores, in line with the R&D doc’s 30 to 35. Check the size weekly with `select pg_size_pretty(pg_database_size(current_database()))`.
+Rough estimate, to check against real data in the beta: a 400-token chunk is about 1.6 KB of text, 2 KB of halfvec embedding and about 2 KB of index, so about 6 KB in all. A 200-page website is about 800 chunks, or about 5 MB. Chats add about 1 KB per message with indexes, so 2,000 messages a month is about 2 MB. That puts the free database at roughly 30 to 50 active businesses, in line with the R&D doc’s 30 to 35. Check the size weekly with `select pg_size_pretty(pg_database_size(current_database()))`.
 
 ## Keeping and deleting data
 
@@ -581,7 +581,7 @@ packages/db/supabase/
     chats.sql  usage.sql  billing.sql  operator.sql
   migrations/    the steps that got it there, generated, never edited after they run
   tests/database/  pgTAP tests
-  seed.sql       made-up stores for local use only
+  seed.sql       made-up businesses for local use only
 ```
 
 To change the database:
@@ -614,7 +614,7 @@ After each migration, run `supabase gen types typescript --local > packages/db/s
 
 ## Seed data for development
 
-`packages/db/supabase/seed.sql` creates two test owners, Store A and Store B, each with a bot. 20 FAQ sources and a few conversations each join with their tables. A separate script, `pnpm db:seed:volume`, adds 10,000 conversations to Store A for the Chats speed check. Seed data is made up and never copied from a real store.
+`packages/db/supabase/seed.sql` creates two test owners, Store A and Store B, each with a bot. 20 FAQ sources and a few conversations each join with their tables. A separate script, `pnpm db:seed:volume`, adds 10,000 conversations to Store A for the Chats speed check. Seed data is made up and never copied from a real business.
 
 ## Operator tools
 
@@ -633,7 +633,7 @@ insert into public.settings values
   ('operator_user_ids', '[]'::jsonb, now()),   -- auth user ids allowed to open /app/ops
   ('operator_email', '""'::jsonb, now());      -- where operator alerts go
 
--- Give a beta store a paid plan until a date.
+-- Give a beta business a paid plan until a date.
 create function public.grant_beta(p_account uuid, p_plan text, p_until timestamptz)
 returns void language sql security definer set search_path = public as $$
   update public.accounts

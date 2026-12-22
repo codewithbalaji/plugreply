@@ -2,7 +2,7 @@
 
 Dec 22, 2026 · @Balaji D
 
-Every endpoint PlugReply exposes, with request and response shapes, errors and limits. Two surfaces: the public chat API on `chat.plugreply.com` (shoppers, no login) and the dashboard’s server routes on `plugreply.com/api` (owners, Supabase login). Most owner reads and writes don’t need an endpoint: the dashboard talks to Supabase directly and RLS keeps each owner to their own rows (PlugReply database design). Shapes are written as TypeScript types; the real source is the zod schemas in `packages/shared/src/api/`, and these types are generated from them.
+Every endpoint PlugReply exposes, with request and response shapes, errors and limits. Two surfaces: the public chat API on `chat.plugreply.com` (visitors, no login) and the dashboard’s server routes on `plugreply.com/api` (owners, Supabase login). Most owner reads and writes don’t need an endpoint: the dashboard talks to Supabase directly and RLS keeps each owner to their own rows (PlugReply database design). Shapes are written as TypeScript types; the real source is the zod schemas in `packages/shared/src/api/`, and these types are generated from them.
 
 ## Rules for every endpoint
 
@@ -13,7 +13,7 @@ Every endpoint PlugReply exposes, with request and response shapes, errors and l
 - Never trust `bot_id`, `account_id` or plan data sent by a browser. The chat API takes them from the signed session token; the dashboard takes them from the signed-in user.
 - Every response carries `x-request-id` (a UUID); logs use the same id.
 - Addresses here are the production ones. In code they come from `APP_URL`, `CHAT_URL` and `PUBLIC_FILES_URL`, so local and dev work the same way.
-- Version is in the path (`/api/v1`). A breaking change means `/api/v2`, with v1 kept for at least 90 days because store pages cache the loader.
+- Version is in the path (`/api/v1`). A breaking change means `/api/v2`, with v1 kept for at least 90 days because website pages cache the loader.
 
 ### Error shape
 
@@ -28,7 +28,7 @@ type ApiError = {
 };
 ```
 
-| Code | HTTP | When | Shopper sees |
+| Code | HTTP | When | Visitor sees |
 | --- | --- | --- | --- |
 | `BOT_NOT_FOUND` | 404 | Unknown, deleted or paused bot | Nothing: the button doesn’t show |
 | `DOMAIN_NOT_ALLOWED` | 403 | Origin not in the bot’s website addresses | Nothing: the button doesn’t show |
@@ -36,8 +36,8 @@ type ApiError = {
 | `SESSION_EXPIRED` | 401 | Token missing, bad or older than 30 minutes | Nothing: the window gets a new session and resends once |
 | `RATE_LIMITED` | 429 | Over a rate limit | “You’re sending messages quickly. Please wait a moment.” |
 | `MESSAGE_TOO_LONG` | 413 | Over 500 characters | Counter turns red; Send is disabled before this happens |
-| `CHAT_TOO_LONG` | 409 | 30 shopper messages in one chat | “This chat is full. Start a new chat to keep going.” |
-| `VALIDATION_FAILED` | 400 | Body doesn’t match the schema | Field message, for example “Enter a 10-digit phone number” |
+| `CHAT_TOO_LONG` | 409 | 30 visitor messages in one chat | “This chat is full. Start a new chat to keep going.” |
+| `VALIDATION_FAILED` | 400 | Body doesn’t match the schema | Field message, for example “Enter all 10 digits of your number.” |
 | `UNAUTHORIZED` | 401 | Dashboard route without a valid login | Redirect to sign-in |
 | `FORBIDDEN` | 403 | Signed in but not the owner, or the plan doesn’t allow it | “This needs the Starter plan” (with Upgrade) |
 | `LIMIT_REACHED` | 409 | A plan limit on pages, PDFs, FAQs or bots | Plain limit message with Upgrade |
@@ -47,7 +47,7 @@ The chat window never shows an error for AI trouble or a used-up message limit: 
 
 ## Chat API (chat.plugreply.com)
 
-Served by `workers/chat-api` with Hono. The chat window page and the API share one origin, so the API sends no CORS headers except on the config endpoint, which the loader calls from the store’s page.
+Served by `workers/chat-api` with Hono. The chat window page and the API share one origin, so the API sends no CORS headers except on the config endpoint, which the loader calls from the business’s page.
 
 | Method and path | Purpose | Auth |
 | --- | --- | --- |
@@ -57,7 +57,7 @@ Served by `workers/chat-api` with Hono. The chat window page and the API share o
 | `POST /api/v1/session` | Start or resume a chat | Turnstile token |
 | `POST /api/v1/messages` | Send a message, stream the answer | Session token |
 | `POST /api/v1/leads` | Save the lead form | Session token |
-| `POST /api/v1/handover` | Talk to the store | Session token |
+| `POST /api/v1/handover` | Talk to the business | Session token |
 | `GET /api/v1/health` | Uptime check | None |
 
 ### GET /v1/loader.js
@@ -77,7 +77,7 @@ type BotConfig = {
   publicKey: string;
   name: string;                 // shown in the window header
   storeName: string;            // used in the consent line
-  language: 'en' | 'auto';      // 'auto' = match the shopper, when the plan has more than English
+  language: 'en' | 'auto';      // 'auto' = match the visitor, when the plan has more than English
   look: {
     color: string;              // #RRGGBB
     position: 'left' | 'right';
@@ -101,7 +101,7 @@ type BotConfig = {
 type SessionRequest = {
   publicKey: string;
   origin: string;          // from the postMessage handshake (event.origin)
-  pageUrl: string;         // the store page, max 2,000 chars
+  pageUrl: string;         // the website page, max 2,000 chars
   visitorId: string;       // UUID kept in the window's localStorage
   turnstileToken: string;
   conversationId?: string; // resume a chat from the last 24 hours
@@ -117,7 +117,7 @@ type SessionResponse = {
 
 type ChatMessage = {
   id: string;
-  role: 'shopper' | 'bot';
+  role: 'visitor' | 'bot';
   text: string;
   sources?: { title: string; url: string | null }[];
   createdAt: string;
@@ -226,9 +226,9 @@ type CreateBotRequest = { website: string }; // what the owner typed, cleaned to
 type CreateBotResponse = { botId: string; publicKey: string; jobId: string };
 ```
 
-Until phase 2 there is no learning: no `jobId`, the website isn’t opened, and the address stands in for the store’s name. `priyasarees.in/shop` is saved as `https://priyasarees.in`; an email, an IP address, a port or `localhost` is refused with `VALIDATION_FAILED`. A bot over the plan’s limit is `LIMIT_REACHED`. The shared checks (origin, signed-in owner, one error shape, `x-request-id`) are in `apps/dashboard/lib/owner-route.ts`; every new route uses it.
+Until phase 2 there is no learning: no `jobId`, the website isn’t opened, and the address stands in for the business’s name. `priyasarees.in/shop` is saved as `https://priyasarees.in`; an email, an IP address, a port or `localhost` is refused with `VALIDATION_FAILED`. A bot over the plan’s limit is `LIMIT_REACHED`. The shared checks (origin, signed-in owner, one error shape, `x-request-id`) are in `apps/dashboard/lib/owner-route.ts`; every new route uses it.
 
-The store name comes from the website’s title (its address if there is none) and the bot’s name is the store name plus “ Help”, cut to 40 characters; the owner can change both in Look. Inserts the bot through the user’s Supabase client (so RLS and the `bots_enforce_limits` trigger apply), then with the service key creates the job and sends the `discover` queue message. A website that doesn’t answer within 10 seconds still creates the bot and shows “We couldn’t reach your website. Check the address or try again.”
+The business name comes from the website’s title (its address if there is none) and the bot’s name is the business name plus “ Help”, cut to 40 characters; the owner can change both in Look. Inserts the bot through the user’s Supabase client (so RLS and the `bots_enforce_limits` trigger apply), then with the service key creates the job and sends the `discover` queue message. A website that doesn’t answer within 10 seconds still creates the bot and shows “We couldn’t reach your website. Check the address or try again.”
 
 ### POST /api/bots/:botId/learn
 

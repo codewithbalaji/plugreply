@@ -8,7 +8,7 @@ export default function Chats() {
       <h1 className="font-heading text-h1">Chats</h1>
       <Card>
         <EmptyState icon={<MessageCircle size={32} aria-hidden />} title="No chats yet">
-          Once your bot is on your website, every chat shows up here.
+          Chats with your visitors will show here.
         </EmptyState>
       </Card>
     </>
