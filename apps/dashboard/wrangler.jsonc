@@ -7,7 +7,7 @@
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
   "observability": { "enabled": true },
   // Deployed as plugreply-dashboard-dev. Prod is set up in phase 6.
-  // SUPABASE_URL here is for your computer; the deploy replaces it. Not named NEXT_PUBLIC_..., because
+  // The vars here are for your computer; the deploy replaces them. SUPABASE_URL isn't named NEXT_PUBLIC_..., because
   // OpenNext would then use this value instead of the real one.
   "env": {
     "dev": {
@@ -15,7 +15,7 @@
       "routes": [{ "pattern": "plugreply.bkads.in", "custom_domain": true }],
       "workers_dev": false,
       "preview_urls": false,
-      "vars": { "SUPABASE_URL": "http://127.0.0.1:54621" }
+      "vars": { "SUPABASE_URL": "http://127.0.0.1:54621", "APP_URL": "http://localhost:3000" }
     }
   }
 }

@@ -31,7 +31,7 @@ One rule above all: an owner who has never heard the words “AI”, “crawl”
 
 ## Screens
 
-Every owner screen sits under `/app`. Names match the features list and the prototype. On a phone the left menu becomes a bottom bar with Home, Chats, Leads, Your bot and More (Insights, Plan and billing, Settings).
+Every owner screen sits under `/app`. Names match the features list and the prototype. On a phone the left menu becomes a bottom bar with Home, Chats, Leads, Your bot and More (Insights, Plan and billing, Settings). Until Insights and Plan exist, the fifth place is Settings itself.
 
 | Screen | Route | Features | Purpose |
 | --- | --- | --- | --- |

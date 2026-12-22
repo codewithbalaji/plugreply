@@ -1,0 +1,53 @@
+import type { Database } from "@plugreply/db/types";
+import { AppError, errorResponse } from "@plugreply/shared/errors";
+import { createServerClient } from "@supabase/ssr";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { cookies } from "next/headers";
+import { env } from "../env";
+
+/**
+ * Runs a server route for a signed-in owner and turns errors into the shape in docs/04.
+ * `supabase` acts as that owner, so row-level security applies. Never take ids from the request.
+ */
+export async function ownerRoute(
+  request: Request,
+  run: (supabase: SupabaseClient<Database>) => Promise<unknown>,
+): Promise<Response> {
+  const requestId = crypto.randomUUID();
+  let response: Response;
+  try {
+    // Only our own pages may send changes (docs/04, CSRF guard).
+    const appUrl = process.env.APP_URL;
+    if (!appUrl || request.headers.get("Origin") !== appUrl) {
+      throw new AppError("FORBIDDEN", "This request didn't come from PlugReply.");
+    }
+    const jar = await cookies();
+    const supabase = createServerClient<Database>(
+      env.NEXT_PUBLIC_SUPABASE_URL,
+      env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+      {
+        cookieOptions: { sameSite: "lax", secure: appUrl.startsWith("https:") },
+        cookies: {
+          getAll: () => jar.getAll(),
+          setAll: (all) => {
+            for (const { name, value, options } of all) jar.set(name, value, options);
+          },
+        },
+      },
+    );
+    // Asks Supabase, so a stolen or signed-out cookie doesn't count.
+    const { data } = await supabase.auth.getUser();
+    if (!data.user) throw new AppError("UNAUTHORIZED", "Please sign in again.");
+    response = Response.json(await run(supabase));
+  } catch (error) {
+    response = errorResponse(error);
+    if (response.status === 500) {
+      // The database's own words can hold what the owner typed, so only its code is logged.
+      const { name, code } = error as { name?: string; code?: string };
+      const route = new URL(request.url).pathname;
+      console.error(JSON.stringify({ requestId, route, name, code }));
+    }
+  }
+  response.headers.set("x-request-id", requestId);
+  return response;
+}

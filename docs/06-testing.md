@@ -79,7 +79,7 @@ Good signature; bad signature (401); timestamp 6 minutes old (401); the same eve
 
 ## End-to-end tests (Playwright)
 
-Against the local stack with the fake AI. Each test signs in as a seeded owner through Supabase’s local auth (a helper creates the session; no email clicking).
+Against the local stack (`pnpm stack:start`) with the fake AI. Each test makes its own new owner, who signs in with the link from the local test mailbox, so tests never share data. CI keeps a picture of every screen, light and dark, for 7 days under the run’s “screens” file. Built so far: signing in, two stores, two bots at the same moment, and every screen of phase 1. The rest of the table joins with its features.
 
 | Test | Steps |
 | --- | --- |

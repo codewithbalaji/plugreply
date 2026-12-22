@@ -83,7 +83,7 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Phase: 1 · Build plan phase 1
 - Features: #1 Sign up and create a bot
 - Shows: Tells the owner a link was sent, with resend and change email.
-- Main action: Open my email app (phone) / none on desktop
+- Main action: Open Gmail, for Gmail addresses. A web page can’t open other email apps
 - Data: Supabase Auth OTP email.
 - Rules: Resend is disabled for 60 seconds. Expired link page: "This link has expired. Send a new one." with the same button.
 
@@ -94,7 +94,7 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Phase: 1 · Build plan phase 2
 - Features: #1 Sign up and create a bot, #2 Teach the bot
 - Shows: One question: the website address.
-- Main action: Start learning
+- Main action: Add my website. “Start learning” from phase 2, when it learns
 - Data: Creates bots row and a learn job (jobs table).
 - Rules: Accept "priyasarees.in" without https. Check the address opens before starting.
 

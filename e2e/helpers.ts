@@ -1,7 +1,13 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, type Page } from "@playwright/test";
+import { type Browser, expect, type Page } from "@playwright/test";
 
 const mail = "http://127.0.0.1:54624/api/v1";
+const supabase = "http://127.0.0.1:54621";
+const apikey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "";
+
+// docs/01, "Words used in the product": owners never see these.
+const neverShow =
+  /\b(knowledge base|training data|chunks?|crawl\w*|index\w*|embed\w*|snippet|tokens?|credits|quer(y|ies)|domains?|allow-list|origins?|fallback|tenant|api key|conversations?)\b/i;
 
 /** A new address each time, so tests never share an owner. */
 export const newEmail = () => `owner-${crypto.randomUUID()}@example.com`;
@@ -31,6 +37,7 @@ export async function checkScreen(page: Page, name: string, project: string) {
       () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
     );
     expect(sideways, "the page scrolls sideways").toBe(false);
+    expect(await page.locator("body").innerText()).not.toMatch(neverShow);
     await page.screenshot({ path: `e2e/screens/${project}-${name}-${scheme}.png`, fullPage: true });
   }
 }
@@ -43,4 +50,50 @@ export function watchForBlocked(page: Page) {
   });
   page.on("pageerror", (error) => problems.push(String(error)));
   return () => expect(problems).toEqual([]);
+}
+
+/** A new owner, signed in through the email link in their own browser. The human check has its own test. */
+export async function newOwner(browser: Browser) {
+  const email = newEmail();
+  const asked = await fetch(`${supabase}/auth/v1/otp`, {
+    method: "POST",
+    headers: { apikey, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      email,
+      gotrue_meta_security: { captcha_token: "XXXX.DUMMY.TOKEN.XXXX" },
+    }),
+  });
+  expect(asked.status).toBe(200);
+  const page = await (await browser.newContext()).newPage();
+  await page.goto(await linkFor(email));
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page).toHaveURL(/\/app\/setup$/);
+  return page;
+}
+
+/** Calls the Supabase API directly, with the sign-in this owner's browser holds. No PlugReply code in between. */
+export async function direct(
+  page: Page,
+  path: string,
+  init: { method?: string; body?: unknown } = {},
+) {
+  const cookies = (await page.context().cookies())
+    .filter(({ name }) => /-auth-token(\.\d+)?$/.test(name))
+    .sort((a, b) => a.name.localeCompare(b.name));
+  const session = cookies
+    .map(({ value }) => value)
+    .join("")
+    .replace("base64-", "");
+  const { access_token } = JSON.parse(Buffer.from(session, "base64url").toString());
+  const response = await fetch(`${supabase}/rest/v1/${path}`, {
+    method: init.method,
+    headers: {
+      apikey,
+      Authorization: `Bearer ${access_token}`,
+      "Content-Type": "application/json",
+      Prefer: "return=representation",
+    },
+    body: init.body ? JSON.stringify(init.body) : undefined,
+  });
+  return { status: response.status, body: await response.json() };
 }

@@ -37,7 +37,9 @@ How PlugReply keeps each store’s data apart, keeps shoppers and owners safe, a
 
 - Supabase Auth with Google and email magic links only. No passwords at launch, so no password storage, resets or reuse.
 - Magic links last 1 hour and work once. Sign-in emails go through custom SMTP (Supabase’s built-in sender only reaches team addresses and 2 an hour).
-- Supabase rate limits on sign-in stay at their defaults or stricter; Turnstile on the email sign-in form (Supabase supports it as a CAPTCHA provider).
+- Supabase rate limits on sign-in stay at their defaults or stricter; Turnstile on the email sign-in form (Supabase checks it and holds the secret, so the dashboard has none).
+- The one-time code in the sign-in email sits after a `#` in the link, so it never reaches our server or its logs. It is used only when the owner taps “Sign in”.
+- Sign-in cookies are `SameSite=Lax`, and `Secure` everywhere except on your own computer. Browser code must read them to talk to Supabase, so they can’t be `HttpOnly`; the script rules in the security header protect them.
 - Session cookies are set by `@supabase/ssr`: `Secure`, `SameSite=Lax`. They can’t be `HttpOnly`, because the dashboard reads data from the browser with them, so the `Content-Security-Policy` below is what protects them. Server routes check the session with `getUser()`, never by trusting a decoded cookie alone.
 - Signing out ends the session on every device from Settings (Sign out everywhere).
 - A change of the account email needs a link sent to the new address.
@@ -124,7 +126,7 @@ The crawler fetches addresses an owner typed, so it must not become a way to rea
 | --- | --- | --- |
 | Supabase secret key (`sb_secret_...`) | Worker secrets, dashboard server env | Browser bundles, `NEXT_PUBLIC_*`, logs |
 | Session signing key | Chat Worker secret | Anywhere else |
-| Turnstile secret | Chat Worker and dashboard secret | Browser |
+| Turnstile secret | Chat Worker secret, and Supabase’s Auth settings for sign-in | Browser |
 | Dodo API key and webhook secret | Dashboard server env | Workers that don’t need them |
 | Email API key | Learning Worker secret, Supabase SMTP settings | Dashboard browser |
 | Backup encryption key | GitHub Actions secret | R2, repo |

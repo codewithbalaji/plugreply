@@ -1,0 +1,19 @@
+/**
+ * The host of a website address someone typed, or undefined when it isn't one.
+ * "http://www.Yourstore.in/shop" gives "www.yourstore.in".
+ */
+export function websiteHost(typed: string): string | undefined {
+  const text = typed.trim();
+  let url: URL;
+  try {
+    url = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(text) ? text : `https://${text}`);
+  } catch {
+    return;
+  }
+  if (!["http:", "https:"].includes(url.protocol)) return;
+  if (url.port || url.username || url.password) return; // "priya@gmail.com" is an email
+  // Needs a real ending, which also refuses localhost and IP addresses.
+  if (!/^([a-z0-9-]+\.)+([a-z]{2,}|xn--[a-z0-9-]+)$/.test(url.hostname)) return;
+  if (/\.(localhost|local|internal)$/.test(url.hostname) || url.hostname.length > 253) return;
+  return url.hostname;
+}

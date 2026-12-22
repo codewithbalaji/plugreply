@@ -110,6 +110,9 @@ They live in [CLAUDE.md](../CLAUDE.md) only, so there is one copy to keep right.
 | 22 Dec 2026 | Every piece of work gets a plan in `plans/`, reviewed before building | Balaji |
 | 22 Dec 2026 | Docs review: 3 days of grace after a failed payment, tone is Friendly or Formal, lead form choices as in the prototype | Docs review, for Balaji to confirm |
 | 22 Dec 2026 | Until `plugreply.com` is bought, dev runs on Balaji’s own domain: `plugreply.bkads.in`, `chat.plugreply.bkads.in` from phase 3, and emails from the same domain | Balaji |
+| 22 Dec 2026 | Resend sends the sign-in emails, from `hello@plugreply.bkads.in` on dev | Balaji |
+| 22 Dec 2026 | The link in the sign-in email opens a page with one “Sign in” button, because some email apps open links by themselves and would use up a link that works once | Balaji |
+| 22 Dec 2026 | Deleting a bot or an account is built in phase 4, with its screens | Balaji |
 
 Add a row whenever something changes, with the reason in the doc it changes.
 
@@ -121,7 +124,6 @@ Add a row whenever something changes, with the reason in the doc it changes.
 | Message, page, PDF and FAQ limits per plan | Phase 5 | Balaji |
 | When to buy `plugreply.com` (costs money). Until then `plugreply.bkads.in` is used, for emails too. Move before real stores add the chat button, because their website holds our chat address | Phase 6 | Balaji |
 | Should a shopper’s left message reach Free owners by email? Planning feature 13 says yes, the product spec says no | Phase 7 | Balaji |
-| Email provider (Resend suggested) and sender address | Phase 1 | Balaji |
 | Answer model: Gemma 4 26B-A4B vs others, after the language test | Phase 2 | Test result |
 | Dashboard rendering on the free 10 ms CPU limit, or spend $5 on Workers Paid | Phase 4 | Test result, then Balaji |
 | Supabase region on the free plan (Mumbai or Singapore) | Phase 0 | At setup |
