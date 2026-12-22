@@ -84,7 +84,7 @@ Branch `feat/dashboard-security`. It also carries this plan and the commit that 
 **2. Settings and the secret check** ✅ done; the clean build is checked in CI with the pull request
 
 - `apps/dashboard/env.ts`: reads the settings with `parseEnv`. `turbo.json` learns the new names, so a build made with old settings is never reused.
-- CI and deploy: the public settings come from GitHub variables. The CI build uses fake ones.
+- CI and deploy: the public settings come from GitHub. The CI build uses fake ones.
 - `scripts/check-bundle.sh`: fails when browser files contain a Supabase secret key (`sb_secret_...`) or `service_role`. Runs in CI after the build.
 - **Check:** a planted fake key makes the script fail; the clean build passes in CI.
 
@@ -192,10 +192,10 @@ All free. Steps 1 and 2 can be built before any of this.
 
 **Before step 3**
 
-- [ ] **Supabase** (`plugreply-dev` → Settings → API Keys): copy the project URL and the **publishable** key. Leave the secret key where it is
+- [x] **Supabase** (`plugreply-dev` → Settings → API Keys): copy the project URL and the **publishable** key. Leave the secret key where it is
 - [x] **Cloudflare:** connect `plugreply.bkads.in` to the dashboard
-- [ ] **Cloudflare:** check that the API token from phase 0 may change `bkads.in` (Zone → Workers Routes → Edit)
-- [ ] **GitHub variables** (Settings → Secrets and variables → Actions → Variables): `SUPABASE_URL_DEV`, `SUPABASE_PUBLISHABLE_KEY_DEV`. Both are safe to show
+- [x] **Cloudflare:** check that the API token from phase 0 may change `bkads.in` (Zone → Workers Routes → Edit)
+- [x] **GitHub secrets** (Settings → Secrets and variables → Actions): `SUPABASE_URL_DEV`, `SUPABASE_PUBLISHABLE_KEY_DEV`. Both are safe to show, so Secrets or Variables would do; the deploy reads Secrets
 
 **Before step 9**
 

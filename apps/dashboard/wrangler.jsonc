@@ -9,5 +9,13 @@
   // Deployed as plugreply-dashboard-dev. Prod is set up in phase 6.
   // SUPABASE_URL here is for your computer; the deploy replaces it. Not named NEXT_PUBLIC_..., because
   // OpenNext would then use this value instead of the real one.
-  "env": { "dev": { "vars": { "SUPABASE_URL": "http://127.0.0.1:54621" } } }
+  "env": {
+    "dev": {
+      // The only address, until plugreply.com is bought.
+      "routes": [{ "pattern": "plugreply.bkads.in", "custom_domain": true }],
+      "workers_dev": false,
+      "preview_urls": false,
+      "vars": { "SUPABASE_URL": "http://127.0.0.1:54621" }
+    }
+  }
 }

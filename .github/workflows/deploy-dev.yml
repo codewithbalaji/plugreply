@@ -22,8 +22,8 @@ jobs:
       NEXT_TELEMETRY_DISABLED: 1
       SUPABASE_TELEMETRY_DISABLED: 1
       VERSION: ${{ github.sha }}
-      NEXT_PUBLIC_SUPABASE_URL: ${{ vars.SUPABASE_URL_DEV }}
-      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY_DEV }}
+      NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_URL_DEV }}
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY_DEV }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -53,6 +53,6 @@ jobs:
           SUBDOMAIN: ${{ vars.WORKERS_SUBDOMAIN }}
         run: |
           sh scripts/check-live.sh \
-            "https://plugreply-dashboard-dev.$SUBDOMAIN.workers.dev" \
+            "https://plugreply.bkads.in" \
             "https://plugreply-chat-dev.$SUBDOMAIN.workers.dev" \
             "$VERSION"
