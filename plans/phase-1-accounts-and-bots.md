@@ -91,7 +91,7 @@ Branch `feat/dashboard-security`. It also carries this plan and the commit that 
 **3. Prove it on dev**
 
 - You OK the push, the pull request and the merge.
-- `wrangler.jsonc` gives the dashboard the address `plugreply.bkads.in`. Cloudflare makes the DNS record and the certificate at the first deploy. The old `workers.dev` address of the dashboard is switched off, so there is only one. The live check in the deploy uses the new address.
+- `plugreply.bkads.in` already shows the dashboard: Balaji added it in Cloudflare on 22 Dec. This step also writes it in `wrangler.jsonc`, so the code and Cloudflare agree. The old `workers.dev` address of the dashboard is switched off, so there is only one. The live check in the deploy uses the new address.
 - **Check:** `https://plugreply.bkads.in` works on your phone, with the header there and nothing blocked. `www.bkads.in` still works.
 
 ### Pull request B: the database
@@ -193,13 +193,15 @@ All free. Steps 1 and 2 can be built before any of this.
 **Before step 3**
 
 - [ ] **Supabase** (`plugreply-dev` → Settings → API Keys): copy the project URL and the **publishable** key. Leave the secret key where it is
-- [ ] **Cloudflare:** check that `bkads.in` is in the same Cloudflare account as PlugReply, and that the API token from phase 0 may change `bkads.in` (Zone → Workers Routes → Edit)
+- [x] **Cloudflare:** connect `plugreply.bkads.in` to the dashboard
+- [ ] **Cloudflare:** check that the API token from phase 0 may change `bkads.in` (Zone → Workers Routes → Edit)
 - [ ] **GitHub variables** (Settings → Secrets and variables → Actions → Variables): `SUPABASE_URL_DEV`, `SUPABASE_PUBLISHABLE_KEY_DEV`. Both are safe to show
 
 **Before step 9**
 
 - [ ] **Google Cloud:** a project "PlugReply", its consent screen, and an OAuth client of type "Web application". I give you the exact redirect address. Ask only for name, email and profile
-- [ ] **Resend:** add the domain `plugreply.bkads.in` and copy the DNS records it shows into Cloudflare. Create an API key that can only send, for this domain only. `bkads.in` already has records that look like an email service such as Resend; if you have an account, use it and leave those records alone
+- [x] **Resend:** add the domain `plugreply.bkads.in`, with click and open tracking off
+- [ ] **Resend:** create an API key that can only send, for this domain only
 - [ ] **Cloudflare Turnstile:** a widget for `plugreply.bkads.in`. Put its site key in the GitHub variable `TURNSTILE_SITE_KEY_DEV`
 - [ ] **Supabase → Authentication:** paste in the Google client ID and secret, the Resend key as custom SMTP, the Turnstile secret, our addresses, and the email text. I write the click-by-click list, with every value that isn't secret
 
@@ -217,7 +219,7 @@ All free. Steps 1 and 2 can be built before any of this.
 | `POST /api/bots` goes over Cloudflare's free 10 ms | Measured on dev in step 13. Backup: the browser adds the bot directly, which RLS and the limit trigger already guard |
 | Sign-in emails land in spam, because the sender is new | Tested with Gmail in step 9. Google sign-in is the first button |
 | Your other websites share the name `bkads.in` with the dashboard | Sign-in cookies stay on `plugreply.bkads.in` only, and every change checks where the request came from |
-| The phase 0 API token can't add the address | The deploy stops with an error and the old version stays. You widen the token, for `bkads.in` only |
+| The phase 0 API token can't change the address | The deploy stops with an error and the old version stays. You widen the token, for `bkads.in` only |
 | Turning on Turnstile in Supabase also affects Google sign-in | Its page doesn't say. Checked on dev in step 9 |
 | A mistake in a policy shows one store's data to another | pgTAP, Playwright, and you read each policy with me |
 | Private repo has 2,000 CI minutes a month | Browser and database tests run only when their code changed |
@@ -252,6 +254,7 @@ Checked against docs 00, 01, 03, 04, 05, 06, 07, the build plan, `screens.md`, t
 - Fixed: heavy tests can only run in CI once a pull request exists, so they open as drafts.
 - Tested in a scratch copy: a dashboard page that needs clicks still comes out ready-made, with 7 inline scripts in it.
 - Changed at Balaji's request: `plugreply.bkads.in` for now instead of `workers.dev` and Resend's test sender. A public lookup shows `bkads.in` on Cloudflare, mail at Zoho, and `plugreply.bkads.in` unused.
-- **Not checked:** whether `bkads.in` is in the same Cloudflare account, and what the API token may change. Only you can see those.
+- Checked online on 22 Dec: `https://plugreply.bkads.in` shows the phase 0 page with a valid certificate, `www.bkads.in` still works, and Resend shows the domain as verified.
+- **Not checked:** what the API token may change. Only you can see that.
 - **Not tested:** the nonce in our Worker file, the Next.js hashes and `proxy.ts` on Cloudflare. The laptop ran out of memory during these tests, so step 1 does the first one, with your OK.
 - Read on the official pages: Supabase's sender and email text limits, Resend's sender and free plan limits, Cloudflare's rules for custom addresses, OpenNext's `proxy.ts` status, the Next.js header guide, and what Turnstile needs in the header. Google's page says apps that ask only for name, email and profile don't need a list of test users.
