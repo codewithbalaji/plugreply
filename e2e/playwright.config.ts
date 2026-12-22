@@ -6,6 +6,7 @@ export default defineConfig({
   outputDir: "results",
   forbidOnly: !!process.env.CI,
   workers: 2,
+  timeout: 90_000, // checking every screen takes about 30 s on CI's small machines
   reporter: "list",
   use: { baseURL: "http://localhost:3000", trace: "retain-on-failure" },
   projects: [
