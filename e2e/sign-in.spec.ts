@@ -1,0 +1,46 @@
+import { expect, test } from "@playwright/test";
+import { checkScreen, linkFor, newEmail, watchForBlocked } from "./helpers";
+
+test("a new owner signs in with the link in the email, on another device", async ({
+  page,
+  browser,
+}, { project }) => {
+  const nothingBlocked = watchForBlocked(page);
+  const email = newEmail();
+  const response = await page.goto("/signin");
+  expect(response?.headers()["content-security-policy"]).toContain("frame-ancestors 'none'");
+  await checkScreen(page, "signin", project.name);
+
+  await page.getByLabel("Your email").fill(email);
+  // The human check needs a moment; until then the screen says to try again.
+  await expect(async () => {
+    await page.getByRole("button", { name: "Send me a sign-in link" }).click();
+    await expect(page).toHaveURL(/check-email/, { timeout: 2000 });
+  }).toPass({ timeout: 30_000 });
+  await expect(page.getByText(email)).toBeVisible();
+  await checkScreen(page, "check-email", project.name);
+  nothingBlocked();
+
+  const other = await browser.newContext();
+  const phone = await other.newPage();
+  const link = await linkFor(email);
+  await phone.goto(link);
+  await checkScreen(phone, "confirm", project.name);
+  await phone.getByRole("button", { name: "Sign in" }).click();
+  await expect(phone).toHaveURL(/\/app/);
+
+  // The same link again
+  await page.goto(link);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByText("This link has expired. Send a new one.")).toBeVisible();
+  await other.close();
+});
+
+test("the first page", async ({ page }, { project }) => {
+  const nothingBlocked = watchForBlocked(page);
+  await page.goto("/");
+  await checkScreen(page, "first", project.name);
+  await page.getByRole("link", { name: "Start free" }).click();
+  await expect(page).toHaveURL(/signin/);
+  nothingBlocked();
+});

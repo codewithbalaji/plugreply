@@ -11,9 +11,11 @@
     "build": "turbo run build",
     "lint": "biome ci .",
     "format": "biome check --write .",
-    "typecheck": "turbo run typecheck",
+    "typecheck": "turbo run typecheck && tsc -p e2e",
     "test": "vitest run",
+    "test:e2e": "playwright test -c e2e",
     "db:start": "pnpm --filter @plugreply/db db:start",
+    "stack:start": "pnpm --filter @plugreply/db stack:start",
     "db:stop": "pnpm --filter @plugreply/db db:stop",
     "db:new": "pnpm --filter @plugreply/db db:new",
     "db:check": "pnpm --filter @plugreply/db db:check",
@@ -22,7 +24,10 @@
     "test:db": "pnpm --filter @plugreply/db test:db"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@biomejs/biome": "^2.6.11",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12",
     "@vitejs/plugin-react": "^6.3.1",
     "jsdom": "^31.3.0",
     "turbo": "^2.11.17",

@@ -7,6 +7,8 @@ node_modules/
 .wrangler/
 dist/
 coverage/
+e2e/results/
+e2e/screens/
 *.tsbuildinfo
 next-env.d.ts
 

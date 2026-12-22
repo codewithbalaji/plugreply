@@ -1,6 +1,7 @@
 /* PlugReply's design tokens as a Tailwind 4 theme. The values stay in design/system/tokens.css. */
 @import "tailwindcss";
 @import "../../../design/system/tokens.css";
+@source "./";
 
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 

@@ -6,6 +6,33 @@
   "db": { "port": 54622, "shadow_port": 54620, "major_version": 17, "pooler": { "port": 54629 } },
   "studio": { "port": 54623 },
   "local_smtp": { "port": 54624 },
+  // Sign-in on your computer. Dev and prod have the same settings in the Supabase dashboard (docs/07).
+  "auth": {
+    "site_url": "http://localhost:3000",
+    "additional_redirect_urls": ["http://localhost:3000/auth/callback"],
+    "rate_limit": { "email_sent": 100 },
+    // Cloudflare's public test secret: the human check always passes.
+    "captcha": {
+      "enabled": true,
+      "provider": "turnstile",
+      "secret": "1x0000000000000000000000000000000AA"
+    },
+    "email": {
+      "enable_confirmations": true,
+      "max_frequency": "60s",
+      "otp_expiry": 3600,
+      "template": {
+        "confirmation": {
+          "subject": "Your PlugReply sign-in link",
+          "content_path": "./supabase/templates/sign-in.html"
+        },
+        "magic_link": {
+          "subject": "Your PlugReply sign-in link",
+          "content_path": "./supabase/templates/sign-in.html"
+        }
+      }
+    }
+  },
   "analytics": { "enabled": false, "port": 54627 },
   // Files go to Cloudflare R2, not Supabase Storage.
   "storage": { "enabled": false }
