@@ -1,6 +1,6 @@
 # Phase 0: Setup
 
-Status: **waiting for Balaji's review** · Written 22 Dec 2026
+Status: **approved by Balaji 22 Dec 2026; steps 1 to 9 built, step 10 waits for the accounts below**
 
 **Goal:** an empty project that deploys itself, so later phases are only about features.
 
@@ -30,17 +30,17 @@ Status: **waiting for Balaji's review** · Written 22 Dec 2026
 
 | Tool | Version | Tool | Version |
 | --- | --- | --- | --- |
-| Node (LTS) | 26 | Hono | 5.0.4 |
+| Node (LTS) | 26 | Hono | 5.0.3 |
 | pnpm | 12.30.1 | Zod | 4.6.7 |
 | Next.js | 16.5.3 | Vitest | 5.1.2 |
-| React | 19.3.1 | @cloudflare/vitest-plugin | 1.13.2 |
+| React | 19.3.1 | @cloudflare/vitest-plugin | 1.13.0 |
 | TypeScript | 7.1.2 | Biome | 2.6.11 |
 | Tailwind | 4.3.5 | Turborepo | 2.11.17 |
-| Wrangler | 4.176.2 | Supabase CLI | 3.7.0 |
+| Wrangler | 4.176.0 | Supabase CLI | 3.7.0 |
 | OpenNext for Cloudflare | 1.21.2 | gitleaks | 8.30.1 |
 | Testing Library (React) | 16.3.3 | jsdom | 31.3.0 |
 
-Exact versions are locked in the project, so your machine and CI match. Dependabot suggests newer ones every week. Preact joins in phase 3 with the widget.
+pnpm skips releases that are only a day or so old, for safety, so three tools are a few days behind the newest. Exact versions are locked in the project, so your machine and CI match. Dependabot suggests newer ones every week. Preact joins in phase 3 with the widget.
 
 ## How we work
 
@@ -68,7 +68,7 @@ Exact versions are locked in the project, so your machine and CI match. Dependab
 ### 3. Shared package
 
 - `packages/shared/src/env.ts`: reads settings through zod and stops with the name of anything missing. One test. Later zod schemas go in `packages/shared/src/schemas/`.
-- `vitest.config.ts` at the root, with one project for each part, so `pnpm test` runs everything.
+- `vitest.config.mts` at the root, with one project for each part, so `pnpm test` runs everything.
 - `packages/ai`: name and a one-line README only.
 - **Check:** `pnpm test`, `pnpm typecheck`.
 
@@ -79,10 +79,10 @@ Exact versions are locked in the project, so your machine and CI match. Dependab
 
 ### 5. Dashboard
 
-- Create `apps/dashboard` with `create-next-app@16`, then remove the sample content.
+- `apps/dashboard`, written by hand: `create-next-app` adds sample files we would delete.
 - "Hello PlugReply" page: outlined logo (light and dark), Nunito and Nunito Sans, one line of text. The app icon SVG is the favicon.
 - `public/theme.js`: follows the phone's light or dark setting before the page paints. A small file, because our rules ban inline HTML scripts.
-- Cloudflare files: `wrangler.jsonc`, `open-next.config.ts`. No R2 cache.
+- Cloudflare files: `wrangler.jsonc`, `open-next.config.ts`. Ready-made pages come from the static files, so no R2 cache.
 - Frontend tests: Vitest with Testing Library. The first ones check that the page shows its heading and that the logo has a text description.
 - **Check:** builds; runs in the local Cloudflare runtime, not only `next dev`; looks right at 390 px wide, in light and dark.
 
@@ -167,4 +167,5 @@ Checked against docs 00, 02, 03, 05, 06, 07 and the build plan.
 - Tested in a scratch folder on Node 26: a Next.js page with TypeScript 7 and Tailwind builds, and loads in the local Cloudflare runtime. A Hono Worker test passes with Vitest 5.
 - Tested: the `schemas/` folder with Supabase CLI 3.7.0 and all the SQL in docs/03. The tool picks its own file order, which left `accounts` open to browsers. Explicit `revoke` lines fix it, and the pgTAP test caught it.
 - Tested: Vitest 5 with Testing Library for React 19 and Preact 11.
+- Found while building: the hello page was rebuilt on every visit, and the new Supabase CLI's `db push` goes to the local database unless `--remote` is given. Both fixed.
 - Not tested yet: a real deploy to Cloudflare (step 10), and Mumbai on Supabase's free plan (seen when you create the project).

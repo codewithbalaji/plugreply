@@ -6,6 +6,20 @@ This folder is the root of the PlugReply repo, a pnpm monorepo. The Next.js app 
 2. The setup steps are in `plans/phase-0-setup.md`. Nothing is built until Balaji approves that plan.
 3. Open Claude Code in this folder. It picks up `CLAUDE.md` by itself.
 
+## Run it on your computer
+
+You need Node 26, pnpm and Docker (running).
+
+```bash
+pnpm install
+```
+
+```bash
+pnpm dev
+```
+
+The dashboard is at http://localhost:3000 and the chat API at http://localhost:8787/api/v1/health. All commands are in `docs/07-operations.md`.
+
 ## What's inside
 
 | Path | What it is |

@@ -46,6 +46,7 @@ create extension if not exists pgcrypto with schema extensions; -- gen_random_by
 -- updated_at helper used by every table that has updated_at
 create or replace function public.set_updated_at() returns trigger
 language plpgsql as $$ begin new.updated_at := now(); return new; end $$;
+revoke all on function public.set_updated_at() from public, anon, authenticated;
 
 -- Nothing new is open to browsers unless a migration grants it.
 alter default privileges in schema public revoke all on tables from anon, authenticated;
@@ -587,7 +588,7 @@ To change the database:
 
 1. Edit the file in `schemas/`. A table, its indexes, triggers, RLS, `revoke` and grants stay together in one file.
 2. Run `pnpm db:new <name>`. It compares the files with the migrations (`supabase db schema declarative sync -f <name> --no-apply`) and writes the migration, with a timestamp in its name.
-3. Read the generated SQL. A rename can come out as a drop and an add, which loses data; write that migration by hand.
+3. Read the generated SQL. Delete any `COMMENT ON EXTENSION` line (Postgres sets it, and the online database may refuse it). A rename can come out as a drop and an add, which loses data; write that migration by hand.
 4. Run `pnpm db:reset`, `pnpm test:db` and `pnpm db:types`, and commit the schema file, migration, tests and types together.
 
 Rows can’t go in `schemas/` (the tool refuses them). Rows that every environment needs, the plans and the global switches, go in a hand-written migration made with `supabase migration new <name>`. CI runs the comparison too and fails if the folder and the migrations don’t match.
