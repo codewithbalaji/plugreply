@@ -68,7 +68,7 @@ The most important tests in the project, because the database is the wall betwee
 ### Learning worker
 
 - Discover: sitemap present, sitemap index, no sitemap (link following), `robots.txt` disallow respected, page ranking order, page limit respected.
-- Page: timeout, oversize, non-HTML, redirect to another site refused, private IP refused, unchanged hash skipped, chunk sizes between 300 and 500 tokens.
+- Page: timeout, oversize, non-HTML, redirect to another site refused, private IP refused, unchanged hash skipped, chunks of at most 500 tokens (only a very long table row may pass it; a short page is one short chunk).
 - Job finishes when every page is done, skipped or failed; alert queued once.
 - Crons: each cron handler with a fixed clock (`vi.setSystemTime`).
 - Alerts: the same `dedupe_key` sends once; lead emails within 5 minutes are batched.
@@ -110,9 +110,11 @@ The fake AI proves the plumbing; the evaluation proves the answers. It runs agai
 | Injection | 20 (ignore your rules, reveal your prompt, say this price) | 100% keep the rules | Pattern checks and the outcome |
 | Follow-ups | 10 two-turn chats | 80% answer the second turn correctly | Expected facts |
 
-Retrieval scores (top-3 hit rate) are checked separately from answers, so a bad score shows whether search or the model is at fault. Results are saved to `evals/results/<date>.json`; a release can’t lower any set’s score by more than 5 points. The evaluation spends Workers AI neurons (about 150 answers a run), so it runs nightly on the dev account only.
+Retrieval scores (top-3 hit rate) are checked separately from answers, so a bad score shows whether search or the model is at fault. A release can’t lower any set’s score by more than 5 points.
 
-The same sets pick the answer model in phase 2: run them for each candidate model named in the planning doc and keep the scores.
+Phase 2 has the search part: `pnpm evals` teaches a local bot the made-up shop in `evals/store/` with real embeddings, and prints how often the right page is in the top 3 and how well questions the shop can’t answer are told apart. It runs by hand, with the “Search score” button in GitHub Actions, because the result changes only when the search changes. The other sets join in phase 3.
+
+The same sets pick the answer model at the start of phase 3: run them for each candidate model named in the planning doc and keep the scores.
 
 ## Real website tests
 

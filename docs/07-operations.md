@@ -108,7 +108,7 @@ The dashboard serves pages made at build time from its static files (OpenNext’
 | `deploy-prod.yml` | Manual (`workflow_dispatch`) or a tag `v*` | Same for prod, after a backup (from phase 6). GitHub Free has no approval step for private repos, so a manual run asks you to type `prod` |
 | `backup.yml` | Nightly 20:30 UTC (2 AM India) | `pg_dump` prod, encrypt with `age`, upload to the R2 backups bucket, keep 14 daily + 8 weekly |
 | `keepalive.yml` | Every 3 days | One query to dev so the free project isn’t paused after a week idle |
-| `evals.yml` | Nightly | AI evaluation against dev, results saved as an artifact |
+| `evals.yml` | Manual (`workflow_dispatch`) | The search score (docs/06), on a database that lives only for that run. Needs the secret `WORKERS_AI_TOKEN`, a Cloudflare token that can only use Workers AI |
 
 Prod stays awake from real traffic once businesses use it; before that, the uptime monitor’s deep health check (one query every 5 minutes) keeps it active.
 

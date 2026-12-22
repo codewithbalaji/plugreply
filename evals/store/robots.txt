@@ -1,0 +1,6 @@
+User-agent: *
+Disallow: /cart
+Disallow: /checkout
+Disallow: /pages/staff-only
+
+Sitemap: https://kaveri-crafts.example/sitemap.xml
