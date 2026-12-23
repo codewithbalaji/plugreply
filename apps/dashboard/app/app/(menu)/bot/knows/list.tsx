@@ -3,17 +3,17 @@ import { Card } from "@plugreply/ui/card";
 import { type ReactNode, useEffect, useState } from "react";
 
 export const pageSize = 50;
-const pollMs = 3000;
+export const pollMs = 3000;
 
 type Part = { from: number; total: number; rows: unknown[] };
 
 /**
  * One part of a long list, 50 at a time. `read` gives nothing when that part is gone, because rows were
- * removed meanwhile. A new `again` loads it again, and so does `poll` every 3 seconds while it says yes.
+ * removed meanwhile. A new `again` loads it again, and so does `poll`, after the time it gives.
  */
 export function useList<List extends Part>(
   read: (from: number) => Promise<List | undefined>,
-  { again, poll }: { again?: string; poll?: (list: List) => boolean },
+  { again, poll }: { again?: string; poll?: (list: List) => number | undefined },
 ) {
   const [list, setList] = useState<List>();
   const [failed, setFailed] = useState(false);
@@ -31,7 +31,8 @@ export function useList<List extends Part>(
         if (!found) return setFrom(Math.max(0, from - pageSize));
         setList(found);
         setFailed(false);
-        if (poll?.(found)) timer = setTimeout(reload, pollMs);
+        const next = poll?.(found);
+        if (next) timer = setTimeout(reload, next);
       },
       () => {
         if (stale) return;

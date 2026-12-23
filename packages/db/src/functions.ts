@@ -219,17 +219,17 @@ export async function nameBusiness(
   await call(db, "name_business", { p_bot_id: botId, p_name: name });
 }
 
-/** Adds an answer when `sourceId` is null, or changes that one. */
+/** Changes this answer, or adds it when there is none with this id. Null when the same text is learned already. */
 export function saveFaq(
   db: Db,
   faq: {
     accountId: string;
     botId: string;
-    sourceId: string | null;
+    sourceId: string;
     question: string;
     answer: string;
   },
-): Promise<string> {
+): Promise<string | null> {
   return call(db, "save_faq", {
     p_account_id: faq.accountId,
     p_bot_id: faq.botId,
@@ -237,6 +237,22 @@ export function saveFaq(
     p_question: faq.question,
     p_answer: faq.answer,
   });
+}
+
+/** Makes an answer wait again. False when it is learned already. */
+export function retryFaq(
+  db: Db,
+  { accountId, sourceId }: { accountId: string; sourceId: string },
+): Promise<boolean> {
+  return call(db, "retry_faq", { p_account_id: accountId, p_source_id: sourceId });
+}
+
+/** False when it is learned: a newer message was faster. */
+export function failFaq(
+  db: Db,
+  { sourceId, reason }: { sourceId: string; reason: string },
+): Promise<boolean> {
+  return call(db, "fail_faq", { p_source_id: sourceId, p_reason: reason });
 }
 
 /** `isLearned`: this text needs no more work. */

@@ -29,8 +29,5 @@ export async function failFaq(
   reason: SourceReason,
   { store }: Deps,
 ): Promise<string> {
-  const now = await store.getFaq({ sourceId });
-  if (!now || now.isLearned) return "ignored"; // a newer message was faster
-  await store.setSourceStatus({ sourceId, status: "failed", reason });
-  return reason;
+  return (await store.failFaq({ sourceId, reason })) ? reason : "ignored";
 }

@@ -14,6 +14,7 @@ export function Tabs<Id extends string>(props: {
   const row = useRef<HTMLDivElement>(null);
 
   function move(event: KeyboardEvent) {
+    if (event.altKey || event.ctrlKey || event.metaKey) return; // the browser's own, such as Back
     const at = tabs.findIndex((tab) => tab.id === open);
     const to = { ArrowRight: at + 1, ArrowLeft: at - 1, Home: 0, End: -1 }[event.key];
     if (to === undefined) return;

@@ -1,9 +1,9 @@
 import { z } from "zod";
 import { limits } from "../limits";
 
-/** POST /api/bots/:botId/faqs. With `sourceId` it changes that answer. */
+/** POST /api/bots/:botId/faqs. Changes the answer with this id. The browser picks the id of a new one. */
 export const faqRequest = z.strictObject({
-  sourceId: z.uuid().optional(),
+  sourceId: z.uuid(),
   question: z
     .string()
     .trim()
@@ -15,5 +15,3 @@ export const faqRequest = z.strictObject({
     .min(1, "Type an answer.")
     .max(limits.answer, `Use ${limits.answer.toLocaleString("en-IN")} letters or fewer.`),
 });
-
-export type FaqResponse = { sourceId: string };

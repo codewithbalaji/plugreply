@@ -225,12 +225,13 @@ export function fakeDatabase(websiteUrl = "https://priya.example.in", maxPages =
       Object.assign(faq, { status: "learned", reason: null, learned: answer });
       return true;
     }),
+    failFaq: vi.fn<Deps["store"]["failFaq"]>(async ({ sourceId, reason }) => {
+      const faq = faqs.get(sourceId);
+      if (!faq || (faq.status === "learned" && faq.reason === null)) return false;
+      Object.assign(faq, { status: faq.learned === null ? "failed" : "learned", reason });
+      return true;
+    }),
     setSourceStatus: vi.fn<Deps["store"]["setSourceStatus"]>(async (input) => {
-      const faq = faqs.get(input.sourceId);
-      if (faq) {
-        const status = faq.learned === null ? input.status : "learned";
-        return void Object.assign(faq, { status, reason: input.reason });
-      }
       const source = find(input.sourceId);
       if (source.reason === "removed") return;
       source.reason = input.reason ?? null;

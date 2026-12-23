@@ -92,9 +92,9 @@ export function Pages({ learning, addAnswer }: { learning: Learning; addAnswer: 
           sourceId={removing.id}
           name={removing.title || removing.url || ""}
           note="It won't come back when your bot learns again."
-          close={(removed) => {
+          close={(changed) => {
             setRemoving(undefined);
-            if (!removed) return;
+            if (!changed) return;
             pages.reload();
             learning.refresh();
           }}

@@ -10,7 +10,8 @@ export function RemoveBox(props: {
   name: string;
   /** What the owner should know before. */
   note?: string;
-  close: (removed: boolean) => void;
+  /** `changed`: it was removed, or we can't be sure. */
+  close: (changed: boolean) => void;
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
@@ -24,7 +25,7 @@ export function RemoveBox(props: {
   }
   // Once it is being removed, it's too late to keep it. The box stays until we know how it went.
   const keep = () => {
-    if (!busy) props.close(false);
+    if (!busy) props.close(!!error);
   };
 
   return (

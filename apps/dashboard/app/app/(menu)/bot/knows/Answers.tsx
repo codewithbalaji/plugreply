@@ -2,17 +2,19 @@ import { Badge } from "@plugreply/ui/badge";
 import { Button } from "@plugreply/ui/button";
 import { EmptyState } from "@plugreply/ui/empty-state";
 import { MessageCircleQuestion, Pencil, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useOwner } from "../../../../../components/Owner";
 import { send } from "../../../../../lib/send";
 import { supabase } from "../../../../../lib/supabase";
 import { AnswerBox, type AnswerText } from "./AnswerBox";
-import { ListView, pageSize, useList } from "./list";
+import { ListView, pageSize, pollMs, useList } from "./list";
 import { RemoveBox } from "./RemoveBox";
 
-// The worker needs seconds, and gives up after about a minute. Later than this, its message is lost.
-// shortcut: trusts the phone's clock. A wrong one shows Try again too early or too late, which does no harm.
+// The worker needs seconds, and its last try starts after about a minute.
+const slowMs = 60_000;
+// Later than this its message is probably lost, so Try again shows.
 const lateMs = 2 * 60_000;
+const latePollMs = 30_000;
 
 async function read(botId: string, from: number) {
   const db = supabase();
@@ -42,24 +44,74 @@ async function read(botId: string, from: number) {
 }
 type Answer = NonNullable<Awaited<ReturnType<typeof read>>>["rows"][number];
 
-const isWaiting = ({ status, updated_at }: Answer) =>
-  status === "pending" && Date.now() - Date.parse(updated_at) < lateMs;
+/**
+ * How long this screen has watched each answer wait, and since when it was last sent. A phone's clock can be
+ * wrong, but the time between two looks at it isn't.
+ */
+function useWatch() {
+  const since = useRef(new Map<string, number>());
+  const time = (key: string) => since.current.get(key);
+  const watched = ({ id, updated_at }: Answer) => {
+    const key = `${id} ${updated_at}`; // sent again is a new wait
+    const start = time(key) ?? Date.now();
+    since.current.set(key, start);
+    return Date.now() - start;
+  };
+  return {
+    sent: (id: string) => since.current.set(id, Date.now()),
+    /** With the clock too, for an answer that waited before this screen was open. */
+    waited: (answer: Answer) =>
+      Math.max(watched(answer), Date.now() - Date.parse(answer.updated_at)),
+    /** When to look again. After it was sent, "failed" can come from an older message, and the new one follows. */
+    next: (rows: Answer[]) => {
+      const waiting = rows.filter(({ status }) => status === "pending");
+      const isNew = (row: Answer) =>
+        Date.now() - (time(row.id) ?? Number.NEGATIVE_INFINITY) < lateMs;
+      const failed = rows.filter((row) => row.status !== "pending" && row.status_reason);
+      if (failed.some(isNew) || waiting.some((row) => watched(row) < lateMs)) return pollMs;
+      return waiting.length > 0 ? latePollMs : undefined;
+    },
+  };
+}
 
-/** The answers the owner typed. `typing` is what the open box starts from. */
+/** The answers the owner typed. `adding` asks for the box, and `draft` is a new answer that isn't saved yet. */
 export function Answers(props: {
-  typing?: AnswerText;
-  setTyping: (from: AnswerText | undefined) => void;
+  adding: boolean;
+  setAdding: (adding: boolean) => void;
+  draft?: AnswerText;
+  setDraft: (draft: AnswerText | undefined) => void;
 }) {
-  const { typing, setTyping } = props;
+  const { adding, setAdding, draft, setDraft } = props;
   const { bot } = useOwner();
+  const watch = useWatch();
   const answers = useList((from) => read(bot?.id ?? "", from), {
-    poll: ({ rows }) => rows.some(isWaiting),
+    poll: ({ rows }) => watch.next(rows),
   });
+  const [typing, setTyping] = useState<AnswerText>();
   const [removing, setRemoving] = useState<Answer>();
   const { list } = answers;
   const isFull = !!list && list.used >= list.max;
+  const fullNote = useRef<HTMLParagraphElement>(null);
+
+  // Every way to the box waits for the list, so a full plan is said before anyone types.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only when it is asked for, or the list comes
+  useEffect(() => {
+    if (!adding || !list) return;
+    setAdding(false);
+    if (isFull) return fullNote.current?.focus();
+    // The reply got lost, but it was saved.
+    const isSaved = list.rows.some(
+      ({ id, faq_question, faq_answer }) =>
+        id === draft?.id &&
+        faq_question === draft.question.trim() &&
+        faq_answer === draft.answer.trim(),
+    );
+    const empty = { id: crypto.randomUUID(), isNew: true, question: "", answer: "" };
+    setTyping((!isSaved && draft) || empty);
+  }, [adding, list]);
+
   const addButton = (
-    <Button disabled={isFull} onClick={() => setTyping({ question: "", answer: "" })}>
+    <Button disabled={isFull} onClick={() => setAdding(true)}>
       Add an answer
     </Button>
   );
@@ -74,7 +126,11 @@ export function Answers(props: {
           {addButton}
         </div>
       )}
-      {isFull && <p>Your plan is full. Remove an answer to add a new one.</p>}
+      {isFull && (
+        <p ref={fullNote} tabIndex={-1} className="outline-none">
+          Your plan is full. Remove an answer to add a new one.
+        </p>
+      )}
       <ListView
         of={answers}
         what="answers"
@@ -91,9 +147,12 @@ export function Answers(props: {
         {list?.rows.map((answer) => (
           <AnswerRow
             key={answer.id}
-            botId={bot?.id ?? ""}
             answer={answer}
-            reload={answers.reload}
+            waited={watch.waited(answer)}
+            sent={() => {
+              watch.sent(answer.id);
+              answers.reload();
+            }}
             change={() =>
               setTyping({
                 id: answer.id,
@@ -108,11 +167,14 @@ export function Answers(props: {
       {typing && (
         <AnswerBox
           start={typing}
-          close={(saved) => {
+          close={(unsaved) => {
             setTyping(undefined);
-            if (!saved) return;
-            if (!typing.id) answers.setFrom(0); // new ones come first
-            answers.reload();
+            if (typing.isNew) setDraft(unsaved);
+            if (!unsaved) {
+              watch.sent(typing.id);
+              if (typing.isNew) answers.setFrom(0); // new ones come first
+            }
+            answers.reload(); // also when it failed: the reply can be lost after it was saved
           }}
         />
       )}
@@ -121,9 +183,9 @@ export function Answers(props: {
           what="answer"
           sourceId={removing.id}
           name={removing.faq_question ?? ""}
-          close={(removed) => {
+          close={(changed) => {
             setRemoving(undefined);
-            if (removed) answers.reload();
+            if (changed) answers.reload();
           }}
         />
       )}
@@ -134,20 +196,20 @@ export function Answers(props: {
 type State = { tone: "success" | "error" | "info"; badge: string; help?: string; again?: boolean };
 
 /** What is going on with an answer, and whether trying again can help. */
-function stateOf(answer: Answer): State {
+function stateOf(answer: Answer, waited: number): State {
   const { status, status_reason: reason } = answer;
-  if (isWaiting(answer)) {
-    return { tone: "info", badge: "Waiting", help: "Your bot will use this within a minute." };
-  }
   if (status === "pending") {
-    const help = "This is taking longer than it should.";
-    return { tone: "info", badge: "Waiting", help, again: true };
+    let help = "Your bot will use this within a minute.";
+    if (waited >= slowMs) help = "This is taking a bit longer.";
+    if (waited >= lateMs) help = "This is taking longer than it should.";
+    return { tone: "info", badge: "Waiting", help, again: waited >= lateMs };
   }
   if (status === "learned" && !reason) return { tone: "success", badge: "Learned" };
   const why =
     reason === "daily_limit"
       ? "Your bot can't learn more today. Please try again tomorrow."
-      : "Something went wrong. Please try again.";
+      : // Also when the queue refuses. It doesn't say if its free amount for the day is used up.
+        "Something went wrong. Please try again. If it still doesn't work, try again tomorrow.";
   return status === "learned"
     ? {
         tone: "error",
@@ -159,25 +221,24 @@ function stateOf(answer: Answer): State {
 }
 
 function AnswerRow(props: {
-  botId: string;
   answer: Answer;
-  reload: () => void;
+  waited: number;
+  sent: () => void;
   change: () => void;
   remove: () => void;
 }) {
-  const { botId, answer } = props;
+  const { answer } = props;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
-  const { tone, badge, help, again } = stateOf(answer);
+  const { tone, badge, help, again } = stateOf(answer, props.waited);
   const question = answer.faq_question ?? "";
 
-  // Saving the same text again sends it to the worker again.
+  // Without the text: another phone may have changed it since this one loaded.
   async function tryAgain() {
     setBusy(true);
-    const same = { sourceId: answer.id, question, answer: answer.faq_answer };
-    setError(await send("POST", `/api/bots/${botId}/faqs`, same));
+    setError(await send("POST", `/api/sources/${answer.id}/learn`));
     setBusy(false);
-    props.reload();
+    props.sent();
   }
 
   return (

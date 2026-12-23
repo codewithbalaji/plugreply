@@ -7,24 +7,27 @@ import { type FormEvent, useId, useState } from "react";
 import { useOwner } from "../../../../../components/Owner";
 import { send } from "../../../../../lib/send";
 
-/** What the owner starts from. With an id it changes that answer. */
-export type AnswerText = { id?: string; question: string; answer: string };
+/** The text of an answer. `isNew` until it is saved; its id is picked before, so saving twice makes one answer. */
+export type AnswerText = { id: string; isNew?: boolean; question: string; answer: string };
 
 /** Says how much is left to type, once it gets close. */
 function left(text: string, max: number, near: number): string | undefined {
-  const more = max - text.length;
+  const more = max - text.trim().length; // spaces around it aren't saved
   if (more > near) return;
   const letters = Math.abs(more) === 1 ? "letter" : "letters";
   return more < 0 ? `${-more} ${letters} too many` : `${more} ${letters} left`;
 }
 
-/** The box to add or change an answer. It stays open, with what was typed, until saving worked. */
+/**
+ * The box to add or change an answer. It stays open, with what was typed, until saving worked.
+ * Closed without saving, it hands back the text.
+ */
 export function AnswerBox({
   start,
   close,
 }: {
   start: AnswerText;
-  close: (saved: boolean) => void;
+  close: (unsaved?: AnswerText) => void;
 }) {
   const { bot } = useOwner();
   const form = useId();
@@ -45,20 +48,20 @@ export function AnswerBox({
     const error = await send("POST", `/api/bots/${bot?.id}/faqs`, typed.data);
     setBusy(false);
     setProblem(error);
-    if (!error) close(true);
+    if (!error) close();
   }
   const leave = () => {
-    if (!busy) close(false);
+    if (!busy) close({ ...start, question, answer });
   };
 
   return (
     <Modal
-      title={start.id ? "Change this answer" : "Add an answer"}
+      title={start.isNew ? "Add an answer" : "Change this answer"}
       onClose={leave}
       actions={
         <>
           <Button variant="secondary" disabled={busy} onClick={leave}>
-            Don't save
+            {start.isNew ? "Not now" : "Don't save"}
           </Button>
           <Button type="submit" form={form} disabled={busy}>
             {busy ? "Saving…" : "Save answer"}
@@ -72,14 +75,20 @@ export function AnswerBox({
           placeholder="Do you deliver on Sundays?"
           autoComplete="off"
           value={question}
-          onChange={(event) => setQuestion(event.target.value)}
+          onChange={(event) => {
+            setQuestion(event.target.value);
+            setErrors({ ...errors, question: "" });
+          }}
           hint={left(question, limits.question, 50)}
           error={errors.question}
         />
         <TextArea
           label="Answer"
           value={answer}
-          onChange={(event) => setAnswer(event.target.value)}
+          onChange={(event) => {
+            setAnswer(event.target.value);
+            setErrors({ ...errors, answer: "" });
+          }}
           hint={left(answer, limits.answer, 200)}
           error={errors.answer}
         />

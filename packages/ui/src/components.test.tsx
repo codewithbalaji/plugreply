@@ -74,6 +74,11 @@ test("tabs open with a tap or the arrow keys, and say which part is open", () =>
     isOpen(name);
     if (key !== "a") expect(document.activeElement).toBe(tab(name));
   }
+  for (const held of [{ altKey: true }, { ctrlKey: true }, { metaKey: true }]) {
+    // The browser's own keys, such as Back. True: nothing stopped them.
+    expect(fireEvent.keyDown(tab("Answers"), { key: "ArrowLeft", ...held })).toBe(true);
+    isOpen("Answers");
+  }
 });
 
 test("an empty state says what will appear and what to do next", () => {

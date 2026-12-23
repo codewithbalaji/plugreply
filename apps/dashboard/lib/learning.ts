@@ -1,6 +1,6 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { serverClient } from "@plugreply/db/client";
-import { createJob, failJob, setSourceStatus } from "@plugreply/db/functions";
+import { createJob, failFaq, failJob } from "@plugreply/db/functions";
 import type { LearnMessage } from "@plugreply/shared/schemas/learning";
 import { env } from "../env";
 
@@ -46,5 +46,5 @@ export async function startLearning(bot: {
 /** Teaches the bot a saved answer. When the queue refuses, the answer says so, and the owner can try again. */
 export async function learnAnswer(sourceId: string): Promise<void> {
   if (await sendToWorker({ type: "faq", sourceId })) return;
-  await setSourceStatus(secretDb(), { sourceId, status: "failed", reason: "stopped" });
+  await failFaq(secretDb(), { sourceId, reason: "stopped" });
 }

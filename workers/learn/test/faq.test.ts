@@ -79,6 +79,19 @@ test("other problems are tried again, and after the last try the answer says so"
   expect(world.now()).toMatchObject({ status: "failed", reason: "stopped" });
 });
 
+test("a failure that comes after a newer message learned it changes nothing", async () => {
+  const world = withAnswer();
+  world.embed.mockImplementationOnce(async () => {
+    Object.assign(world.now() ?? {}, { status: "learned", learned: text.answer });
+    throw new DailyLimitError();
+  });
+  await world.deliver(message);
+  expect(world.now()).toMatchObject({ status: "learned", reason: null });
+  // The check and the change are one step in the database, not a look and then a change.
+  expect(world.deps.store.failFaq).toHaveBeenCalledOnce();
+  expect(world.deps.store.getFaq).toHaveBeenCalledOnce();
+});
+
 test("a dead message doesn't touch an answer that was learned meanwhile", async () => {
   const world = withAnswer();
   await world.deliver(message);

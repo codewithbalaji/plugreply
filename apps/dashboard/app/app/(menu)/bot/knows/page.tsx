@@ -15,10 +15,12 @@ const tabs: { id: "pages" | "answers"; name: string }[] = [
 export default function Knows() {
   const learning = useLearning();
   const [tab, setTab] = useState<"pages" | "answers">("pages");
-  const [typing, setTyping] = useState<AnswerText>();
+  const [adding, setAdding] = useState(false);
+  // Here, so that it outlives the box and the tab.
+  const [draft, setDraft] = useState<AnswerText>();
   const addAnswer = () => {
     setTab("answers");
-    setTyping({ question: "", answer: "" });
+    setAdding(true);
   };
 
   // "Add an answer" on another screen leads here.
@@ -37,7 +39,7 @@ export default function Knows() {
         {tab === "pages" ? (
           <Pages learning={learning} addAnswer={addAnswer} />
         ) : (
-          <Answers typing={typing} setTyping={setTyping} />
+          <Answers adding={adding} setAdding={setAdding} draft={draft} setDraft={setDraft} />
         )}
       </Tabs>
     </>

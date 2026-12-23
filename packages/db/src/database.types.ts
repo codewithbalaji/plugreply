@@ -175,6 +175,9 @@ isOneToOne: false
 "delete_source":
 { Args: { "p_account_id": string,"p_source_id": string }; Returns: string
                            },
+"fail_faq":
+{ Args: { "p_reason": string,"p_source_id": string }; Returns: boolean
+                           },
 "fail_job":
 { Args: { "p_detail"?: string,"p_error": string,"p_job_id": string }; Returns: undefined
                            },
@@ -229,6 +232,9 @@ isOneToOne: false
                            },
 "resume_job":
 { Args: { "p_job_id": string,"p_round": number }; Returns: boolean
+                           },
+"retry_faq":
+{ Args: { "p_account_id": string,"p_source_id": string }; Returns: boolean
                            },
 "save_faq":
 { Args: { "p_account_id": string,"p_answer": string,"p_bot_id": string,"p_question": string,"p_source_id": string }; Returns: string

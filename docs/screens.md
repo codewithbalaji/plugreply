@@ -290,7 +290,7 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Shows: Question and answer boxes. Opened from Home, Reports or a chat with the question already filled in.
 - Main action: Save answer
 - Data: sources (type faq), one chunk, through the learning queue.
-- Rules: Answered correctly within 1 minute of saving. Also changes an answer. Says how much is left to type near the end, and never cuts what was typed. The box stays open with the text until saving worked. On a full plan, Add an answer is off and says why. From another screen: `/app/bot/knows#add-answer`.
+- Rules: Answered correctly within 1 minute of saving. Also changes an answer. Says how much is left to type near the end, and never cuts what was typed. The box stays open with the text until saving worked. A new answer that wasn’t saved comes back when the box opens again (Not now, Escape, the phone’s back gesture), until the owner leaves the screen. On a full plan no Add an answer opens the box, and the reason is shown. From another screen: `/app/bot/knows#add-answer`.
 
 ### Upload a PDF
 - Route: /app/bot/knows (dialog)

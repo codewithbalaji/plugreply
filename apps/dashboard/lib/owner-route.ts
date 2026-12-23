@@ -33,6 +33,13 @@ export async function ownBot(supabase: SupabaseClient<Database>, id: string) {
   return { botId: data.id, accountId: data.account_id, status: data.status };
 }
 
+/** The signed-in owner's account. Row-level security hides everybody else's. */
+export async function ownAccount(supabase: SupabaseClient<Database>): Promise<string> {
+  const { data, error } = await supabase.from("accounts").select("id").single();
+  if (error) throw error;
+  return data.id;
+}
+
 /**
  * Runs a server route for a signed-in owner and turns errors into the shape in docs/04.
  * `supabase` acts as that owner, so row-level security applies. Never take ids from the request.

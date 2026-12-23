@@ -466,7 +466,9 @@ All functions below are `security definer` with `set search_path = public, exten
 | `release_message(p_account_id)` | Chat API, when the AI call fails | Gives the message back (minus one, never below zero) |
 | `match_chunks(p_bot_id, p_embedding, p_query, p_match_count, p_candidates)` | Chat API | Hybrid search inside one bot; returns chunk, source, url, heading, content, similarity, whether a keyword matched, score |
 | `replace_source_chunks(p_source_id, p_title, p_content_hash, p_embedding_model, p_chunks jsonb)` | Learning worker | Deletes and re-inserts a source’s chunks in one transaction, sets status learned. Raises `REMOVED` when the page is no longer wanted |
-| `save_faq(p_account_id, p_bot_id, p_source_id, p_question, p_answer)` | Server route | Adds an answer, or changes one, and leaves it `pending`. `LIMIT_REACHED` over the plan’s number across the account. The same text sent again is the same answer, so a lost reply doesn’t make two |
+| `save_faq(p_account_id, p_bot_id, p_source_id, p_question, p_answer)` | Server route | Changes the answer with this id, or adds it when there is none, and leaves it `pending`. The browser picks the id of a new one, so a lost reply doesn’t make two. `NOT_FOUND` when the id is another owner’s, another bot’s, a page’s or a PDF’s. `LIMIT_REACHED` over the plan’s number across the account. Null, and no change, when the same text is learned already |
+| `retry_faq(p_account_id, p_source_id)` | Server route | Leaves an answer `pending` again, with the text it has. False when it is learned already |
+| `fail_faq(p_source_id, p_reason)` | Learning worker, server route | Marks an answer failed; an older text stays in use. False when a newer message has learned it |
 | `get_faq(p_source_id)` | Learning worker | The question, the answer, and whether this text is learned |
 | `learn_faq(p_source_id, p_question, p_answer, p_embedding_model, p_token_count, p_embedding)` | Learning worker | Saves the answer as one chunk. Returns false, and saves nothing, when the text changed or is gone |
 | `account_page_count(p_account_id)` | Learning worker | Learned pages across the account, for the plan’s page limit |
@@ -478,7 +480,7 @@ The rule that server code touches data only through functions means each phase a
 
 | Phase | Functions to add |
 | --- | --- |
-| 2 | `create_job`, `get_job`, `add_sources`, `get_source`, `set_source_status`, `finish_job_step`, `fail_job`, `get_round`, `pause_job`, `resume_job`, `name_business`, `change_website`, `save_faq`, `get_faq`, `learn_faq`, `add_pdf`, `delete_source`, and two used only inside these: `lock_account`, `refresh_bot` |
+| 2 | `create_job`, `get_job`, `add_sources`, `get_source`, `set_source_status`, `finish_job_step`, `fail_job`, `get_round`, `pause_job`, `resume_job`, `name_business`, `change_website`, `save_faq`, `retry_faq`, `fail_faq`, `get_faq`, `learn_faq`, `add_pdf`, `delete_source`, and two used only inside these: `lock_account`, `refresh_bot` |
 | 3 | `enqueue_alert`, `claim_alerts`, `finish_alert`, `start_conversation`, `get_history`, `save_exchange`, `save_lead`, `save_handover` |
 | 4 | `list_expired_files` for the file cleanup, `request_account_deletion`, `delete_bot` (returns the file keys to remove; deleting a bot deletes its runs, so it must not give the account 10 new ones), with their screens |
 | 5 | `apply_billing_event` (one transaction per webhook), `end_expired_plans` |

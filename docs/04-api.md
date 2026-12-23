@@ -216,6 +216,7 @@ These exist only for work the browser can’t do with RLS alone: anything needin
 | `POST /api/uploads/pdf` | Upload a PDF and queue it | PDF count, 10 MB each |
 | `POST /api/uploads/logo` | Upload a logo | 1 MB, PNG/JPEG/WebP only |
 | `DELETE /api/sources/:sourceId` | Forget a page or an answer (PDFs from part F of phase 2) | None |
+| `POST /api/sources/:sourceId/learn` | Try again to learn an answer | None |
 | `GET /api/leads.csv?botId=` | Download leads | None |
 | `POST /api/billing/checkout` | Start a Dodo checkout | Not already on that plan |
 | `POST /api/billing/portal` | Open Dodo’s customer portal | Has a subscription |
@@ -249,14 +250,17 @@ The bot is found with the owner’s own login, so another owner’s bot is `NOT_
 
 No body; answers `{}`. What the bot learned from the page is deleted. The page’s row stays, marked as removed, so “Learn again” doesn’t bring it back. An answer’s row is deleted. A page or answer of another account is `NOT_FOUND`.
 
+### POST /api/sources/:sourceId/learn
+
+No body; answers `{}`. The answer waits again and a `faq` message is sent, with the text we have: the phone may show an older one. Nothing happens when it is learned already. An answer of another account, a page or a PDF is `NOT_FOUND`.
+
 ### POST /api/bots/:botId/faqs
 
 ```ts
-type FaqRequest = { sourceId?: string; question: string; answer: string }; // 300 / 2,000 chars
-type FaqResponse = { sourceId: string };
+type FaqRequest = { sourceId: string; question: string; answer: string }; // 300 / 2,000 chars
 ```
 
-With a `sourceId` it changes that answer; one of another bot is `NOT_FOUND`. Spaces around both texts are dropped. The answer is saved with `save_faq`, then a `faq` message goes to the learning queue. The reply doesn’t wait for the learning: the screen reads the answer’s status every 3 seconds while it waits. If the queue refuses, the answer stays saved, marked failed (`stopped`), and the reply is still 200. Sending the same text again tries again. There is no limit on how often one owner saves; add one with the rate limits of phase 3.
+Changes the answer with this id, or adds it; answers `{}`. The browser picks the id of a new answer once, so saving again after a lost reply can’t make two. An id of another owner, another bot, a page or a PDF is `NOT_FOUND`. Spaces around both texts are dropped. The answer is saved with `save_faq`, then a `faq` message goes to the learning queue. The reply doesn’t wait for the learning: the screen reads the answer’s status every 3 seconds while it waits, and every 30 seconds after 2 minutes. If the queue refuses, the answer stays saved, marked failed (`stopped`), and the reply is still 200. A text that is learned already isn’t sent again. There is no limit on how often one owner saves; add one with the rate limits of phase 3.
 
 ### POST /api/uploads/pdf and /api/uploads/logo
 
