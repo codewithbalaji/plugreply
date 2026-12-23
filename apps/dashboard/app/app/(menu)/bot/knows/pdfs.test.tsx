@@ -401,7 +401,7 @@ test.each([
   [["learned", "cut_short"], "Learned", /only the first part/, false],
   [["failed", "not_uploaded"], "Not finished", /Remove it and upload the PDF again/, false],
   [["failed", "not_a_pdf"], "Couldn't read", /This file isn't a PDF\./, false],
-  [["failed", "locked"], "Couldn't read", /may have a password/, false],
+  [["failed", "locked"], "Couldn't read", /may have a password/, true],
   [["failed", "no_text"], "Couldn't read", /We couldn't read text in this PDF/, false],
   [["failed", "unreadable"], "Couldn't read", /couldn't open this PDF/, true],
   [["failed", "daily_limit"], "Couldn't read", /try again tomorrow/, true],
@@ -470,6 +470,7 @@ test("when the last step failed and another file is chosen, the first one can st
   expect(said()).toEqual([]); // its card has the button
   await choose(pdf("Photo.png", 10, "image/png"));
   expect(said()).toEqual([expect.stringContaining("Not finished")]);
+  list.mockReturnValue(new Promise(() => {})); // the new list is still on its way
   await press("Try again: PDF new");
   expect(asked().at(-1)).toBe(finish);
   expect(said()).toEqual([expect.stringContaining("Your bot is reading it.")]);
@@ -500,6 +501,19 @@ test("a PDF that waits too long can be tried again", async () => {
   await press("Try again: PDF 1");
   expect(asked()).toEqual(["POST /api/sources/1/learn"]);
   expect(screen.getByRole("alert").textContent).toBe("Too many");
+});
+
+test("when trying again sent nothing, Try again comes back", async () => {
+  // This phone's clock is ahead. For the database it hasn't waited long enough.
+  rows = [row("1", { status: "pending", updated_at: ago(130) })];
+  await open();
+  server.mockImplementationOnce(() => {
+    list.mockReturnValue({ data: rows, count: 1 });
+    return Response.json({});
+  });
+  await press("Try again: PDF 1");
+  expect(asked()).toEqual(["POST /api/sources/1/learn"]);
+  expect(button("Try again: PDF 1").disabled).toBe(false);
 });
 
 test("a PDF is removed with its file, after asking", async () => {

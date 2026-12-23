@@ -1,12 +1,18 @@
 import { fakeAi } from "@plugreply/ai/testing";
 import type { LearnMessage } from "@plugreply/shared/schemas/learning";
 import { vi } from "vitest";
+import schema from "../../../packages/db/supabase/schemas/knowledge.sql?raw";
 import { consume } from "../src/consume";
 import type { Deps } from "../src/deps";
 
 export const jobId = "11111111-1111-4111-8111-111111111111";
 export const botId = "22222222-2222-4222-8222-222222222222";
 const accountId = "33333333-3333-4333-8333-333333333333";
+/** After these a PDF's file goes. Read from fail_pdf, which alone decides it. */
+const finalReasons = [
+  ...(schema.match(/p_reason in \((.+)\) then/)?.[1] ?? "").matchAll(/\w+/g),
+].map(String);
+if (finalReasons.length === 0) throw new Error("fail_pdf has no list of reasons");
 
 type Reply = { status?: number; type?: string; body?: BodyInit; headers?: Record<string, string> };
 /** Pages by address without "https://". A text is a web page. */
@@ -262,7 +268,7 @@ export function fakeDatabase(websiteUrl = "https://priya.example.in", maxPages =
     failPdf: vi.fn<Deps["store"]["failPdf"]>(async ({ sourceId, reason }) => {
       const pdf = pdfs.get(sourceId);
       if (!pdf || pdf.status === "learned" || pdf.isFinished) return false;
-      const isFinished = ["not_a_pdf", "locked", "no_text"].includes(reason);
+      const isFinished = finalReasons.includes(reason);
       Object.assign(pdf, { status: "failed", reason, isFinished });
       return true;
     }),

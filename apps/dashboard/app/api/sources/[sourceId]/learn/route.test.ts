@@ -59,7 +59,10 @@ test("an answer can't be tried again without end", async () => {
   functions.retry_faq = new Error("TOO_SOON");
   expect(await problem(await retry())).toEqual([
     429,
-    { code: "TOO_SOON", message: "You've saved many answers today. Please go on tomorrow." },
+    {
+      code: "TOO_SOON",
+      message: "You've saved many answers in the last 24 hours. Please try again later.",
+    },
   ]);
   expect(queueSend).not.toHaveBeenCalled();
 });
@@ -71,7 +74,8 @@ test("a PDF can't be tried again without end", async () => {
     429,
     {
       code: "TOO_SOON",
-      message: "You've uploaded or tried again many times today. Please go on tomorrow.",
+      message:
+        "You've uploaded or tried again many times in the last 24 hours. Please try again later.",
     },
   ]);
   expect(queueSend).not.toHaveBeenCalled();

@@ -129,7 +129,7 @@ $$;
 revoke all on function public.release_file(uuid) from public, anon, authenticated;
 
 -- A PDF that couldn't be learned. Its file goes when reading it again can't help: the screen then offers no
--- "Try again". False when it is finished already: an older message must not change what the owner reads.
+-- "Try again". Not for 'locked': when the reader is down for a moment, such a PDF looks the same. False when it is finished already: an older message must not change what the owner reads.
 create or replace function public.fail_pdf(p_source_id uuid, p_reason text) returns boolean
 language plpgsql security definer set search_path = public as $$
 begin
@@ -141,7 +141,7 @@ begin
     return false;
   end if;
   perform public.set_source_status(p_source_id, 'failed', p_reason);
-  if p_reason in ('not_a_pdf', 'locked', 'no_text') then
+  if p_reason in ('not_a_pdf', 'no_text') then
     perform public.release_file(p_source_id);
   end if;
   return true;

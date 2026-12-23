@@ -66,7 +66,10 @@ export function inAnswerWords(error: unknown): never {
     throw new AppError(code, "Your plan is full. Remove an answer to add a new one.");
   }
   if (code === "TOO_SOON") {
-    throw new AppError(code, "You've saved many answers today. Please go on tomorrow.");
+    throw new AppError(
+      code,
+      "You've saved many answers in the last 24 hours. Please try again later.",
+    );
   }
   throw error;
 }

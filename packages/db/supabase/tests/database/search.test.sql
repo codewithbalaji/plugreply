@@ -1,6 +1,6 @@
 -- What a bot knows: answers, PDFs, their pieces and the search. Two businesses that must never mix.
 begin;
-select plan(145);
+select plan(147);
 
 -- Runs one statement as an owner (or signed out, for null) and says how many rows it touched, or the error.
 create function pg_temp.run(owner uuid, statement text) returns text language plpgsql as $$
@@ -108,6 +108,10 @@ select is((select cardinality(answer_uses) from public.accounts where id = :'a')
 select is(pg_temp.try(format('select public.save_faq(%L, %L, %L, %L, %L)', :'a', :'bot_a', :'faq', 'Q', 'Maybe.')), 'TOO_SOON', 'the next one is refused');
 select is((select faq_answer from public.sources where id = :'faq'), 'Yes.', 'and changes nothing');
 select is(pg_temp.try(format('select public.retry_faq(%L, %L)', :'a', :'faq')), 'TOO_SOON', 'trying again is refused too');
+insert into public.bots (account_id, name, store_name, website_url) values (:'a', 'Second', 'Second', 'https://a2.example') returning id as bot_a2 \gset
+update public.plans set max_faqs = 3 where id = 'tiny';
+select is(pg_temp.try(format('select public.save_faq(%L, %L, null, %L, %L)', :'a', :'bot_a2', 'Q', 'A')), 'TOO_SOON', 'a second bot gives no more, though the plan has room');
+update public.plans set max_faqs = 2 where id = 'tiny';
 update public.sources set status = 'learned' where id = :'faq';
 select is(pg_temp.try(format('select public.save_faq(%L, %L, %L, %L, %L)', :'a', :'bot_a', :'faq', 'Q', 'Yes.')), null, 'saving a learned answer unchanged is always fine');
 select public.use_answer(:'b');
@@ -200,7 +204,7 @@ select is((select cardinality(pdf_uses) from public.accounts where id = :'a'), 4
 select is(
   (select string_agg(reason || ' ' || pg_temp.file_after(:'pdf', reason), ', ' order by n)
    from unnest('{not_a_pdf,locked,no_text,unreadable,daily_limit,stopped,not_uploaded}'::text[]) with ordinality r (reason, n)),
-  'not_a_pdf gone, locked gone, no_text gone, unreadable kept, daily_limit kept, stopped kept, not_uploaded kept',
+  'not_a_pdf gone, locked kept, no_text gone, unreadable kept, daily_limit kept, stopped kept, not_uploaded kept',
   'each reason decides about the file');
 select is(public.delete_source(:'a', :'pdf'), 'a/7.pdf', 'removing one that kept its file gives it back');
 
@@ -231,6 +235,7 @@ select is(pg_temp.try(format('select public.retry_pdf(%L, %L)', :'a', :'pdf')), 
 select is((select concat_ws(' ', status, status_reason) from public.sources where id = :'pdf'), 'failed stopped', 'and changes nothing');
 select public.delete_source(:'a', :'pdf');
 select is(pg_temp.try(format('select public.add_pdf(%L, %L, %L, %L, %L, 10)', :'a', :'bot_a', 'dddddddd-0000-0000-0000-000000000005', 'More', 'a/5.pdf')), 'TOO_SOON', 'a new PDF is refused too, though there is room: removed ones count');
+select is(pg_temp.try(format('select public.add_pdf(%L, %L, %L, %L, %L, 10)', :'a', :'bot_a2', 'dddddddd-0000-0000-0000-000000000005', 'More', 'a/5.pdf')), 'TOO_SOON', 'also for a second bot');
 select is(pg_temp.try(format('select public.add_pdf(%L, %L, %L, %L, %L, 10)', :'b', :'bot_b', 'dddddddd-0000-0000-0000-000000000006', 'Menu', 'b/1.pdf')), 'b/1.pdf', 'another account can go on');
 update public.accounts set pdf_uses = array_fill(now() - interval '24 hours', array[21]) where id = :'a';
 select is(pg_temp.try(format('select public.add_pdf(%L, %L, %L, %L, %L, 10)', :'a', :'bot_a', 'dddddddd-0000-0000-0000-000000000005', 'More', 'a/5.pdf')), 'a/5.pdf', 'and this one can again, a day later');

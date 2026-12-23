@@ -255,7 +255,7 @@ The bot is found with the owner’s own login, so another owner’s bot is `NOT_
 
 ### DELETE /api/sources/:sourceId
 
-No body; answers `{ fileLeft: false }`. What the bot learned from the page is deleted. The page’s row stays, marked as removed, so “Learn again” doesn’t bring it back. An answer’s or a PDF’s row is deleted, and the PDF’s file too, if it still has one: a learned PDF doesn’t. When the file can’t be deleted, also not the second time, the reply is still 200, with `fileLeft: true`: the PDF is gone, `removed_files` keeps the file’s name for the next time, and the owner reads that. Anything of another account is `NOT_FOUND`.
+No body; answers `{ fileLeft: false }`. What the bot learned from the page is deleted. The page’s row stays, marked as removed, so “Learn again” doesn’t bring it back. An answer’s or a PDF’s row is deleted, and the PDF’s file too, if it still has one: a learned PDF doesn’t. Files that were left over before are tried again too. When a file can’t be deleted, also not the second time, the reply is still 200, with `fileLeft: true`: the PDF is gone, `removed_files` keeps the file’s name for the next time, and the owner reads that. Anything of another account is `NOT_FOUND`.
 
 ### POST /api/sources/:sourceId/learn
 
@@ -267,7 +267,7 @@ No body; answers `{}`. The answer waits again and a `faq` message is sent, with 
 type FaqRequest = { sourceId: string; question: string; answer: string }; // 300 / 2,000 chars
 ```
 
-Changes the answer with this id, or adds it; answers `{}`. The browser picks the id of a new answer once, so saving again after a lost reply can’t make two. An id of another owner, another bot, a page or a PDF is `NOT_FOUND`. Spaces around both texts are dropped. The answer is saved with `save_faq`, then a `faq` message goes to the learning queue. The reply doesn’t wait for the learning: the screen reads the answer’s status every 3 seconds while it waits, and every 30 seconds after 2 minutes. If the queue refuses, the answer stays saved, marked failed (`stopped`), and the reply is still 200. A text that is learned already isn’t sent again. An account can save or try again 100 times in 24 hours (`TOO_SOON`, 429: “You’ve saved many answers today. Please go on tomorrow.”); what was typed stays in the box.
+Changes the answer with this id, or adds it; answers `{}`. The browser picks the id of a new answer once, so saving again after a lost reply can’t make two. An id of another owner, another bot, a page or a PDF is `NOT_FOUND`. Spaces around both texts are dropped. The answer is saved with `save_faq`, then a `faq` message goes to the learning queue. The reply doesn’t wait for the learning: the screen reads the answer’s status every 3 seconds while it waits, and every 30 seconds after 2 minutes. If the queue refuses, the answer stays saved, marked failed (`stopped`), and the reply is still 200. A text that is learned already isn’t sent again. An account can save or try again 100 times in 24 hours (`TOO_SOON`, 429: “You’ve saved many answers in the last 24 hours. Please try again later.”); what was typed stays in the box.
 
 ### POST /api/uploads/pdf
 
@@ -276,7 +276,7 @@ type PdfRequest = { sourceId: string; botId: string; name: string; size: number 
 type PdfResponse = { uploadUrl: string };
 ```
 
-The file doesn’t come here. The bot is found with the owner’s own login, and the name without “.pdf” becomes the title. The browser picks `sourceId` once per file, so asking again after a lost reply doesn’t take a second place. `add_pdf` checks the plan’s limit (“Your plan is full. Remove a PDF to add a new one.”) and the day’s: 20 more than the plan holds, in 24 hours (`TOO_SOON`, 429: “You’ve uploaded or tried again many times today. Please go on tomorrow.”). `uploadUrl` is a signed address of Supabase Storage for `pdf/<accountId>/<uuid>.pdf` in the private bucket: it takes one file, once, for 2 hours, and never replaces one. The bucket refuses more than 10 MB and any type but `application/pdf`.
+The file doesn’t come here. The bot is found with the owner’s own login, and the name without “.pdf” becomes the title. The browser picks `sourceId` once per file, so asking again after a lost reply doesn’t take a second place. `add_pdf` checks the plan’s limit (“Your plan is full. Remove a PDF to add a new one.”) and the day’s: 20 more than the plan holds, in 24 hours (`TOO_SOON`, 429: “You’ve uploaded or tried again many times in the last 24 hours. Please try again later.”). `uploadUrl` is a signed address of Supabase Storage for `pdf/<accountId>/<uuid>.pdf` in the private bucket: it takes one file, once, for 2 hours, and never replaces one. The bucket refuses more than 10 MB and any type but `application/pdf`.
 
 1. The browser sends the file with `PUT` and the header `Content-Type: application/pdf`.
 2. Then it calls `POST /api/sources/:sourceId/learn`. The worker checks the first letters of the file, because a name or a type says nothing.
@@ -316,7 +316,7 @@ The subscription event names were checked against Dodo’s docs on 22 Dec 2026. 
 
 ### Account delete and export
 
-`POST /api/account/delete` with `{ confirm: 'DELETE' }`: cancels any Dodo subscription first, sets `accounts.deleted_at`, signs the user out and pauses all bots at once. The nightly cleanup removes the data within 30 days (PlugReply database design, retention). `Not built yet. When it is, we keep the website’s address, the date and an account number of the owner’s yes for 12 months (docs/03, retention). `GET /api/account/export` returns bots, sources (no files), chats, leads and usage as one JSON file.
+`POST /api/account/delete` with `{ confirm: 'DELETE' }`: cancels any Dodo subscription first, sets `accounts.deleted_at`, signs the user out and pauses all bots at once. The nightly cleanup removes the data within 30 days (PlugReply database design, retention). Not built yet. When it is, we keep the website’s address, the date and an account number of the owner’s yes for 12 months (docs/03, retention). `GET /api/account/export` returns bots, sources (no files), chats, leads and usage as one JSON file.
 
 ## Messages between the loader and the chat window
 

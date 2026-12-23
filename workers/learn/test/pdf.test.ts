@@ -84,6 +84,7 @@ test("the file goes only when the text is saved", async () => {
   expect(await world.deliver(message, 3)).toBe("closed");
   expect(world.now()?.status).toBe("learned");
   expect(world.toMarkdown).toHaveBeenCalledTimes(2);
+  expect(world.stored.size).toBe(1); // left over, until the owner uploads or removes something
 });
 
 test("a file that can't be deleted doesn't undo what was learned", async () => {
@@ -179,7 +180,7 @@ test("a PDF with only pictures, or with a password, says so", async () => {
   const noText = withPdf("", locked);
   await noText.deliver(message);
   expect(noText.now()).toMatchObject({ status: "failed", reason: "locked" });
-  expect(noText.stored.size).toBe(0);
+  expect(noText.stored.size).toBe(1);
 });
 
 const broken = new Error("Workers AI couldn't turn the file into text");
@@ -207,7 +208,7 @@ test("a PDF the reader can't open is tried 4 times, because it may have a bad da
     expect(world.now()?.status).toBe("pending");
     expect(await world.deliver(message, 4)).toBe("closed");
     expect(world.now()).toMatchObject({ status: "failed", reason });
-    expect(world.stored.size).toBe(reason === "unreadable" ? 1 : 0); // "Try again" needs it
+    expect(world.stored.size).toBe(1); // "Try again" needs it
   }
 });
 

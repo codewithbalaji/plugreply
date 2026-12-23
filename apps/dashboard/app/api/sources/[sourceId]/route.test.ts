@@ -37,6 +37,7 @@ test("a page is removed with the signed-in owner's own account", async () => {
   expect((await remove()).status).toBe(200);
   expect(called()).toEqual([
     ["delete_source", { p_account_id: "account-a", p_source_id: sourceId }],
+    ["files_to_remove", { p_account_id: "account-a" }],
   ]);
 });
 
@@ -55,6 +56,16 @@ test("a PDF's file is deleted too, and older ones once more", async () => {
     ["DELETE private-files", { prefixes: files }],
     ["forget_files", { p_account_id: "account-a", p_file_keys: files }],
   ]);
+});
+
+test("a learned PDF has no file, but one that was left over is tried again", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  functions.delete_source = null;
+  functions.files_to_remove = [file];
+  expect(await (await remove()).json()).toEqual({ fileLeft: false });
+  expect(called()).toContainEqual(["DELETE private-files", { prefixes: [file] }]);
+  storage.broken = 2;
+  expect(await (await remove()).json()).toEqual({ fileLeft: true });
 });
 
 test("deleting the file is tried a second time at once", async () => {

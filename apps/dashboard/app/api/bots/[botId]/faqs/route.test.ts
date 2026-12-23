@@ -97,11 +97,14 @@ test("a full plan is said in plain words", async () => {
   expect(queueSend).not.toHaveBeenCalled();
 });
 
-test("after very many saves in a day the owner is asked to go on tomorrow", async () => {
+test("after very many saves in a day the owner is asked to go on later", async () => {
   functions.save_faq = new Error("TOO_SOON");
   expect(await problem(await save())).toEqual([
     429,
-    { code: "TOO_SOON", message: "You've saved many answers today. Please go on tomorrow." },
+    {
+      code: "TOO_SOON",
+      message: "You've saved many answers in the last 24 hours. Please try again later.",
+    },
   ]);
   expect(queueSend).not.toHaveBeenCalled();
 });

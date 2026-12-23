@@ -143,6 +143,7 @@ export function Pdfs() {
             <PdfRow
               key={pdf.id}
               pdf={pdf}
+              list={list}
               waited={waited(pdf)}
               own={isUploading(pdf) ? upload.own[pdf.id] : undefined}
               sent={() => {
@@ -215,6 +216,7 @@ const failures: Partial<Record<PdfReason, State>> = {
   not_a_pdf: failed("This file isn't a PDF. Remove it and choose another one."),
   locked: failed(
     "This PDF may have a password. If it does, save it without one and upload it again. If it holds only pictures, type the important parts as answers.",
+    true,
   ),
   no_text: failed(
     "We couldn't read text in this PDF. It may hold only pictures. Type the important parts as answers.",
@@ -264,6 +266,8 @@ function stateOf({ status, status_reason: reason }: Pdf, waited: number): State 
 
 function PdfRow(props: {
   pdf: Pdf;
+  /** Another one each time it has loaded. */
+  list: object;
   waited: number;
   /** This phone sent it, and the list doesn't know yet how that ended. */
   own?: string;
@@ -273,11 +277,11 @@ function PdfRow(props: {
   const { pdf, own } = props;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
-  // Sent again: until the list has loaded, the row still has its old time.
-  const [sentAt, setSentAt] = useState<string>();
+  // Sent again: until the list has loaded, the row still says what it said before.
+  const [sentIn, setSentIn] = useState<object>();
   let state = stateOf(pdf, props.waited);
   if (own === "stopped") state = { ...unfinished, again: true };
-  if (own === "arrived" || sentAt === pdf.updated_at) state = reading;
+  if (own === "arrived" || sentIn === props.list) state = reading;
   const { tone, badge, help, again } = state;
   const title = pdf.title ?? "";
 
@@ -285,7 +289,7 @@ function PdfRow(props: {
     setBusy(true);
     const problem = await send("POST", `/api/sources/${pdf.id}/learn`);
     setError(problem);
-    if (!problem) setSentAt(pdf.updated_at);
+    if (!problem) setSentIn(props.list);
     setBusy(false);
     props.sent();
   }
