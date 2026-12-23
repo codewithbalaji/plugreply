@@ -363,8 +363,8 @@ All free. Secrets go straight into Cloudflare or GitHub, never into this chat. T
 
 **Before the computing test**
 
-- [ ] **Supabase:** project `plugreply-dev`, Settings, API Keys, New secret key. Name it `chat`. Copy it
-- [ ] **Cloudflare:** Workers & Pages, `plugreply-chat-dev`, Settings, Variables and Secrets, Add. Type: Secret. Name: `SUPABASE_SECRET_KEY`. Paste the key. Deploy
+- [x] **Supabase:** project `plugreply-dev`, Settings, API Keys, New secret key. Name it `chat`. Copy it
+- [x] **Cloudflare:** Workers & Pages, `plugreply-chat-dev`, Settings, Variables and Secrets, Add. Type: Secret. Name: `SUPABASE_SECRET_KEY`. Paste the key. Deploy
 - [ ] Say yes to putting the test on dev
 
 **Before pull request C**
