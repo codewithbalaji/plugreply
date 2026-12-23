@@ -21,6 +21,10 @@ cp apps/dashboard/.env.example apps/dashboard/.env.local
 ```
 
 ```bash
+cp workers/learn/.dev.vars.example workers/learn/.dev.vars
+```
+
+```bash
 pnpm dev
 ```
 

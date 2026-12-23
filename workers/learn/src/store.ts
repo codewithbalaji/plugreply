@@ -1,0 +1,21 @@
+import type { Db } from "@plugreply/db/client";
+import * as functions from "@plugreply/db/functions";
+
+type Input<F extends (db: Db, input: never) => unknown> = Parameters<F>[1];
+
+/** The database functions this Worker uses. */
+export const createStore = (db: Db) => ({
+  getJob: (input: Input<typeof functions.getJob>) => functions.getJob(db, input),
+  addSources: (input: Input<typeof functions.addSources>) => functions.addSources(db, input),
+  failJob: (input: Input<typeof functions.failJob>) => functions.failJob(db, input),
+  nameBusiness: (input: Input<typeof functions.nameBusiness>) => functions.nameBusiness(db, input),
+  getSource: (input: Input<typeof functions.getSource>) => functions.getSource(db, input),
+  replaceSourceChunks: (input: Input<typeof functions.replaceSourceChunks>) =>
+    functions.replaceSourceChunks(db, input),
+  setSourceStatus: (input: Input<typeof functions.setSourceStatus>) =>
+    functions.setSourceStatus(db, input),
+  finishJobStep: (input: Input<typeof functions.finishJobStep>) =>
+    functions.finishJobStep(db, input),
+});
+
+export type Store = ReturnType<typeof createStore>;

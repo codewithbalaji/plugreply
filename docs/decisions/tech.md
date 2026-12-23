@@ -20,3 +20,4 @@ Tools, structure, addresses and sign-in.
 | 22 Dec 2026 | Uploaded PDFs go in Supabase Storage, not Cloudflare R2: R2 needs a checkout to switch on and charges above the free amount. Logos and backups are decided in phases 4 and 6 | Balaji, with the phase 2 plan |
 | 22 Dec 2026 | The progress bar asks for the numbers every 3 seconds. Supabase Realtime joins in phase 3, with chats | Balaji, with the phase 2 plan |
 | 22 Dec 2026 | No timers in phase 2. The first comes in phase 4 with the nightly clean-up, because Cloudflare allows 5 for the whole account | Balaji, with the phase 2 plan |
+| 22 Dec 2026 | The search keeps pieces of at most 500 tokens and the “not found” limit of 0.50, after the first score with the real AI: the right page in the top 3 for 47 of 50 questions, and 11 of 20 questions the shop can’t answer told apart. The AI’s instructions in phase 3 must catch the rest | Balaji |

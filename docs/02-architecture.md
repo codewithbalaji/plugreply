@@ -28,7 +28,7 @@ Visitor traffic lives on a different host from the owner dashboard on purpose: a
 | Learning worker (`workers/learn`) | Cloudflare Worker: Queue consumer plus Cron Triggers | Business websites (fetch), R2, Workers AI, Supabase with the secret key, email provider | Supabase secret key, email API key |
 | Database | Supabase Postgres + pgvector, Auth, Realtime | Nobody calls out from it | n/a |
 | AI | Workers AI: Gemma 4 26B-A4B (`@cf/google/gemma-4-26b-a4b-it`) for answers (to confirm, see Open), `@cf/baai/bge-m3` for embeddings, `toMarkdown` for pages and PDFs | n/a | n/a |
-| Files | R2: `plugreply-public` (logos), `plugreply-private` (PDFs), `plugreply-backups` (encrypted nightly dumps) | n/a | n/a |
+| Files | Supabase Storage: `private-files` (PDFs). Logos and backups: R2 or Supabase, decided in phases 4 and 6 | n/a | n/a |
 | Email | A free sending tier, Resend suggested (open) | n/a | n/a |
 | Payments | Dodo Payments: checkout, customer portal, webhooks | Dashboard webhook route | n/a |
 
@@ -79,16 +79,16 @@ plugreply/
 
 1. Owner signs in with Google or an email magic link (Supabase Auth). A database trigger creates their `accounts` row on the free plan.
 2. Setup step 1: the owner types the website address. The dashboard calls `POST /api/bots`, which inserts the `bots` row (RLS and the plan’s bot limit apply), creates a `jobs` row of type `learn_site`, and sends one `discover` message to the `learn-pages` queue.
-3. The dashboard shows progress by reading `jobs` through Supabase Realtime.
+3. The dashboard shows progress by reading `jobs` every 3 seconds. Supabase Realtime joins in phase 3, with chats.
 
 ### 2. The bot learns a website
 
-1. `discover`: the learning worker reads `robots.txt` and `sitemap.xml` (or follows links from the home page when there’s no sitemap), ranks pages (home, shipping, returns, FAQ, contact first, then sitemap order), keeps the top `max_pages` minus pages already learned, inserts `sources` rows as `pending`, and sends one `page` message per page.
-2. `page`: fetch the page (10 s timeout, 2 MB cap, same site only), convert to Markdown with `toMarkdown`, drop menus and footers, hash it, and stop if the hash is unchanged. Otherwise split by heading into 300 to 500 token chunks, embed them in batches with bge-m3, and call `replace_source_chunks`.
-3. Each message updates `jobs.done`, `skipped` or `failed`. When `done + skipped + failed = total`, the job finishes, the bot’s status becomes `ready`, and a `learn_done` alert is queued.
-4. PDFs (`pdf` message) and FAQs (`faq` message) take the same path from step 2: PDFs are read from the private R2 bucket; FAQs skip fetching and are one chunk each. A new FAQ is searchable within a minute.
+1. `discover`: the learning worker reads `robots.txt` and `sitemap.xml` (or follows links from the home page when there’s no sitemap), ranks pages (home, shipping, returns, FAQ, contact, then prices and services, then sitemap order), and sends one `page` message per page, spaced one second apart, so a website gets at most 2 visits a second, also when its `robots.txt` is read again. `add_sources` keeps the pages the plan has room for and counts the rest in `jobs.left_out`. On a Shopify website it also tries the `/policies/...` pages, which are in no list. Pages closed by `robots.txt` are saved as skipped and never opened.
+2. `page`: fetch the page (10 s timeout, 2 MB cap, same site only), convert to Markdown with `toMarkdown`, drop menus and footers, hash it, and stop if the hash is unchanged. Otherwise split by heading into chunks of at most 500 tokens, embed them in batches with bge-m3, and call `replace_source_chunks`.
+3. Each message updates `jobs.done`, `skipped` or `failed`. When `done + skipped + failed = total`, the job finishes and the bot’s status becomes `ready`. From phase 3 a `learn_done` alert is queued too.
+4. PDFs (`pdf` message) and FAQs (`faq` message) take the same path from step 2: PDFs are read from the private Supabase Storage bucket; FAQs skip fetching and are one chunk each. A new FAQ is searchable within a minute.
 
-One page per queue message keeps each run well inside the free plan’s 50 subrequests and 10 ms CPU per invocation, and lets a failed page retry alone (3 tries, then the dead-letter queue and `status = failed` with a plain reason).
+One page per queue message keeps each run well inside the free plan’s 50 subrequests and 10 ms CPU per invocation, and lets a failed page retry alone (4 tries in all, then `status = failed` with a reason). If the Worker itself was stopped every time, the message goes to the dead-letter queue, which the same Worker reads to close that page. Every step can run twice without counting or saving anything twice.
 
 ### 3. The widget loads on a website page
 

@@ -106,7 +106,7 @@ They are in [decisions/](decisions/README.md), one file per topic.
 
 - The domain `plugreply.com` with `chat.` and `files.` subdomains; `plugreply.bkads.in` until bought.
 - Dodo’s subscription status values (the event names were checked on 22 Dec 2026).
-- The not-found similarity threshold of 0.5 (tune with the golden set).
+- The not-found similarity threshold of 0.5: kept after the first search score (22 Dec 2026), to check again on real websites.
 - Rate limit numbers, FAQ limits, 3-day payment grace, manual relearn once an hour.
 - The Workers rate limiting binding is usable on the free plan; if not, a Postgres counter.
 - UptimeRobot’s free plan; any free 5-minute monitor works.

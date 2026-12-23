@@ -3,11 +3,54 @@
   "name": "plugreply-learn",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
-  "compatibility_flags": ["nodejs_compat"],
-  // No public address: from phase 2 only queues and timers start this Worker.
+  // Strictly public: opening a website never takes a shortcut inside our own Cloudflare account.
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  // No public address: only queues start this Worker.
   "workers_dev": false,
   "preview_urls": false,
   "observability": { "enabled": true },
-  // Deployed as plugreply-learn-dev. Prod is set up in phase 6.
-  "env": { "dev": {} }
+  // SUPABASE_SECRET_KEY is a secret: .dev.vars here, `wrangler secret put` on dev.
+  "vars": {
+    "APP_ENV": "local",
+    "APP_URL": "http://localhost:3000",
+    "SUPABASE_URL": "http://127.0.0.1:54621",
+    "AI_EMBED_MODEL": "fake",
+    "TEST_SITE_ORIGIN": "http://127.0.0.1:8799"
+  },
+  "queues": {
+    "producers": [{ "binding": "LEARN_QUEUE", "queue": "learn-pages" }],
+    "consumers": [
+      // src/consume.ts counts on 3 retries.
+      {
+        "queue": "learn-pages",
+        "max_batch_size": 1,
+        "max_retries": 3,
+        "dead_letter_queue": "learn-dlq"
+      },
+      { "queue": "learn-dlq", "max_batch_size": 1, "max_retries": 3 }
+    ]
+  },
+  // Deployed as plugreply-learn-dev. The deploy sets SUPABASE_URL. Prod is set up in phase 6.
+  "env": {
+    "dev": {
+      "vars": {
+        "APP_ENV": "dev",
+        "APP_URL": "https://plugreply.bkads.in",
+        "AI_EMBED_MODEL": "@cf/baai/bge-m3"
+      },
+      "ai": { "binding": "AI" },
+      "queues": {
+        "producers": [{ "binding": "LEARN_QUEUE", "queue": "learn-pages-dev" }],
+        "consumers": [
+          {
+            "queue": "learn-pages-dev",
+            "max_batch_size": 1,
+            "max_retries": 3,
+            "dead_letter_queue": "learn-dlq-dev"
+          },
+          { "queue": "learn-dlq-dev", "max_batch_size": 1, "max_retries": 3 }
+        ]
+      }
+    }
+  }
 }

@@ -1,0 +1,107 @@
+import { DailyLimitError, embedModel } from "@plugreply/ai/index";
+import { chunkText, chunkVersion, textToEmbed } from "@plugreply/shared/chunks";
+import { pageText } from "@plugreply/shared/page-text";
+import type { SourceReason } from "@plugreply/shared/schemas/learning";
+import { websiteHost } from "@plugreply/shared/website";
+import { pageKey } from "./addresses";
+import { type Deps, TryAgain } from "./deps";
+import { createVisitor, tryLater } from "./fetch-page";
+import { readTitle } from "./read-html";
+import { rulesFrom } from "./robots";
+
+// Two hosts looked up twice (A and AAAA), and three visits with three redirects each. With 3 calls
+// to the database and 3 to the AI, a page makes at most 22 of the 50 requests a run may make.
+const visitorRequests = 16;
+// shortcut: only the first 100 pieces (about 40,000 tokens) of a page are kept, so one run stays
+// inside the free CPU time. Split the page into two messages if real pages turn out longer.
+const maxChunks = 100;
+
+/** Reads one page and saves its pieces. Safe to run twice. */
+export async function page(
+  message: { jobId: string; sourceId: string },
+  last: boolean,
+  deps: Deps,
+): Promise<string> {
+  const { store, ai } = deps;
+  const { jobId, sourceId } = message;
+  const source = await store.getSource({ sourceId });
+  // Removed, already counted, or taken over by a later run.
+  if (!source?.url || source.jobId !== jobId) return "ignored";
+
+  const close = async (status: "skipped" | "failed", reason: SourceReason) => {
+    await store.setSourceStatus({ sourceId, status, reason });
+    await store.finishJobStep({ jobId, sourceId, outcome: status });
+    return reason;
+  };
+
+  const site = websiteHost(source.websiteUrl);
+  if (!site) return close("failed", "could_not_open");
+  const visitor = createVisitor({ ...deps.visits, site, requests: visitorRequests });
+  // discover checked robots.txt for new pages moments ago. Pages from an earlier run join by
+  // themselves, so discover may not have seen that the website has closed them since.
+  const isOld = source.status === "learned";
+  const address = new URL(source.url);
+  const readRules = async (from: URL) =>
+    rulesFrom(await visitor.open(new URL("/robots.txt", from).href, "robots"));
+
+  let rules = isOld ? await readRules(address) : undefined;
+  if (rules && !rules.allows(address)) return close("skipped", "blocked");
+  let opened = isOld && !rules ? tryLater : await visitor.open(address.href, "page");
+  if (opened.ok && opened.url.href !== address.href) {
+    // Many websites send visitors of a deleted page to the home page.
+    if (pageKey(opened.url) === "" && pageKey(address) !== "") return close("skipped", "gone");
+    // The page we were sent to may be closed to us.
+    if (!rules || opened.url.origin !== address.origin) rules = await readRules(opened.url);
+    if (!rules) opened = tryLater;
+    else if (!rules.allows(opened.url)) return close("skipped", "blocked");
+  }
+  if (!opened.ok) {
+    if (opened.retry && !last) throw new TryAgain();
+    const isNoLongerAPage = ["gone", "other_site", "not_a_page"].includes(opened.reason);
+    return close(isNoLongerAPage ? "skipped" : "failed", opened.reason);
+  }
+
+  try {
+    const title = await readTitle(opened.body);
+    const file = { name: "page.html", type: "text/html", bytes: opened.body };
+    const markdown = await ai.toMarkdown(file);
+    // The title is always there, also on a page that is empty without JavaScript.
+    const belowTitle = markdown.replace(/^---\n[\s\S]*?\n---(\n|$)/, "");
+    if (!/[\p{L}\p{N}]/u.test(belowTitle)) return close("failed", "no_text");
+    const text = pageText(markdown);
+    const contentHash = await sha256(`${embedModel}\n${chunkVersion}\n${text}`);
+    if (source.status === "learned" && source.contentHash === contentHash) {
+      await store.setSourceStatus({ sourceId, status: "learned", reason: null });
+    } else {
+      const chunks = chunkText(text).slice(0, maxChunks);
+      if (chunks.length === 0) return close("failed", "no_text");
+      const embeddings = await ai.embed(chunks.map(textToEmbed));
+      await store.replaceSourceChunks({
+        sourceId,
+        title,
+        contentHash,
+        embeddingModel: embedModel,
+        chunks: chunks.map((chunk, index) => {
+          const embedding = embeddings[index];
+          if (!embedding) throw new Error("An embedding is missing");
+          return { ...chunk, embedding };
+        }),
+      });
+    }
+  } catch (error) {
+    if (error instanceof DailyLimitError) {
+      await store.failJob({ jobId, error: "daily_limit" });
+      return "daily_limit";
+    }
+    // The owner removed the page while we were reading it. That already counted the step.
+    if ((error as { code?: unknown }).code === "REMOVED") return "removed";
+    throw error;
+  }
+  await store.finishJobStep({ jobId, sourceId, outcome: "done" });
+  return "learned";
+}
+
+async function sha256(text: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+}

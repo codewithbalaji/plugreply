@@ -1,0 +1,470 @@
+import { DailyLimitError } from "@plugreply/ai/index";
+import { afterEach, expect, test, vi } from "vitest";
+import { discoverMessage, jobId, type Site, setUp, text } from "./fakes";
+
+const host = "priya.example.in";
+const sitemap = (...paths: string[]) => ({
+  type: "application/xml",
+  body: `<urlset>${paths.map((p) => `<url><loc>https://${host}${p}</loc></url>`).join("")}</urlset>`,
+});
+const robots = (body: string) => ({ type: "text/plain", body });
+const to = (location: string) => ({ status: 301, headers: { location } });
+const down = { status: 503, body: "" };
+
+type World = ReturnType<typeof setUp>;
+const found = (world: World) =>
+  vi.mocked(world.deps.store.addSources).mock.lastCall?.[0].pages ?? [];
+const paths = (world: World, blocked = false) =>
+  found(world)
+    .filter((page) => page.blocked === blocked)
+    .map((page) => new URL(page.url).pathname);
+
+afterEach(() => vi.restoreAllMocks());
+
+// Finding the pages
+
+test("reads the sitemap, puts the pages in order and spaces the visits", async () => {
+  const world = setUp({
+    [`${host}/`]: "<title>Home | Priya Boutique</title><a href='/only-a-link'>x</a>",
+    [`${host}/sitemap.xml`]: sitemap(
+      "/about",
+      "/contact",
+      "/prices",
+      "/a.jpg",
+      "/shipping",
+      "/about/",
+      "/",
+    ),
+  });
+  expect(await world.deliver(discoverMessage)).toBe("closed");
+  expect(paths(world)).toEqual(["/", "/shipping", "/contact", "/prices", "/about"]);
+  expect(found(world)[0]?.priority).toBe(100);
+  expect(world.names).toEqual(["Priya Boutique"]);
+  expect(world.sent.map((m) => m.delaySeconds)).toEqual([0, 1, 2, 3, 4]);
+  expect(world.sent[0]?.body).toMatchObject({ type: "page", jobId });
+});
+
+test("follows a list of sitemaps, pages before products, and not too many", async () => {
+  const child = (name: string) => `<sitemap><loc>https://${host}/${name}.xml</loc></sitemap>`;
+  const products = Array.from({ length: 30 }, (_, i) => child(`products-${i}`)).join("");
+  const world = setUp({
+    [`${host}/robots.txt`]: robots(`Sitemap: https://${host}/all.xml`),
+    [`${host}/`]: text("hi"),
+    [`${host}/all.xml`]: {
+      type: "text/xml",
+      body: `<sitemapindex>${products}${child("pages")}</sitemapindex>`,
+    },
+    [`${host}/products-0.xml`]: sitemap("/products/a"),
+    [`${host}/pages.xml`]: sitemap("/about"),
+  });
+  await world.deliver(discoverMessage);
+  expect(paths(world)).toEqual(["/", "/about", "/products/a"]);
+  expect(world.internet.visits).toHaveLength(2 + 10);
+});
+
+test("without a sitemap, follows the links and then the links on those pages", async () => {
+  const world = setUp({
+    [`${host}/`]:
+      "<a href='/about'>a</a><a href='https://other.example.com/x'>b</a><a href='/cart'>c</a>",
+    [`${host}/about`]: "<a href='team'>t</a><a href='/about#x'>a</a>",
+    [`${host}/team`]: "<a href='/too-deep'>t</a>",
+  });
+  await world.deliver(discoverMessage);
+  expect(paths(world)).toEqual(["/", "/about", "/team"]);
+});
+
+test("stays under Cloudflare's 50 requests, also on a big website without a sitemap", async () => {
+  const links = Array.from({ length: 1000 }, (_, i) => `<a href="/p${i}">p</a>`).join("");
+  const more = Array.from({ length: 1000 }, (_, i) => `<a href="/q${i}">q</a>`).join("");
+  const site: Record<string, string | ReturnType<typeof to>> = {
+    [`${host}/`]: to(`https://www.${host}/`),
+    [`www.${host}/`]: links,
+  };
+  for (let i = 0; i < 30; i++) site[`www.${host}/p${i}`] = more;
+  const world = setUp(site, { maxPages: 2000 });
+  await world.deliver(discoverMessage);
+  expect(found(world)).toHaveLength(2000);
+  const batches = world.sendBatch.mock.calls.map(([messages]) => [...messages].length);
+  expect(batches).toEqual(Array(20).fill(100));
+  expect(world.internet.requests + batches.length + 4).toBeLessThanOrEqual(50);
+});
+
+test("robots.txt: closed pages are never opened, and are saved as blocked", async () => {
+  const closed = Array.from({ length: 60 }, (_, i) => `/closed/${i}`);
+  const world = setUp({
+    [`${host}/robots.txt`]: robots("User-agent: *\nDisallow: /closed/"),
+    [`${host}/`]: text("hi"),
+    [`${host}/sitemap.xml`]: sitemap("/about", ...closed),
+  });
+  await world.deliver(discoverMessage);
+  expect(paths(world)).toEqual(["/", "/about"]);
+  expect(paths(world, true)).toHaveLength(50);
+  await world.drain();
+  expect(world.internet.visits.some((url) => url.includes("/closed/"))).toBe(false);
+});
+
+test("on Shopify, also tries the policy pages", async () => {
+  const world = setUp({
+    [`${host}/robots.txt`]: robots("User-agent: *\nDisallow: /policies/privacy-policy"),
+    [`${host}/`]: '<link rel="preconnect" href="https://cdn.shopify.com"><title>x</title>',
+    [`${host}/sitemap.xml`]: sitemap("/pages/about"),
+  });
+  await world.deliver(discoverMessage);
+  expect(paths(world)).toEqual([
+    "/",
+    "/policies/shipping-policy",
+    "/policies/refund-policy",
+    "/pages/about",
+    "/policies/terms-of-service",
+  ]);
+  expect(paths(world, true)).toEqual(["/policies/privacy-policy"]);
+});
+
+test("a website that doesn't open is tried 4 times", async () => {
+  const worlds: Site[] = [
+    { [`${host}/`]: down },
+    { [`${host}/robots.txt`]: down, [`${host}/`]: text("hi") },
+  ];
+  for (const site of worlds) {
+    const world = setUp(site);
+    expect(await world.deliver(discoverMessage, 1)).toBe("again");
+    expect(await world.deliver(discoverMessage, 3)).toBe("again");
+    expect(world.job.status).toBe("queued");
+    expect(await world.deliver(discoverMessage, 4)).toBe("closed");
+    expect(world.job).toMatchObject({ status: "failed", error: "website_closed" });
+  }
+});
+
+test("a website that refuses us isn't tried again", async () => {
+  const world = setUp({ [`${host}/`]: { status: 403, body: "" } });
+  expect(await world.deliver(discoverMessage)).toBe("closed");
+  expect(world.job.error).toBe("website_closed");
+});
+
+test("a website that sends us elsewhere: the run says where", async () => {
+  for (const path of ["/", "/robots.txt"]) {
+    const world = setUp({ [host + path]: to("https://www.priya.com/") });
+    await world.deliver(discoverMessage);
+    expect(world.job).toMatchObject({ error: "other_site", detail: "www.priya.com" });
+  }
+});
+
+test("a website closed by robots.txt is not opened at all", async () => {
+  const world = setUp({
+    [`${host}/robots.txt`]: robots("User-agent: PlugReplyBot\nDisallow: /"),
+    [`${host}/`]: text("hi"),
+  });
+  await world.deliver(discoverMessage);
+  expect(world.job.error).toBe("blocked");
+  expect(world.internet.visits).toEqual([`https://${host}/robots.txt`]);
+});
+
+test("a finished run isn't started again by an old message", async () => {
+  const world = setUp({ [`${host}/`]: text("hi") });
+  world.job.status = "done";
+  expect(await world.deliver(discoverMessage)).toBe("closed");
+  expect(world.internet.requests).toBe(0);
+});
+
+test("the queue refuses: tried again, then the run stops for today", async () => {
+  const world = setUp({ [`${host}/`]: text("hi") });
+  world.sendBatch.mockRejectedValue(new Error("limit"));
+  expect(await world.deliver(discoverMessage, 1)).toBe("again");
+  expect(await world.deliver(discoverMessage, 4)).toBe("closed");
+  expect(world.job.error).toBe("daily_limit");
+});
+
+test("a website without https is learned over http", async () => {
+  const world = setUp({});
+  const { fetch } = world.deps.visits;
+  world.deps.visits.fetch = ((input: string, init?: RequestInit) => {
+    if (input.startsWith(`https://${host}`)) return Promise.reject(new Error("no https"));
+    if (input === `http://${host}/`) {
+      const html = "<a href='/about'>a</a>";
+      return Promise.resolve(new Response(html, { headers: { "content-type": "text/html" } }));
+    }
+    return fetch(input, init);
+  }) as typeof fetch;
+  expect(await world.deliver(discoverMessage)).toBe("closed");
+  expect(found(world).map((page) => page.url)).toEqual([`http://${host}/`, `http://${host}/about`]);
+});
+
+test("a robots.txt that is down over https is not asked for over http", async () => {
+  const world = setUp({ [`${host}/robots.txt`]: down });
+  await world.deliver(discoverMessage);
+  expect(world.internet.visits).toEqual([`https://${host}/robots.txt`]);
+});
+
+test("the rules of the address where the home page ends count", async () => {
+  const world = setUp({
+    [`${host}/`]: to(`https://www.${host}/`),
+    [`www.${host}/`]: text("hi"),
+    [`www.${host}/robots.txt`]: robots("User-agent: *\nDisallow: /staff"),
+    [`www.${host}/sitemap.xml`]: sitemap("/about", "/staff"),
+  });
+  await world.deliver(discoverMessage);
+  expect(paths(world)).toEqual(["/", "/about"]);
+  expect(paths(world, true)).toEqual(["/staff"]);
+
+  const closed = setUp({
+    [`${host}/`]: to(`https://www.${host}/`),
+    [`www.${host}/`]: text("hi"),
+    [`www.${host}/robots.txt`]: robots("User-agent: *\nDisallow: /"),
+  });
+  await closed.deliver(discoverMessage);
+  expect(closed.job.error).toBe("blocked");
+});
+
+test("rules count whatever type the server gives them", async () => {
+  const world = setUp({
+    [`${host}/robots.txt`]: { type: "", body: "User-agent: *\nDisallow: /" },
+    [`${host}/`]: text("hi"),
+  });
+  await world.deliver(discoverMessage);
+  expect(world.job.error).toBe("blocked");
+});
+
+test("a sitemap that is down is tried again before we do without it", async () => {
+  const world = setUp({
+    [`${host}/`]: "<a href='/about'>a</a>",
+    [`${host}/sitemap.xml`]: down,
+  });
+  expect(await world.deliver(discoverMessage, 1)).toBe("again");
+  expect(found(world)).toEqual([]);
+  expect(await world.deliver(discoverMessage, 4)).toBe("closed");
+  expect(paths(world)).toEqual(["/", "/about"]);
+});
+
+test("running out of requests in the sitemaps doesn't start the run again", async () => {
+  const site: Record<string, ReturnType<typeof to> | string> = { [`${host}/`]: text("hi") };
+  for (let i = 0; i < 10; i++) {
+    for (let hop = 0; hop < 3; hop++) site[`${host}/${i}/${hop}`] = to(`/${i}/${hop + 1}`);
+  }
+  const lines = Array.from({ length: 10 }, (_, i) => `Sitemap: https://${host}/${i}/0`);
+  const world = setUp({ ...site, [`${host}/robots.txt`]: robots(lines.join("\n")) });
+  expect(await world.deliver(discoverMessage)).toBe("closed");
+  expect(world.internet.requests).toBe(26);
+});
+
+test("a home page with odd HTML doesn't stop the run", async () => {
+  const world = setUp({
+    [`${host}/`]: "<select><title>x</title></select>",
+    [`${host}/sitemap.xml`]: sitemap("/about"),
+  });
+  expect(await world.deliver(discoverMessage)).toBe("closed");
+  expect(paths(world)).toEqual(["/", "/about"]);
+});
+
+// Reading a page
+
+const pageWorld = (reply: Parameters<typeof setUp>[0][string]) => {
+  const world = setUp({ [`${host}/a`]: reply });
+  const source = world.addSource(`https://${host}/a`);
+  world.job.status = "running";
+  world.job.total = 1;
+  return { ...world, source, message: { type: "page", jobId, sourceId: source.sourceId } };
+};
+
+test("reads a page, saves its pieces and finishes the run", async () => {
+  const world = pageWorld(text("We deliver in 3 days."));
+  expect(await world.deliver(world.message)).toBe("closed");
+  expect(world.source).toMatchObject({ status: "learned", title: "Page" });
+  expect(world.source.chunks[0]?.content).toContain("3 days");
+  expect(world.source.chunks[0]?.embedding).toHaveLength(1024);
+  expect(world.job).toMatchObject({ status: "done", done: 1 });
+});
+
+test("the same message twice counts once and changes nothing", async () => {
+  const world = pageWorld(text("We deliver in 3 days."));
+  await world.deliver(world.message);
+  const before = structuredClone([world.source, world.job]);
+  expect(await world.deliver(world.message)).toBe("closed");
+  expect([world.source, world.job]).toEqual(before);
+  expect(world.internet.visits).toHaveLength(1);
+});
+
+test("the Worker dies between saving and counting: the next try counts, without the AI", async () => {
+  const world = pageWorld(text("We deliver in 3 days."));
+  vi.mocked(world.deps.store.finishJobStep).mockRejectedValueOnce(new Error("lost"));
+  expect(await world.deliver(world.message)).toBe("again");
+  const embed = vi.spyOn(world.deps.ai, "embed");
+  expect(await world.deliver(world.message, 2)).toBe("closed");
+  expect(embed).not.toHaveBeenCalled();
+  expect(world.job).toMatchObject({ status: "done", done: 1 });
+});
+
+test("an unchanged page isn't saved again, a changed one is", async () => {
+  let words = "We deliver in 3 days.";
+  const world = pageWorld(
+    () => new Response(text(words), { headers: { "content-type": "text/html" } }),
+  );
+  await world.deliver(world.message);
+  const learnAgain = () => {
+    world.source.jobId = jobId;
+    return world.deliver(world.message);
+  };
+  await learnAgain();
+  expect(world.deps.store.replaceSourceChunks).toHaveBeenCalledTimes(1);
+  expect(world.job.done).toBe(2);
+  words = "We deliver in 9 days.";
+  await learnAgain();
+  expect(world.deps.store.replaceSourceChunks).toHaveBeenCalledTimes(2);
+  expect(world.source.chunks[0]?.content).toContain("9 days");
+});
+
+test("a learned page that the website has closed since is not opened, and is forgotten", async () => {
+  const world = setUp({
+    [`${host}/robots.txt`]: robots("User-agent: *\nDisallow: /a"),
+    [`${host}/a`]: text("old words"),
+  });
+  const chunk = { heading: null, content: "old", tokenCount: 1, embedding: [] };
+  const source = world.addSource(`https://${host}/a`, { status: "learned", chunks: [chunk] });
+  await world.deliver({ type: "page", jobId, sourceId: source.sourceId });
+  expect(source).toMatchObject({ status: "skipped", reason: "blocked", chunks: [] });
+  expect(world.internet.visits).toEqual([`https://${host}/robots.txt`]);
+});
+
+test("a new page that leads to a closed page is not learned", async () => {
+  const world = setUp({
+    [`${host}/robots.txt`]: robots("User-agent: *\nDisallow: /staff"),
+    [`${host}/a`]: { status: 302, headers: { location: "/staff" } },
+    [`${host}/staff`]: text("staff words"),
+  });
+  const source = world.addSource(`https://${host}/a`);
+  await world.deliver({ type: "page", jobId, sourceId: source.sourceId });
+  expect(source).toMatchObject({ status: "skipped", reason: "blocked", chunks: [] });
+});
+
+test("the rules are asked again when only a slash was added", async () => {
+  const world = setUp({
+    [`${host}/robots.txt`]: robots("User-agent: *\nDisallow: /private/"),
+    [`${host}/private`]: to("/private/"),
+    [`${host}/private/`]: text("staff words"),
+  });
+  const source = world.addSource(`https://${host}/private`);
+  await world.deliver({ type: "page", jobId, sourceId: source.sourceId });
+  expect(source).toMatchObject({ status: "skipped", reason: "blocked", chunks: [] });
+});
+
+test("a robots.txt that is too big closes a learned page for now", async () => {
+  const world = setUp({
+    [`${host}/robots.txt`]: { type: "text/plain", body: new Uint8Array(2 * 1024 * 1024 + 1) },
+    [`${host}/a`]: text("words"),
+  });
+  const source = world.addSource(`https://${host}/a`, { status: "learned" });
+  const message = { type: "page", jobId, sourceId: source.sourceId };
+  expect(await world.deliver(message)).toBe("again");
+  expect(await world.deliver(message, 4)).toBe("closed");
+  expect(source.reason).toBe("could_not_open");
+  expect(world.internet.visits.some((url) => url.endsWith("/a"))).toBe(false);
+});
+
+test("a page that leads to the home page is gone", async () => {
+  const world = setUp({ [`${host}/old`]: to("/"), [`${host}/`]: text("home words") });
+  const source = world.addSource(`https://${host}/old`);
+  await world.deliver({ type: "page", jobId, sourceId: source.sourceId });
+  expect(source).toMatchObject({ status: "skipped", reason: "gone", chunks: [] });
+});
+
+test("pieces are 300 to 500 tokens long", async () => {
+  const sentences = Array.from(
+    { length: 300 },
+    (_, i) => `Our saree number ${i} is woven by hand.`,
+  );
+  const world = pageWorld(text(sentences.join(" ")));
+  await world.deliver(world.message);
+  const sizes = world.source.chunks.map((chunk) => chunk.tokenCount);
+  expect(sizes.length).toBeGreaterThan(3);
+  expect(Math.max(...sizes)).toBeLessThanOrEqual(500);
+  // The last is what is left.
+  expect(Math.min(...sizes.slice(0, -1))).toBeGreaterThanOrEqual(300);
+});
+
+test.each([
+  ["gone", "skipped", { status: 404, body: "" }],
+  ["gone", "skipped", { status: 410, body: "" }],
+  ["not_a_page", "skipped", { type: "application/pdf", body: "x" }],
+  ["other_site", "skipped", to("https://www.priya.com/a")],
+  ["too_big", "failed", { body: new Uint8Array(2 * 1024 * 1024 + 1) }],
+  ["could_not_open", "failed", { status: 403, body: "" }],
+  [
+    "no_text",
+    "failed",
+    "<head><title>App</title></head><div id='root'></div><script>start()</script>",
+  ],
+] as const)("a page that is %s is %s at once", async (reason, status, reply) => {
+  const world = pageWorld(reply);
+  expect(await world.deliver(world.message)).toBe("closed");
+  expect(world.source).toMatchObject({ status, reason, jobId: null });
+  expect(world.job[status]).toBe(1);
+  expect(world.job.status).toBe("done");
+});
+
+test("a page that is down is tried 4 times, then marked", async () => {
+  const world = pageWorld(down);
+  for (const attempt of [1, 2, 3])
+    expect(await world.deliver(world.message, attempt)).toBe("again");
+  expect(world.job.failed).toBe(0);
+  expect(await world.deliver(world.message, 4)).toBe("closed");
+  expect(world.source).toMatchObject({ status: "failed", reason: "could_not_open" });
+});
+
+test("the day's AI is used up: the run stops, the message isn't tried again", async () => {
+  const world = pageWorld(text("We deliver in 3 days."));
+  vi.spyOn(world.deps.ai, "embed").mockRejectedValue(new DailyLimitError());
+  expect(await world.deliver(world.message)).toBe("closed");
+  expect(world.job).toMatchObject({ status: "failed", error: "daily_limit" });
+});
+
+test("the owner removes the page while we read it", async () => {
+  const world = pageWorld(() => {
+    Object.assign(world.source, { status: "skipped", reason: "removed", jobId: null });
+    return new Response(text("hi there"), { headers: { "content-type": "text/html" } });
+  });
+  expect(await world.deliver(world.message)).toBe("closed");
+  expect(world.source).toMatchObject({ status: "skipped", reason: "removed", chunks: [] });
+  expect(world.deps.store.finishJobStep).not.toHaveBeenCalled();
+});
+
+test("a page from another run is left alone", async () => {
+  const world = pageWorld(text("hi"));
+  world.source.jobId = "99999999-9999-4999-8999-999999999999";
+  expect(await world.deliver(world.message)).toBe("closed");
+  expect(world.internet.requests).toBe(0);
+});
+
+// The queue
+
+test("messages that failed every time are closed, once", async () => {
+  const world = pageWorld(text("hi"));
+  for (const queue of ["learn-dlq", "learn-dlq-dev"]) {
+    expect(await world.deliver(world.message, 1, queue)).toBe("closed");
+  }
+  expect(world.source).toMatchObject({ status: "failed", reason: "could_not_open" });
+  expect(world.job).toMatchObject({ status: "done", failed: 1 });
+  expect(world.internet.requests).toBe(0);
+
+  const other = setUp({});
+  await other.deliver(discoverMessage, 1, "learn-dlq");
+  expect(other.job).toMatchObject({ status: "failed", error: "stopped" });
+});
+
+test("a message we don't understand is dropped", async () => {
+  const world = setUp({});
+  expect(await world.deliver({ type: "page", jobId: "x" })).toBe("closed");
+});
+
+test("logs hold no addresses, titles or words", async () => {
+  const logs = (["log", "warn", "error"] as const).map((level) =>
+    vi.spyOn(console, level).mockImplementation(() => {}),
+  );
+  const world = pageWorld(text("secret words"));
+  await world.deliver(world.message);
+  world.source.jobId = jobId;
+  vi.spyOn(world.deps.ai, "toMarkdown").mockRejectedValue(new Error(`secret at ${host}`));
+  await world.deliver(world.message);
+  await world.deliver({ type: "secret" });
+  const lines = JSON.stringify(logs.flatMap((log) => log.mock.calls));
+  expect(lines).toContain(jobId);
+  expect(lines).not.toMatch(/secret|priya|Page/);
+});

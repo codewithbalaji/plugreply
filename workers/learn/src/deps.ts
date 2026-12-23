@@ -1,0 +1,15 @@
+import type { LearnAi } from "@plugreply/ai/index";
+import type { LearnMessage } from "@plugreply/shared/schemas/learning";
+import type { VisitorOptions } from "./fetch-page";
+import type { Store } from "./store";
+
+/** Everything outside this Worker, so tests can pass their own. */
+export type Deps = {
+  store: Store;
+  ai: LearnAi;
+  queue: Pick<Queue<LearnMessage>, "sendBatch">;
+  visits: Omit<VisitorOptions, "site" | "requests">;
+};
+
+/** Trying again later can fix this. */
+export class TryAgain extends Error {}
