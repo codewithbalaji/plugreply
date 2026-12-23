@@ -94,27 +94,27 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Phase: 1 · Build plan phase 2
 - Features: #1 Sign up and create a bot, #2 Teach the bot
 - Shows: One question: the website address.
-- Main action: Save. “Start learning” from phase 2, when it learns
+- Main action: Start learning
 - Data: Creates bots row and a learn job (jobs table).
-- Rules: Accept "priyasarees.in" without https. Check the address opens before starting.
+- Rules: Accept "priyasarees.in" without https. The bot is saved at once; the learning worker checks whether the website opens.
 
 ### Setup step 1: website not found
-- Route: /app/setup?step=website (error)
+- Route: /app/setup/reading (error), and the same card on Home and What it knows
 - Phase: 1 · Build plan phase 2
 - Features: #1 Sign up and create a bot, #15 Polish for production
-- Shows: What went wrong and two ways forward.
+- Shows: What went wrong and the ways forward: Try again, Change the address, and Add an answer (from part E of phase 2).
 - Main action: Try again
-- Data: None saved.
-- Rules: Never show error codes.
+- Data: The bot is saved. jobs (error, error_detail).
+- Rules: Never show error codes. Change the address shows only while no page is learned, also after the owner removed every page. A website that refuses us looks the same as one that is down, so the words fit both. When the address opens another website and the bot knows pages, say that it can’t move yet.
 
 ### Setup step 1: reading your pages
-- Route: /app/setup?step=website (learning)
+- Route: /app/setup/reading
 - Phase: 1 · Build plan phase 2
 - Features: #2 Teach the bot
-- Shows: Live progress of the first learn.
-- Main action: Next: make it yours
-- Data: jobs (done, skipped, failed, total) via Supabase Realtime.
-- Rules: The owner can move on while learning runs. Over the plan page limit: "We read your 50 most important pages. 70 were left out. Upgrade to read them all."
+- Shows: Live progress of the first learn, and the 5 newest pages it learned.
+- Main action: Go to Home. “Next: make it yours” when setup step 2 exists (phase 4)
+- Data: jobs (done, skipped, failed, total), read every 3 seconds.
+- Rules: The owner can move on while learning runs. Over the plan page limit: "We read your most important pages. 70 pages were left out, because your plan is full." An Upgrade button joins in phase 5. A run with no change for 15 minutes shows as stopped, with Try again.
 
 ### Setup step 2: make it yours
 - Route: /app/setup?step=look
@@ -187,7 +187,7 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Features: #1 Sign up and create a bot, #6 Chats, #8 Plans and usage limits
 - Shows: Live status, chats and enquiries of the last 7 days, messages left, to-do list, questions the bot couldn’t answer.
 - Main action: Fix the top item on the to-do card
-- Data: conversations and leads (last 7 days), usage, sources (failed), messages flagged unanswered.
+- Data: conversations and leads (last 7 days), usage, sources (failed), messages flagged unanswered. In phase 2 only the learning card: jobs and sources.
 - Rules: On a phone the menu sits at the bottom; on desktop on the left.
 
 ### Home: 80% of messages used
@@ -279,9 +279,9 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Phase: 1 · Build plan phase 2
 - Features: #2 Teach the bot
 - Shows: Pages, PDFs and answers with status, and Learn again.
-- Main action: Add an answer
-- Data: sources (type, url, title, status, status_reason, last_learned_at), jobs.
-- Rules: Page statuses: Learned, Skipped (with reason), Couldn’t read. Learn again only updates changed pages. Page and PDF counts show against plan limits.
+- Main action: Add an answer (from part E of phase 2; until then Learn again)
+- Data: sources (type, url, title, status, status_reason), jobs, plans.
+- Rules: Page statuses: Waiting, Learned, Skipped, Couldn’t read, with the reason. 50 pages at a time. Removing a page asks first, and learning again doesn’t bring it back. Once it is being removed, the box stays until it worked or failed. Learn again only updates changed pages. The Pages, PDFs and Answers tabs join with the second one, in part E. Page and PDF counts show against plan limits.
 
 ### Add an answer
 - Route: /app/bot/knows (dialog)

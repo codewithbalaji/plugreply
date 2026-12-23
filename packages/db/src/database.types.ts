@@ -166,6 +166,9 @@ isOneToOne: false
               "source_id": string,"url": string
             }[]
                            },
+"change_website":
+{ Args: { "p_account_id": string,"p_bot_id": string,"p_host": string }; Returns: undefined
+                           },
 "create_job":
 { Args: { "p_account_id": string,"p_bot_id": string,"p_type": string }; Returns: string
                            },

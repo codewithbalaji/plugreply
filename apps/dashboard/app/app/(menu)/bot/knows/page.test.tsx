@@ -1,0 +1,231 @@
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { beforeAll, beforeEach, expect, test, vi } from "vitest";
+import { OwnerGate } from "../../../../../components/Owner";
+import { answers, getSession, type Query, step } from "../../../../../test/fake-db";
+import Knows from "./page";
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => router,
+  usePathname: () => "/app/bot/knows",
+}));
+const router = { replace: vi.fn() };
+vi.mock("../../../../../lib/supabase", () => import("../../../../../test/fake-db"));
+
+type Row = {
+  id: string;
+  title: string | null;
+  url: string;
+  status: string;
+  status_reason: string | null;
+};
+const row = (id: string, more: Partial<Row> = {}): Row => ({
+  id,
+  title: `Page ${id}`,
+  url: `https://a.in/${id}`,
+  status: "learned",
+  status_reason: null,
+  ...more,
+});
+let rows: Row[];
+type Answer = { data?: unknown; error?: unknown; count?: number; status?: number };
+const list = vi.fn<(query: Query) => Answer>();
+const counted = vi.fn<(query: Query) => Answer>();
+const send = vi.fn();
+
+beforeAll(() => {
+  // jsdom doesn't have these two.
+  Object.assign(HTMLDialogElement.prototype, {
+    showModal(this: HTMLDialogElement) {
+      this.open = true;
+    },
+    close() {},
+  });
+});
+beforeEach(() => {
+  vi.resetAllMocks();
+  rows = [];
+  getSession.mockResolvedValue({ data: { session: { user: { email: "priya@example.com" } } } });
+  const bot = { id: "bot-1", name: "A Help", store_name: "a.in", website_url: "https://a.in" };
+  answers.bots = () => ({ data: [bot] });
+  answers.jobs = () => ({ data: [] });
+  answers.accounts = () => ({ data: { plans: { max_pages: 50 } } });
+  list.mockImplementation((query) => {
+    const [from, to] = step(query, "range") as [number, number];
+    return { data: rows.slice(from, to + 1), count: rows.length };
+  });
+  answers.sources = (query) => (step(query, "range") ? list(query) : counted(query));
+  counted.mockImplementation(() => ({
+    count: rows.filter(({ status }) => status === "learned").length,
+  }));
+  vi.stubGlobal(
+    "fetch",
+    send.mockImplementation(async () => Response.json({})),
+  );
+});
+const open = () =>
+  render(
+    <OwnerGate>
+      <Knows />
+    </OwnerGate>,
+  );
+
+test("with no pages yet it says what will show here", async () => {
+  open();
+  expect(await screen.findByText("No pages yet")).toBeDefined();
+  expect(screen.getByText("0 of the 50 pages in your plan")).toBeDefined();
+});
+
+test("while loading it says so, and when that fails the owner can try again", async () => {
+  let fail = (_: { error: unknown }) => {};
+  list.mockReturnValue(new Promise((done) => (fail = done)) as never);
+  open();
+  await screen.findByText("Pages");
+  expect(screen.getAllByText("One moment…").length).toBeGreaterThan(0);
+  fail({ error: {} });
+  expect(await screen.findByText(/couldn't load your pages/)).toBeDefined();
+  rows = [row("1")];
+  list.mockImplementation(() => ({ data: rows, count: 1 }));
+  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+  expect(await screen.findByText("Page 1")).toBeDefined();
+  expect(screen.queryByText(/couldn't load your pages/)).toBeNull();
+});
+
+test("each page has its status and reason in plain words, and text of a website stays text", async () => {
+  const attack = "<img src=x onerror=alert(1)>";
+  rows = [
+    row("1", { title: attack }),
+    row("2", { status_reason: "could_not_open" }),
+    row("3", { status: "skipped", status_reason: "blocked" }),
+    row("4", { status: "failed", status_reason: "no_text", title: null }),
+    row("5", { status: "pending" }),
+  ];
+  open();
+  await screen.findByText(attack);
+  expect(document.querySelector("img")).toBeNull();
+  const shown = within(screen.getByRole("list")).getAllByRole("listitem");
+  expect(shown.map((item) => item.textContent)).toEqual([
+    `${attack}https://a.in/1Learned`,
+    "Page 2https://a.in/2LearnedNot updated last time. This page didn't open.",
+    "Page 3https://a.in/3SkippedYour website asks us not to read this page.",
+    "https://a.in/4Couldn't readWe found no words on this page.",
+    "Page 5https://a.in/5Waiting",
+  ]);
+  const steps = list.mock.calls[0]?.[0].steps;
+  expect(steps?.slice(1)).toEqual([
+    ["eq", "bot_id", "bot-1"],
+    ["eq", "type", "page"],
+    ["or", "status_reason.is.null,status_reason.neq.removed"],
+    ["order", "priority", { ascending: false }],
+    ["order", "id"], // without it, pages could come twice or never
+    ["range", 0, 49],
+  ]);
+  // The plan's count is over all the owner's bots, so it has no bot in it.
+  const plan = counted.mock.calls.map(([query]) => query.steps).find((s) => s.length === 3);
+  expect(plan?.slice(1)).toEqual([
+    ["eq", "type", "page"],
+    ["eq", "status", "learned"],
+  ]);
+});
+
+test("pages come 50 at a time", async () => {
+  rows = Array.from({ length: 51 }, (_, i) => row(String(i + 1)));
+  open();
+  expect(await screen.findByText("1 to 50 of 51")).toBeDefined();
+  const button = (name: string) => screen.getByRole("button", { name }) as HTMLButtonElement;
+  expect([button("Back").disabled, button("Next").disabled]).toEqual([true, false]);
+  fireEvent.click(button("Next"));
+  expect(await screen.findByText("51 to 51 of 51")).toBeDefined();
+  expect(screen.getByText("Page 51")).toBeDefined();
+  expect([button("Back").disabled, button("Next").disabled]).toEqual([false, true]);
+
+  // Removing the only page here goes back to the ones before.
+  send.mockImplementation(async () => {
+    rows.pop();
+    return Response.json({});
+  });
+  fireEvent.click(button("Remove Page 51"));
+  fireEvent.click(button("Remove page"));
+  expect(await screen.findByText("Page 50")).toBeDefined();
+  expect(screen.queryByText("Page 51")).toBeNull();
+});
+
+test("a page is removed only after the owner agrees", async () => {
+  rows = [row("1"), row("2")];
+  open();
+  fireEvent.click(await screen.findByRole("button", { name: "Remove Page 1" }));
+  expect(screen.getByRole("dialog").textContent).toMatch(/forget “Page 1”/);
+  fireEvent.click(screen.getByRole("button", { name: "Keep it" }));
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(send).not.toHaveBeenCalled();
+
+  fireEvent.click(screen.getByRole("button", { name: "Remove Page 1" }));
+  send.mockImplementation(async () => {
+    rows = [row("2")];
+    return Response.json({});
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Remove page" }));
+  await waitFor(() => expect(screen.queryByText("Page 1")).toBeNull());
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(send.mock.calls[0]?.[0]).toBe("/api/sources/1");
+  expect(send.mock.calls[0]?.[1].method).toBe("DELETE");
+  expect(await screen.findByText("1 of the 50 pages in your plan")).toBeDefined();
+});
+
+test("a removal that fails says so in the box, and the next box starts clean", async () => {
+  rows = [row("1"), row("2")];
+  send.mockRejectedValue(new TypeError("offline"));
+  open();
+  fireEvent.click(await screen.findByRole("button", { name: "Remove Page 1" }));
+  fireEvent.click(screen.getByRole("button", { name: "Remove page" }));
+  expect((await screen.findByRole("alert")).textContent).toMatch(/Check your internet/);
+  expect((screen.getByRole("button", { name: "Remove page" }) as HTMLButtonElement).disabled).toBe(
+    false,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Keep it" }));
+  fireEvent.click(screen.getByRole("button", { name: "Remove Page 2" }));
+  expect(screen.getByRole("dialog").textContent).toMatch(/Page 2/);
+  expect(screen.queryByRole("alert")).toBeNull();
+});
+
+test("while a page is being removed the box stays, and says how it went", async () => {
+  rows = [row("1")];
+  let fail = () => {};
+  send.mockReturnValue(
+    new Promise((_, no) => {
+      fail = () => no(new TypeError("offline"));
+    }),
+  );
+  open();
+  fireEvent.click(await screen.findByRole("button", { name: "Remove Page 1" }));
+  fireEvent.click(screen.getByRole("button", { name: "Remove page" }));
+  const keep = screen.getByRole("button", { name: "Keep it" }) as HTMLButtonElement;
+  expect(keep.disabled).toBe(true);
+  fireEvent(screen.getByRole("dialog"), new Event("cancel", { cancelable: true })); // Escape
+  expect(screen.getByRole("button", { name: "Removing…" })).toBeDefined();
+  fail();
+  expect((await screen.findByRole("alert")).textContent).toMatch(/Check your internet/);
+  expect(keep.disabled).toBe(false);
+  fireEvent(screen.getByRole("dialog"), new Event("cancel", { cancelable: true }));
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+test.each([
+  ["nothing", { data: [], count: 50 }],
+  ["416, past the end", { error: { code: "PGRST103" }, status: 416 }],
+])("when this place in the list is gone (%s) it goes back to one that exists", async (_, gone) => {
+  rows = Array.from({ length: 52 }, (_, i) => row(String(i + 1)));
+  open();
+  fireEvent.click(await screen.findByRole("button", { name: "Next" }));
+  await screen.findByText("51 to 52 of 52");
+  // Both were removed in another tab, and this removal comes after them.
+  rows = rows.slice(0, 50);
+  const first = list.getMockImplementation();
+  list.mockImplementation((query) =>
+    step(query, "range")?.[0] === 50 ? gone : (first?.(query) ?? {}),
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Remove Page 51" }));
+  fireEvent.click(screen.getByRole("button", { name: "Remove page" }));
+  expect(await screen.findByText("Page 50")).toBeDefined();
+  expect(screen.queryByText("Page 51")).toBeNull();
+  expect(screen.queryByText(/couldn't load your pages/)).toBeNull();
+});

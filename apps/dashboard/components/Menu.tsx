@@ -12,6 +12,10 @@ const places = [
   { href: "/app/settings", name: "Settings", Icon: Settings },
 ];
 
+/** Screens inside a place count too, except for Home, which is the start of every address. */
+const isHere = (href: string, here: string) =>
+  here === href || (href !== "/app" && here.startsWith(`${href}/`));
+
 /** On the left on a computer, a bar at the bottom on a phone. */
 export function Menu() {
   const here = usePathname();
@@ -24,7 +28,7 @@ export function Menu() {
         <Link
           key={href}
           href={href}
-          aria-current={here === href ? "page" : undefined}
+          aria-current={isHere(href, here) ? "page" : undefined}
           className="flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-md text-caption text-ink-muted outline-none focus-visible:shadow-focus aria-[current]:text-action-text lg:min-h-12 lg:flex-row lg:justify-start lg:gap-3 lg:px-3 lg:text-body lg:text-ink lg:hover:bg-surface-sunken lg:aria-[current]:bg-brand-tint lg:aria-[current]:text-brand-tint-ink"
         >
           <Icon size={20} aria-hidden />

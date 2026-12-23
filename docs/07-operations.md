@@ -34,7 +34,7 @@ PDFs go in Supabase Storage (1 GB free), because R2 needs a checkout to switch o
 
 ## Configuration
 
-Every value is read through a zod-checked `env` object in each app; a missing value stops the app at start with the variable’s name. `.env.example` (dashboard) and `.dev.vars.example` (each Worker) list every name with a fake value.
+Every value is read through a zod-checked `env` object in each app; a missing value stops the app at start with the variable’s name. `.env.example` (dashboard) and `.dev.vars.example` (each Worker) list every name with a fake value. On your computer the dashboard’s `SUPABASE_SECRET_KEY` is in `.env.local` and the learning worker’s in `.dev.vars`; CI does the same. Don’t give the dashboard a `.dev.vars`: Wrangler would then ignore its `.env.local`.
 
 | Name | Dashboard | Chat API | Learning | Secret? |
 | --- | --- | --- | --- | --- |
@@ -69,6 +69,13 @@ The deploy fails until these exist, once per environment:
 2. The secret `SUPABASE_SECRET_KEY` on the Worker `plugreply-learn-dev` (its own Supabase secret key, named `workers`). The Worker refuses to start without it.
 
 It also needs `SUPABASE_URL`, which the deploy workflow passes in. `TEST_SITE_ORIGIN` and `AI_EMBED_MODEL=fake` are for your computer and CI only.
+
+### The dashboard before it can start learning
+
+Once per environment:
+
+1. The queue `learn-pages-dev`, which the learning worker already needs. The dashboard sends to it through the binding `LEARN_QUEUE`.
+2. The secret `SUPABASE_SECRET_KEY` on the Worker `plugreply-dashboard-dev` (its own Supabase secret key, named `dashboard`, so it can be changed without touching the Workers’ one). Without it the deploy still works and bots are saved, but nothing is learned and no page can be removed.
 
 ### Worker config sketch
 
@@ -136,7 +143,8 @@ Commands in the root `package.json`. The ones for tests in a browser, the widget
 
 | Command | Does |
 | --- | --- |
-| `pnpm dev` | Dashboard on port 3000 and chat API on port 8787 (the learning worker and widget join when they are built) |
+| `pnpm dev` | Dashboard on port 3000, chat API on 8787 and learning worker on 8788 (the widget joins when it is built). They don’t share a queue, so learning a website needs the next command |
+| `pnpm --filter @plugreply/dashboard preview` | Builds the dashboard, then starts it on port 3000 together with the learning worker. `preview:start` skips the build |
 | `pnpm lint`, `pnpm format` | Check or fix style and common mistakes |
 | `pnpm typecheck`, `pnpm build` | Check types; build everything as the deploy does |
 | `pnpm db:start`, `pnpm db:stop` | Local database in Docker, ports 54620 to 54629 |

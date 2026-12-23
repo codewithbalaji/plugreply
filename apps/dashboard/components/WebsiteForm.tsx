@@ -1,15 +1,16 @@
 "use client";
 
-import type { ApiError } from "@plugreply/shared/errors";
 import { createBotRequest } from "@plugreply/shared/schemas/bots";
 import { Button } from "@plugreply/ui/button";
 import { TextInput } from "@plugreply/ui/text-input";
 import { type FormEvent, useState } from "react";
-import { useOwner } from "../../../components/Owner";
 
-export function WebsiteForm() {
-  const { reload } = useOwner();
-  const [website, setWebsite] = useState("");
+/** Asks for the website address, in setup and to change it. `save` gives back what went wrong. */
+export function WebsiteForm(props: {
+  start?: string;
+  save: (website: string) => Promise<string | undefined>;
+}) {
+  const [website, setWebsite] = useState(props.start ?? "");
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
 
@@ -19,25 +20,13 @@ export function WebsiteForm() {
     setError(typed.error?.issues[0]?.message);
     if (!typed.success) return;
     setBusy(true);
-    try {
-      const response = await fetch("/api/bots", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ website }),
-      });
-      if (response.ok) return reload(); // OwnerGate sees the bot and goes to Home
-      const { error } = (await response.json()) as ApiError;
-      setError(error.message);
-    } catch {
-      setError("We couldn't save your website. Check your internet and try again.");
-    }
-    setBusy(false);
+    const problem = await props.save(website);
+    setError(problem);
+    if (problem) setBusy(false); // when it worked, the screen moves on
   }
 
   return (
     <form onSubmit={save} noValidate className="flex flex-col gap-5">
-      <h1 className="font-heading text-h1">What's your website address?</h1>
-      <p className="text-ink-muted">Your chatbot will learn from this website.</p>
       <TextInput
         label="Website address"
         hint="The address people type to visit your website."
@@ -51,7 +40,7 @@ export function WebsiteForm() {
         error={error}
       />
       <Button type="submit" size="lg" disabled={busy}>
-        {busy ? "Saving…" : "Save"}
+        {busy ? "Saving…" : "Start learning"}
       </Button>
     </form>
   );

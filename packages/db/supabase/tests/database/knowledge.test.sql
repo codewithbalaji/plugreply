@@ -1,6 +1,6 @@
 -- Learning a website: runs, pages, limits, and everything that can arrive twice or too late.
 begin;
-select plan(74);
+select plan(84);
 
 -- Runs one statement and gives its first value, or the error.
 create function pg_temp.try(statement text) returns text language plpgsql as $$
@@ -228,6 +228,32 @@ select from public.finish_job_step(:'job', pg_temp.page('/one'), 'done');
 select public.delete_source(:'a', pg_temp.page('/two'));
 select is(pg_temp.progress(:'job'), 'done 1+1+0 of 2, 0 left out', 'removing the last waiting page closes the run');
 select is((select status from public.bots where id = :'bot_a'), 'paused', 'a paused bot stays paused');
+
+-- Another website, while no page is learned
+insert into public.bots (account_id, name, store_name, website_url, allowed_domains)
+values (:'a', 'Old Shop Help', 'Old Shop', 'https://www.old.example', '{old.example,extra.example}')
+returning id as bot_c \gset
+insert into public.sources (account_id, bot_id, type, url, status) values (:'a', :'bot_c', 'page', 'https://www.old.example/', 'failed');
+insert into public.jobs (account_id, bot_id, type) values (:'a', :'bot_c', 'learn_site') returning id as job \gset
+select is(pg_temp.try(format('select public.change_website(%L, %L, %L)', :'a', :'bot_c', 'new.example')), 'JOB_RUNNING', 'the address can''t change while a run is going');
+alter table public.jobs disable trigger set_updated_at;
+update public.jobs set updated_at = now() - interval '16 minutes' where id = :'job';
+alter table public.jobs enable trigger set_updated_at;
+select is(pg_temp.try(format('select public.change_website(%L, %L, %L)', :'b', :'bot_c', 'new.example')), 'NOT_FOUND', 'an account can''t change another account''s bot');
+select public.change_website(:'a', :'bot_c', 'www.new.example');
+select is((select concat_ws(' / ', website_url, allowed_domains, store_name, name) from public.bots where id = :'bot_c'), 'https://www.new.example / {new.example,extra.example} / new.example / new.example Help', 'the new address replaces the old one and its names');
+select is((select count(*)::int from public.sources where bot_id = :'bot_c'), 0, 'the old website''s pages are gone');
+select is(pg_temp.progress(:'job'), 'cancelled 0+0+0 of 0, 0 left out', 'a run that died is closed');
+select is((select count(*)::int from public.add_sources(:'job', '[{"url": "https://www.old.example/"}]')), 0, 'so its late worker can''t bring them back');
+update public.jobs set created_at = now() - interval '25 hours' where account_id = :'a'; -- room for one more today
+insert into public.jobs (account_id, bot_id, type, status, finished_at) values (:'a', :'bot_c', 'learn_site', 'done', now());
+select is(pg_temp.try(format('select public.create_job(%L, %L, %L)', :'a', :'bot_c', 'learn_site')), 'TOO_SOON', 'the same website waits an hour after a run that worked');
+select public.change_website(:'a', :'bot_c', 'www.new.example');
+select matches(pg_temp.try(format('select public.create_job(%L, %L, %L)', :'a', :'bot_c', 'learn_site')), '^[0-9a-f-]{36}$', 'another website doesn''t');
+select public.fail_job(id, 'stopped') from public.jobs where bot_id = :'bot_c' and status = 'queued';
+insert into public.sources (account_id, bot_id, type, url, status) values (:'a', :'bot_c', 'page', 'https://www.new.example/', 'learned');
+select is(pg_temp.try(format('select public.change_website(%L, %L, %L)', :'a', :'bot_c', 'other.example')), 'HAS_PAGES', 'after a page is learned the address stays');
+select is((select website_url from public.bots where id = :'bot_c'), 'https://www.new.example', 'and nothing changed');
 
 -- A deleted account
 update public.accounts set deleted_at = now() where id = :'b';

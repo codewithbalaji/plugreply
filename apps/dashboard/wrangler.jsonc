@@ -6,20 +6,21 @@
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
   "observability": { "enabled": true },
+  // On your computer and in CI. No real address here: with one, wrangler dev changes the Origin of every
+  // request to that address, and our server routes refuse it.
+  // SUPABASE_URL isn't named NEXT_PUBLIC_..., because OpenNext would then use it instead of the build's value.
+  "vars": { "SUPABASE_URL": "http://127.0.0.1:54621", "APP_URL": "http://localhost:3000" },
+  "queues": { "producers": [{ "binding": "LEARN_QUEUE", "queue": "learn-pages" }] },
   "env": {
-    // On your computer and in CI. Apart from dev, because with a real address in its config wrangler dev
-    // changes the Origin of every request to that address, and our server routes refuse it.
-    // SUPABASE_URL isn't named NEXT_PUBLIC_..., because OpenNext would then use it instead of the build's value.
-    "local": {
-      "vars": { "SUPABASE_URL": "http://127.0.0.1:54621", "APP_URL": "http://localhost:3000" }
-    },
     // Deployed as plugreply-dashboard-dev; the deploy adds SUPABASE_URL. Prod is set up in phase 6.
     "dev": {
       // The only address, until plugreply.com is bought.
       "routes": [{ "pattern": "plugreply.bkads.in", "custom_domain": true }],
       "workers_dev": false,
       "preview_urls": false,
-      "vars": { "APP_URL": "https://plugreply.bkads.in" }
+      // SUPABASE_SECRET_KEY is a secret: `wrangler secret put`. On your computer it is in .env.local.
+      "vars": { "APP_URL": "https://plugreply.bkads.in" },
+      "queues": { "producers": [{ "binding": "LEARN_QUEUE", "queue": "learn-pages-dev" }] }
     }
   }
 }

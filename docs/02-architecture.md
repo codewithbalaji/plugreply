@@ -21,7 +21,7 @@ Visitor traffic lives on a different host from the owner dashboard on purpose: a
 
 | Part | Runs on | Talks to | Holds secrets |
 | --- | --- | --- | --- |
-| Dashboard (`apps/dashboard`) | Next.js 16 App Router on Cloudflare Workers via the OpenNext adapter | Supabase with the owner’s login (RLS applies); Queue producer `learn-pages`; R2; Dodo API | Supabase secret key (server code only), Dodo API key and webhook secret, R2 |
+| Dashboard (`apps/dashboard`) | Next.js 16 App Router on Cloudflare Workers via the OpenNext adapter | Supabase with the owner’s login (RLS applies), and with the secret key only through database functions; Queue producer `learn-pages`; R2; Dodo API | Supabase secret key (server code only), Dodo API key and webhook secret, R2 |
 | Widget loader (`apps/widget/loader`) | Plain TypeScript built to one file under 10 KB, served as static assets by the chat Worker | Chat window by `postMessage` | None |
 | Chat window (`apps/widget/window`) | Preact page in an iframe on `chat.plugreply.com` | Chat API, same origin, so no CORS | None (Turnstile site key is public) |
 | Chat API (`workers/chat-api`) | Cloudflare Worker with Hono for routing | Supabase with the secret key, only through database functions; Workers AI; Turnstile; Queue producer `alerts` | Supabase secret key, session signing key, Turnstile secret |
@@ -78,7 +78,7 @@ plugreply/
 ### 1. Owner signs up and creates a bot
 
 1. Owner signs in with Google or an email magic link (Supabase Auth). A database trigger creates their `accounts` row on the free plan.
-2. Setup step 1: the owner types the website address. The dashboard calls `POST /api/bots`, which inserts the `bots` row (RLS and the plan’s bot limit apply), creates a `jobs` row of type `learn_site`, and sends one `discover` message to the `learn-pages` queue.
+2. Setup step 1: the owner types the website address. The dashboard calls `POST /api/bots`, which inserts the `bots` row (RLS and the plan’s bot limit apply), creates a `jobs` row of type `learn_site`, and sends one `discover` message to the `learn-pages` queue. If learning can’t start, the bot is still saved and the owner can start it from Home.
 3. The dashboard shows progress by reading `jobs` every 3 seconds. Supabase Realtime joins in phase 3, with chats.
 
 ### 2. The bot learns a website

@@ -1,16 +1,17 @@
 import { AppError } from "@plugreply/shared/errors";
 import { limits } from "@plugreply/shared/limits";
 import { type CreateBotResponse, createBotRequest } from "@plugreply/shared/schemas/bots";
+import { startLearning } from "../../../lib/learning";
 import { ownerRoute } from "../../../lib/owner-route";
 
-/** Creates a bot for a website. Learning the website joins in phase 2. */
+/** Creates a bot for a website and starts learning it. */
 export function POST(request: Request) {
   return ownerRoute(request, async (supabase): Promise<CreateBotResponse> => {
     const { website } = createBotRequest.parse(await request.json().catch(() => null));
     const account = await supabase.from("accounts").select("id").single();
     if (account.error) throw account.error;
 
-    // The address stands in for the business's name until phase 2 reads the real one.
+    // The address stands in for the business's name until the learning worker reads the real one.
     const storeName = website.replace(/^www\./, "").slice(0, limits.storeName);
     const help = " Help";
     const bot = await supabase
@@ -28,6 +29,18 @@ export function POST(request: Request) {
       throw new AppError("LIMIT_REACHED", "Your plan doesn't allow more bots.");
     }
     if (bot.error) throw bot.error;
-    return { botId: bot.data.id, publicKey: bot.data.public_key };
+
+    // The bot is saved. If learning can't start, Home offers to start it, so this isn't an error.
+    const { id: botId, public_key: publicKey } = bot.data;
+    const jobId = await startLearning({
+      accountId: account.data.id,
+      botId,
+      type: "learn_site",
+    }).catch((error: { name?: string; code?: string }) => {
+      const { name, code } = error;
+      console.error(JSON.stringify({ event: "learning_not_started", botId, name, code }));
+      return null;
+    });
+    return { botId, publicKey, jobId };
   });
 }

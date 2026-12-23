@@ -1,17 +1,24 @@
 import { z } from "zod";
 import { websiteHost } from "../website";
 
-/** POST /api/bots. The website comes out as a bare host. */
-export const createBotRequest = z.strictObject({
-  website: z.string().transform((typed, context) => {
-    const host = websiteHost(typed);
-    if (host) return host;
-    context.addIssue({
-      code: "custom",
-      message: "Enter a website like yourbusiness.in",
-    });
-    return z.NEVER;
-  }),
+/** What the owner typed. It comes out as a bare host. */
+const website = z.string().transform((typed, context) => {
+  const host = websiteHost(typed);
+  if (host) return host;
+  context.addIssue({
+    code: "custom",
+    message: "Enter a website like yourbusiness.in",
+  });
+  return z.NEVER;
 });
 
-export type CreateBotResponse = { botId: string; publicKey: string };
+/** POST /api/bots */
+export const createBotRequest = z.strictObject({ website });
+
+/** `jobId` is null when the bot is saved but learning couldn't start. */
+export type CreateBotResponse = { botId: string; publicKey: string; jobId: string | null };
+
+/** POST /api/bots/:botId/learn. A website changes the address first. */
+export const learnRequest = z.strictObject({ website: website.optional() });
+
+export type LearnResponse = { jobId: string };

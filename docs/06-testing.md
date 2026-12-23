@@ -23,7 +23,7 @@ More of the first four, fewer of the slow ones. Aim for 80% line coverage in `pa
 ## Local test stack
 
 - `supabase start` runs Postgres, Auth and Realtime in Docker with `seed.sql` (Store A and Store B).
-- `wrangler dev` runs both Workers locally with Miniflare queues; `pnpm dev` starts everything with Turbo.
+- `pnpm dev` starts everything with Turbo, each part on its own, so a message from the dashboard doesn’t reach the learning worker. `pnpm --filter @plugreply/dashboard preview` builds the dashboard and starts both with one `wrangler dev` and one Miniflare queue; `preview:start` does it with the build you already have. The browser tests use `preview:start`, and `evals/store/serve.mjs` for the made-up shop, `kaveri-crafts.example`. They need the local Supabase’s secret key in both Workers.
 - Workers AI in tests: a fake in `packages/ai/testing` returns fixed embeddings (a hash of the text turned into a 1024-number vector) and fixed answers, so tests are fast, free and the same every run. Only `evals/` calls the real model.
 - Turnstile in tests: Cloudflare’s published test keys that always pass or always fail.
 - Dodo in tests: signed sample webhook bodies in `e2e/fixtures/dodo/` built with the test secret; Dodo’s test mode for the manual billing check.
@@ -165,7 +165,7 @@ GitHub Actions on every pull request (the repo is private, with 2,000 free minut
 1. `pnpm install --frozen-lockfile`, Biome lint and format check, `tsc --noEmit`.
 2. Unit, component and Worker tests.
 3. When `packages/db` changed: `supabase db start`, check that `schemas/` and `migrations/` match, then the pgTAP tests.
-4. Playwright end-to-end with axe (only when app code changed).
+4. Playwright end-to-end with axe (only when `apps`, `packages`, `workers/learn`, `evals/store`, `e2e`, the lockfile or `.github` changed). It may take 20 minutes at most.
 5. Loader size check, bundle secret check, gitleaks, `pnpm audit --prod`.
 
 GitHub Free can’t protect `main` in a private repo, so the rule is ours to keep: merge only through a pull request with all checks green. The deploy also waits for CI. The nightly evaluation runs as its own workflow.

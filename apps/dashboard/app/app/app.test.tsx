@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, expect, test, vi } from "vitest";
 import { OwnerGate } from "../../components/Owner";
+import { answers, getSession, type Query, signOut, tell } from "../../test/fake-db";
 import YourBot from "./(menu)/bot/page";
 import Chats from "./(menu)/chats/page";
 import MenuLayout from "./(menu)/layout";
@@ -9,29 +10,16 @@ import Leads from "./(menu)/leads/page";
 import Home from "./(menu)/page";
 import Settings from "./(menu)/settings/page";
 import Setup from "./setup/page";
+import Reading from "./setup/reading/page";
 
 let path = "/app";
 const router = { replace: vi.fn() };
 vi.mock("next/navigation", () => ({ useRouter: () => router, usePathname: () => path }));
-const getSession = vi.fn();
-const signOut = vi.fn();
 const bots = vi.fn();
-let tell: (event: string) => void;
-vi.mock("../../lib/supabase", () => ({
-  supabase: () => ({
-    auth: {
-      getSession,
-      signOut,
-      onAuthStateChange: (listener: typeof tell) => {
-        tell = listener;
-        return { data: { subscription: { unsubscribe: () => {} } } };
-      },
-    },
-    from: () => ({ select: () => ({ order: () => ({ limit: async () => bots() }) }) }),
-  }),
-}));
+vi.mock("../../lib/supabase", () => import("../../test/fake-db"));
 
 const bot = {
+  id: "bot-1",
   name: "<img src=x onerror=alert(1)>",
   store_name: "priyasarees.in",
   website_url: "https://priyasarees.in",
@@ -45,6 +33,9 @@ beforeEach(() => {
   vi.resetAllMocks();
   getSession.mockResolvedValue({ data: { session: { user: { email: "priya@example.com" } } } });
   bots.mockReturnValue({ data: [bot], error: null });
+  answers.bots = bots;
+  answers.jobs = () => ({ data: [] });
+  answers.sources = () => ({ data: [], count: 0 });
 });
 
 test("a signed-out visitor goes to sign-in and sees nothing", async () => {
@@ -61,7 +52,7 @@ test("an owner without a bot goes to setup, and with one never sees setup", asyn
   await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/app/setup"));
   bots.mockReturnValue({ data: [bot], error: null });
   open("/app/setup", <Setup />);
-  await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/app"));
+  await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/app/setup/reading"));
   expect(screen.queryByLabelText("Website address")).toBeNull();
 });
 
@@ -70,7 +61,7 @@ test("when loading fails the owner can try again", async () => {
   open("/app", <Home />);
   expect(screen.getByRole("status").textContent).toBe("One moment…");
   fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
-  expect(await screen.findByText(/priyasarees.in is saved/)).toBeDefined();
+  expect(await screen.findByText(/read the pages of https:..priyasarees.in/)).toBeDefined();
 });
 
 test("the menu shows where you are", async () => {
@@ -90,6 +81,12 @@ test("the menu shows where you are", async () => {
     "Settings",
   ]);
   expect(screen.getByText("No chats yet")).toBeDefined();
+});
+
+test("a screen inside a place still shows that place, and only that one", async () => {
+  open("/app/bot/knows", <MenuLayout>{null}</MenuLayout>);
+  const here = await screen.findAllByRole("link", { current: "page" });
+  expect(here.map((link) => link.textContent)).toEqual(["Your bot"]);
 });
 
 test("enquiries are empty too, and owner text stays text", async () => {
@@ -114,10 +111,10 @@ test("signing out ends it everywhere and goes to sign-in, or says it failed", as
 
 const add = (website: string) => {
   fireEvent.change(screen.getByLabelText("Website address"), { target: { value: website } });
-  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  fireEvent.click(screen.getByRole("button", { name: "Start learning" }));
 };
 
-test("setup saves the website and goes on to Home", async () => {
+test("setup saves the website and goes on to its progress", async () => {
   bots.mockReturnValue({ data: [], error: null });
   const post = vi.spyOn(globalThis, "fetch").mockResolvedValue(Response.json({ botId: "1" }));
   open("/app/setup", <Setup />);
@@ -131,7 +128,7 @@ test("setup saves the website and goes on to Home", async () => {
   expect((screen.getByRole("button", { name: "Saving…" }) as HTMLButtonElement).disabled).toBe(
     true,
   );
-  await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/app"));
+  await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/app/setup/reading"));
   expect(post.mock.calls[0]?.[1]?.body).toBe('{"website":"priyasarees.in"}');
 });
 
@@ -145,6 +142,42 @@ test("setup says what went wrong, from the server or without internet", async ()
   await screen.findByLabelText("Website address");
   add("priyasarees.in");
   expect(await screen.findByText(error.message)).toBeDefined();
-  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  fireEvent.click(screen.getByRole("button", { name: "Start learning" }));
   expect(await screen.findByText(/Check your internet/)).toBeDefined();
+  // It looked for a bot each time, found none, and kept what was typed.
+  await waitFor(() => expect(bots).toHaveBeenCalledTimes(3));
+  const field = screen.getByLabelText("Website address") as HTMLInputElement;
+  expect(field.value).toBe("priyasarees.in");
+  expect(screen.getByText(/Check your internet/)).toBeDefined();
+});
+
+test("setup goes on when the bot was made but the answer got lost", async () => {
+  bots.mockReturnValue({ data: [], error: null });
+  vi.spyOn(globalThis, "fetch").mockRejectedValue(new TypeError("offline"));
+  open("/app/setup", <Setup />);
+  await screen.findByLabelText("Website address");
+  bots.mockReturnValue({ data: [bot], error: null });
+  add("priyasarees.in");
+  await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/app/setup/reading"));
+});
+
+test("the progress screen names the newest pages as text, and the owner can leave", async () => {
+  const title = "<img src=x onerror=alert(1)>";
+  const sources = vi.fn((_: Query) => ({
+    data: [{ id: "p1", title, url: "https://a.in/" }],
+    count: 1,
+  }));
+  answers.sources = sources;
+  open("/app/setup/reading", <Reading />);
+  expect(await screen.findByText(title)).toBeDefined();
+  expect(document.querySelector("img[src=x]")).toBeNull();
+  expect(sources.mock.lastCall?.[0].steps).toEqual([
+    ["select", "id, title, url"],
+    ["eq", "bot_id", "bot-1"],
+    ["eq", "type", "page"],
+    ["eq", "status", "learned"],
+    ["order", "last_learned_at", { ascending: false }],
+    ["limit", 5],
+  ]);
+  expect(screen.getByRole("link", { name: "Go to Home" }).getAttribute("href")).toBe("/app");
 });

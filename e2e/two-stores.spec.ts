@@ -1,29 +1,30 @@
 import { expect, type Page, test } from "@playwright/test";
+// The learning worker really opens these websites. Names in .example can never exist, so no test visits a real one.
 import { checkScreen, direct, newOwner, watchForBlocked } from "./helpers";
 
 async function addWebsite(page: Page, website: string) {
   await page.getByLabel("Website address").fill(website);
-  await page.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByRole("heading", { name: `${website} is saved` })).toBeVisible();
+  await page.getByRole("button", { name: "Start learning" }).click();
+  await expect(page).toHaveURL(/\/app\/setup\/reading$/);
 }
 
 // The "Done when" of phase 1.
 test("two owners each make a bot, and can't reach the other's", async ({ browser }) => {
   const [a, b] = [await newOwner(browser), await newOwner(browser)];
-  await addWebsite(a, "store-a.in");
-  await addWebsite(b, "store-b.in");
+  await addWebsite(a, "store-a.example");
+  await addWebsite(b, "store-b.example");
 
   const own = await direct(b, "bots?select=*");
   expect(own.body).toHaveLength(1);
   const [botB] = own.body;
   expect(botB).toMatchObject({
-    website_url: "https://store-b.in",
-    allowed_domains: ["store-b.in"],
+    website_url: "https://store-b.example",
+    allowed_domains: ["store-b.example"],
   });
 
   // Store A, calling the Supabase API directly with its own sign-in
   const all = await direct(a, "bots?select=website_url");
-  expect(all.body).toEqual([{ website_url: "https://store-a.in" }]);
+  expect(all.body).toEqual([{ website_url: "https://store-a.example" }]);
   expect((await direct(a, `bots?id=eq.${botB.id}`)).body).toEqual([]);
   expect((await direct(a, `accounts?id=eq.${botB.account_id}`)).body).toEqual([]);
   const change = { method: "PATCH", body: { name: "Taken over" } };
@@ -46,7 +47,7 @@ test("two requests at the same moment make one bot on Free", async ({ browser })
   const page = await newOwner(browser);
   const statuses = await page.evaluate(() =>
     Promise.all(
-      ["one.in", "two.in"].map(async (website) => {
+      ["one.example", "two.example"].map(async (website) => {
         const body = JSON.stringify({ website });
         return (await fetch("/api/bots", { method: "POST", body })).status;
       }),
@@ -57,16 +58,34 @@ test("two requests at the same moment make one bot on Free", async ({ browser })
 });
 
 test("every screen, from setup to signing out", async ({ browser }, { project }) => {
+  test.setTimeout(300_000);
   const page = await newOwner(browser);
   const nothingBlocked = watchForBlocked(page);
   await expect(page.getByLabel("Website address")).toBeVisible();
   await checkScreen(page, "setup", project.name);
   await page.getByLabel("Website address").fill("my shop");
-  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: "Start learning" }).click();
   await expect(page.getByRole("alert").filter({ hasText: "like yourbusiness.in" })).toBeVisible();
   await checkScreen(page, "setup-error", project.name);
-  await addWebsite(page, "priyasarees.in");
-  await checkScreen(page, "home", project.name);
+  await addWebsite(page, "priyasarees.example");
+
+  // There is no such website. When the lookup itself fails, the worker tries for a minute more.
+  const closed = page.getByRole("heading", { name: "We couldn't open your website" });
+  await expect(closed).toBeVisible({ timeout: 90_000 });
+  await checkScreen(page, "reading-error", project.name);
+  await page.getByRole("button", { name: "Change the address" }).click();
+  await expect(page.getByLabel("Website address")).toBeVisible();
+  await checkScreen(page, "change-address", project.name);
+  await page.getByLabel("Website address").fill("priya-silks.example");
+  await page.getByRole("button", { name: "Start learning" }).click();
+  await expect(page.getByLabel("Website address")).toBeHidden();
+  expect((await direct(page, "bots?select=website_url")).body).toEqual([
+    { website_url: "https://priya-silks.example" },
+  ]);
+  await expect(closed).toBeVisible({ timeout: 90_000 });
+  await page.getByRole("link", { name: "Go to Home" }).click();
+  await expect(closed).toBeVisible();
+  await checkScreen(page, "home-error", project.name);
 
   const menu = page.getByRole("navigation", { name: "Main" });
   for (const place of ["Chats", "Enquiries", "Your bot", "Settings"]) {
@@ -74,6 +93,11 @@ test("every screen, from setup to signing out", async ({ browser }, { project })
     await expect(page.getByRole("heading", { level: 1, name: place })).toBeVisible();
     await checkScreen(page, place.toLowerCase().replace(" ", "-"), project.name);
   }
+  await menu.getByRole("link", { name: "Your bot" }).click();
+  await page.getByRole("link", { name: "See what it knows" }).click();
+  await expect(page.getByRole("heading", { name: "No pages yet" })).toBeVisible();
+  await checkScreen(page, "knows-empty", project.name);
+  await menu.getByRole("link", { name: "Settings" }).click();
 
   await page.getByRole("button", { name: "Sign out everywhere" }).click();
   await expect(page).toHaveURL(/\/signin$/);
@@ -82,9 +106,18 @@ test("every screen, from setup to signing out", async ({ browser }, { project })
   nothingBlocked();
 });
 
-test("a signed-out visitor can't make a bot", async ({ request }) => {
-  const send = (origin: string) =>
-    request.post("/api/bots", { headers: { Origin: origin }, data: { website: "a.in" } });
-  expect((await send("http://localhost:3000")).status()).toBe(401);
-  expect((await send("https://evil.example")).status()).toBe(403);
+test("a signed-out visitor can't make a bot, start learning or remove a page", async ({
+  request,
+}) => {
+  const id = crypto.randomUUID();
+  for (const [method, path, data] of [
+    ["POST", "/api/bots", { website: "a.example" }],
+    ["POST", `/api/bots/${id}/learn`, {}],
+    ["DELETE", `/api/sources/${id}`, undefined],
+  ] as const) {
+    const send = async (origin: string) =>
+      (await request.fetch(path, { method, headers: { Origin: origin }, data })).status();
+    expect(await send("http://localhost:3000"), path).toBe(401);
+    expect(await send("https://evil.example"), path).toBe(403);
+  }
 });
