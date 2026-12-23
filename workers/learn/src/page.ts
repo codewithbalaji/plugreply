@@ -1,6 +1,6 @@
 import { DailyLimitError, embedModel } from "@plugreply/ai/index";
 import { chunkText, chunkVersion, textToEmbed } from "@plugreply/shared/chunks";
-import { contactText, pageText } from "@plugreply/shared/page-text";
+import { contactText, nameContact, pageText } from "@plugreply/shared/page-text";
 import type { LearnMessage, SourceReason } from "@plugreply/shared/schemas/learning";
 import { websiteHost } from "@plugreply/shared/website";
 import { pageKey } from "./addresses";
@@ -116,7 +116,7 @@ export async function page(
       await store.setSourceStatus({ sourceId, status: "learned", reason: null });
     } else {
       // A piece of its own, so that a question about the phone number finds it.
-      const own = contact ? chunkText(`${title ? `# ${title}\n` : ""}${contact}`) : [];
+      const own = contact ? chunkText(nameContact(contact)) : [];
       const chunks = [...own, ...chunkText(text)].slice(0, maxChunks);
       if (chunks.length === 0) return close("failed", "no_text");
       const embeddings = await ai.embed(chunks.map(textToEmbed));

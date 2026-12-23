@@ -575,7 +575,7 @@ test("the home page's phone and address get a piece of their own", async () => {
   const main = "<h1>Tailors</h1><p>We stitch blouses and school uniforms in five days.</p>";
   const { source } = await readAt("/", withFooter(main));
   expect(source.chunks.map(({ heading, content }) => [heading, content])).toEqual([
-    ["Priya Tailors", "12 Car Street, Salem 636001. Phone 90000 00002"],
+    ["Contact, phone number, address", "12 Car Street, Salem 636001. Phone 90000 00002"],
     [expect.any(String), expect.stringContaining("We stitch blouses")],
   ]);
 });

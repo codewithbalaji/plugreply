@@ -280,3 +280,21 @@ export function contactText(markdown: string): string {
   }
   return useful ? pageText(kept.join("\n")) : "";
 }
+
+/**
+ * The same text under a heading that says what it holds. A bare phone number says too little for
+ * the search: measured with `pnpm evals`, it came 13th for "what is your phone number?" under the
+ * page's title, and 3rd under this one.
+ */
+export function nameContact(contact: string): string {
+  const line = westernDigits(contact).replace(/(?<!\d)(?:19|20)\d\d(?!\d)/g, "");
+  const phone = /\d(?:[ .()+/-]*\d){7,}/g;
+  const holds = [
+    line.search(phone) >= 0 && "phone number",
+    /[^\s@]@[^\s@]/.test(line) && "email",
+    /(?<!\d)\d{3} ?\d{3}(?!\d)/.test(line.replace(phone, "")) && "address", // a pincode
+    time.test(line) && "opening hours",
+  ];
+  // Its own headings go one step down, or the first one would take this one's place.
+  return `# ${["Contact", ...holds.filter(Boolean)].join(", ")}\n${contact.replace(/^# /gm, "## ")}`;
+}

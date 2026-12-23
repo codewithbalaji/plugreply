@@ -12,7 +12,7 @@ import {
   replaceSourceChunks,
 } from "@plugreply/db/functions";
 import { chunkText, textToEmbed } from "@plugreply/shared/chunks";
-import { contactText, pageText } from "@plugreply/shared/page-text";
+import { contactText, nameContact, pageText } from "@plugreply/shared/page-text";
 import { searchWords } from "@plugreply/shared/search-words";
 import { expect, test } from "vitest";
 import questions from "./questions.json";
@@ -81,8 +81,7 @@ async function teach(): Promise<string> {
       const chunks = chunkText(pageText(await ai.toMarkdown(file)));
       if (name === "index.html") {
         const contact = contactText(await ai.toMarkdown({ ...file, only: "header, footer" }));
-        const [, title] = /<title>(.*)<\/title>/.exec(new TextDecoder().decode(bytes)) ?? [];
-        chunks.unshift(...chunkText(`# ${title}\n${contact}`));
+        chunks.unshift(...chunkText(nameContact(contact)));
       }
       const embeddings = await ai.embed(chunks.map(textToEmbed));
       await replaceSourceChunks(db, {

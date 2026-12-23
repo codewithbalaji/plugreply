@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { contactText, pageText } from "./page-text";
+import { contactText, nameContact, pageText } from "./page-text";
 
 test("the title and description stay, the rest of the top goes", () => {
   const top =
@@ -351,4 +351,25 @@ test.each([
   ],
 ])("at the bottom, %s stays", (_, markdown, text) => {
   expect(contactText(markdown)).toBe(text);
+});
+
+test.each([
+  ["Shop phone: 90000 00007", "Contact, phone number"],
+  ["फोन ९८७६५ ४३२१०", "Contact, phone number"],
+  ["(044) 2345-6789", "Contact, phone number"],
+  [
+    "12 Car Street, Salem 636001\n+91 98765 43210\nhi@priya.in\nகாலை 9 மணி முதல்",
+    "Contact, phone number, email, address, opening hours",
+  ],
+  ["सेलम 636 001\n© 2012-2024", "Contact, address"], // neither a pincode nor years are a phone number
+  ["Open 10:00 - 18:00", "Contact, opening hours"],
+  ["Car Street, Salem", "Contact"],
+])("the contact piece's heading names only what it holds: %s", (text, heading) => {
+  expect(nameContact(text)).toBe(`# ${heading}\n${text}`);
+});
+
+test("a heading at the top of a page doesn't replace the contact piece's", () => {
+  expect(nameContact("# Priya\n+91 98765 43210")).toBe(
+    "# Contact, phone number\n## Priya\n+91 98765 43210",
+  );
 });
