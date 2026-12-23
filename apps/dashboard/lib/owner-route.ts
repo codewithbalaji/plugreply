@@ -1,9 +1,25 @@
+import { DbError } from "@plugreply/db/functions";
 import type { Database } from "@plugreply/db/types";
 import { AppError, errorResponse } from "@plugreply/shared/errors";
 import { createServerClient } from "@supabase/ssr";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
+import { z } from "zod";
 import { env } from "../env";
+
+/** What the database's functions raise, in the owner's words. */
+const raised = {
+  NOT_FOUND: "We couldn't find that. Please open the page again.",
+  JOB_RUNNING: "Your bot is still learning. Please wait until it's done.",
+  HAS_PAGES: "Your bot has already learned this website, so its address can't change.",
+  TOO_SOON: "Please try later. Your bot can learn once an hour, and 10 times a day.",
+};
+
+/** An id from the address of a route. It says which row, never whose. */
+export function idFrom(value: string): string {
+  if (!z.uuid().safeParse(value).success) throw new AppError("NOT_FOUND", raised.NOT_FOUND);
+  return value;
+}
 
 /**
  * Runs a server route for a signed-in owner and turns errors into the shape in docs/04.
@@ -39,7 +55,12 @@ export async function ownerRoute(
     const { data } = await supabase.auth.getUser();
     if (!data.user) throw new AppError("UNAUTHORIZED", "Please sign in again.");
     response = Response.json(await run(supabase));
-  } catch (error) {
+  } catch (thrown) {
+    let error = thrown;
+    if (error instanceof DbError && error.code in raised) {
+      const code = error.code as keyof typeof raised;
+      error = new AppError(code, raised[code]);
+    }
     response = errorResponse(error);
     if (response.status === 500) {
       // The database's own words can hold what the owner typed, so only its code is logged.

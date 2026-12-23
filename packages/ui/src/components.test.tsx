@@ -1,7 +1,10 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
+import { Badge } from "./badge";
 import { Button } from "./button";
 import { EmptyState } from "./empty-state";
+import { Modal } from "./modal";
+import { Progress } from "./progress";
 import { TextInput } from "./text-input";
 
 test("a button can be pressed, and never sends a form by accident", () => {
@@ -37,4 +40,49 @@ test("an empty state says what will appear and what to do next", () => {
   );
   expect(screen.getByRole("heading", { name: "No chats yet" })).toBeDefined();
   expect(screen.getByRole("button", { name: "Add to website" })).toBeDefined();
+});
+
+test("a badge says its status in words, not only in colour", () => {
+  render(<Badge tone="error">Couldn't read</Badge>);
+  expect(screen.getByText("Couldn't read").className).toContain("text-error");
+});
+
+test("progress has a name, and no number while the end isn't known", () => {
+  const { rerender } = render(<Progress label="Reading" />);
+  const bar = screen.getByRole("progressbar", { name: "Reading" }) as HTMLProgressElement;
+  expect(bar.hasAttribute("value")).toBe(false);
+  rerender(<Progress label="Reading" value={34} max={50} />);
+  expect([bar.value, bar.max]).toEqual([34, 50]);
+});
+
+test("a box asks its question over the page, and Escape or the safe choice closes it", () => {
+  // jsdom doesn't have these two.
+  const show = vi.fn(function (this: HTMLDialogElement) {
+    this.open = true;
+  });
+  const shut = vi.fn();
+  Object.assign(HTMLDialogElement.prototype, { showModal: show, close: shut });
+  const close = vi.fn();
+  const { unmount } = render(
+    <Modal
+      title="Remove this page?"
+      onClose={close}
+      actions={<Button onClick={close}>Keep it</Button>}
+    >
+      Your bot will forget it.
+    </Modal>,
+  );
+  const box = screen.getByRole("dialog", { name: "Remove this page?" });
+  expect(show).toHaveBeenCalledOnce();
+  const pressed = new Event("cancel", { cancelable: true });
+  fireEvent(box, pressed);
+  expect(pressed.defaultPrevented).toBe(true); // the screen takes the box away, not the browser
+  expect(close).toHaveBeenCalledOnce();
+  fireEvent.click(screen.getByRole("button", { name: "Keep it" }));
+  expect(close).toHaveBeenCalledTimes(2);
+  fireEvent(box, new Event("close")); // the browser closed it by itself: the screen still decides
+  expect(show).toHaveBeenCalledTimes(2);
+  expect(close).toHaveBeenCalledTimes(3);
+  unmount();
+  expect(shut).toHaveBeenCalledOnce();
 });

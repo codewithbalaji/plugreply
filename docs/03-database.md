@@ -254,6 +254,10 @@ create unique index jobs_one_active on public.jobs (bot_id) where status in ('qu
 
 A job is one run over a website. A PDF or an answer has no job, because its own status is enough. `sources.job_id` says which run is waiting for a page and is cleared when the page is counted, so a repeated message is never counted twice. A run with no change for 15 minutes counts as dead. `create_job` refuses with `TOO_SOON` within an hour of a run that worked, and after 10 runs in 24 hours for one account, because all businesses share the day’s free AI. A run that failed can be tried again at once.
 
+`change_website(p_account_id, p_bot_id, p_host)` points a bot at another website. `POST /api/bots/:botId/learn` calls it before `create_job`. It refuses with `NOT_FOUND` for another account’s bot, `JOB_RUNNING` while a live run is going, and `HAS_PAGES` once a page is learned. It deletes the pages the bot couldn’t read, swaps the old address in `allowed_domains`, and sets both names back to the address, because they came from the old website. The bot’s earlier runs become `cancelled`: a run that died is closed, so its late worker can’t bring back old pages, and the new website doesn’t wait an hour for the old one. They still count for the 10 runs a day. In phase 4, when owners can type their own names in Look, that reset must keep a name the owner typed.
+
+Two known gaps, both only inside the owner’s own bot. `name_business` doesn’t check which run calls it, so a worker that was quiet for over 15 minutes could still put the old website’s name on a bot whose address just changed. And owners can still write `website_url` straight from the browser, which skips the checks of `change_website`; a later migration should take that grant away.
+
 When there are more pages than the plan allows, pages that couldn’t be read last time go behind pages never tried, so they don’t hold a place for ever.
 
 When a page can’t be opened during “Learn again”, what the bot knew from it stays. When the page is gone, blocked or removed, its pieces are deleted. A page the owner removed keeps its row, so “Learn again” doesn’t bring it back.
@@ -336,7 +340,7 @@ create table public.handovers (
 create index handovers_bot_created on public.handovers (bot_id, created_at desc);
 ```
 
-Triggers set `conversations.has_lead` when a lead is inserted and `handed_over` when a handover is inserted, so the Chats filters stay correct without extra code. Turn on Supabase Realtime for `conversations`, `messages`, `jobs` (learning progress), `bots` (goes live) and `accounts` (plan changes after payment); Realtime applies RLS, so owners only receive their own rows.
+Triggers set `conversations.has_lead` when a lead is inserted and `handed_over` when a handover is inserted, so the Chats filters stay correct without extra code. Learning progress is read from `jobs` every 3 seconds. In phase 3, with chats, turn on Supabase Realtime for `conversations`, `messages`, `jobs`, `bots` (goes live) and `accounts` (plan changes after payment); Realtime applies RLS, so owners only receive their own rows.
 
 ## Usage, billing and outbox
 
@@ -466,7 +470,7 @@ The rule that server code touches data only through functions means each phase a
 
 | Phase | Functions to add |
 | --- | --- |
-| 2 | `create_job`, `get_job`, `add_sources`, `get_source`, `set_source_status`, `finish_job_step`, `fail_job`, `name_business`, `save_faq`, `add_pdf`, `delete_source`, and two used only inside these: `lock_account`, `refresh_bot` |
+| 2 | `create_job`, `get_job`, `add_sources`, `get_source`, `set_source_status`, `finish_job_step`, `fail_job`, `name_business`, `change_website`, `save_faq`, `add_pdf`, `delete_source`, and two used only inside these: `lock_account`, `refresh_bot` |
 | 3 | `enqueue_alert`, `claim_alerts`, `finish_alert`, `start_conversation`, `get_history`, `save_exchange`, `save_lead`, `save_handover` |
 | 4 | `list_expired_files` for the file cleanup, `request_account_deletion`, `delete_bot` (returns the file keys to remove; deleting a bot deletes its runs, so it must not give the account 10 new ones), with their screens |
 | 5 | `apply_billing_event` (one transaction per webhook), `end_expired_plans` |

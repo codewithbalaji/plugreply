@@ -1,6 +1,6 @@
 # Phase 2: Teach the bot
 
-Status: **approved by Balaji on 22 Dec 2026, with the suggested decisions** · Written 22 Dec 2026 · Pull requests A and B are merged, C is built. Next is step 10 (real websites)
+Status: **approved by Balaji on 22 Dec 2026, with the suggested decisions** · Written 22 Dec 2026 · Pull requests A, B and C and a fix are merged. Step 10 (real websites) is still open; part D is being built
 
 **Goal:** the owner types a website address, and the bot reads the pages, PDFs and answers, and can find the right part for a question.
 
@@ -44,7 +44,7 @@ Say "yes to all", or tell me which numbers to change. When you decide, I write e
 | Upload a PDF | Pick a file, see it become Learned. Also remove |
 | `/bot` (public) | Tells website owners what PlugReplyBot is and how to block it |
 
-Over the plan's page limit: "We read your 50 most important pages. 70 were left out." There is no Upgrade button until plans can be bought, in phase 5.
+Over the plan's page limit: "We read your most important pages. 70 pages were left out, because your plan is full." There is no Upgrade button until plans can be bought, in phase 5.
 
 ## The flow in one picture
 
@@ -190,7 +190,7 @@ Branch `feat/learn-worker`. Needs your keys, below.
 - The business's name comes from the home page's title, if the owner hasn't changed it.
 - On your computer and in CI only, the made-up shop's address leads to a small local server. A test proves this switch does nothing on dev.
 - `deploy-dev.yml` gives the worker its Supabase address, as it does for the dashboard.
-- One command starts the dashboard and this worker together, for the browser tests. (Moved to step 12: until the dashboard sends a message, there is nothing to try.) If Cloudflare's experimental support fails, the backup is: worker tests as planned, and browser tests that put the rows in the database themselves.
+- One command starts the dashboard and this worker together, for the browser tests. (Moved to step 12: until the dashboard sent a message, there was nothing to try.) If Cloudflare's experimental support fails, the backup is: worker tests as planned, and browser tests that put the rows in the database themselves.
 - **Check:** Vitest in the real Workers runtime, with the fake AI, against the made-up shop.
 
 **10. Prove it on dev**
@@ -199,6 +199,12 @@ Branch `feat/learn-worker`. Needs your keys, below.
 - There is no button yet, and a Free account has one bot. So we use your test bot five times: I give you the lines to paste in Supabase and Cloudflare that point it at the next website and start the run.
 - I read the CPU time of every run, how many pages were blocked, and whether the text is clean.
 - **Check:** no run is stopped for using too much CPU, and at least 9 of 10 pages are read. If not, we stop here and choose a way forward before building screens.
+
+**So far (23 Dec 2026)**
+
+- `www.bkads.in`: all 22 pages learned. 3 of 18 runs used more than 10 ms of CPU, and Cloudflare allowed it.
+- `thehookproject.in` (Shopify): no pages read. It answered 429 ("too many requests") to our first request and to all 4 tries, always on `robots.txt`. The same request from a laptop got a 200. The cause isn't proven.
+- Next: the other 3 shops and websites. Nothing is decided about Shopify.
 
 ### Pull request D: start learning, and see it
 
@@ -213,6 +219,7 @@ Branch `feat/what-it-knows`. The biggest one: if it grows past about 10 real fil
 - `POST /api/bots` also starts the run and returns `jobId`. If the queue refuses the message, the run is marked failed and the owner sees Try again.
 - `POST /api/bots/:botId/learn`: Learn again, and Try again after a failure.
 - `DELETE /api/sources/:sourceId`: forget a page (answers and PDFs use it later).
+- `pnpm --filter @plugreply/dashboard preview` builds the dashboard and starts it together with the learning worker; `preview:start` skips the build. It worked on the laptop with an older build. The browser tests, which use it, haven't run yet.
 - Each route checks that the bot belongs to the signed-in owner before the secret key is used.
 - `scripts/check-bundle.sh` already stops the secret key from reaching the browser. A test proves it for the new code.
 
@@ -222,6 +229,14 @@ Branch `feat/what-it-knows`. The biggest one: if it grows past about 10 real fil
 - "Change the address" shows only while no page has been learned, so pages of two websites never mix.
 - Page titles come from other people's websites, so they are always shown as plain text.
 - **Check:** Vitest for loading, empty, error and filled. Playwright: a new owner types the address, sees the progress, sees Learned. Phone size, dark mode, accessibility.
+
+**Changes to part D (23 Dec 2026)**
+
+- D was started before step 10 finished, because Balaji said to continue phase 2. Step 10 is still open, see "So far" there.
+- Tabs move to part E, because D has only one tab.
+- Added: the database function `change_website`, for "Change the address". It removes what was left of the old website, so two websites never mix.
+- A fresh agent tried to break D and found 10 problems, now fixed with tests, except for three small ones we know about: a phone clock that is 15 minutes wrong shows "Learning stopped early"; "Your bot" can show the old name until the page is loaded again; and the two gaps in docs/03.
+- Open, for Balaji: how can a business that moved to a new address take its bot along? Today it can't, and the screen says so.
 
 ### Pull request E: answers
 

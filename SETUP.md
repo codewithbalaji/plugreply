@@ -34,6 +34,20 @@ To sign in on your computer, start the small local Supabase (about 200 MB of mem
 pnpm stack:start
 ```
 
+To learn a website on your computer, keep the small Supabase running. Put the secret key it prints into `apps/dashboard/.env.local` and `workers/learn/.dev.vars`, as `SUPABASE_SECRET_KEY`. Then start the made-up shop in one terminal:
+
+```bash
+node evals/store/serve.mjs
+```
+
+In another terminal, stop `pnpm dev` and start the dashboard and the learning worker together. This builds the dashboard first, which needs a lot of memory:
+
+```bash
+pnpm --filter @plugreply/dashboard preview
+```
+
+Type `kaveri-crafts.example` as the website address. With `pnpm dev` the two don’t share a queue, so learning doesn’t start there.
+
 The dashboard is at http://localhost:3000 and the chat API at http://localhost:8787/api/v1/health. All commands are in `docs/07-operations.md`.
 
 ## What's inside

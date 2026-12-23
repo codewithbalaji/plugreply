@@ -12,8 +12,9 @@ export function websiteHost(typed: string): string | undefined {
   }
   if (!["http:", "https:"].includes(url.protocol)) return;
   if (url.port || url.username || url.password) return; // "priya@gmail.com" is an email
-  // Needs a real ending, which also refuses localhost and IP addresses.
-  if (!/^([a-z0-9-]+\.)+([a-z]{2,}|xn--[a-z0-9-]+)$/.test(url.hostname)) return;
+  // Needs a real ending, which also refuses localhost, IP addresses and "www.yourbusiness".
+  const bare = url.hostname.replace(/^www\./, "");
+  if (!/^([a-z0-9-]+\.)+([a-z]{2,}|xn--[a-z0-9-]+)$/.test(bare)) return;
   if (/\.(localhost|local|internal)$/.test(url.hostname) || url.hostname.length > 253) return;
   return url.hostname;
 }

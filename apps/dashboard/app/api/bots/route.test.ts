@@ -1,10 +1,22 @@
 // @vitest-environment node
 import { beforeEach, expect, test, vi } from "vitest";
+import {
+  called,
+  functions,
+  getUser,
+  problem,
+  queueSend,
+  secretKey,
+  startServer,
+} from "../../../test/fake-server";
 import { POST } from "./route";
 
-const getUser = vi.fn();
 const insert = vi.fn();
-vi.mock("next/headers", () => ({ cookies: async () => ({ getAll: () => [], set: () => {} }) }));
+vi.mock("next/headers", async () => (await import("../../../test/fake-server")).nextHeaders);
+vi.mock(
+  "@opennextjs/cloudflare",
+  async () => (await import("../../../test/fake-server")).cloudflare,
+);
 vi.mock("@supabase/ssr", () => ({
   createServerClient: () => ({
     auth: { getUser },
@@ -23,19 +35,16 @@ const post = (body: unknown, origin = "https://app.test") =>
       body: typeof body === "string" ? body : JSON.stringify(body),
     }),
   );
-const problem = async (response: Response) => [response.status, (await response.json()).error];
 
 beforeEach(() => {
-  getUser.mockReset();
-  vi.stubEnv("APP_URL", "https://app.test");
-  getUser.mockResolvedValue({ data: { user: { id: "owner-a" } } });
+  startServer();
   insert.mockReset().mockReturnValue({ data: { id: "bot-1", public_key: "pk_1" }, error: null });
 });
 
 test("a website makes a bot in the owner's own account", async () => {
   const response = await post({ website: "http://WWW.PriyaSarees.in/shop" });
   expect(response.status).toBe(200);
-  expect(await response.json()).toEqual({ botId: "bot-1", publicKey: "pk_1" });
+  expect(await response.json()).toEqual({ botId: "bot-1", publicKey: "pk_1", jobId: "job-1" });
   expect(response.headers.get("x-request-id")).toMatch(/^[0-9a-f-]{36}$/);
   expect(insert).toHaveBeenCalledWith({
     account_id: "account-a",
@@ -109,4 +118,40 @@ test("a surprise shows nothing inside, and the log has no owner text", async () 
   ]);
   expect(log.mock.calls[0]?.[0]).toContain("23514");
   expect(log.mock.calls[0]?.[0]).not.toContain("secret-shop");
+});
+
+test("learning starts at once, for the new bot in the owner's account", async () => {
+  await post({ website: "priyasarees.in" });
+  expect(called()).toEqual([
+    ["create_job", { p_account_id: "account-a", p_bot_id: "bot-1", p_type: "learn_site" }],
+  ]);
+  expect(queueSend.mock.calls).toEqual([[{ type: "discover", jobId: "job-1" }]]);
+});
+
+test("when the queue refuses, the bot stays and the run says it didn't start", async () => {
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  queueSend.mockRejectedValue(new Error("secret-shop.in is over the limit"));
+  const response = await post({ website: "secret-shop.in" });
+  expect(response.status).toBe(200);
+  expect(await response.json()).toMatchObject({ botId: "bot-1", jobId: "job-1" });
+  expect(called()[1]).toMatchObject(["fail_job", { p_job_id: "job-1", p_error: "not_started" }]);
+  expect(log.mock.calls.join()).toContain("queue_refused");
+  expect(log.mock.calls.join()).not.toMatch(/secret-shop|sb_secret/);
+});
+
+test.each([
+  [
+    "the database refuses the run",
+    () => Object.assign(functions, { create_job: new Error("TOO_SOON") }),
+  ],
+  ["the secret key is missing", () => vi.stubEnv("SUPABASE_SECRET_KEY", undefined)],
+])("when %s, the bot is still saved", async (_, breakIt) => {
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  breakIt();
+  const response = await post({ website: "secret-shop.in" });
+  expect(response.status).toBe(200);
+  expect(await response.json()).toEqual({ botId: "bot-1", publicKey: "pk_1", jobId: null });
+  expect(queueSend).not.toHaveBeenCalled();
+  expect(log.mock.calls.join()).toContain("learning_not_started");
+  expect(log.mock.calls.join()).not.toMatch(new RegExp(`secret-shop|${secretKey}`));
 });

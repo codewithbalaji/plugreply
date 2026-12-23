@@ -1,17 +1,16 @@
 "use client";
 
-import { Card } from "@plugreply/ui/card";
-import { useOwner } from "../../../components/Owner";
+import { LearningCard, SeePages, useLearning } from "../../../components/Learning";
 
 export default function Home() {
-  const { bot } = useOwner();
+  const learning = useLearning();
   return (
     <>
       <h1 className="font-heading text-h1">Home</h1>
-      <Card className="flex flex-col gap-2">
-        <h2 className="font-heading text-h3 break-words">{bot?.store_name} is saved</h2>
-        <p>We're still building the next part. You don't need to do anything now.</p>
-      </Card>
+      <LearningCard learning={learning} action={<SeePages />} />
+      <p className="text-ink-muted">
+        Your bot can't talk to visitors yet. We're still building that part.
+      </p>
     </>
   );
 }

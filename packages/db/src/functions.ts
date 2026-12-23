@@ -44,6 +44,14 @@ export function createJob(
   });
 }
 
+/** Only while no page is learned (HAS_PAGES). `host` has no https://. */
+export async function changeWebsite(
+  db: Db,
+  { accountId, botId, host }: { accountId: string; botId: string; host: string },
+): Promise<void> {
+  await call(db, "change_website", { p_account_id: accountId, p_bot_id: botId, p_host: host });
+}
+
 export type Job = {
   jobId: string;
   accountId: string;

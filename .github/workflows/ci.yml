@@ -35,7 +35,7 @@ jobs:
         run: |
           # When the base commit can't be compared, run the database tests to be safe.
           if git diff --quiet "$BASE" HEAD -- packages/db; then db=false; else db=true; fi
-          if git diff --quiet "$BASE" HEAD -- apps packages e2e pnpm-lock.yaml .github; then app=false; else app=true; fi
+          if git diff --quiet "$BASE" HEAD -- apps packages workers/learn evals/store e2e pnpm-lock.yaml .github; then app=false; else app=true; fi
           echo "db=$db" >> "$GITHUB_OUTPUT"
           echo "app=$app" >> "$GITHUB_OUTPUT"
       - name: Look for secrets
@@ -69,7 +69,7 @@ jobs:
     needs: checks
     if: needs.checks.outputs.app == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -83,6 +83,12 @@ jobs:
           key=$(pnpm --silent --filter @plugreply/db exec supabase status -o env | sed -n 's/^PUBLISHABLE_KEY="\(.*\)"$/\1/p')
           echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$key" >> "$GITHUB_ENV"
       - run: pnpm --filter @plugreply/dashboard build
+      - name: Give both Workers the local secret key
+        run: |
+          key=$(pnpm --silent --filter @plugreply/db exec supabase status -o env | sed -n 's/^SECRET_KEY="\(.*\)"$/\1/p')
+          test -n "$key"
+          echo "::add-mask::$key"
+          echo "SUPABASE_SECRET_KEY=$key" | tee apps/dashboard/.env.local > workers/learn/.dev.vars
       - run: pnpm test:e2e
       - name: Keep pictures of the screens
         if: always()

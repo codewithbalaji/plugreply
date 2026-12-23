@@ -5,7 +5,11 @@ const statuses = {
   VALIDATION_FAILED: 400,
   UNAUTHORIZED: 401,
   FORBIDDEN: 403,
+  NOT_FOUND: 404,
   LIMIT_REACHED: 409,
+  JOB_RUNNING: 409,
+  HAS_PAGES: 409,
+  TOO_SOON: 429,
   INTERNAL: 500,
 };
 export type ErrorCode = keyof typeof statuses;

@@ -1,6 +1,7 @@
 "use client";
 
 import { Card } from "@plugreply/ui/card";
+import { SeePages } from "../../../../components/Learning";
 import { useOwner } from "../../../../components/Owner";
 
 export default function YourBot() {
@@ -20,6 +21,9 @@ export default function YourBot() {
           </div>
         </dl>
       </Card>
+      <div>
+        <SeePages />
+      </div>
     </>
   );
 }

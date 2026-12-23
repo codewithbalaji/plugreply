@@ -40,7 +40,11 @@ type ApiError = {
 | `VALIDATION_FAILED` | 400 | Body doesn’t match the schema | Field message, for example “Enter all 10 digits of your number.” |
 | `UNAUTHORIZED` | 401 | Dashboard route without a valid login | Redirect to sign-in |
 | `FORBIDDEN` | 403 | Signed in but not the owner, or the plan doesn’t allow it | “This needs the Starter plan” (with Upgrade) |
+| `NOT_FOUND` | 404 | Dashboard route: no such bot or page, or it belongs to another owner | “We couldn’t find that. Please open the page again.” (for a bot: “We couldn’t find your bot.”) |
 | `LIMIT_REACHED` | 409 | A plan limit on pages, PDFs, FAQs or bots | Plain limit message with Upgrade |
+| `JOB_RUNNING` | 409 | The bot is learning now | “Your bot is still learning. Please wait until it’s done.” |
+| `HAS_PAGES` | 409 | Changing the address after a page was learned | “Your bot has already learned this website, so its address can’t change.” |
+| `TOO_SOON` | 429 | Learning again within an hour of a run that worked, or an 11th run in 24 hours | “Please try later. Your bot can learn once an hour, and 10 times a day.” |
 | `INTERNAL` | 500 | Anything else | “Something went wrong. Please try again.” |
 
 The chat window never shows an error for AI trouble or a used-up message limit: those come back as fallbacks inside a normal reply (below).
@@ -207,11 +211,11 @@ These exist only for work the browser can’t do with RLS alone: anything needin
 | `POST /api/bots` | Create a bot and start learning | Bot count |
 | `DELETE /api/bots/:botId` | Delete a bot, its chats and its files | None |
 | `POST /api/bots/:botId/email-steps` | “Email these steps to my developer” | One email per address an hour |
-| `POST /api/bots/:botId/learn` | Learn again now, or learn new website addresses | Pages; manual relearn once an hour |
+| `POST /api/bots/:botId/learn` | Learn again, or try again after a failure; can change the address first | Once an hour after a run that worked, 10 runs a day |
 | `POST /api/bots/:botId/faqs` | Add or edit an FAQ, queue it | FAQ count |
 | `POST /api/uploads/pdf` | Upload a PDF and queue it | PDF count, 10 MB each |
 | `POST /api/uploads/logo` | Upload a logo | 1 MB, PNG/JPEG/WebP only |
-| `DELETE /api/sources/:sourceId` | Forget a page, PDF or FAQ | None |
+| `DELETE /api/sources/:sourceId` | Forget a page (PDFs and FAQs from parts E and F of phase 2) | None |
 | `GET /api/leads.csv?botId=` | Download leads | None |
 | `POST /api/billing/checkout` | Start a Dodo checkout | Not already on that plan |
 | `POST /api/billing/portal` | Open Dodo’s customer portal | Has a subscription |
@@ -223,21 +227,27 @@ These exist only for work the browser can’t do with RLS alone: anything needin
 
 ```ts
 type CreateBotRequest = { website: string }; // what the owner typed, cleaned to its host
-type CreateBotResponse = { botId: string; publicKey: string; jobId: string };
+type CreateBotResponse = { botId: string; publicKey: string; jobId: string | null };
 ```
 
-Until phase 2 there is no learning: no `jobId`, the website isn’t opened, and the address stands in for the business’s name. `priyasarees.in/shop` is saved as `https://priyasarees.in`; an email, an IP address, a port or `localhost` is refused with `VALIDATION_FAILED`. A bot over the plan’s limit is `LIMIT_REACHED`. The shared checks (origin, signed-in owner, one error shape, `x-request-id`) are in `apps/dashboard/lib/owner-route.ts`; every new route uses it.
+`priyasarees.in/shop` is saved as `https://priyasarees.in`; an email, an IP address, a port, `localhost` or `www.priyasarees` without its ending is refused with `VALIDATION_FAILED`. A bot over the plan’s limit is `LIMIT_REACHED`. The shared checks (origin, signed-in owner, one error shape, `x-request-id`) are in `apps/dashboard/lib/owner-route.ts`; every new route uses it.
 
-The business name comes from the website’s title (its address if there is none) and the bot’s name is the business name plus “ Help”, cut to 40 characters; the owner can change both in Look. Inserts the bot through the user’s Supabase client (so RLS and the `bots_enforce_limits` trigger apply), then with the service key creates the job and sends the `discover` queue message. A website that doesn’t answer within 10 seconds still creates the bot and shows “We couldn’t reach your website. Check the address or try again.”
+The address stands in for the business’s name until the learning worker reads the website’s title, and the bot’s name is the business name plus “ Help”, cut to 40 characters; the owner can change both in Look. Inserts the bot through the user’s Supabase client (so RLS and the `bots_enforce_limits` trigger apply), then with the service key creates the job and sends the `discover` queue message. The route never opens the website; the learning worker does, some seconds later. So a website that doesn’t open still has its bot, and the progress screen says “We couldn’t open your website”, with Try again and Change the address.
+
+Once the bot is saved, a problem with learning isn’t an error. If the run can’t be created, `jobId` is null and Home offers “Start learning”. If the queue refuses the message, the run is marked failed (`not_started`) and the owner sees “Learning didn’t start” with Try again.
 
 ### POST /api/bots/:botId/learn
 
 ```ts
-type LearnRequest = { addresses?: string[] }; // extra pages to learn; defaults to a full relearn
+type LearnRequest = { website?: string }; // moves the bot to this address first; {} learns the same website again
 type LearnResponse = { jobId: string };
 ```
 
-409 `LIMIT_REACHED` when the plan’s page limit is full; the message says how many pages are left.
+The bot is found with the owner’s own login, so another owner’s bot is `NOT_FOUND`. The refusals are `JOB_RUNNING` and `TOO_SOON`, and with a `website` also `HAS_PAGES`: the address changes only while no page is learned, so pages of two websites never mix. The address changes before the run starts, so after a `TOO_SOON` the new address is already saved, and the message says so. A new address doesn’t wait an hour for the old one, only for the 10 runs a day. A queue that refuses is handled as in `POST /api/bots`. A full plan isn’t an error: the run reads what fits and counts the rest in `jobs.left_out`. Learning extra page addresses isn’t built, because no screen asks for it.
+
+### DELETE /api/sources/:sourceId
+
+No body; answers `{}`. What the bot learned from the page is deleted. The page’s row stays, marked as removed, so “Learn again” doesn’t bring it back. A page of another account is `NOT_FOUND`.
 
 ### POST /api/bots/:botId/faqs
 

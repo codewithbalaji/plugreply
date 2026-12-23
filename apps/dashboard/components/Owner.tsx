@@ -5,7 +5,8 @@ import { usePathname, useRouter } from "next/navigation";
 import { createContext, type ReactNode, useContext, useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
 
-type Owner = { email: string; bot?: { name: string; store_name: string; website_url: string } };
+type Bot = { id: string; name: string; store_name: string; website_url: string };
+type Owner = { email: string; bot?: Bot };
 const OwnerContext = createContext<Owner & { reload: () => void }>({ email: "", reload: () => {} });
 
 /** The signed-in owner and their bot, on every screen under /app. */
@@ -13,7 +14,7 @@ export const useOwner = () => useContext(OwnerContext);
 
 /**
  * Loads the owner in the browser, with their own sign-in. Until then the page shows nothing of theirs.
- * Signed out goes to sign-in, no bot yet goes to setup.
+ * Signed out goes to sign-in, no bot yet goes to setup, and setup with a bot goes on to its progress.
  */
 export function OwnerGate({ children }: { children: ReactNode }) {
   const router = useRouter();
@@ -41,7 +42,7 @@ export function OwnerGate({ children }: { children: ReactNode }) {
       }
       const bots = await supabase()
         .from("bots")
-        .select("name, store_name, website_url")
+        .select("id, name, store_name, website_url")
         .order("created_at")
         .limit(1);
       if (stale) return;
@@ -56,11 +57,12 @@ export function OwnerGate({ children }: { children: ReactNode }) {
 
   const wrongPlace = owner && !!owner.bot === inSetup;
   useEffect(() => {
-    if (wrongPlace) router.replace(inSetup ? "/app" : "/app/setup");
+    if (wrongPlace) router.replace(inSetup ? "/app/setup/reading" : "/app/setup");
   }, [wrongPlace, inSetup, router]);
 
   const reload = () => setAttempt((n) => n + 1);
-  if (failed) {
+  // Loading again can fail too. Then the screen keeps what it has.
+  if (failed && !owner) {
     return (
       <main className="flex min-h-dvh flex-col items-center justify-center gap-4 p-4 text-center">
         <p role="alert">We couldn't load your account. Check your internet and try again.</p>

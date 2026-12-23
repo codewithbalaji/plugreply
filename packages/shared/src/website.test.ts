@@ -14,6 +14,8 @@ test.each([
   "",
   "my shop",
   "priyasarees",
+  "www.priyasarees",
+  "https://www.priyasarees/shop",
   "priya@gmail.com",
   "localhost",
   "http://localhost:3000",

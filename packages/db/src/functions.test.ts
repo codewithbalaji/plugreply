@@ -1,6 +1,13 @@
 import { expect, test, vi } from "vitest";
 import { serverClient } from "./client";
-import { addSources, createJob, getSource, matchChunks, replaceSourceChunks } from "./functions";
+import {
+  addSources,
+  changeWebsite,
+  createJob,
+  getSource,
+  matchChunks,
+  replaceSourceChunks,
+} from "./functions";
 
 /** A client whose requests get this answer, and the body of the last request. */
 function answering(status: number, body: unknown) {
@@ -59,4 +66,13 @@ test.each([
     code,
     message: `create_job: ${code}`,
   });
+});
+
+test("a new address is sent as a bare host, and a refusal keeps its code", async () => {
+  const bot = { accountId: "a1", botId: "b1", host: "new.example" };
+  const { db, sent } = answering(200, null);
+  await changeWebsite(db, bot);
+  expect(sent()).toEqual({ p_account_id: "a1", p_bot_id: "b1", p_host: "new.example" });
+  const refusing = answering(400, { code: "P0001", message: "HAS_PAGES" });
+  await expect(changeWebsite(refusing.db, bot)).rejects.toMatchObject({ code: "HAS_PAGES" });
 });

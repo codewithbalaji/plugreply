@@ -1,0 +1,288 @@
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { answers, getSession, type Query } from "../test/fake-db";
+import { LearningCard, useLearning } from "./Learning";
+import { OwnerGate } from "./Owner";
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => router,
+  usePathname: () => "/app",
+}));
+const router = { replace: vi.fn() };
+vi.mock("../lib/supabase", () => import("../test/fake-db"));
+
+const now = new Date("2026-12-23T10:00:00Z");
+const run = {
+  status: "done",
+  total: 50,
+  done: 50,
+  skipped: 0,
+  failed: 0,
+  left_out: 0,
+  error: null as string | null,
+  error_detail: null as string | null,
+  updated_at: now.toISOString(),
+};
+const jobs = vi.fn<(query: Query) => { data?: unknown; error?: unknown }>();
+const sources = vi.fn<(query: Query) => { count: number }>();
+const bots = vi.fn();
+const post = vi.fn();
+let known = 0;
+const newest = (job: Partial<typeof run>) => jobs.mockReturnValue({ data: [{ ...run, ...job }] });
+
+function Screen() {
+  return <LearningCard learning={useLearning()} />;
+}
+/** Lets answers arrive, and time pass. */
+const pass = (ms = 0) => act(() => vi.advanceTimersByTimeAsync(ms));
+async function open() {
+  render(
+    <OwnerGate>
+      <Screen />
+    </OwnerGate>,
+  );
+  await pass();
+}
+const press = async (name: string) => {
+  fireEvent.click(screen.getByRole("button", { name }));
+  await pass();
+};
+const title = () => screen.getByRole("heading").textContent;
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  vi.useFakeTimers({ now });
+  known = 0;
+  getSession.mockResolvedValue({ data: { session: { user: { email: "priya@example.com" } } } });
+  const bot = { id: "bot-1", name: "A Help", store_name: "a.in", website_url: "https://a.in" };
+  bots.mockReturnValue({ data: [bot] });
+  answers.bots = bots;
+  answers.jobs = jobs.mockReturnValue({ data: [] });
+  answers.sources = sources.mockImplementation(() => ({ count: known }));
+  vi.stubGlobal(
+    "fetch",
+    post.mockImplementation(async () => Response.json({ jobId: "job-1" })),
+  );
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+test("it says one moment, then offers to learn a website that was never read", async () => {
+  let answer = (_: { data: unknown }) => {};
+  jobs.mockReturnValueOnce(new Promise((done) => (answer = done)) as never);
+  await open();
+  expect(screen.getByRole("status").textContent).toBe("One moment…");
+  await act(async () => answer({ data: [] }));
+  await pass();
+  expect(title()).toBe("Learn your website");
+
+  newest({ status: "queued", total: 0, done: 0 });
+  await press("Start learning");
+  expect(post.mock.calls[0]?.[0]).toBe("/api/bots/bot-1/learn");
+  expect(post.mock.calls[0]?.[1].body).toBe("{}");
+  expect(title()).toBe("Looking for the pages of your website");
+  expect(screen.getByRole("progressbar").hasAttribute("value")).toBe(false);
+});
+
+test("it asks for this bot's newest run, and counts only its learned pages", async () => {
+  await open();
+  const { steps } = jobs.mock.calls[0]?.[0] ?? { steps: [] };
+  expect(steps.slice(1)).toEqual([
+    ["eq", "bot_id", "bot-1"],
+    ["order", "created_at", { ascending: false }],
+    ["limit", 1],
+  ]);
+  expect(sources.mock.calls[0]?.[0].steps).toEqual([
+    ["select", "id", { count: "exact", head: true }],
+    ["eq", "bot_id", "bot-1"],
+    ["eq", "type", "page"],
+    ["eq", "status", "learned"],
+  ]);
+});
+
+test("when it can't load it says so, and keeps asking by itself", async () => {
+  jobs.mockReturnValue({ error: {} });
+  await open();
+  expect(screen.getByRole("alert").textContent).toMatch(/Check your internet/);
+  known = 3;
+  newest({});
+  await pass(3000);
+  expect(title()).toBe("Your bot has learned 3 pages");
+});
+
+test("progress counts every page that is finished, and asking stops when the run ends", async () => {
+  newest({ status: "running", done: 30, skipped: 3, failed: 1 });
+  await open();
+  expect(title()).toBe("Reading your website: 34 of 50 pages");
+  const bar = screen.getByRole("progressbar") as HTMLProgressElement;
+  expect([bar.value, bar.max]).toEqual([34, 50]);
+  jobs.mockReturnValueOnce({ error: {} }); // no internet for a moment: the old numbers stay
+  await pass(3000);
+  expect(title()).toBe("Reading your website: 34 of 50 pages");
+
+  known = 1;
+  newest({ left_out: 70, skipped: 1, failed: 2 });
+  await pass(3000);
+  expect(title()).toBe("Your bot has learned 1 page");
+  expect(screen.getByText(/70 pages were left out/)).toBeDefined();
+  expect(screen.getByText("We didn't read 3 pages. The list of pages says why.")).toBeDefined();
+  expect(bots).toHaveBeenCalledTimes(2); // the run gave the bot its real name
+  const asked = jobs.mock.calls.length;
+  await pass(60_000);
+  expect(jobs).toHaveBeenCalledTimes(asked);
+});
+
+test.each([
+  ["website_closed", "We couldn't open your website"],
+  ["blocked", "Your website doesn't let us read it"],
+  ["other_site", "Your address opens another website"],
+  ["nothing_read", "We couldn't read any pages"],
+  ["daily_limit", "We can't read more pages today"],
+  ["timed_out", "Learning stopped early"],
+  ["stopped", "Learning stopped early"],
+  ["not_started", "Learning didn't start"],
+  ["a_code_from_later", "Learning stopped early"],
+])("a run that failed with %s says so in words, with a way forward", async (error, words) => {
+  newest({ status: "failed", error });
+  await open();
+  expect(title()).toBe(words);
+  expect(screen.getByRole("button", { name: "Try again" })).toBeDefined();
+  expect(document.body.textContent).not.toMatch(/[a-z]_[a-z]/); // never the code itself
+});
+
+test("a run that was quiet for more than 15 minutes counts as stopped", async () => {
+  const ago = (minutes: number) => new Date(now.getTime() - minutes * 60_000).toISOString();
+  newest({ status: "running", done: 1, updated_at: ago(14) });
+  await open();
+  expect(title()).toMatch(/^Reading your website/);
+  await pass(63_000);
+  expect(title()).toBe("Learning stopped early");
+});
+
+test("the address can change only while the bot knows no page", async () => {
+  known = 12;
+  newest({ status: "failed", error: "website_closed" });
+  await open();
+  expect(screen.getByText("Your bot still knows the 12 pages it learned before.")).toBeDefined();
+  expect(screen.queryByRole("button", { name: "Change the address" })).toBeNull();
+});
+
+test("a bot with pages isn't told to change its address when the website moved", async () => {
+  known = 12;
+  newest({ status: "failed", error: "other_site", error_detail: "b.in" });
+  await open();
+  const words = document.body.textContent;
+  expect(words).toMatch(/a.in opens b.in. We can't move your bot to a new address yet./);
+  expect(words).toMatch(/still knows the 12 pages/);
+  expect(words).not.toMatch(/change the address/i);
+});
+
+test("a website that doesn't let us in isn't called wrong", async () => {
+  newest({ status: "failed", error: "website_closed" });
+  await open();
+  expect(screen.getByText(/If it's right, .* may not let us in/)).toBeDefined();
+});
+
+test("after removing every page the owner can change a wrong address", async () => {
+  newest({ total: 1, done: 1 });
+  await open();
+  expect(title()).toBe("Your bot knows no pages");
+  expect(screen.getByRole("button", { name: "Learn again" })).toBeDefined();
+  await press("Change the address");
+  expect(screen.getByLabelText("Website address")).toBeDefined();
+});
+
+test("changing the address starts from the website it opened, and explains a problem", async () => {
+  newest({ status: "failed", error: "other_site", error_detail: "b.in" });
+  await open();
+  expect(screen.getByText(/https:..a.in opens b.in/)).toBeDefined();
+  await press("Change the address");
+  const field = screen.getByLabelText("Website address") as HTMLInputElement;
+  expect(field.value).toBe("b.in");
+
+  const error = { code: "TOO_SOON", message: "Please try later." };
+  post.mockResolvedValueOnce(Response.json({ error }, { status: 429 }));
+  await press("Start learning");
+  expect(screen.getByRole("alert").textContent).toBe("Please try later.");
+
+  newest({ status: "queued", total: 0 });
+  await press("Start learning");
+  expect(post.mock.lastCall?.[1].body).toBe('{"website":"b.in"}');
+  newest({ status: "failed", error: "website_closed" });
+  await pass(3000);
+  expect(screen.queryByLabelText("Website address")).toBeNull(); // the form doesn't come back
+});
+
+test("an address that was saved shows everywhere, also when its run is refused", async () => {
+  newest({ status: "failed", error: "other_site", error_detail: "b.in" });
+  await open();
+  await press("Change the address");
+  const error = { code: "TOO_SOON", message: "Your new address is saved, but" };
+  post.mockResolvedValueOnce(Response.json({ error }, { status: 429 }));
+  const moved = { id: "bot-1", name: "B Help", store_name: "b.in", website_url: "https://b.in" };
+  bots.mockReturnValue({ data: [moved] });
+  newest({ status: "cancelled", error: "other_site", error_detail: "b.in" });
+  await press("Start learning");
+  expect(title()).toBe("Learn your website");
+  expect(screen.getByText("Your bot will read the pages of https://b.in.")).toBeDefined();
+  expect(screen.getByRole("alert").textContent).toBe(error.message);
+  expect(document.body.textContent).not.toMatch(/opens/);
+});
+
+test("a second tap that is refused late leaves nothing behind", async () => {
+  known = 2;
+  newest({});
+  await open();
+  let show = (_: { data: unknown }) => {};
+  jobs.mockReturnValueOnce(new Promise((done) => (show = done)) as never);
+  await press("Learn again");
+  let refuse = (_: Response) => {};
+  post.mockReturnValueOnce(new Promise((done) => (refuse = done)));
+  fireEvent.click(screen.getByRole("button", { name: "Learn again" }));
+  newest({ status: "running" });
+  await act(async () => show({ data: [{ ...run, status: "running" }] }));
+  await pass();
+  expect(title()).toMatch(/^Reading your website/);
+  const error = { code: "JOB_RUNNING", message: "Your bot is still learning." };
+  await act(async () => refuse(Response.json({ error }, { status: 409 })));
+  await pass();
+  expect(title()).toMatch(/^Reading your website/);
+  newest({});
+  await pass(3000);
+  expect(title()).toBe("Your bot has learned 2 pages");
+  expect(screen.queryByRole("alert")).toBeNull();
+});
+
+test("losing the internet when a run ends keeps the screen", async () => {
+  newest({ status: "running" });
+  await open();
+  known = 5;
+  newest({});
+  bots.mockReturnValue({ error: {} });
+  await pass(3000);
+  expect(bots).toHaveBeenCalledTimes(2);
+  expect(title()).toBe("Your bot has learned 5 pages");
+});
+
+test("a problem is shown, and is gone once a run is going", async () => {
+  known = 2;
+  newest({});
+  await open();
+  const refuse = (code: string, message: string) =>
+    post.mockResolvedValueOnce(Response.json({ error: { code, message } }, { status: 409 }));
+  refuse("TOO_SOON", "Please try later.");
+  await press("Learn again");
+  expect(screen.getByRole("alert").textContent).toBe("Please try later.");
+  expect((screen.getByRole("button") as HTMLButtonElement).disabled).toBe(false);
+
+  // Another phone started a run: this press is refused, and shows that run instead.
+  refuse("JOB_RUNNING", "Your bot is still learning.");
+  newest({ status: "running" });
+  await press("Learn again");
+  expect(title()).toMatch(/^Reading your website/);
+  newest({});
+  await pass(3000);
+  expect(title()).toBe("Your bot has learned 2 pages");
+  expect(screen.queryByRole("alert")).toBeNull();
+});

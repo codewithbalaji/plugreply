@@ -73,11 +73,13 @@ pnpm db:reset | pnpm db:types | pnpm build:widget | pnpm evals
 - Every plan has one Mermaid diagram of the feature's flow near the top, in plain words. Draw it and look at it before you hand over the plan.
 - Explain in short, simple words. Say what is not done or not tested.
 - Ask before every push, pull request and merge: a merge to `main` puts the change on dev.
+- Agents always do the work. The main session only plans, hands out tasks, checks and reports, because Balaji asked for that on 23 Dec 2026.
 
 ### This computer
 
 - The laptop runs out of memory. Run heavy things (dashboard build, local Supabase, all pgTAP tests, Playwright) in CI. If one must run here, ask first and run one at a time.
 - When the local database already runs, test new SQL lightly: one `psql` session with `begin; <new migration>; <test file>; rollback;`. It changes nothing and needs no reset.
+- The default Cloudflare and Supabase sign-ins here are work accounts without PlugReply. Use the wrangler profile `plugreply` (`--profile plugreply`), and never change anything in the default ones.
 - Python isn't installed. Use Node for scripts that edit files.
 - The docs use curly apostrophes (’) and the code uses straight ones ('). Search for both.
 
