@@ -136,11 +136,12 @@ export function Pdfs() {
         }
       >
         {list?.rows.map((pdf) =>
-          pdf.id === mine ? null : (
+          upload.own[pdf.id] === "here" ? null : (
             <PdfRow
               key={pdf.id}
               pdf={pdf}
               waited={waited(pdf)}
+              own={isUploading(pdf) ? upload.own[pdf.id] : undefined}
               sent={() => {
                 watch.sent(pdf.id);
                 pdfs.reload();
@@ -199,6 +200,7 @@ const unfinished: State = {
   badge: "Not finished",
   help: "The upload didn't finish. Remove it and upload the PDF again.",
 };
+const reading: State = { tone: "info", badge: "Waiting", help: "Your bot is reading it." };
 const failed = (help: string, again = false): State => ({
   tone: "error",
   badge: "Couldn't read",
@@ -243,10 +245,9 @@ function stateOf({ status, status_reason: reason }: Pdf, waited: number): State 
     };
   }
   if (status === "pending") {
-    let help = "Your bot is reading it.";
-    if (waited >= slowMs) help = "This is taking a bit longer.";
-    if (waited >= lateMs) help = "This is taking longer than it should.";
-    return { tone: "info", badge: "Waiting", help, again: waited >= lateMs };
+    if (waited < slowMs) return reading;
+    if (waited < lateMs) return { ...reading, help: "This is taking a bit longer." };
+    return { ...reading, help: "This is taking longer than it should.", again: true };
   }
   return (
     failures[reason as PdfReason] ??
@@ -258,16 +259,30 @@ function stateOf({ status, status_reason: reason }: Pdf, waited: number): State 
   );
 }
 
-function PdfRow(props: { pdf: Pdf; waited: number; sent: () => void; remove: () => void }) {
-  const { pdf } = props;
+function PdfRow(props: {
+  pdf: Pdf;
+  waited: number;
+  /** This phone sent it, and the list doesn't know yet how that ended. */
+  own?: string;
+  sent: () => void;
+  remove: () => void;
+}) {
+  const { pdf, own } = props;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
-  const { tone, badge, help, again } = stateOf(pdf, props.waited);
+  // Sent again: until the list has loaded, the row still has its old time.
+  const [sentAt, setSentAt] = useState<string>();
+  let state = stateOf(pdf, props.waited);
+  if (own === "stopped") state = { ...unfinished, again: true };
+  if (own === "arrived" || sentAt === pdf.updated_at) state = reading;
+  const { tone, badge, help, again } = state;
   const title = pdf.title ?? "";
 
   async function tryAgain() {
     setBusy(true);
-    setError(await send("POST", `/api/sources/${pdf.id}/learn`));
+    const problem = await send("POST", `/api/sources/${pdf.id}/learn`);
+    setError(problem);
+    if (!problem) setSentAt(pdf.updated_at);
     setBusy(false);
     props.sent();
   }

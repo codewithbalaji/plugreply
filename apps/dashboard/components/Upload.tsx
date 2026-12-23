@@ -18,8 +18,10 @@ type Upload = {
   /** Starts again where that can help. */
   tryAgain?: () => void;
 };
-type Uploads = { now?: Upload; isBusy: boolean; start: (file: File) => void };
-const UploadContext = createContext<Uploads>({ isBusy: false, start: () => {} });
+/** What became of a row this phone made. "here": the card shows it, or it is gone. */
+type Own = Record<string, "here" | "arrived" | "stopped">;
+type Uploads = { now?: Upload; own: Own; isBusy: boolean; start: (file: File) => void };
+const UploadContext = createContext<Uploads>({ own: {}, isBusy: false, start: () => {} });
 
 /** The PDF this phone is sending, on every screen with the menu. */
 export const useUpload = () => useContext(UploadContext);
@@ -41,11 +43,23 @@ async function isGone(sourceId: string) {
 export function UploadProvider({ children }: { children: ReactNode }) {
   const botId = useOwner().bot?.id;
   const [now, setNow] = useState<Upload>();
+  // A list that was read a moment ago still says "uploading". This phone knows better.
+  const [own, setOwn] = useState<Own>({});
   /** Uploads that stopped, but may still hold a place in the plan: there was no internet to give it back. */
   const left = useRef(new Set<string>());
 
+  /** The card shows something else now, so what it showed goes back to the list. */
+  function letGo(next: Own = {}) {
+    const isHere = ([, state]: [string, string]) => state === "here";
+    setOwn((all) => {
+      const stopped = Object.entries(all).filter(isHere);
+      return { ...all, ...Object.fromEntries(stopped.map(([id]) => [id, "stopped"])), ...next };
+    });
+  }
+
   async function begin(file: File, sourceId = crypto.randomUUID() as string) {
     const { name, size } = file;
+    letGo({ [sourceId]: "here" });
     setNow({ name, percent: 0 });
     for (const old of left.current) {
       if (old !== sourceId) await send("DELETE", `/api/sources/${old}`);
@@ -71,7 +85,10 @@ export function UploadProvider({ children }: { children: ReactNode }) {
     if (stop.signal.aborted) return setNow({ name, percent: 0, error: removed });
 
     // It would hold a place in the plan for nothing.
-    if (await send("DELETE", `/api/sources/${sourceId}`)) left.current.add(sourceId);
+    if (await send("DELETE", `/api/sources/${sourceId}`)) {
+      left.current.add(sourceId);
+      letGo();
+    }
     setNow({
       name,
       percent: 0,
@@ -84,7 +101,10 @@ export function UploadProvider({ children }: { children: ReactNode }) {
   async function finish(name: string, sourceId: string) {
     setNow({ name, percent: 100, sourceId });
     const error = await send("POST", `/api/sources/${sourceId}/learn`);
-    if (!error) return setNow(undefined);
+    if (!error) {
+      setOwn((all) => ({ ...all, [sourceId]: "arrived" }));
+      return setNow(undefined);
+    }
     if (await isGone(sourceId)) return setNow({ name, percent: 100, error: removed });
     setNow({ name, percent: 100, sourceId, error, tryAgain: () => finish(name, sourceId) });
   }
@@ -94,11 +114,14 @@ export function UploadProvider({ children }: { children: ReactNode }) {
     let error: string | undefined;
     if (!isPdf) error = "This file isn't a PDF. Choose another one.";
     if (file.size > limits.pdfBytes) error = "This PDF is too big. Choose one of 10 MB or less.";
-    if (error) setNow({ name: file.name, percent: 0, error });
-    else begin(file);
+    if (!error) return begin(file);
+    letGo();
+    setNow({ name: file.name, percent: 0, error });
   }
 
   return (
-    <UploadContext value={{ now, isBusy: !!now && !now.error, start }}>{children}</UploadContext>
+    <UploadContext value={{ now, own, isBusy: !!now && !now.error, start }}>
+      {children}
+    </UploadContext>
   );
 }

@@ -417,6 +417,64 @@ test.each([
   expect(item.getByRole("button", { name: "Remove PDF 1" })).toBeDefined();
 });
 
+/** The list was read a moment ago: it still says that the PDF is being uploaded. */
+const oldList = () => list.mockReturnValue({ data: [uploading("new")], count: 1 });
+const said = () => screen.queryAllByRole("listitem").map((item) => item.textContent);
+
+test("an upload that just arrived is being read, whatever an older list says", async () => {
+  const show = await open();
+  await choose(pdf());
+  oldList();
+  await arrive();
+  expect(said()).toEqual([expect.stringContaining("Your bot is reading it.")]);
+  show(<p>Home</p>);
+  show(<Knows />);
+  await pass();
+  await tab("PDFs");
+  expect(said()).toEqual([expect.stringContaining("Your bot is reading it.")]);
+});
+
+test("while the server makes the row, the list doesn't call it another screen's", async () => {
+  rows = [row("1", { status: "pending", updated_at: ago(0) })]; // so the list looks every 3 seconds
+  await open();
+  server.mockReturnValueOnce(new Promise(() => {}));
+  await choose(pdf());
+  rows.unshift(uploading("new"));
+  await pass(3000);
+  expect(said()).toEqual([expect.stringContaining("PDF 1")]);
+});
+
+test("an upload that stopped is gone, or not finished when its place couldn't be given back", async () => {
+  await open();
+  await choose(pdf());
+  oldList();
+  await act(async () => upload().onerror());
+  await pass();
+  expect(asked().at(-1)).toBe("DELETE /api/sources/new");
+  expect(said()).toEqual([]);
+
+  list.mockReturnValue({ data: [uploading("new2")], count: 1 });
+  await press("Try again");
+  server.mockRejectedValueOnce(new TypeError("offline"));
+  await act(async () => upload().onerror());
+  await pass();
+  expect(said()).toEqual([expect.stringContaining("Not finished")]);
+});
+
+test("when the last step failed and another file is chosen, the first one can still be tried again", async () => {
+  await open();
+  await choose(pdf());
+  oldList();
+  server.mockRejectedValueOnce(new TypeError("offline"));
+  await arrive();
+  expect(said()).toEqual([]); // its card has the button
+  await choose(pdf("Photo.png", 10, "image/png"));
+  expect(said()).toEqual([expect.stringContaining("Not finished")]);
+  await press("Try again: PDF new");
+  expect(asked().at(-1)).toBe(finish);
+  expect(said()).toEqual([expect.stringContaining("Your bot is reading it.")]);
+});
+
 test("an upload on another screen is followed, and after a while it counts as not finished", async () => {
   rows = [uploading("1", 16 * 60)]; // this phone's clock is 16 minutes ahead
   await open();
