@@ -113,6 +113,7 @@ test("a signed-out visitor can't make a bot, start learning or remove a page", a
   for (const [method, path, data] of [
     ["POST", "/api/bots", { website: "a.example" }],
     ["POST", `/api/bots/${id}/learn`, {}],
+    ["POST", `/api/bots/${id}/faqs`, { question: "Q", answer: "A" }],
     ["DELETE", `/api/sources/${id}`, undefined],
   ] as const) {
     const send = async (origin: string) =>

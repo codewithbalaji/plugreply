@@ -1,13 +1,14 @@
-import { type LearnMessage, learnMessage } from "@plugreply/shared/schemas/learning";
+import { learnMessage, type RunMessage } from "@plugreply/shared/schemas/learning";
 import type { Deps } from "./deps";
 import { discover } from "./discover";
+import { failFaq, faq } from "./faq";
 import { AskedToWait } from "./fetch-page";
 import { page } from "./page";
 import { mayVisit, pause } from "./rounds";
 
 const maxRetries = 3; // the same as in wrangler.jsonc
 
-/** Reads both queues: the pages to learn, and the messages that failed every time. */
+/** Reads both queues: the pages and answers to learn, and the messages that failed every time. */
 export async function consume(batch: MessageBatch, deps: Deps): Promise<void> {
   const isDead = batch.queue.startsWith("learn-dlq");
   for (const message of batch.messages) {
@@ -17,14 +18,22 @@ export async function consume(batch: MessageBatch, deps: Deps): Promise<void> {
       message.ack();
       continue;
     }
-    const { type, jobId } = parsed.data;
+    const { data } = parsed;
     const started = Date.now();
-    const log = { event: isDead ? "learn_dead" : "learn", type, jobId, attempt: message.attempts };
+    const log = {
+      event: isDead ? "learn_dead" : "learn",
+      type: data.type,
+      ...(data.type === "faq" ? { sourceId: data.sourceId } : { jobId: data.jobId }),
+      attempt: message.attempts,
+    };
     try {
       const last = message.attempts > maxRetries;
-      const result = isDead
-        ? await giveUp(parsed.data, deps)
-        : await run(parsed.data, message.attempts > 1, last, deps);
+      let result: string;
+      if (data.type === "faq") {
+        const { sourceId } = data;
+        result = await (isDead ? failFaq(sourceId, "stopped", deps) : faq(sourceId, deps));
+      } else if (isDead) result = await giveUp(data, deps);
+      else result = await run(data, message.attempts > 1, last, deps);
       console.log({ ...log, result, ms: Date.now() - started });
       message.ack();
     } catch (error) {
@@ -36,7 +45,7 @@ export async function consume(batch: MessageBatch, deps: Deps): Promise<void> {
   }
 }
 
-async function run(message: LearnMessage, again: boolean, last: boolean, deps: Deps) {
+async function run(message: RunMessage, again: boolean, last: boolean, deps: Deps) {
   if (!(await mayVisit(message, { again, last }, deps))) return "ignored";
   try {
     return message.type === "discover"
@@ -49,7 +58,7 @@ async function run(message: LearnMessage, again: boolean, last: boolean, deps: D
 }
 
 /** The Worker was stopped every time, so the run must not wait for this message any longer. */
-async function giveUp(message: LearnMessage, deps: Deps): Promise<string> {
+async function giveUp(message: RunMessage, deps: Deps): Promise<string> {
   const { store } = deps;
   const { jobId } = message;
   // The run has gone on without it.

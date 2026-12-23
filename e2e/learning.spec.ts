@@ -1,12 +1,12 @@
 import { expect, type Page, test } from "@playwright/test";
-import { checkScreen, direct, newOwner, watchForBlocked } from "./helpers";
+import { checkScreen, direct, newOwner, search, watchForBlocked } from "./helpers";
 
 /** Asks our own server from inside this owner's page, as a changed browser could. */
-const ask = (page: Page, method: string, path: string) =>
+const ask = (page: Page, method: string, path: string, body = {}) =>
   page.evaluate(
-    async ([method, path]) =>
-      (await fetch(path, { method, body: method === "POST" ? "{}" : undefined })).status,
-    [method, path] as const,
+    async ([method, path, body]) =>
+      (await fetch(path, { method, body: method === "POST" ? body : undefined })).status,
+    [method, path, JSON.stringify(body)] as const,
   );
 
 // The made-up business in evals/store: 40 pages, read by the real learning worker with a fake AI.
@@ -61,5 +61,69 @@ test("an owner's website is learned, and only they can change what the bot knows
   await page.reload();
   await expect(page.getByText("39 of the 50 pages in your plan")).toBeVisible();
   await expect(row).toBeHidden();
+  nothingBlocked();
+});
+
+test("an owner's answer is learned within a minute, changed and removed, and only by them", async ({
+  browser,
+}, { project }) => {
+  test.setTimeout(300_000);
+  const page = await newOwner(browser);
+  const nothingBlocked = watchForBlocked(page);
+  // There is no such website, so this owner teaches the bot by hand.
+  await page.getByLabel("Website address").fill("by-hand.example");
+  await page.getByRole("button", { name: "Start learning" }).click();
+  const closed = page.getByRole("heading", { name: "We couldn't open your website" });
+  await expect(closed).toBeVisible({ timeout: 90_000 });
+  await page.getByRole("link", { name: "Add an answer" }).click();
+
+  const box = page.getByRole("dialog", { name: "Add an answer" });
+  await box.getByLabel("Question").fill("Can I park a bicycle?");
+  await box.getByLabel("Answer").fill("a".repeat(1900));
+  await expect(box.getByText("100 letters left")).toBeVisible();
+  await checkScreen(page, "add-answer", project.name);
+  await box.getByLabel("Answer").fill("Yes, behind the marigold gate.");
+  await box.getByRole("button", { name: "Save answer" }).click();
+  await expect(box).toBeHidden();
+  const row = page.getByRole("listitem").filter({ hasText: "Can I park a bicycle?" });
+  await expect(row.getByText("Learned", { exact: true })).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText("1 of the 50 answers in your plan")).toBeVisible();
+  await checkScreen(page, "answers", project.name);
+
+  const [bot] = (await direct(page, "bots?select=id")).body;
+  const [source] = (await direct(page, "sources?select=id&type=eq.faq")).body;
+  expect(await search(bot.id, "marigold")).toEqual(["Yes, behind the marigold gate."]);
+  expect(await search(bot.id, "bicycle")).toHaveLength(1); // the question counts too
+
+  // Another owner can neither see, change nor remove it.
+  const other = await newOwner(browser);
+  const change = { sourceId: source.id, question: "Bad", answer: "Bad" };
+  expect((await direct(other, `sources?id=eq.${source.id}`)).body).toEqual([]);
+  expect(await ask(other, "POST", `/api/bots/${bot.id}/faqs`, change)).toBe(404);
+  expect(await ask(other, "DELETE", `/api/sources/${source.id}`)).toBe(404);
+
+  await row.getByRole("button", { name: /^Change / }).click();
+  const changing = page.getByRole("dialog", { name: "Change this answer" });
+  await changing.getByLabel("Answer").fill("Yes, next to the jasmine hedge.");
+  await changing.getByRole("button", { name: "Save answer" }).click();
+  await expect(row.getByText("jasmine")).toBeVisible();
+  await expect(row.getByText("Learned", { exact: true })).toBeVisible({ timeout: 60_000 });
+  expect(await search(bot.id, "jasmine")).toEqual(["Yes, next to the jasmine hedge."]);
+  expect(await search(bot.id, "marigold")).toEqual([]);
+
+  await row.getByRole("button", { name: /^Remove / }).click();
+  await page
+    .getByRole("dialog", { name: "Remove this answer?" })
+    .getByRole("button", { name: "Remove answer" })
+    .click();
+  await expect(page.getByRole("heading", { name: "No answers yet" })).toBeVisible();
+  expect(await search(bot.id, "jasmine")).toEqual([]);
+  await checkScreen(page, "answers-empty", project.name);
+
+  // The tabs work with the keyboard.
+  await page.getByRole("tab", { name: "Answers" }).focus();
+  await page.keyboard.press("ArrowLeft");
+  await expect(page.getByRole("tab", { name: "Pages" })).toBeFocused();
+  await expect(page.getByRole("heading", { name: "No pages yet" })).toBeVisible();
   nothingBlocked();
 });

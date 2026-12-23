@@ -102,7 +102,7 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Route: /app/setup/reading (error), and the same card on Home and What it knows
 - Phase: 1 · Build plan phase 2
 - Features: #1 Sign up and create a bot, #15 Polish for production
-- Shows: What went wrong and the ways forward: Try again, Change the address, and Add an answer (from part E of phase 2).
+- Shows: What went wrong and the ways forward: Try again, Change the address, and Add an answer (not for Google Sites or free Wix, where our chat button can’t be put).
 - Main action: Try again
 - Data: The bot is saved. jobs (error, error_detail).
 - Rules: Never show error codes. Change the address shows only while no page is learned, also after the owner removed every page. A website that refused us (`refused`) has its own words: “Your website didn’t let us in”, or “didn’t let us finish” when it read some pages, with the time from which Try again works. Before that time there is no Try again button. Some websites refuse without an answer and look like one that is down, so those words fit both. When the address opens another website and the bot knows pages, say that it can’t move yet.
@@ -279,9 +279,9 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Phase: 1 · Build plan phase 2
 - Features: #2 Teach the bot
 - Shows: Pages, PDFs and answers with status, and Learn again.
-- Main action: Add an answer (from part E of phase 2; until then Learn again)
+- Main action: Add an answer
 - Data: sources (type, url, title, status, status_reason), jobs, plans.
-- Rules: Page statuses: Waiting, Learned, Skipped, Couldn’t read, with the reason. 50 pages at a time. Removing a page asks first, and learning again doesn’t bring it back. Once it is being removed, the box stays until it worked or failed. Learn again only updates changed pages. The Pages, PDFs and Answers tabs join with the second one, in part E. Page and PDF counts show against plan limits.
+- Rules: Page statuses: Waiting, Learned, Skipped, Couldn’t read, with the reason. 50 pages at a time. Removing a page asks first, and learning again doesn’t bring it back. Once it is being removed, the box stays until it worked or failed. Learn again only updates changed pages. Tabs: Pages and Answers; PDFs joins in part F. Page, PDF and answer counts show against plan limits. A page we couldn’t read, or that the website closes to us, has Add an answer. Answer statuses: Waiting, Learned, Not learned, and Not updated (the old text is still used), with the reason and Try again. Newest answers first.
 
 ### Add an answer
 - Route: /app/bot/knows (dialog)
@@ -289,8 +289,8 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Features: #2 Teach the bot, #12 Insights
 - Shows: Question and answer boxes. Opened from Home, Reports or a chat with the question already filled in.
 - Main action: Save answer
-- Data: sources (type faq) → chunked and embedded at once.
-- Rules: Answered correctly within 1 minute of saving.
+- Data: sources (type faq), one chunk, through the learning queue.
+- Rules: Answered correctly within 1 minute of saving. Also changes an answer. Says how much is left to type near the end, and never cuts what was typed. The box stays open with the text until saving worked. A new answer that wasn’t saved comes back when the box opens again (Not now, Escape, the phone’s back gesture), until the owner leaves the screen. On a full plan no Add an answer opens the box, and the reason is shown. From another screen: `/app/bot/knows#add-answer`.
 
 ### Upload a PDF
 - Route: /app/bot/knows (dialog)

@@ -1,6 +1,6 @@
 -- What a bot knows: answers, PDFs, their pieces and the search. Two businesses that must never mix.
 begin;
-select plan(49);
+select plan(69);
 
 -- Runs one statement as an owner (or signed out, for null) and says how many rows it touched, or the error.
 create function pg_temp.run(owner uuid, statement text) returns text language plpgsql as $$
@@ -73,6 +73,31 @@ select is(pg_temp.try(format('select public.save_faq(%L, %L, %L, %L, %L)', :'b',
 select isnt(pg_temp.try(format('select public.save_faq(%L, %L, null, %L, %L)', :'a', :'bot_a', 'Q2', 'A2')), 'LIMIT_REACHED', 'a second answer fits the plan');
 select is(pg_temp.try(format('select public.save_faq(%L, %L, null, %L, %L)', :'a', :'bot_a', 'Q3', 'A3')), 'LIMIT_REACHED', 'a third doesn''t');
 select is(pg_temp.try(format('select public.save_faq(%L, %L, %L, %L, %L)', :'a', :'bot_a', :'faq', 'Q', 'No.')), :'faq', 'a full plan can still change an answer');
+
+-- Learning an answer, with the other one
+select id as faq2 from public.sources where account_id = :'a' and faq_question = 'Q2' \gset
+select is(pg_temp.try(format('select public.save_faq(%L, %L, %L, %L, %L)', :'a', :'bot_a', :'faq2', 'Q2', 'A2')), :'faq2', 'the same id again is the same answer, also when the plan is full');
+select results_eq(format('select * from public.get_faq(%L)', :'faq2'), $$ values ('Q2', 'A2', false) $$, 'the worker sees the text, and that it isn''t learned');
+select is(public.learn_faq(:'faq2', 'Q2', 'Old text', 'test', 1, pg_temp.numbers(9)), false, 'a text that has changed since isn''t saved');
+select is(public.learn_faq(:'faq2', 'Old question', 'A2', 'test', 1, pg_temp.numbers(9)), false, 'also when only the question has');
+select is(public.learn_faq(:'faq2', 'Q2', 'A2', 'test', 1, pg_temp.numbers(9)), true, 'the text of now is');
+select is((select string_agg(concat_ws(' ', chunk_index, heading, content, token_count, embedding_model, url), ', ') from public.chunks where source_id = :'faq2'), '0 Q2 A2 1 test', 'as one piece, with the question above it');
+select results_eq(format('select is_learned from public.get_faq(%L)', :'faq2'), array[true], 'then it is learned');
+select is(pg_temp.try(format('select public.save_faq(%L, %L, %L, %L, %L)', :'a', :'bot_a', :'faq2', 'Q2', 'A2')), null, 'saving it unchanged leaves nothing to do');
+select is(public.retry_faq(:'a', :'faq2'), false, 'nor does trying it again');
+select is(public.fail_faq(:'faq2', 'stopped'), false, 'a late failure doesn''t touch it');
+select results_eq(format('select is_learned from public.get_faq(%L)', :'faq2'), array[true], 'and it is still learned');
+select public.set_source_status(:'faq2', 'failed', 'stopped');
+select results_eq(format('select is_learned from public.get_faq(%L)', :'faq2'), array[false], 'an old text that stays after a failure doesn''t count as learned');
+select is(public.fail_faq(:'faq2', 'daily_limit'), true, 'a failure is saved while it isn''t up to date');
+select is((select concat_ws(' ', status, status_reason) from public.sources where id = :'faq2'), 'learned daily_limit', 'with its reason, and the old text stays in use');
+select is(pg_temp.try(format('select public.retry_faq(%L, %L)', :'b', :'faq2')), 'NOT_FOUND', 'another account can''t try it again');
+select is(public.retry_faq(:'a', :'faq2'), true, 'its owner can');
+select is((select concat_ws(' ', status, status_reason, faq_answer) from public.sources where id = :'faq2'), 'pending A2', 'and it waits, with the text we have');
+select public.delete_source(:'a', :'faq2');
+select is(public.learn_faq(:'faq2', 'Q2', 'A2', 'test', 1, pg_temp.numbers(9)), false, 'an answer that was removed doesn''t come back');
+select is(pg_temp.try(format('select public.save_faq(%L, %L, %L, %L, %L)', :'a', :'bot_a', 'cccccccc-0000-0000-0000-000000000001', 'Q3', 'A3')), 'cccccccc-0000-0000-0000-000000000001', 'there is room again, and a new answer gets the id the browser picked');
+select is(pg_temp.try(format('select public.save_faq(%L, %L, %L, %L, %L)', :'a', :'bot_a', 'cccccccc-0000-0000-0000-000000000002', 'Q4', 'A4')), 'LIMIT_REACHED', 'which doesn''t get past the plan''s limit');
 
 -- PDFs
 select is(pg_temp.try(format('select public.add_pdf(%L, %L, %L, %L, 10)', :'a', :'bot_b', 'Prices', 'a/1.pdf')), 'NOT_FOUND', 'a PDF can''t go to another account''s bot');

@@ -175,11 +175,19 @@ isOneToOne: false
 "delete_source":
 { Args: { "p_account_id": string,"p_source_id": string }; Returns: string
                            },
+"fail_faq":
+{ Args: { "p_reason": string,"p_source_id": string }; Returns: boolean
+                           },
 "fail_job":
 { Args: { "p_detail"?: string,"p_error": string,"p_job_id": string }; Returns: undefined
                            },
 "finish_job_step":
 { Args: { "p_job_id": string,"p_outcome": string,"p_source_id": string }; Returns: boolean
+                           },
+"get_faq":
+{ Args: { "p_source_id": string }; Returns: {
+              "answer": string,"is_learned": boolean,"question": string
+            }[]
                            },
 "get_job":
 { Args: { "p_job_id": string }; Returns: {
@@ -195,6 +203,9 @@ isOneToOne: false
 { Args: { "p_source_id": string }; Returns: {
               "account_id": string,"bot_id": string,"content_hash": string,"job_id": string,"source_id": string,"status": string,"title": string,"type": string,"url": string,"website_url": string
             }[]
+                           },
+"learn_faq":
+{ Args: { "p_answer": string,"p_embedding": Json,"p_embedding_model": string,"p_question": string,"p_source_id": string,"p_token_count": number }; Returns: boolean
                            },
 "lock_account":
 { Args: { "p_account_id": string,"p_bot_id": string }; Returns: undefined
@@ -221,6 +232,9 @@ isOneToOne: false
                            },
 "resume_job":
 { Args: { "p_job_id": string,"p_round": number }; Returns: boolean
+                           },
+"retry_faq":
+{ Args: { "p_account_id": string,"p_source_id": string }; Returns: boolean
                            },
 "save_faq":
 { Args: { "p_account_id": string,"p_answer": string,"p_bot_id": string,"p_question": string,"p_source_id": string }; Returns: string

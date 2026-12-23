@@ -25,7 +25,7 @@ function cost(code: number): number {
     : 0.4;
 }
 
-function countTokens(text: string): number {
+export function countTokens(text: string): number {
   let tokens = 0;
   for (let i = 0; i < text.length; i++) tokens += cost(text.charCodeAt(i));
   return Math.ceil(tokens);

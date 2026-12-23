@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { type Browser, expect, type Page } from "@playwright/test";
 
@@ -89,6 +90,25 @@ export async function newOwner(browser: Browser) {
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page).toHaveURL(/\/app\/setup$/);
   return page;
+}
+
+/** What the bot's search finds, asked as our servers do. CI puts the local secret key in this file. */
+export async function search(botId: string, words: string): Promise<string[]> {
+  const file = readFileSync("apps/dashboard/.env.local", "utf8");
+  const key = /^SUPABASE_SECRET_KEY=(.+)$/m.exec(file)?.[1] ?? "";
+  const response = await fetch(`${supabase}/rest/v1/rpc/match_chunks`, {
+    method: "POST",
+    headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+    // The fake AI's numbers mean nothing, so only the words count here.
+    body: JSON.stringify({
+      p_bot_id: botId,
+      p_query: words,
+      p_embedding: JSON.stringify(Array(1024).fill(0.1)),
+    }),
+  });
+  expect(response.status).toBe(200);
+  const found: { content: string; keyword_match: boolean }[] = await response.json();
+  return found.filter((piece) => piece.keyword_match).map((piece) => piece.content);
 }
 
 /** Calls the Supabase API directly, with the sign-in this owner's browser holds. No PlugReply code in between. */
