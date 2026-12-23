@@ -232,6 +232,19 @@ Branch `feat/answers-score`. It also carries this plan, and the small docs chang
 - The "Search score" button on GitHub gets a choice: search or answers, and which AI.
 - **Check:** the scores of all candidates are in this plan, and you say which AI.
 
+**Search score of 23 Dec 2026, with the 50 new questions in other languages** (right page in the top 3; no AI answered yet)
+
+| Questions | Right page |
+| --- | --- |
+| English, known | 47 of 50, as before |
+| Hindi | 13 of 13 |
+| Tamil | 12 of 13 |
+| Tamil in English letters | 10 of 12 |
+| **Hindi in English letters** | **5 of 12** |
+
+- Unknown questions told apart by the search alone: 11 of 20, as before.
+- Hindi in English letters is the weak one, not Tamil as I had feared. The AI gets the top 5, not 3, so the answers may do a bit better. If they don't: let the AI turn such a question into English first. That costs more per answer, so Balaji decides.
+
 ### Pull request B: the database, and the shapes
 
 Branch `feat/chat-db`.
