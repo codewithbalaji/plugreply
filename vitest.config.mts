@@ -13,6 +13,15 @@ export default defineConfig({
       { test: { name: "evals", include: ["evals/*.test.ts"] } },
       { test: { name: "ui", include: ["packages/ui/src/**/*.test.ts"] } },
       {
+        oxc: { jsx: { runtime: "automatic", importSource: "preact" } },
+        test: {
+          name: "widget",
+          include: ["apps/widget/**/*.test.{ts,tsx}"],
+          environment: "jsdom",
+          globals: true, // lets Testing Library clean the page after each test
+        },
+      },
+      {
         plugins: [react()],
         test: {
           name: "dashboard",

@@ -1,0 +1,15 @@
+/** The same as defaultLook.color. Importing that one would bring zod along. */
+export const readyColor = "#0F766E";
+
+export const safeColor = (color: unknown): string =>
+  typeof color === "string" && /^#[0-9a-f]{6}$/i.test(color) ? color : readyColor;
+
+/** White or black, whichever can be read on this #rrggbb: at least 4.5:1. Where white fails, black never does. */
+export function textOn(color: string): "#FFFFFF" | "#000000" {
+  const part = (start: number) => {
+    const value = Number.parseInt(color.slice(start, start + 2), 16) / 255;
+    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  };
+  const light = 0.2126 * part(1) + 0.7152 * part(3) + 0.0722 * part(5);
+  return 1.05 / (light + 0.05) >= 4.5 ? "#FFFFFF" : "#000000";
+}
