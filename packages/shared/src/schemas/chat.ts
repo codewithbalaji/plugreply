@@ -3,6 +3,9 @@ import type { ApiError } from "../errors";
 import { limits } from "../limits";
 import type { BotLook } from "./bot-settings";
 
+/** Without what the database refuses: some control signs and half an emoji. Line ends and tabs stay. */
+const clean = (text: string) => text.replace(/[^\P{Cc}\n\t]|\p{Cs}/gu, " ").trim();
+
 /** The bot's key in the website's code. */
 export const publicKey = z.string().regex(/^pk_[0-9a-f]{36}$/);
 
@@ -27,11 +30,14 @@ export const sessionRequest = z
   .strictObject({
     publicKey,
     /** The website around the window, as the browser says it: https://yourshop.in */
-    origin: z.url({ protocol: /^https?$/ }).max(300),
+    origin: z
+      .url({ protocol: /^https?$/ })
+      .max(300)
+      .refine((url) => URL.parse(url)?.origin === url),
     /** What comes after ? can hold a name or an email, so it stops here. */
     pageUrl: z
       .string()
-      .transform((url) => url.replace(/[?#].*$/s, "").slice(0, limits.pageUrl))
+      .transform((url) => clean(url.replace(/[?#].*$/s, "").slice(0, limits.pageUrl)))
       .pipe(z.url({ protocol: /^https?$/ })),
     /** A random number that the window keeps in the browser. */
     visitorId: z.uuid(),
@@ -66,11 +72,7 @@ export type SessionResponse = {
 
 /** POST /api/v1/messages. The worker answers MESSAGE_TOO_LONG when only the length of `text` is wrong. */
 export const messageRequest = z.strictObject({
-  text: z
-    .string()
-    // The database refuses some control signs and half an emoji. Line ends and tabs stay.
-    .transform((text) => text.replace(/[^\P{Cc}\n\t]|\p{Cs}/gu, " ").trim())
-    .pipe(z.string().min(1).max(limits.message)),
+  text: z.string().transform(clean).pipe(z.string().min(1).max(limits.message)),
   /** The window picks it, once per question, so a resend is the same question. */
   clientMessageId: z.uuid(),
 });

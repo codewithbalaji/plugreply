@@ -585,7 +585,7 @@ export async function useMessage(
   return { allowed: row.allowed, used: row.used, limit: row.msg_limit };
 }
 
-/** When the AI failed or didn't know. Before saveAnswer: after it, nothing is given back. */
+/** When the AI failed or didn't know. saveAnswer does it too, so this is for a try that can't save. */
 export async function releaseMessage(
   db: Db,
   { accountId, questionId }: { accountId: string; questionId: number },
@@ -594,7 +594,8 @@ export async function releaseMessage(
 }
 
 /**
- * Saves how a question ended, once. `saved` is false when another try was faster. `counted` is for the
+ * Saves how a question ended, once. `saved` is false when another try was faster. Any outcome other than
+ * `answered` gives the message back, so an answer that was cut short halfway is `answered`. `counted` is for the
  * visitor's `done` event. Undefined when the chat was deleted meanwhile.
  */
 export async function saveAnswer(

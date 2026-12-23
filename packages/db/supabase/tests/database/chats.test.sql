@@ -1,7 +1,7 @@
 -- Visitors' chats: whose they are, resends, the month's messages and the day's AI answers. All of this runs in one
 -- transaction, so two at the same moment are played one after the other. The locks make them take turns.
 begin;
-select plan(94);
+select plan(113);
 
 -- Runs one statement and gives its first value, or the error.
 create function pg_temp.try(statement text) returns text language plpgsql as $$
@@ -91,6 +91,10 @@ update public.accounts set deleted_at = now() where id = :'b';
 select is((select count(*)::int from public.resolve_bot(:'key_b')), 0, 'or a deleted account''s');
 update public.accounts set deleted_at = null where id = :'b';
 select is((select count(*)::int from public.resolve_bot('pk_none')), 0, 'or an unknown key');
+insert into public.plans select 'old', 'Old', 0, 100, 1, 50, 2, 50, 14, '{en}', true, 'none', false, false, false;
+update public.accounts set plan_id = 'old' where id = :'a';
+select is((select count(*)::int from public.resolve_bot(:'key_a')), 0, 'or a bot whose plan has ended');
+update public.accounts set plan_id = 'free' where id = :'a';
 
 -- Seen on the website
 select public.mark_bot_seen(:'bot_a');
@@ -107,12 +111,18 @@ update public.accounts set period_anchor = now() - interval '240 hours' where id
 select is(public.current_period_start(:'a'), (now() at time zone 'utc')::date - 10, 'the month starts on the day of the account');
 update public.accounts set period_anchor = now() - interval '960 hours' where id = :'a';
 select is((select start > today - 40 and start <= today from (select public.current_period_start(:'a') as start, (now() at time zone 'utc')::date as today) d), true, 'and after a month a new one starts');
+update public.accounts set period_anchor = '2026-01-31 12:00+00' where id = :'a';
+select is((select start <= today and start > today - 32 and extract(day from start + 1) = 1 from (select public.current_period_start(:'a') as start, (now() at time zone 'utc')::date as today) d), true, 'an account that began on the 31st starts on the last day of every month');
 update public.accounts set period_anchor = now() where id = :'a';
+insert into public.usage (account_id, period_start, messages_used) values (:'a', (now() at time zone 'utc')::date - 31, 100);
+select is((select used from public.peek_usage(:'a')), 0, 'a new month starts from zero, also after a full one');
 
 -- Two stores
 select pg_temp.chat(:'a', :'bot_a', 'v1') as chat, pg_temp.chat(:'b', :'bot_b', 'v1') as chat_b \gset
 select is(pg_temp.ask(:'chat', 'mine') || ' ' || pg_temp.ask(:'chat_b', 'theirs'), 'new new', 'a visitor of each store asks');
 select is(pg_temp.use(:'chat', 'mine') || ', ' || pg_temp.use(:'chat_b', 'theirs'), 't 1 100, t 1 100', 'and each uses a message');
+select is((select messages_used from public.usage where account_id = :'a' and period_start <> public.current_period_start(:'a')), 100, 'the old month stays as it was');
+delete from public.usage where account_id = :'a' and period_start <> public.current_period_start(:'a');
 select is(pg_temp.run(:A, 'select * from public.conversations'), '1 rows', 'Store A reads its own chat');
 select is(pg_temp.run(:A, 'select * from public.messages'), '1 rows', 'its own messages');
 select is(pg_temp.run(:A, 'select * from public.usage'), '1 rows', 'and its own month');
@@ -151,13 +161,15 @@ from public.begin_message(:'a', :'bot_a', :'chat', md5('1')::uuid, 'Do you deliv
 select is(:'state' || ' ' || :'about', 'new Asha Kaveri Crafts {"tone": "formal"} {en} [] 0 100', 'a new question comes back with all that its answer needs');
 select is(pg_temp.ask(:'chat', '1'), 'writing', 'sent again at once: please wait');
 select is((select visitor_message_count || ' ' || (select count(*) from public.messages where conversation_id = :'chat') from public.conversations where id = :'chat'), '1 1', 'and it is saved once');
-update public.messages set answering_since = now() - interval '44 seconds' where id = :'question';
+update public.messages set answering_since = now() - interval '59 seconds' where id = :'question';
 select is(pg_temp.ask(:'chat', '1'), 'writing', 'a slow answer is still waited for');
-update public.messages set answering_since = now() - interval '46 seconds' where id = :'question';
-select is(pg_temp.ask(:'chat', '1'), 'new', 'after 45 seconds the resend takes over');
+update public.messages set answering_since = now() - interval '61 seconds' where id = :'question';
+select is(pg_temp.ask(:'chat', '1'), 'new', 'after 60 seconds the resend takes over');
 select is(pg_temp.ask(:'chat', '1'), 'writing', 'only one of them');
 select is(pg_temp.use(:'chat', '1'), 't 1 100', 'the question uses a message');
 select is(pg_temp.use(:'chat', '1'), 't 1 100', 'once, also when the first try had used it');
+select public.release_message(:'b', :'question');
+select is((select a.used || ' ' || b.used from public.peek_usage(:'a') a, public.peek_usage(:'b') b), '1 1', 'another account can''t give it back');
 
 -- Its answer
 insert into public.sources (account_id, bot_id, type, url, title, faq_question) values
@@ -188,6 +200,20 @@ select is(pg_temp.release(:'chat', '2'), 1, 'which is given back when the AI doe
 select is(pg_temp.release(:'chat', '2'), 1, 'once');
 select is(pg_temp.answer(:'chat', '2', 'not_found', 'test-ai'), 't f', 'and its answer isn''t counted');
 select is((select unanswered_count from public.conversations where id = :'chat'), 1, 'the chat knows how many the bot didn''t know');
+
+-- A first try that used a message and died, or was only slow
+select pg_temp.chat(:'a', :'bot_a', 'v4') as slow \gset
+select pg_temp.ask(:'slow', '1'), pg_temp.use(:'slow', '1');
+update public.messages set answering_since = now() - interval '61 seconds' where id = pg_temp.question(:'slow', '1');
+select pg_temp.ask(:'slow', '1');
+select is(pg_temp.answer(:'slow', '1', 'ai_unavailable', 'test-ai'), 't f', 'it died, and the resend has no answer: not counted');
+select is((select used from public.peek_usage(:'a')), 1, 'and the message is given back');
+select pg_temp.ask(:'slow', '2');
+update public.messages set answering_since = now() - interval '61 seconds' where id = pg_temp.question(:'slow', '2');
+select pg_temp.ask(:'slow', '2');
+select is(pg_temp.answer(:'slow', '2', 'not_found', 'test-ai'), 't f', 'it was slow, and ends while the resend is still searching');
+select is(pg_temp.use(:'slow', '2'), 't 1 100', 'the resend then uses no message');
+select is(pg_temp.answer(:'slow', '2', 'answered', 'test-ai'), 'f f', 'and changes nothing');
 update public.usage set messages_used = 0 where account_id = :'a';
 select public.release_message(:'a');
 select is((select used from public.peek_usage(:'a')), 0, 'the month never goes below zero');
@@ -215,7 +241,7 @@ select is(pg_temp.ask(:'chat', '3') || ' ' || pg_temp.ask(:'chat', '4'), 'new ne
 select is(pg_temp.use(:'chat', '3') || ', ' || pg_temp.use(:'chat', '4'), 't 100 100, f 100 100', 'the 100th passes and the 101st doesn''t');
 select is(pg_temp.ask(:'chat', '5'), 'month_limit', 'the next question stops before the search');
 select is(pg_temp.answer(:'chat', '5', 'limit_reached', null), 't f', 'and is saved with the contact buttons'' words');
-update public.messages set answering_since = now() - interval '46 seconds' where id = pg_temp.question(:'chat', '3');
+update public.messages set answering_since = now() - interval '61 seconds' where id = pg_temp.question(:'chat', '3');
 select is(pg_temp.ask(:'chat', '3') || ' ' || pg_temp.use(:'chat', '3'), 'new t 100 100', 'a question that used the last message may still be answered');
 select pg_temp.chat(:'a', :'bot_a', 'owner', true) as preview \gset
 select is(pg_temp.ask(:'preview', '1'), 'new', 'a try-out doesn''t need the month');
@@ -228,7 +254,20 @@ select is((select count(*)::int from public.save_answer(:'b', :'bot_b', :'chat',
 select is((select count(*)::int from public.save_answer(:'a', :'bot_a', :'long_chat', pg_temp.question(:'chat', '4'), 'x', 'answered')), 0, 'or for a question of another chat');
 select is((select concat_ws(' ', allowed, used) from public.use_message(:'b', pg_temp.question(:'chat', '4'))), 'f 0', 'and another account''s question uses nothing');
 
+-- Two bots of one account
+update public.accounts set plan_id = 'growth' where id = :'a';
+insert into public.bots (account_id, name, store_name, website_url) values (:'a', 'Asha Two', 'Kaveri Two', 'https://a2.example') returning id as bot_two \gset
+insert into public.sources (account_id, bot_id, type, url, title) values (:'a', :'bot_two', 'page', 'https://a2.example/', 'Second') returning id as second \gset
+update public.accounts set plan_id = 'free' where id = :'a';
+select isnt((select conversation_id::text from public.start_conversation(:'a', :'bot_two', 'v1', null, false, :'chat')), :'chat', 'a chat doesn''t go on at the account''s other bot');
+select is(pg_temp.try(format('select public.begin_message(%L, %L, %L, %L, %L)', :'a', :'bot_two', :'chat', md5('x'), 'Hi')), 'NOT_FOUND', 'or take its questions');
+select is((select count(*)::int from public.save_answer(:'a', :'bot_two', :'chat', pg_temp.question(:'chat', '4'), 'x', 'answered')), 0, 'or its answers');
+select is(public.answer_sources(:'bot_a', array[:'second']::uuid[]), '[]'::jsonb, 'or show its sources');
+
 -- Paused or deleted in the middle
+update public.accounts set plan_id = 'old' where id = :'a';
+select is(pg_temp.ask(:'chat', '6'), 'BOT_NOT_FOUND', 'a plan that has ended takes no question');
+update public.accounts set plan_id = 'free' where id = :'a';
 update public.bots set status = 'paused' where id = :'bot_a';
 select is(pg_temp.ask(:'chat', '6'), 'BOT_NOT_FOUND', 'a paused bot takes no question');
 select is(pg_temp.answer(:'chat', '4', 'answered', 'test-ai'), 't f', 'but what was being written is saved');
@@ -249,6 +288,12 @@ select pg_temp.answer(:'chat_two', '1', 'answered', 'test-ai');
 select is(pg_temp.ask(:'chat_two', '2'), 'day_limit', 'the fourth is refused');
 update public.messages set created_at = now() - interval '24 hours' where conversation_id = :'preview';
 select is(pg_temp.ask(:'chat_two', '2'), 'new', 'until 24 hours have passed');
+select is(pg_temp.use(:'chat_two', '2'), 't 2 100', 'it uses a message, and its try dies');
+update public.messages set answering_since = now() - interval '61 seconds' where id = pg_temp.question(:'chat_two', '2');
+update public.messages set created_at = now() where conversation_id = :'preview';
+select is(pg_temp.ask(:'chat_two', '2'), 'day_limit', 'sent again, the day is full');
+select is(pg_temp.answer(:'chat_two', '2', 'ai_unavailable', null), 't f', 'so it isn''t counted for the month');
+select is((select used from public.peek_usage(:'b')), 1, 'and the message is given back');
 
 -- A deleted account
 update public.accounts set deleted_at = now() where id = :'b';

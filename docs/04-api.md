@@ -106,7 +106,7 @@ The shapes are in `packages/shared/src/schemas/chat.ts`. `leadForm` joins in pha
 ```ts
 type SessionRequest = {
   publicKey: string;
-  origin: string;          // from the postMessage handshake (event.origin)
+  origin: string;          // from the postMessage handshake (event.origin), without a path or a slash at the end
   pageUrl: string;         // the website page. What comes after ? or # is cut off, then 2,000 chars
   visitorId: string;       // UUID kept in the window's localStorage
   turnstileToken?: string; // left out only with preview: the owner’s sign-in takes its place
@@ -154,7 +154,7 @@ Response: `text/event-stream`. Events, in order:
 | `done` | `{ counted: boolean }` | Always last on success |
 | `error` | `ApiError` | Only for rate limit, length, chat full or internal errors |
 
-A repeat `clientMessageId` within the conversation returns the saved answer as one `delta` + `done` without searching or counting again. While that answer is still being written (`begin_message` says `writing`), it returns `RATE_LIMITED` with `retryAfter`. The flow (rate limit, `peek_usage`, search, threshold, `use_message`, AI, `release_message`) is in PlugReply architecture, flow 4; keep the order exactly, because it is what keeps not-found and failed answers from being counted.
+A repeat `clientMessageId` within the conversation returns the saved answer as one `delta` + `done` without searching or counting again. While that answer is still being written (`begin_message` says `writing`), it returns `RATE_LIMITED` with `retryAfter`. The worker ends every try within 40 seconds, saving included: after 60 a resend may answer. The flow (rate limit, `peek_usage`, search, threshold, `use_message`, AI, `release_message`) is in PlugReply architecture, flow 4; keep the order exactly, because it is what keeps not-found and failed answers from being counted.
 
 ### POST /api/v1/leads
 

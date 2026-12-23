@@ -557,7 +557,8 @@ end $$;
 revoke all on function public.name_business(uuid, text) from public, anon, authenticated;
 
 -- Points a bot at another website, only while it has learned no page: pages of two websites must never mix.
--- The pages it couldn't read and the names go too, because they came from the old website.
+-- The pages it couldn't read and the names go too, because they came from the old website. So does "Live": nobody
+-- has put the button on the new one yet.
 create or replace function public.change_website(p_account_id uuid, p_bot_id uuid, p_host text) returns void
 language plpgsql security definer set search_path = public as $$
 declare v_name text := regexp_replace(p_host, '^www\.', '');
@@ -588,7 +589,9 @@ begin
     allowed_domains = array_replace(
       allowed_domains, regexp_replace(website_url, '^https://(www\.)?', ''), v_name),
     store_name = left(v_name, 60),
-    name = left(v_name, 35) || ' Help'
+    name = left(v_name, 35) || ' Help',
+    first_seen_at = null,
+    last_seen_at = null
   where id = p_bot_id;
 end $$;
 revoke all on function public.change_website(uuid, uuid, text) from public, anon, authenticated;

@@ -122,9 +122,9 @@ returns table (state text, question_id bigint, answer jsonb, name text, store_na
 language plpgsql security definer set search_path = public as $$
 #variable_conflict use_column
 declare
-  -- After this a try counts as dead, and a resend may answer. The worker gives the AI 15 seconds to start, and
-  -- the search and the rest of an answer need less than 30. Shorter, and two could write at once.
-  v_dead_after constant interval := '45 seconds';
+  -- After this a try counts as dead, and a resend may answer. The worker ends every try within 40 seconds, so
+  -- with 20 to spare two never write at once.
+  v_dead_after constant interval := '60 seconds';
   v_chat public.conversations; v_question public.messages; v_answer public.messages;
   v_bot record; v_state text; v_recent jsonb; v_used integer; v_limit integer;
 begin
@@ -201,8 +201,9 @@ end $$;
 revoke all on function public.begin_message(uuid, uuid, uuid, uuid, text) from public, anon, authenticated;
 
 -- Saves how a question ended, once. `saved` is false when another try was faster: then nothing changes.
--- Whether it counted for the month is what use_message and release_message left on the question, so call those
--- first. No row: the chat was deleted meanwhile, or the ids don't belong together.
+-- Whether it counted for the month is what use_message left on the question. An outcome other than 'answered'
+-- gives the message back here, also one that a dead first try used: nobody pays for contact buttons. So an answer
+-- that was cut short halfway is 'answered'. No row: the chat was deleted meanwhile, or the ids don't belong together.
 create or replace function public.save_answer(
   p_account_id uuid, p_bot_id uuid, p_conversation_id uuid, p_question_id bigint, p_text text, p_outcome text,
   p_source_ids uuid[] default '{}', p_model text default null, p_tokens_in integer default null,
@@ -210,7 +211,7 @@ create or replace function public.save_answer(
 returns table (saved boolean, counted boolean, sources jsonb)
 language plpgsql security definer set search_path = public as $$
 #variable_conflict use_column
-declare v_question public.messages; v_saved boolean;
+declare v_counted boolean; v_saved boolean;
 begin
   perform from public.accounts where id = p_account_id for no key update;
   perform from public.conversations
@@ -219,16 +220,21 @@ begin
   if not found then
     return;
   end if;
-  select m.* into v_question from public.messages m
-  where m.id = p_question_id and m.conversation_id = p_conversation_id and m.role = 'visitor';
-  if not found then
+  if not exists (
+    select from public.messages m
+    where m.id = p_question_id and m.conversation_id = p_conversation_id and m.role = 'visitor'
+  ) then
     return;
   end if;
+  if p_outcome <> 'answered' then
+    perform public.release_message(p_account_id, p_question_id); -- nothing when it has its answer already
+  end if;
+  select m.counted into v_counted from public.messages m where m.id = p_question_id;
 
   insert into public.messages (account_id, bot_id, conversation_id, question_id, role, content, outcome,
     source_ids, counted, model, tokens_in, tokens_out, latency_ms)
   values (p_account_id, p_bot_id, p_conversation_id, p_question_id, 'bot', left(p_text, 4000), p_outcome,
-    p_source_ids, v_question.counted, p_model, p_tokens_in, p_tokens_out, p_latency_ms)
+    p_source_ids, v_counted, p_model, p_tokens_in, p_tokens_out, p_latency_ms)
   on conflict (question_id) do nothing;
   v_saved := found;
   if v_saved then

@@ -18,7 +18,7 @@ export const limits = {
 
   // A visitor's chat
   message: 500,
-  chatQuestions: 30, // the same number is in begin_message
+  chatQuestions: 30, // begin_message has the same number, and a test compares them
   pageUrl: 2000,
 
   // How often in one minute

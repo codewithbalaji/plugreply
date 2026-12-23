@@ -26,6 +26,46 @@ language sql security definer set search_path = public as $$
 $$;
 revoke all on function public.mark_bot_seen(uuid) from public, anon, authenticated;
 
+-- Points a bot at another website, only while it has learned no page: pages of two websites must never mix.
+-- The pages it couldn't read and the names go too, because they came from the old website. So does "Live": nobody
+-- has put the button on the new one yet.
+create or replace function public.change_website(p_account_id uuid, p_bot_id uuid, p_host text) returns void
+language plpgsql security definer set search_path = public as $$
+declare v_name text := regexp_replace(p_host, '^www\.', '');
+begin
+  perform public.lock_account(p_account_id, p_bot_id);
+  if exists (
+    select from public.jobs where bot_id = p_bot_id and status in ('queued', 'running')
+      and updated_at >= now() - interval '15 minutes'
+  ) then
+    raise exception 'JOB_RUNNING';
+  end if;
+  if exists (
+    select from public.sources where bot_id = p_bot_id and type = 'page' and status = 'learned'
+  ) then
+    raise exception 'HAS_PAGES';
+  end if;
+
+  -- Closes a run that died, so a late worker can't bring back the old pages. A finished one no longer
+  -- makes the new website wait an hour, but the same address typed again (with or without www) does
+  -- wait. Both still count for the 10 runs a day.
+  update public.jobs
+  set status = 'cancelled', finished_at = coalesce(finished_at, now()), paused_until = null
+  where bot_id = p_bot_id and (status in ('queued', 'running') or v_name <> (
+    select regexp_replace(website_url, '^https://(www\.)?', '') from public.bots where id = p_bot_id));
+  delete from public.sources where bot_id = p_bot_id and type = 'page';
+  update public.bots
+  set website_url = 'https://' || p_host,
+    allowed_domains = array_replace(
+      allowed_domains, regexp_replace(website_url, '^https://(www\.)?', ''), v_name),
+    store_name = left(v_name, 60),
+    name = left(v_name, 35) || ' Help',
+    first_seen_at = null,
+    last_seen_at = null
+  where id = p_bot_id;
+end $$;
+revoke all on function public.change_website(uuid, uuid, text) from public, anon, authenticated;
+
 -- The messages an account used in one month. The month starts on the day of accounts.period_anchor.
 create table public.usage (
   account_id uuid not null references public.accounts (id) on delete cascade,
@@ -62,18 +102,19 @@ $$;
 revoke all on function public.peek_usage(uuid) from public, anon, authenticated;
 
 -- Uses one message, if there is one left. With the question's id, a question uses one only once, also when
--- its first try died after this and the visitor sends it again.
+-- its first try died after this and the visitor sends it again. Nothing for a question that has its answer:
+-- a slow first try was faster than this one.
 create or replace function public.use_message(p_account_id uuid, p_question_id bigint default null)
 returns table (allowed boolean, used integer, msg_limit integer)
 language plpgsql security definer set search_path = public, extensions as $$
-declare v_limit integer; v_period date; v_used integer; v_counted boolean;
+declare v_limit integer; v_period date; v_used integer; v_done boolean;
 begin
   if p_question_id is not null then
     perform from accounts where id = p_account_id for no key update;
-    select m.counted into v_counted from messages m
+    select m.counted or exists (select from messages a where a.question_id = m.id) into v_done from messages m
     where m.id = p_question_id and m.account_id = p_account_id and m.role = 'visitor';
-    if v_counted is null then return query select false, 0, 0; return; end if; -- the chat was deleted
-    if v_counted then
+    if v_done is null then return query select false, 0, 0; return; end if; -- the chat was deleted
+    if v_done then
       return query select true, p.used, p.msg_limit from peek_usage(p_account_id) p; return;
     end if;
   end if;
@@ -103,16 +144,16 @@ end $$;
 revoke all on function public.use_message(uuid, bigint) from public, anon, authenticated;
 
 -- Gives a message back when the AI failed or didn't know. With the question's id only once, and only before
--- its answer is saved. Never below zero.
+-- its answer is saved. Never below zero. When the month has just changed, it comes off the new one.
 create or replace function public.release_message(p_account_id uuid, p_question_id bigint default null)
 returns void
 language plpgsql security definer set search_path = public as $$
 begin
   if p_question_id is not null then
     perform from public.accounts where id = p_account_id for no key update;
-    update public.messages set counted = false
-    where id = p_question_id and account_id = p_account_id and role = 'visitor'
-      and counted and answering_since is not null;
+    update public.messages q set counted = false
+    where q.id = p_question_id and q.account_id = p_account_id and q.role = 'visitor' and q.counted
+      and not exists (select from public.messages a where a.question_id = q.id);
     if not found then
       return;
     end if;
@@ -247,9 +288,9 @@ returns table (state text, question_id bigint, answer jsonb, name text, store_na
 language plpgsql security definer set search_path = public as $$
 #variable_conflict use_column
 declare
-  -- After this a try counts as dead, and a resend may answer. The worker gives the AI 15 seconds to start, and
-  -- the search and the rest of an answer need less than 30. Shorter, and two could write at once.
-  v_dead_after constant interval := '45 seconds';
+  -- After this a try counts as dead, and a resend may answer. The worker ends every try within 40 seconds, so
+  -- with 20 to spare two never write at once.
+  v_dead_after constant interval := '60 seconds';
   v_chat public.conversations; v_question public.messages; v_answer public.messages;
   v_bot record; v_state text; v_recent jsonb; v_used integer; v_limit integer;
 begin
@@ -326,8 +367,9 @@ end $$;
 revoke all on function public.begin_message(uuid, uuid, uuid, uuid, text) from public, anon, authenticated;
 
 -- Saves how a question ended, once. `saved` is false when another try was faster: then nothing changes.
--- Whether it counted for the month is what use_message and release_message left on the question, so call those
--- first. No row: the chat was deleted meanwhile, or the ids don't belong together.
+-- Whether it counted for the month is what use_message left on the question. An outcome other than 'answered'
+-- gives the message back here, also one that a dead first try used: nobody pays for contact buttons. So an answer
+-- that was cut short halfway is 'answered'. No row: the chat was deleted meanwhile, or the ids don't belong together.
 create or replace function public.save_answer(
   p_account_id uuid, p_bot_id uuid, p_conversation_id uuid, p_question_id bigint, p_text text, p_outcome text,
   p_source_ids uuid[] default '{}', p_model text default null, p_tokens_in integer default null,
@@ -335,7 +377,7 @@ create or replace function public.save_answer(
 returns table (saved boolean, counted boolean, sources jsonb)
 language plpgsql security definer set search_path = public as $$
 #variable_conflict use_column
-declare v_question public.messages; v_saved boolean;
+declare v_counted boolean; v_saved boolean;
 begin
   perform from public.accounts where id = p_account_id for no key update;
   perform from public.conversations
@@ -344,16 +386,21 @@ begin
   if not found then
     return;
   end if;
-  select m.* into v_question from public.messages m
-  where m.id = p_question_id and m.conversation_id = p_conversation_id and m.role = 'visitor';
-  if not found then
+  if not exists (
+    select from public.messages m
+    where m.id = p_question_id and m.conversation_id = p_conversation_id and m.role = 'visitor'
+  ) then
     return;
   end if;
+  if p_outcome <> 'answered' then
+    perform public.release_message(p_account_id, p_question_id); -- nothing when it has its answer already
+  end if;
+  select m.counted into v_counted from public.messages m where m.id = p_question_id;
 
   insert into public.messages (account_id, bot_id, conversation_id, question_id, role, content, outcome,
     source_ids, counted, model, tokens_in, tokens_out, latency_ms)
   values (p_account_id, p_bot_id, p_conversation_id, p_question_id, 'bot', left(p_text, 4000), p_outcome,
-    p_source_ids, v_question.counted, p_model, p_tokens_in, p_tokens_out, p_latency_ms)
+    p_source_ids, v_counted, p_model, p_tokens_in, p_tokens_out, p_latency_ms)
   on conflict (question_id) do nothing;
   v_saved := found;
   if v_saved then

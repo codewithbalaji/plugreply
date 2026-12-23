@@ -34,18 +34,19 @@ $$;
 revoke all on function public.peek_usage(uuid) from public, anon, authenticated;
 
 -- Uses one message, if there is one left. With the question's id, a question uses one only once, also when
--- its first try died after this and the visitor sends it again.
+-- its first try died after this and the visitor sends it again. Nothing for a question that has its answer:
+-- a slow first try was faster than this one.
 create or replace function public.use_message(p_account_id uuid, p_question_id bigint default null)
 returns table (allowed boolean, used integer, msg_limit integer)
 language plpgsql security definer set search_path = public, extensions as $$
-declare v_limit integer; v_period date; v_used integer; v_counted boolean;
+declare v_limit integer; v_period date; v_used integer; v_done boolean;
 begin
   if p_question_id is not null then
     perform from accounts where id = p_account_id for no key update;
-    select m.counted into v_counted from messages m
+    select m.counted or exists (select from messages a where a.question_id = m.id) into v_done from messages m
     where m.id = p_question_id and m.account_id = p_account_id and m.role = 'visitor';
-    if v_counted is null then return query select false, 0, 0; return; end if; -- the chat was deleted
-    if v_counted then
+    if v_done is null then return query select false, 0, 0; return; end if; -- the chat was deleted
+    if v_done then
       return query select true, p.used, p.msg_limit from peek_usage(p_account_id) p; return;
     end if;
   end if;
@@ -75,16 +76,16 @@ end $$;
 revoke all on function public.use_message(uuid, bigint) from public, anon, authenticated;
 
 -- Gives a message back when the AI failed or didn't know. With the question's id only once, and only before
--- its answer is saved. Never below zero.
+-- its answer is saved. Never below zero. When the month has just changed, it comes off the new one.
 create or replace function public.release_message(p_account_id uuid, p_question_id bigint default null)
 returns void
 language plpgsql security definer set search_path = public as $$
 begin
   if p_question_id is not null then
     perform from public.accounts where id = p_account_id for no key update;
-    update public.messages set counted = false
-    where id = p_question_id and account_id = p_account_id and role = 'visitor'
-      and counted and answering_since is not null;
+    update public.messages q set counted = false
+    where q.id = p_question_id and q.account_id = p_account_id and q.role = 'visitor' and q.counted
+      and not exists (select from public.messages a where a.question_id = q.id);
     if not found then
       return;
     end if;

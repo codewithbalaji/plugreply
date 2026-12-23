@@ -18,9 +18,19 @@ test("the page's address loses what comes after ?, also when that is very long",
   }
 });
 
+test("the page's address is cleaned of what the database refuses, also where it is cut", () => {
+  const page = (pageUrl: string) => sessionRequest.parse({ ...session, pageUrl }).pageUrl;
+  expect(page("https://a.example/a\u0000b\ud83dc")).toBe("https://a.example/a b c");
+  const start = "https://a.example/".padEnd(1999, "x");
+  expect(page(`${start}🙂`)).toBe(start);
+});
+
 test.each([
   ["a script as the page", { pageUrl: "javascript:alert(1)" }],
   ["a script as the website", { origin: "javascript:alert(1)" }],
+  ["a page as the website", { origin: "https://a.example/shipping" }],
+  ["a slash after the website", { origin: "https://a.example/" }],
+  ["a name before the website", { origin: "https://a.example@evil.example" }],
   ["another kind of key", { publicKey: "pk_123" }],
   ["a visitor who isn't a random number", { visitorId: "priya@example.com" }],
   ["no human check", { turnstileToken: undefined }],
@@ -28,6 +38,13 @@ test.each([
 ])("a chat can't start with %s", (_name, change) => {
   expect(sessionRequest.safeParse({ ...session, ...change }).success).toBe(false);
 });
+
+test.each(["https://a.example", "http://localhost:3000", "https://www.a.example:8443"])(
+  "a chat can start on %s",
+  (origin) => {
+    expect(sessionRequest.parse({ ...session, origin }).origin).toBe(origin);
+  },
+);
 
 test("a try-out needs no human check, and a chat can go on", () => {
   const body = { ...session, turnstileToken: undefined, preview: true, conversationId: id };

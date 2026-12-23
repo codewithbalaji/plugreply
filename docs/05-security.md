@@ -56,7 +56,7 @@ How PlugReply keeps each business’s data apart, keeps visitors and owners safe
 
 - Turnstile once per chat session (invisible in most cases). The token is checked on the server with the secret and the visitor’s IP and is used once.
 - Session tokens: HS256 with a 32-byte secret, 30 minutes, bound to bot, conversation, visitor and origin. A new secret can be added beside the old one (`kid` in the header) so keys can be changed without breaking open chats.
-- Rate limits per chat, per IP and per bot (API spec). When a bot gets more than 300 messages a minute, the owner gets an email and the bot answers with contact options only for 10 minutes.
+- Rate limits per chat, per IP and per bot (API spec). Over 30 messages a minute for one bot, visitors are asked to wait a moment. There is no email about it.
 - Lead form: Turnstile already passed; plus a hidden field that bots fill and people don’t; at most 5 lead or handover submissions per chat an hour.
 
 ### Safe on the business’s page

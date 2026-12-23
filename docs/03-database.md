@@ -272,7 +272,7 @@ A job is one run over a website. A PDF or an answer has no job, because its own 
 
 `confirm_website(p_account_id, p_bot_id)` keeps the owner’s word that we may use the website (the tick box): for which address, who and when. `create_job` refuses with `NOT_CONFIRMED` while `confirmed_url` isn’t the bot’s `website_url`, so a new address asks again, and a bot made before we asked is asked at its next start. A run that is already going isn’t stopped, and what the bot knows stays. The first yes for an address stays: a second one, from an old tab for example, doesn’t move its date. `create_job` copies the word onto the run, so when the bot moves to another address we can still show who said yes, when, and for which website we read. The owner can read these columns, as in `bots`, and never write them. They go when the bot or the account is deleted.
 
-`change_website(p_account_id, p_bot_id, p_host)` points a bot at another website. `POST /api/bots/:botId/learn` calls it before `create_job`. It refuses with `NOT_FOUND` for another account’s bot, `JOB_RUNNING` while a live run is going, and `HAS_PAGES` once a page is learned. It deletes the pages the bot couldn’t read, swaps the old address in `allowed_domains`, and sets both names back to the address, because they came from the old website. The bot’s earlier runs become `cancelled`: a run that died is closed, so its late worker can’t bring back old pages, and the new website doesn’t wait an hour for the old one. When the same address is typed again, with or without `www.`, runs that had ended stay as they are, so the hour’s rest stays too. All of them still count for the 10 runs a day. In phase 4, when owners can type their own names in Look, that reset must keep a name the owner typed.
+`change_website(p_account_id, p_bot_id, p_host)` points a bot at another website. `POST /api/bots/:botId/learn` calls it before `create_job`. It refuses with `NOT_FOUND` for another account’s bot, `JOB_RUNNING` while a live run is going, and `HAS_PAGES` once a page is learned. It deletes the pages the bot couldn’t read, swaps the old address in `allowed_domains`, and sets both names back to the address, because they came from the old website. The bot’s earlier runs become `cancelled`: a run that died is closed, so its late worker can’t bring back old pages, and the new website doesn’t wait an hour for the old one. When the same address is typed again, with or without `www.`, runs that had ended stay as they are, so the hour’s rest stays too. All of them still count for the 10 runs a day. In phase 4, when owners can type their own names in Look, that reset must keep a name the owner typed. It also empties `first_seen_at` and `last_seen_at`, so the bot isn’t “Live” on a website where nobody put the button.
 
 One known gap, only inside the owner’s own bot: `name_business` doesn’t check which run calls it, so a worker that was quiet for over 15 minutes could still put the old website’s name on a bot whose address just changed.
 
@@ -399,7 +399,7 @@ create table public.alerts (
   account_id uuid references public.accounts(id) on delete cascade, -- null only for operator alerts
   kind text not null check (kind in
     ('lead','handover','daily_summary','usage_80','usage_100','payment_failed','payment_method',
-     'learn_done','bot_live','bot_busy','install_steps','account_deleted','operator')),
+     'learn_done','bot_live','install_steps','account_deleted','operator')),
   dedupe_key text not null unique,             -- lead:<id>, usage_80:<account>:<period>, daily:<account>:<date>
   payload jsonb not null default '{}',         -- ids only (plus the address for install_steps); the sender reads fresh data
   status text not null default 'pending' check (status in ('pending','sent','failed','skipped')),
@@ -474,11 +474,11 @@ All functions below are `security definer` with a fixed `search_path`. After eac
 | `resolve_bot(p_public_key)` | Chat API, session start | Returns bot id, account id, names, allowed domains, look, rules, languages, status and `show_powered_by`, or nothing if the bot, account or plan is not active. `languages` are the plan’s: `bots.languages` is `{en}` for everybody until a screen lets the owner choose |
 | `current_period_start(p_account_id)` | Usage functions | The latest monthly anniversary of `period_anchor` (UTC), for every plan. The billing webhook moves `period_anchor` when a plan starts, so yearly plans still get their messages monthly |
 | `peek_usage(p_account_id)` | `begin_message` | Returns used and limit, no change (cheap early exit) |
-| `use_message(p_account_id, p_question_id)` | Chat API, before calling the AI. Not for a try-out | Adds one message if under the limit, in one atomic step; returns allowed, used, limit. With the question’s id a question uses one only once, also when its first try died and it is sent again. A deleted chat: not allowed |
-| `release_message(p_account_id, p_question_id)` | Chat API, when the AI fails or doesn’t know, before `save_answer` | Gives the message back (minus one, never below zero). With the question’s id only once, and not after its answer is saved |
+| `use_message(p_account_id, p_question_id)` | Chat API, before calling the AI. Not for a try-out | Adds one message if under the limit, in one atomic step; returns allowed, used, limit. With the question’s id a question uses one only once, also when its first try died and it is sent again, and none when it has its answer already. A deleted chat: not allowed |
+| `release_message(p_account_id, p_question_id)` | Chat API, when the AI fails or doesn’t know, and `save_answer` | Gives the message back (minus one, never below zero). With the question’s id only once, and not after its answer is saved. When the month has just changed, the message comes off the new month: rare, and good for the owner, so we accept it |
 | `start_conversation(p_account_id, p_bot_id, p_visitor_id, p_page_url, p_is_preview, p_conversation_id)` | Chat API, session | A new chat. Or the one with this id and its last 30 messages, when it is of the same visitor and bot and its last message is under 24 hours old. A try-out goes on only as a try-out. Cuts what comes after `?` or `#` from the page’s address |
 | `begin_message(p_account_id, p_bot_id, p_conversation_id, p_client_message_id, p_text)` | Chat API, right after the speed limits | Saves the question once and says what to do: see below |
-| `save_answer(p_account_id, p_bot_id, p_conversation_id, p_question_id, p_text, p_outcome, p_source_ids, p_model, p_tokens_in, p_tokens_out, p_latency_ms)` | Chat API | Saves how a question ended, once. Returns saved, counted, and up to 3 sources with title and address. A second call changes nothing. No row when the chat was deleted meanwhile |
+| `save_answer(p_account_id, p_bot_id, p_conversation_id, p_question_id, p_text, p_outcome, p_source_ids, p_model, p_tokens_in, p_tokens_out, p_latency_ms)` | Chat API | Saves how a question ended, once. Any outcome other than `answered` gives the question’s message back, also one that a dead first try used. So an answer that was cut short halfway is saved as `answered`, and counts. Returns saved, counted, and up to 3 sources with title and address. A second call changes nothing. No row when the chat was deleted meanwhile |
 | `answer_sources(p_bot_id, p_source_ids)` | Only inside the three above | Title and address of up to 3 sources of this bot. An answer’s title is its question |
 | `match_chunks(p_bot_id, p_embedding, p_query, p_match_count, p_candidates)` | Chat API | Hybrid search inside one bot; returns chunk, source, url, heading, content, similarity, whether a keyword matched, score |
 | `replace_source_chunks(p_source_id, p_title, p_content_hash, p_embedding_model, p_chunks jsonb)` | Learning worker | Deletes and re-inserts a source’s chunks in one transaction, sets status learned. Raises `REMOVED` when the page is no longer wanted |
@@ -528,11 +528,12 @@ Every phase 2 function that writes locks the account’s row first and only then
 
 It raises `NOT_FOUND` (the ids don’t belong together, or the chat or account was deleted), `BOT_NOT_FOUND` (paused) and `CHAT_TOO_LONG` (the 31st question).
 
-- **45 seconds** after a try started it counts as dead, and a resend may answer. The worker gives the AI 15 seconds to start, and the search and the rest of an answer need less than 30. If the first try was only slow, the first answer saved wins.
-- **The day’s limit** counts saved answers with a `model`, try-outs too, plus every question marked as being answered in the last 45 seconds. So many questions at once can’t pass it. `model` must be saved whenever the AI was asked, also for `not_found`.
+- **60 seconds** after a try started it counts as dead, and a resend may answer. **The chat worker must end every try within 40 seconds**, saving included, so two never write at once. If it happens all the same, the first answer saved wins, and the question counts once at most.
+- **The day’s limit** counts saved answers with a `model`, try-outs too, plus every question marked as being answered in the last 60 seconds. So many questions at once can’t pass it. `model` must be saved whenever the AI was asked, also for `not_found`.
 - No call holds a lock while the AI writes: each one is short, and a chat deleted between two of them is simply not there any more.
+- It waits for the account’s row, so also while the same account’s learning saves the pieces of a page. How long that is, is measured when the chat worker answers (pull request F of phase 3).
 
-The three that must be exactly right. All of them were run against Supabase Postgres 17 on 22 Dec 2026, including 50 calls at once to `use_message` at 99 of 100 (one got through). `use_message` got its second argument on 23 Dec 2026; the counting itself is the same:
+The three that must be exactly right. All of them were run against Supabase Postgres 17 on 22 Dec 2026, including 50 calls at once to `use_message` at 99 of 100 (one got through). `use_message` got its second argument on 23 Dec 2026; the counting itself is the same, and `packages/db/scripts/at-once.mjs` repeats that test in CI:
 
 ```sql
 create or replace function public.current_period_start(p_account_id uuid) returns date
@@ -544,18 +545,19 @@ language sql stable security definer set search_path = public as $$
 $$;
 
 -- Uses one message, if there is one left. With the question's id, a question uses one only once, also when
--- its first try died after this and the visitor sends it again.
+-- its first try died after this and the visitor sends it again. Nothing for a question that has its answer:
+-- a slow first try was faster than this one.
 create or replace function public.use_message(p_account_id uuid, p_question_id bigint default null)
 returns table (allowed boolean, used integer, msg_limit integer)
 language plpgsql security definer set search_path = public, extensions as $$
-declare v_limit integer; v_period date; v_used integer; v_counted boolean;
+declare v_limit integer; v_period date; v_used integer; v_done boolean;
 begin
   if p_question_id is not null then
     perform from accounts where id = p_account_id for no key update;
-    select m.counted into v_counted from messages m
+    select m.counted or exists (select from messages a where a.question_id = m.id) into v_done from messages m
     where m.id = p_question_id and m.account_id = p_account_id and m.role = 'visitor';
-    if v_counted is null then return query select false, 0, 0; return; end if; -- the chat was deleted
-    if v_counted then
+    if v_done is null then return query select false, 0, 0; return; end if; -- the chat was deleted
+    if v_done then
       return query select true, p.used, p.msg_limit from peek_usage(p_account_id) p; return;
     end if;
   end if;
