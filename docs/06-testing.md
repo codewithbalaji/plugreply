@@ -36,7 +36,8 @@ One Vitest setup at the root with a project for each part (shared, dashboard, wi
 - Test what an owner or visitor sees and does: find things by label or role, type, click, read the message. Don’t test class names or internal state.
 - Every form: the good path, each error message, and the saving state. Every list: loading, empty, error and filled.
 - Text from visitors and owners stays text: a message with `<img onerror>` shows as letters.
-- Words on screen: none of the banned words in the plain-words table.
+- Words on screen: none of the banned words in the plain-words table. The chat’s words are in `packages/shared/src/i18n/en.json`, and a test reads them all.
+- To look at the chat button and window without our server: `pnpm --filter @plugreply/widget demo`, then http://localhost:4170. It is a made-up website with every state to try, also on websites that are hard to live in. It is not in `pnpm dev`.
 - Vitest can’t test pages that load data on the server (async Server Components). Playwright covers those, and layout, dark mode and real browsers.
 
 ## Database tests (pgTAP)
@@ -134,7 +135,7 @@ On each: the button appears within 2 seconds of page load, the page’s own layo
 
 | Check | Target | How |
 | --- | --- | --- |
-| Loader size | Under 10 KB gzipped | CI size check (`size-limit`) |
+| Loader size | Under 10 KB gzipped | `pnpm build` fails when it is bigger (`apps/widget/build.mjs`) |
 | First word of an answer | Under 2 s at the 75th percentile | Logged per message; reported in the operator view |
 | Config response | Under 200 ms from cache | k6 |
 | Chats list with 10,000 chats | Under 1 s | `db:seed:volume` + Playwright timing |

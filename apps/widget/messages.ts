@@ -1,0 +1,21 @@
+import type { BotConfig } from "@plugreply/shared/schemas/chat";
+
+/** What the chat window tells the page around it. */
+export type FromWindow =
+  /** The window is ready. */
+  | { type: "pr:hello"; v: 1 }
+  /** The visitor closed the chat. */
+  | { type: "pr:resize"; v: 1; state: "closed" };
+
+/** What the page tells the window: after pr:hello, and each time the chat opens again. */
+export type ToWindow = {
+  type: "pr:init";
+  v: 1;
+  /** The website's page, without what comes after ? or #. */
+  pageUrl: string;
+  /** The visitor opened the chat, so the cursor goes there. False: it opened by itself. */
+  open: boolean;
+  config: BotConfig;
+  /** Only in a try-out inside the dashboard: the owner's sign-in. */
+  accessToken?: string;
+};

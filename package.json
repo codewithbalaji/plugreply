@@ -9,6 +9,7 @@
     "prepare": "git config core.hooksPath .githooks",
     "dev": "turbo run dev",
     "build": "turbo run build",
+    "build:widget": "pnpm --filter @plugreply/widget build",
     "lint": "biome ci .",
     "format": "biome check --write .",
     "typecheck": "turbo run typecheck && tsc -p e2e",

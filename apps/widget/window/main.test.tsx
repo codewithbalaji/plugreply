@@ -1,0 +1,546 @@
+import { createRequire } from "node:module";
+import { act, fireEvent, screen, waitFor } from "@testing-library/preact";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+
+const key = `pk_${"a1".repeat(18)}`;
+const site = "https://kaveri.example";
+const chatId = "11111111-1111-4111-8111-111111111111";
+const welcome = "Vanakkam! What are you looking for?";
+const config = {
+  publicKey: key,
+  name: "Kaveri Help",
+  look: { color: "#FFE600" },
+  welcome,
+  suggestedQuestions: ["How long is delivery?", "What are your prices?"],
+  showPoweredBy: true,
+};
+const contact = { whatsapp: "https://wa.me/919876543210?text=Hi", email: "mailto:hi@a.example" };
+
+type Body = Record<string, string>;
+type Answer = (body: Body, headers: Record<string, string>) => Response | Promise<Response>;
+const session = vi.fn<Answer>();
+const messages = vi.fn<Answer>();
+const human = vi.fn<(options: Record<string, (value?: string) => void>) => void>();
+const told = vi.fn();
+let listeners: [string, EventListener][] = [];
+let online = true;
+
+const refuse = (status: number, code: string, message = "", retryAfter?: number) =>
+  Response.json({ error: { code, message, retryAfter } }, { status });
+const events = (...all: [string, unknown][]) =>
+  new Response(
+    all.map(([name, data]) => `event: ${name}\ndata: ${JSON.stringify(data)}\n\n`).join(""),
+  );
+const meta: [string, unknown] = ["meta", { messageId: chatId, conversationId: chatId }];
+const done: [string, unknown] = ["done", { counted: true }];
+const answer = (text: string) => events(meta, ["delta", { text }], done);
+
+beforeEach(() => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  online = true;
+  localStorage.clear();
+  session
+    .mockReset()
+    .mockImplementation(() =>
+      Response.json({ token: "pass-1", expiresAt: "", conversationId: chatId, history: [] }),
+    );
+  messages.mockReset().mockImplementation(() => answer("In 3 days."));
+  human.mockReset().mockImplementation(({ callback }) => callback?.("human-token"));
+  told.mockReset();
+  vi.stubGlobal(
+    "fetch",
+    (path: string, init: { body: string; headers: Record<string, string> }) => {
+      const door = { "/api/v1/session": session, "/api/v1/messages": messages }[path];
+      return Promise.resolve(door?.(JSON.parse(init.body), init.headers));
+    },
+  );
+  vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener: () => {} }));
+  vi.spyOn(navigator, "onLine", "get").mockImplementation(() => online);
+  vi.spyOn(window, "postMessage").mockImplementation(told as never);
+  vi.spyOn(document.head, "append").mockImplementation((script) => {
+    window.turnstile = {
+      render: (_box, options) => {
+        human(options as never);
+        return "id";
+      },
+      remove: () => {},
+    };
+    (script as HTMLScriptElement).onload?.(new Event("load"));
+  });
+  const add = window.addEventListener.bind(window);
+  vi.spyOn(window, "addEventListener").mockImplementation((name: string, listener: unknown) => {
+    listeners.push([name, listener as EventListener]);
+    add(name, listener as EventListener);
+  });
+});
+afterEach(() => {
+  for (const [name, listener] of listeners) window.removeEventListener(name, listener);
+  listeners = [];
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  document.body.innerHTML = "";
+});
+
+const say = (data: unknown, origin = site, source: Window | null = window) =>
+  act(() => {
+    window.dispatchEvent(new MessageEvent("message", { data, origin, source }));
+  });
+const init = (more = {}) => ({
+  type: "pr:init",
+  v: 1,
+  pageUrl: `${site}/shipping`,
+  open: true,
+  config,
+  ...more,
+});
+async function load(preview = "false") {
+  document.body.innerHTML = `<div id="app" data-key="${key}" data-turnstile="site-key" data-preview="${preview}"></div>`;
+  vi.resetModules();
+  await import("./main");
+}
+async function open(message = init()) {
+  await load();
+  await say(message);
+}
+const box = () => screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Type your question" });
+const type = (value: string) => fireEvent.input(box(), { target: { value } });
+async function ask(text: string) {
+  type(text);
+  await waitFor(() => expect(sendButton().disabled).toBe(false));
+  fireEvent.keyDown(box(), { key: "Enter" });
+}
+const pass = (ms: number) =>
+  act(async () => {
+    await vi.advanceTimersByTimeAsync(ms);
+  });
+const sent = () => messages.mock.calls.map(([body]) => body);
+const sendButton = () => screen.getByRole<HTMLButtonElement>("button", { name: "Send" });
+
+test("says hello, then shows the welcome, the questions and our own lines", async () => {
+  await load();
+  expect(told).toHaveBeenCalledExactlyOnceWith({ type: "pr:hello", v: 1 }, "*");
+  expect(document.body.textContent).toBe("");
+  await say(init());
+  screen.getByRole("heading", { name: "Kaveri Help" });
+  screen.getByText(welcome);
+  screen.getByText("AI answers. Check important details with us.");
+  screen.getByText("Powered by PlugReply");
+  await waitFor(() => expect(document.activeElement).toBe(box()));
+  expect(document.documentElement.style.getPropertyValue("--on-bot")).toBe("#000000");
+});
+
+test("a tapped question starts one chat and shows the answer with its pages", async () => {
+  const items = [
+    { title: "Shipping policy", url: `${site}/shipping` },
+    { title: "Prices.pdf", url: null },
+    { title: "Bad", url: "javascript:alert(1)" },
+  ];
+  messages.mockResolvedValue(
+    events(
+      meta,
+      ["delta", { text: "In **3** days. " }],
+      ["delta", { text: "Free above ₹999." }],
+      ["sources", { items }],
+      done,
+    ),
+  );
+  await open();
+  fireEvent.click(screen.getByRole("button", { name: "How long is delivery?" }));
+  const link = await screen.findByRole<HTMLAnchorElement>("link", { name: "Shipping policy" });
+  expect(link.href).toBe(`${site}/shipping`);
+  expect(link.rel).toBe("noopener noreferrer nofollow ugc");
+  expect(screen.getAllByRole("link")).toHaveLength(1);
+  screen.getByText("From: Prices.pdf");
+  expect(screen.getByRole("log").textContent).toContain("In 3 days. Free above ₹999.");
+  expect(screen.queryByRole("button", { name: "What are your prices?" })).toBeNull();
+
+  expect(session).toHaveBeenCalledExactlyOnceWith(
+    {
+      publicKey: key,
+      origin: site,
+      pageUrl: `${site}/shipping`,
+      visitorId: expect.stringMatching(/^[0-9a-f-]{36}$/),
+      turnstileToken: "human-token",
+    },
+    { "content-type": "application/json" },
+  );
+  expect(messages.mock.calls[0]).toEqual([
+    { text: "How long is delivery?", clientMessageId: expect.stringMatching(/^[0-9a-f-]{36}$/) },
+    { "content-type": "application/json", authorization: "Bearer pass-1" },
+  ]);
+});
+
+test("the dots come after a moment, and go when the first sentence is there", async () => {
+  let write: ReadableStreamDefaultController<Uint8Array> | undefined;
+  messages.mockResolvedValue(
+    new Response(
+      new ReadableStream({
+        start(controller) {
+          write = controller;
+        },
+      }),
+    ),
+  );
+  await open();
+  await ask("Delivery?");
+  expect(screen.queryByRole("img", { name: "Writing an answer" })).toBeNull();
+  await pass(350);
+  screen.getByRole("img", { name: "Writing an answer" });
+  expect(screen.getByRole("log").getAttribute("aria-busy")).toBe("true");
+  // One question at a time
+  type("Another?");
+  fireEvent.keyDown(box(), { key: "Enter" });
+  expect(box().value).toBe("Another?");
+  const encode = (text: string) => new TextEncoder().encode(text);
+  write?.enqueue(encode('event: delta\ndata: {"text":"In 3 days."}\n\n'));
+  await screen.findByText("In 3 days.");
+  expect(screen.queryByRole("img", { name: "Writing an answer" })).toBeNull();
+  write?.enqueue(encode('event: done\ndata: {"counted":true}\n\n'));
+  await waitFor(() => expect(sendButton().disabled).toBe(false));
+  expect(sent()).toHaveLength(1);
+});
+
+test("what the bot doesn't know comes with buttons that lead to the business", async () => {
+  const text = "I'm not sure about that. You can ask us directly.";
+  messages.mockResolvedValue(
+    events(
+      meta,
+      ["fallback", { reason: "not_found", text, contact }],
+      ["done", { counted: false }],
+    ),
+  );
+  await open();
+  await ask("Do you sell cars?");
+  await screen.findByText(text);
+  const href = (name: string) => screen.getByRole("link", { name }).getAttribute("href");
+  expect([href("Chat on WhatsApp"), href("Send an email")]).toEqual([
+    contact.whatsapp,
+    contact.email,
+  ]);
+  expect(screen.queryByText("Please check this with us.")).toBeNull();
+});
+
+test.each([
+  ["no buttons without a number or an email", { whatsapp: null, email: null }],
+  ["no buttons to somewhere else", { whatsapp: "javascript:alert(1)", email: "https://a.example" }],
+])("%s, and ready words when there are none", async (_name, links) => {
+  messages.mockResolvedValue(
+    events(meta, ["fallback", { reason: "limit_reached", text: "", contact: links }], done),
+  );
+  await open();
+  await ask("Hello?");
+  await screen.findByText("I can’t answer right now.");
+  expect(screen.queryAllByRole("link")).toEqual([]);
+});
+
+test("an answer that stops half way stays, and asks to check with the business", async () => {
+  const fallback = { reason: "ai_unavailable", text: "Not shown", contact };
+  messages.mockResolvedValue(
+    events(meta, ["delta", { text: "In 3 days." }], ["fallback", fallback], done),
+  );
+  await open();
+  await ask("Delivery?");
+  await screen.findByText("Please check this with us.");
+  screen.getByText("In 3 days.");
+  screen.getByRole("link", { name: "Chat on WhatsApp" });
+  expect(screen.queryByText("Not shown")).toBeNull();
+});
+
+test("Enter sends, but not with Shift, and not while a letter is being put together", async () => {
+  await open();
+  type("வணக்கம்");
+  fireEvent.keyDown(box(), { key: "Enter", isComposing: true });
+  fireEvent.keyDown(box(), { key: "Enter", shiftKey: true });
+  expect(box().value).toBe("வணக்கம்");
+  fireEvent.keyDown(box(), { key: "Enter" });
+  expect(box().value).toBe("");
+  await waitFor(() => expect(sent()).toMatchObject([{ text: "வணக்கம்" }]));
+});
+
+test("the counter shows near the end, and a text that is too long can't be sent", async () => {
+  await open();
+  type("a".repeat(399));
+  expect(screen.getByRole("status").textContent).toBe("");
+  type(`  ${"a".repeat(480)}  `);
+  screen.getByText("Letters left: 20");
+  type("a".repeat(503));
+  screen.getByText("Too long. Letters to remove: 3");
+  expect(sendButton().disabled).toBe(true);
+  fireEvent.keyDown(box(), { key: "Enter" });
+  expect(messages).not.toHaveBeenCalled();
+  type("   ");
+  expect(sendButton().disabled).toBe(true);
+});
+
+test("Escape and the button close the chat, and opening it again brings the cursor back", async () => {
+  await open();
+  fireEvent.keyDown(document.body, { key: "Escape" });
+  fireEvent.click(screen.getByRole("button", { name: "Close chat" }));
+  const closed = [{ type: "pr:resize", v: 1, state: "closed" }, site];
+  expect(told.mock.calls.slice(1)).toEqual([closed, closed]);
+  box().blur();
+  await say(init());
+  await waitFor(() => expect(document.activeElement).toBe(box()));
+  expect(session).toHaveBeenCalledOnce();
+});
+
+test("an old pass is renewed, and the same question goes again once", async () => {
+  messages.mockResolvedValueOnce(refuse(401, "SESSION_EXPIRED"));
+  await open();
+  await ask("Delivery?");
+  await screen.findByText("In 3 days.");
+  expect(session.mock.calls[1]?.[0]).toMatchObject({ conversationId: chatId });
+  expect(human).toHaveBeenCalledTimes(2);
+  expect(sent()[1]).toEqual(sent()[0]);
+
+  messages.mockClear().mockImplementation(() => refuse(401, "SESSION_EXPIRED"));
+  await ask("Again?");
+  await screen.findByText("Something went wrong. Please try again.");
+  expect(sent()).toHaveLength(2);
+});
+
+test("an answer that breaks off is asked for again with the same id, and shown once", async () => {
+  messages.mockResolvedValueOnce(events(meta, ["delta", { text: "In 3" }]));
+  await open();
+  await ask("Delivery?");
+  await screen.findByText("In 3");
+  await pass(1000);
+  await screen.findByText("In 3 days.");
+  expect(screen.queryByText("In 3")).toBeNull();
+  expect(sent()).toHaveLength(2);
+  expect(sent()[1]).toEqual(sent()[0]);
+});
+
+test("when the server still writes the broken answer, we wait and don't blame the visitor", async () => {
+  messages
+    .mockResolvedValueOnce(events(meta))
+    .mockResolvedValueOnce(refuse(429, "RATE_LIMITED", "", 7));
+  await open();
+  await ask("Delivery?");
+  await pass(1100);
+  await waitFor(() => expect(sent()).toHaveLength(2));
+  expect(screen.queryByText(/sending messages quickly/)).toBeNull();
+  await pass(7100);
+  await screen.findByText("In 3 days.");
+  expect(new Set(sent().map(({ clientMessageId }) => clientMessageId)).size).toBe(1);
+});
+
+test("after two breaks the visitor decides, with the same question", async () => {
+  messages.mockImplementation(() => Promise.reject(new TypeError("Failed to fetch")));
+  await open();
+  await ask("Delivery?");
+  await pass(1100);
+  await screen.findByText("Something went wrong. Please try again.");
+  expect(sent()).toHaveLength(2);
+  messages.mockImplementation(() => answer("In 3 days."));
+  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+  await screen.findByText("In 3 days.");
+  expect(sent()[2]).toEqual(sent()[0]);
+  expect(screen.getAllByText("Delivery?")).toHaveLength(1);
+});
+
+test("too fast, and trouble at our server, in plain words", async () => {
+  messages.mockResolvedValueOnce(refuse(429, "RATE_LIMITED", "internal words"));
+  await open();
+  await ask("One");
+  await screen.findByText("You’re sending messages quickly. Please wait a moment.");
+  const busy = "Chat is busy, please try again in a minute.";
+  messages.mockResolvedValueOnce(
+    events(meta, ["error", { error: { code: "INTERNAL", message: busy } }]),
+  );
+  await ask("Two");
+  await screen.findByText(busy);
+  expect(screen.queryByText(/sending messages quickly/)).toBeNull();
+  expect(sent()).toHaveLength(2);
+});
+
+test("a full chat gives way to a new one, with the question still there", async () => {
+  messages.mockResolvedValueOnce(refuse(409, "CHAT_TOO_LONG"));
+  await open();
+  await ask("Number 31");
+  await screen.findByText("This chat is full. Start a new chat to keep going.");
+  expect(box().disabled).toBe(true);
+  fireEvent.click(screen.getByRole("button", { name: "Start a new chat" }));
+  expect(box().value).toBe("Number 31");
+  screen.getByRole("button", { name: "How long is delivery?" });
+  await waitFor(() => expect(session).toHaveBeenCalledTimes(2));
+  expect(session.mock.calls[1]?.[0]).not.toHaveProperty("conversationId");
+});
+
+test("offline, the question waits and goes when the internet is back", async () => {
+  await open();
+  await waitFor(() => expect(session).toHaveBeenCalled());
+  online = false;
+  fireEvent(window, new Event("offline"));
+  await ask("Delivery?");
+  await screen.findByText("You’re offline. We’ll send your message when you’re back.");
+  expect(messages).not.toHaveBeenCalled();
+  online = true;
+  fireEvent(window, new Event("online"));
+  await screen.findByText("In 3 days.");
+  expect(screen.queryByText(/offline/)).toBeNull();
+});
+
+test("the human check fails: we say so at once, and the next question tries again", async () => {
+  human.mockImplementationOnce((options) => options["error-callback"]?.());
+  await open();
+  await screen.findByText("We couldn’t start the chat. Please refresh the page.");
+  expect(session).not.toHaveBeenCalled();
+  await ask("Delivery?");
+  await screen.findByText("In 3 days.");
+});
+
+test("a bot that was switched off", async () => {
+  session.mockImplementation(() => refuse(404, "BOT_NOT_FOUND"));
+  await open();
+  await screen.findByText("This chat isn’t available right now.");
+});
+
+const old = [
+  { id: "1", role: "visitor", text: "<b>Old</b> question", createdAt: "" },
+  { id: "2", role: "bot", text: "Old answer", createdAt: "" },
+];
+const resumed = () =>
+  Response.json({ token: "pass-1", expiresAt: "", conversationId: chatId, history: old });
+
+test("the same chat goes on for 24 hours, not longer", async () => {
+  await open();
+  await waitFor(() => expect(localStorage.length).toBe(1));
+  const { visitorId } = session.mock.calls[0]?.[0] ?? {};
+
+  session.mockImplementation(resumed);
+  await open();
+  await screen.findByText("Old answer");
+  screen.getByText("<b>Old</b> question");
+  expect(session.mock.calls[1]?.[0]).toMatchObject({ visitorId, conversationId: chatId });
+
+  vi.setSystemTime(Date.now() + 24 * 60 * 60 * 1000 + 1);
+  await open();
+  await waitFor(() => expect(session).toHaveBeenCalledTimes(3));
+  expect(session.mock.calls[2]?.[0]).toMatchObject({ visitorId });
+  expect(session.mock.calls[2]?.[0]).not.toHaveProperty("conversationId");
+});
+
+test("a browser that remembers nothing can still chat", async () => {
+  const blocked = () => {
+    throw new DOMException("Blocked", "SecurityError");
+  };
+  vi.spyOn(window, "localStorage", "get").mockImplementation(blocked);
+  await open();
+  await ask("Delivery?");
+  await screen.findByText("In 3 days.");
+  messages.mockResolvedValueOnce(refuse(401, "SESSION_EXPIRED"));
+  await ask("Again?");
+  await waitFor(() => expect(session).toHaveBeenCalledTimes(2));
+  expect(session.mock.calls[1]?.[0]).toMatchObject({
+    visitorId: session.mock.calls[0]?.[0].visitorId,
+    conversationId: chatId,
+  });
+});
+
+test("only the page around the window is heard, and never another one later", async () => {
+  await load();
+  const other = document.body.appendChild(document.createElement("iframe")).contentWindow;
+  await say(init(), site, other);
+  await say(init(), "null");
+  await say(init({ v: 2 }));
+  await say(null);
+  expect(screen.queryByRole("textbox")).toBeNull();
+  await say(init());
+  await say(init({ config: { ...config, name: "Evil" } }), "https://evil.example");
+  screen.getByRole("heading", { name: "Kaveri Help" });
+});
+
+test("a config with bad values can't do harm", async () => {
+  await open(
+    init({
+      pageUrl: "https://evil.example/",
+      config: {
+        name: `<img src=x onerror=alert(1)>${"n".repeat(100)}`,
+        look: {
+          color: "red;background:url(https://evil.example)",
+          logoUrl: "https://evil.example",
+        },
+        welcome: `<script>alert(1)</script>${"w".repeat(900)}`,
+        suggestedQuestions: [{}, "", "q".repeat(99), "four"],
+        turnstileSiteKey: "evil",
+        showPoweredBy: "no",
+      },
+    }),
+  );
+  expect(document.querySelectorAll("img, script")).toHaveLength(0);
+  expect(screen.getByRole("heading").textContent).toHaveLength(40);
+  expect(screen.getByText(/^<script>/).textContent).toHaveLength(200);
+  expect(screen.getAllByRole("button", { name: /^q+$/ })[0]?.textContent).toHaveLength(60);
+  expect(screen.queryByText("four")).toBeNull();
+  expect(document.documentElement.style.getPropertyValue("--bot")).toBe("#0F766E");
+  screen.getByText("Powered by PlugReply");
+  await waitFor(() => expect(session).toHaveBeenCalled());
+  expect(session.mock.calls[0]?.[0].pageUrl).toBe(`${site}/`);
+  expect(human.mock.calls[0]?.[0].sitekey).toBe("site-key");
+});
+
+test("no config at all: the ready-made look", async () => {
+  await open(init({ config: undefined }));
+  screen.getByRole("heading", { name: "Chat" });
+  screen.getByText("Hi! How can I help you?");
+});
+
+test("a try-out uses the owner's sign-in in place of the human check, and has nothing to close", async () => {
+  await load("true");
+  await say(init({ accessToken: "owner-1" }));
+  await waitFor(() => expect(session).toHaveBeenCalled());
+  const [body, headers] = session.mock.calls[0] ?? [];
+  expect(body).toMatchObject({ preview: true });
+  expect(body).not.toHaveProperty("turnstileToken");
+  expect(headers?.authorization).toBe("Bearer owner-1");
+  expect(human).not.toHaveBeenCalled();
+  expect(screen.queryByRole("button", { name: "Close chat" })).toBeNull();
+
+  // The dashboard sends a fresh sign-in before the old one ends.
+  await say(init({ accessToken: "owner-2" }));
+  messages.mockResolvedValueOnce(refuse(401, "SESSION_EXPIRED"));
+  await ask("Delivery?");
+  await screen.findByText("In 3 days.");
+  expect(session.mock.calls[1]?.[1].authorization).toBe("Bearer owner-2");
+});
+
+test("on a website, a sign-in from the page is ignored", async () => {
+  await open(init({ accessToken: "stolen" }));
+  await waitFor(() => expect(session).toHaveBeenCalled());
+  const [body, headers] = session.mock.calls[0] ?? [];
+  expect(body).not.toHaveProperty("preview");
+  expect(headers).not.toHaveProperty("authorization");
+});
+
+test("nothing for axe to complain about: welcome, an answer and a problem", async () => {
+  // axe-core comes with the browser tests' @axe-core/playwright.
+  const near = createRequire(createRequire(import.meta.url).resolve("@axe-core/playwright"));
+  type Axe = {
+    run(
+      page: Document,
+      options: object,
+    ): Promise<{ violations: { id: string; nodes: { html: string }[] }[] }>;
+  };
+  const axe: Axe = near("axe-core");
+  document.documentElement.lang = "en";
+  document.title = "Chat";
+  const check = async () => {
+    // jsdom draws nothing, so colours can't be checked here.
+    const rules = { "color-contrast": { enabled: false } };
+    const { violations } = await axe.run(document, { rules });
+    expect(violations.map(({ id, nodes }) => [id, nodes[0]?.html])).toEqual([]);
+  };
+  await open();
+  await check();
+  messages.mockResolvedValueOnce(
+    events(meta, ["fallback", { reason: "not_found", text: "- One\n- Two", contact }], done),
+  );
+  await ask("Delivery?");
+  await screen.findByRole("link", { name: "Chat on WhatsApp" });
+  messages.mockResolvedValueOnce(refuse(429, "RATE_LIMITED"));
+  await ask("Again?");
+  await screen.findByRole("button", { name: "Try again" });
+  await check();
+});

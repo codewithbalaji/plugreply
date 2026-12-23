@@ -184,13 +184,20 @@ Shows when the owner’s rule says, once per chat, and can be skipped unless the
 | First open | Welcome message, up to 3 suggested question chips, the input box, “AI answers. Check important details with us.”, “Powered by PlugReply” (removable on Starter and Growth) |
 | Waiting for an answer | Three dots after 300 ms |
 | Answer used website pages | Up to 3 links under the answer: “From: Shipping policy” |
-| Couldn’t answer | The owner’s “doesn’t know” text and the contact buttons that are turned on |
+| Couldn’t answer | The owner’s “doesn’t know” text and the contact buttons that are turned on: “Chat on WhatsApp”, “Send an email” |
+| The answer stops after a sentence was shown | The sentence stays, then “Please check this with us.” and the contact buttons |
 | Messages used up | Welcome text and contact buttons; typing is still allowed and goes to Leave a message |
 | AI not working | “I can’t answer right now.” + contact buttons |
-| Offline | “You’re offline. We’ll send your message when you’re back.” |
+| Offline | “You’re offline. We’ll send your message when you’re back.” The question goes by itself when the internet is back |
+| The connection breaks | The window asks again by itself, once. Then “Something went wrong. Please try again.” with Try again |
+| Sends too fast | “You’re sending messages quickly. Please wait a moment.” with Try again |
+| The chat is full (30 questions) | “This chat is full. Start a new chat to keep going.” with Start a new chat. The last question stays in the box |
+| Near 500 letters | From 100 letters before the end: “Letters left: 20”. Over it, in red: “Too long. Letters to remove: 3”, and Send is off |
 | Visitor language | Hindi or Tamil in, same language out (Starter and Growth); Hinglish and Tanglish answered in the same mix |
 | Reopened within 24 hours | The same chat continues on that browser |
-| Phone screen | Opens full screen with a close button; the website page behind doesn’t scroll |
+| Phone screen | Opens full screen with a close button; the website page behind doesn’t scroll. The keyboard comes up only when the visitor taps the box |
+| A slow phone or network | The button pulses until the window is ready, so nobody sees an empty box. After 15 seconds the button is back as before |
+| Dark mode | Follows the visitor’s phone or computer, not the website |
 
 Keyboard: Tab reaches every control, Enter sends, Escape closes. Screen readers hear new answers through a polite live region.
 

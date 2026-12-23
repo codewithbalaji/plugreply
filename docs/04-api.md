@@ -69,7 +69,7 @@ Served by `workers/chat-api` with Hono. The chat window page and the API share o
 
 Static file, under 10 KB gzipped, `Cache-Control: public, max-age=300`. Older versions stay at `/v1/loader.<hash>.js` with a one-year cache so a bad release can be rolled back by repointing `/v1/loader.js`. The script reads `data-bot` from its own tag; missing or malformed means it does nothing and logs one console warning.
 
-Optional tag attributes: `data-position='left|right'` (overrides the bot setting), `data-open='true'` (opens on load, for a contact page). Nothing else is configurable from the tag, so owners don’t need to edit code after install.
+Optional tag attributes: `data-position='left|right'` (overrides the bot setting), `data-open='true'` (opens on load, for a contact page, without taking the cursor). Nothing else is configurable from the tag, so owners don’t need to edit code after install.
 
 ### GET /w/:publicKey
 
@@ -148,13 +148,13 @@ Response: `text/event-stream`. Events, in order:
 | Event | Data | Notes |
 | --- | --- | --- |
 | `meta` | `{ messageId, conversationId }` | Always first. `messageId` is the question’s, as in `history` |
-| `delta` | `{ text }` | Zero or more pieces of the answer, a sentence each |
+| `delta` | `{ text }` | Zero or more pieces of the answer, a sentence each. The window puts them together as they are, so spaces and line ends belong in `text` |
 | `sources` | `{ items: { title, url }[] }` | Up to 3, only when the answer used them |
 | `fallback` | `{ reason: 'not_found' \| 'limit_reached' \| 'ai_unavailable', text, contact }` | Instead of `delta`, or after it when the AI broke off. `contact` is `{ whatsapp, email }`: a ready link for each button, or null for none |
 | `done` | `{ counted: boolean }` | Always last on success |
 | `error` | `ApiError` | Only for rate limit, length, chat full or internal errors |
 
-A repeat `clientMessageId` within the conversation returns the saved answer as one `delta` + `done` without searching or counting again. While that answer is still being written (`begin_message` says `writing`), it returns `RATE_LIMITED` with `retryAfter`. The worker ends every try within 40 seconds, saving included: after 60 a resend may answer. The flow (rate limit, `peek_usage`, search, threshold, `use_message`, AI, `release_message`) is in PlugReply architecture, flow 4; keep the order exactly, because it is what keeps not-found and failed answers from being counted.
+A repeat `clientMessageId` within the conversation returns the saved answer as one `delta` + `done` without searching or counting again. While that answer is still being written (`begin_message` says `writing`), it returns `RATE_LIMITED` with `retryAfter`; for a minute after a broken answer the window waits that long and asks again, without a word to the visitor. The worker ends every try within 40 seconds, saving included: after 60 a resend may answer. The flow (rate limit, `peek_usage`, search, threshold, `use_message`, AI, `release_message`) is in PlugReply architecture, flow 4; keep the order exactly, because it is what keeps not-found and failed answers from being counted.
 
 ### POST /api/v1/leads
 
@@ -321,15 +321,23 @@ The subscription event names were checked against Dodo’s docs on 22 Dec 2026. 
 
 ## Messages between the loader and the chat window
 
-`postMessage` with a fixed shape; each side checks `event.origin` (the window only accepts its parent’s origin learned in the handshake; the loader only accepts `https://chat.plugreply.com`).
+`postMessage` with a fixed shape (`apps/widget/messages.ts`). Each side checks `event.origin` and that the message comes from the other side itself, not from another frame on the page. The window keeps to the first origin it heard; the loader only accepts the address its own script came from.
 
 ```ts
-type WidgetMessage =
-  | { type: 'pr:hello'; v: 1 }                         // window -> loader, on load
-  | { type: 'pr:init'; v: 1; pageUrl: string; open: boolean } // loader -> window
-  | { type: 'pr:resize'; v: 1; state: 'open' | 'closed' }    // window -> loader
-  | { type: 'pr:unread'; v: 1; count: number };             // window -> loader, badge
+type FromWindow =
+  | { type: 'pr:hello'; v: 1 }                      // on load
+  | { type: 'pr:resize'; v: 1; state: 'closed' };   // the visitor closed the chat
+
+type ToWindow = {        // after pr:hello, and each time the chat opens again
+  type: 'pr:init'; v: 1;
+  pageUrl: string;       // without what comes after ? or #
+  open: boolean;         // true: the visitor opened it, so the cursor goes there. false: data-open, or a try-out
+  config: BotConfig;     // the window can’t ask for it: its own address isn’t in the owner’s list
+  accessToken?: string;  // try-out only: the owner’s sign-in. Send pr:init again with a fresh one before it ends
+};
 ```
+
+The config comes through the website’s page, so the window doesn’t trust it: a colour must be `#RRGGBB`, texts are cut at their limits, the logo’s address is ignored, and whatever is wrong becomes the ready-made value. The bot’s key, Turnstile’s site key and “this is a try-out” come only from the page that our own server made: `<div id="app" data-key data-turnstile data-preview>`. An `accessToken` counts only when `data-preview` is `"true"`. There the close button is hidden too. A number for new answers on a closed button (`pr:unread`) isn’t built.
 
 Anything else is ignored.
 

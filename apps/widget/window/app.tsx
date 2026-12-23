@@ -1,0 +1,235 @@
+import { words } from "@plugreply/shared/i18n/en";
+import { limits } from "@plugreply/shared/limits";
+import type { AnswerSource, ContactLinks } from "@plugreply/shared/schemas/chat";
+import type { Ref } from "preact";
+import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
+import type { Chat, Message } from "./chat";
+import type { Look } from "./config";
+import { Link, RichText, safeUrl } from "./rich-text";
+
+/** The counter shows when so many letters are left. */
+const nearEnd = 100;
+
+function Icon({ path }: { path: string }) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d={path} />
+    </svg>
+  );
+}
+
+/** Only when the answer takes longer than a moment. */
+function Dots() {
+  const [late, setLate] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setLate(true), 300);
+    return () => clearTimeout(timer);
+  }, []);
+  if (!late) return null;
+  return (
+    <div class="bot dots" role="img" aria-label={words.writing}>
+      <i />
+      <i />
+      <i />
+    </div>
+  );
+}
+
+function Sources({ items }: { items: AnswerSource[] }) {
+  return (
+    <ul class="sources">
+      {items.slice(0, 3).map(({ title, url }) => (
+        <li>
+          {words.from} {url && safeUrl(url) ? <Link href={url}>{title}</Link> : title}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Contact({ whatsapp, email }: ContactLinks) {
+  return (
+    <div class="contact">
+      {whatsapp?.startsWith("https://wa.me/") && (
+        <Link href={whatsapp} class="pill whatsapp">
+          {words.whatsapp}
+        </Link>
+      )}
+      {email?.startsWith("mailto:") && (
+        <Link href={email} class="pill">
+          {words.email}
+        </Link>
+      )}
+    </div>
+  );
+}
+
+function Bubble({ message, ownHost }: { message: Message; ownHost: string }) {
+  const { role, text, sources, contact, unsure } = message;
+  if (role === "visitor") return <div class="visitor">{text}</div>;
+  return (
+    <>
+      <div class="bot">
+        <RichText text={text} ownHost={ownHost} />
+      </div>
+      {!!sources?.length && <Sources items={sources} />}
+      {unsure && <div class="bot">{words.checkWithUs}</div>}
+      {contact && <Contact {...contact} />}
+    </>
+  );
+}
+
+type Props = {
+  look: Look;
+  chat: Chat;
+  ownHost: string;
+  offline: boolean;
+  /** Goes up each time the visitor opens the chat. */
+  opens: number;
+  /** None in a try-out: there is nothing to close. */
+  close: (() => void) | null;
+  humanBox: Ref<HTMLDivElement>;
+};
+
+export function App({ look, chat, ownHost, offline, opens, close, humanBox }: Props) {
+  const [draft, setDraft] = useState("");
+  const title = useRef<HTMLHeadingElement>(null);
+  const log = useRef<HTMLDivElement>(null);
+  const input = useRef<HTMLTextAreaElement>(null);
+  const { messages, busy, problem } = chat;
+  const full = problem?.next === "newChat";
+  const text = draft.trim();
+  const left = limits.message - text.length;
+
+  /** On a phone the cursor would bring up the keyboard, over the welcome words. */
+  function focus() {
+    (matchMedia("(pointer:coarse)").matches ? title : input).current?.focus();
+  }
+  useEffect(() => {
+    if (opens) focus();
+  }, [opens]);
+
+  useLayoutEffect(() => {
+    if (log.current) log.current.scrollTop = log.current.scrollHeight;
+  }, [messages, busy, problem, offline]);
+
+  function send() {
+    if (!text || left < 0 || busy || full) return;
+    setDraft("");
+    chat.ask(text);
+    input.current?.focus();
+  }
+
+  const answering = messages.at(-1)?.role === "bot";
+  return (
+    <main>
+      <header>
+        <Icon path="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1 1 21 12z" />
+        <h1 ref={title} tabIndex={-1}>
+          {look.name}
+        </h1>
+        {close && (
+          <button type="button" class="close" aria-label={words.closeChat} onClick={close}>
+            <Icon path="M6 6l12 12M18 6 6 18" />
+          </button>
+        )}
+      </header>
+
+      <div
+        class="log"
+        role="log"
+        aria-label={words.messages}
+        aria-busy={busy}
+        // biome-ignore lint/a11y/noNoninteractiveTabindex: so the keyboard can scroll it
+        tabIndex={0}
+        ref={log}
+      >
+        <div class="bot">{look.welcome}</div>
+        {messages.length === 0 && look.questions.length > 0 && (
+          <div class="questions">
+            {look.questions.map((question) => (
+              <button
+                type="button"
+                class="pill"
+                onClick={() => {
+                  chat.ask(question);
+                  focus();
+                }}
+              >
+                {question}
+              </button>
+            ))}
+          </div>
+        )}
+        {messages.map((message) => (
+          <Bubble key={message.id} message={message} ownHost={ownHost} />
+        ))}
+        {busy && !answering && !offline && <Dots />}
+        {offline && <p class="problem">{words.offline}</p>}
+        {problem && (
+          <div class="problem">
+            <p>{problem.text}</p>
+            {problem.next && (
+              <button
+                type="button"
+                class="pill"
+                onClick={() => {
+                  if (full) setDraft(chat.newChat());
+                  else chat.askAgain();
+                  focus();
+                }}
+              >
+                {full ? words.newChat : words.tryAgain}
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+
+      <div class="human" ref={humanBox} />
+
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          send();
+        }}
+      >
+        <textarea
+          ref={input}
+          rows={1}
+          enterkeyhint="send"
+          aria-label={words.yourQuestion}
+          aria-describedby="count"
+          aria-invalid={left < 0}
+          placeholder={words.yourQuestion}
+          disabled={full}
+          value={draft}
+          onInput={(event) => setDraft(event.currentTarget.value)}
+          onKeyDown={(event) => {
+            // While a Hindi or Tamil keyboard puts a letter together, Enter belongs to it.
+            if (event.key !== "Enter" || event.shiftKey || event.isComposing) return;
+            event.preventDefault();
+            send();
+          }}
+        />
+        <button
+          type="submit"
+          class="send"
+          aria-label={words.send}
+          disabled={!text || left < 0 || busy || full}
+        >
+          <Icon path="M4 12 20 4l-6 16-3-7zM11 13l9-9" />
+        </button>
+      </form>
+      <p id="count" class={left < 0 ? "count over" : "count"} role="status">
+        {left < 0
+          ? words.tooLong.replace("{n}", String(-left))
+          : left <= nearEnd && words.lettersLeft.replace("{n}", String(left))}
+      </p>
+      <footer>
+        <p>{words.aiNote}</p>
+        {look.poweredBy && <p>{words.poweredBy}</p>}
+      </footer>
+    </main>
+  );
+}
