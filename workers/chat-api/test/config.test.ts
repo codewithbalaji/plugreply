@@ -1,0 +1,217 @@
+import { afterEach, expect, test, vi } from "vitest";
+import { env as local } from "../src/env";
+import { botRow, errorCode, fakeEdge, newKey, send } from "./fakes";
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+const ask = (key: string, Origin?: string, options = {}) =>
+  send(`/api/v1/config/${key}`, { headers: Origin ? { Origin } : {} }, options);
+
+test("one of the owner's websites gets the bot's look, for a minute", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  const edge = fakeEdge();
+  const key = newKey();
+  const response = await ask(key, "https://yourshop.in");
+  expect(response.status).toBe(200);
+  expect(response.headers.get("access-control-allow-origin")).toBe("https://yourshop.in");
+  expect(response.headers.get("vary")).toBe("Origin");
+  expect(response.headers.get("cache-control")).toBe("public, max-age=60");
+  expect(await response.json()).toEqual({
+    publicKey: key,
+    name: "Asha",
+    storeName: "Kaveri Crafts",
+    language: "en",
+    look: { color: "#112233", position: "right", logoUrl: null, buttonText: null },
+    welcome: "Vanakkam!",
+    suggestedQuestions: ["What do you offer?", "What are your prices?", "How can I contact you?"],
+    showPoweredBy: true,
+    turnstileSiteKey: "0xSITEKEY",
+    status: "ready",
+  });
+  expect(edge.to("resolve_bot")[0]?.body).toEqual({ p_public_key: key });
+});
+
+test("everybody can read it, so it has no phone number and no email", async () => {
+  fakeEdge();
+  const text = await (await ask(newKey(), "https://yourshop.in")).text();
+  expect(text).not.toMatch(/9876543210|owner@/);
+});
+
+test("the plan's languages decide between English and the visitor's language", async () => {
+  fakeEdge({ resolve_bot: () => Response.json([{ ...botRow, languages: ["en", "hi", "ta"] }]) });
+  const response = await ask(newKey(), "https://yourshop.in");
+  expect(await response.json()).toMatchObject({ language: "auto" });
+});
+
+test("the second page view asks nobody, and the button is noted once", async () => {
+  const edge = fakeEdge();
+  const key = newKey();
+  const first = await ask(key, "https://www.yourshop.in");
+  const second = await ask(key, "https://www.yourshop.in");
+  expect(await second.json()).toEqual(await first.json());
+  expect(second.headers.get("access-control-allow-origin")).toBe("https://www.yourshop.in");
+  expect(second.headers.get("x-request-id")).not.toBe(first.headers.get("x-request-id"));
+  expect(edge.to("resolve_bot")).toHaveLength(1);
+  expect(edge.to("mark_bot_seen").map((call) => call.body)).toEqual([{ p_bot_id: botRow.bot_id }]);
+
+  // Another website of the owner has its own saved answer, with its own name in it.
+  const blog = await ask(key, "https://blog.yourshop.in");
+  expect(blog.headers.get("access-control-allow-origin")).toBe("https://blog.yourshop.in");
+});
+
+test.each([
+  "https://yourshop.in.evil.com",
+  "https://evil.com",
+  "https://evilyourshop.in",
+  "https://shop.yourshop.in",
+  "https://yourshop.in:8443",
+  "https://yourshop.in@evil.com",
+  "http://yourshop.in",
+  "http://localhost:3000",
+  "http://127.0.0.1",
+  "https://app.example",
+  "null",
+  undefined,
+])("%s isn't the owner's website and gets nothing", async (origin) => {
+  const edge = fakeEdge();
+  const response = await ask(newKey(), origin);
+  expect(response.status).toBe(403);
+  expect(response.headers.get("access-control-allow-origin")).toBeNull();
+  expect(await errorCode(response)).toBe("DOMAIN_NOT_ALLOWED");
+  expect(edge.to("mark_bot_seen")).toHaveLength(0);
+});
+
+test("a refusal is saved with us, never in the browser, so a new website waits a minute at most", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  const edge = fakeEdge();
+  const key = newKey();
+  for (let i = 0; i < 2; i++) {
+    const response = await ask(key, "https://new.example");
+    expect(response.status).toBe(403);
+    expect(response.headers.get("cache-control")).toBe("no-store");
+  }
+  expect(edge.to("resolve_bot")).toHaveLength(1);
+
+  vi.setSystemTime(Date.now() + 60_000);
+  fakeEdge({ resolve_bot: () => Response.json([{ ...botRow, allowed_domains: ["new.example"] }]) });
+  expect((await ask(key, "https://new.example")).status).toBe(200);
+});
+
+test("a change in the look is there after a minute, the visitor's browser included", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  const key = newKey();
+  fakeEdge();
+  await ask(key, "https://yourshop.in");
+  vi.setSystemTime(Date.now() + 45_000);
+  const edge = fakeEdge({ resolve_bot: () => Response.json([{ ...botRow, name: "Meena" }]) });
+  const saved = await ask(key, "https://yourshop.in");
+  expect(saved.headers.get("cache-control")).toBe("public, max-age=15");
+  expect(await saved.json()).toMatchObject({ name: "Asha" });
+  expect(edge.calls).toHaveLength(0);
+
+  vi.setSystemTime(Date.now() + 15_000);
+  const changed = await ask(key, "https://yourshop.in");
+  expect(changed.headers.get("cache-control")).toBe("public, max-age=60");
+  expect(await changed.json()).toMatchObject({ name: "Meena" });
+});
+
+test("a saved answer that can't be read counts as none", async () => {
+  const match = vi.spyOn(caches.default, "match");
+  for (const broken of [
+    () => Promise.reject(new Error("cache down")),
+    async () => new Response("<h1>"),
+    async () => Response.json(null),
+    async () => Response.json({}),
+  ]) {
+    match.mockImplementation(broken);
+    fakeEdge();
+    expect((await ask(newKey(), "https://yourshop.in")).status).toBe(200);
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    fakeEdge({ resolve_bot: () => Promise.reject(new Error("down")) });
+    expect(await (await ask(newKey(), "https://yourshop.in")).text()).toContain("Chat is busy");
+  }
+});
+
+test("localhost shows the button on a computer and in CI", async () => {
+  fakeEdge();
+  for (const origin of ["http://localhost:3000", "http://127.0.0.1:8799"]) {
+    expect((await ask(newKey(), origin, { settings: local })).status).toBe(200);
+  }
+  const other = await ask(newKey(), "http://localhost.evil.com", { settings: local });
+  expect(other.status).toBe(403);
+});
+
+test("an unknown or paused bot is not found, and a false key never reaches the database", async () => {
+  const edge = fakeEdge({ resolve_bot: () => Response.json([]) });
+  const unknown = await ask(newKey(), "https://yourshop.in");
+  expect(unknown.status).toBe(404);
+  expect(await errorCode(unknown)).toBe("BOT_NOT_FOUND");
+  expect((await ask("pk_nope", "https://yourshop.in")).status).toBe(404);
+  expect(edge.to("resolve_bot")).toHaveLength(1);
+});
+
+test("noting the button is never in the visitor's way", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  fakeEdge({
+    mark_bot_seen: () => Response.json({ code: "57014", message: "slow" }, { status: 500 }),
+  });
+  expect((await ask(newKey(), "https://yourshop.in")).status).toBe(200);
+});
+
+test("when the database is down nothing is saved, and its words stay here", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  const key = newKey();
+  fakeEdge({ resolve_bot: () => new Response("<h1>upstream secret</h1>", { status: 502 }) });
+  const down = await ask(key, "https://yourshop.in");
+  expect(down.status).toBe(500);
+  expect(down.headers.get("cache-control")).toBe("no-store");
+  expect(await down.json()).toEqual({
+    error: { code: "INTERNAL", message: "Chat is busy, please try again in a minute." },
+  });
+  fakeEdge();
+  expect((await ask(key, "https://yourshop.in")).status).toBe(200);
+});
+
+test("a look asks the database 60 times a minute for one internet address, also for a whole IPv6 half", async () => {
+  fakeEdge();
+  const half = `2401:4900:${Math.floor(Math.random() * 65536).toString(16)}:12`;
+  const headers = { Origin: "https://yourshop.in" };
+  const statuses = [];
+  for (let i = 1; i <= 61; i++) {
+    const ip = `${half}::${i.toString(16)}`;
+    statuses.push((await send(`/api/v1/config/${newKey()}`, { headers, ip })).status);
+  }
+  expect(statuses).toEqual([...Array(60).fill(200), 429]);
+
+  // It closes nothing else for the neighbours behind the same address.
+  expect((await send(`/w/${newKey()}`, { ip: `${half}::1` })).status).toBe(200);
+});
+
+test("the button stays when we may not or can't ask the database", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  const key = newKey();
+  const origin = "https://yourshop.in";
+  fakeEdge();
+  await ask(key, origin);
+  const never = { REQUESTS_PER_IP: { limit: async () => ({ success: false }) } };
+  expect((await ask(key, origin, { limits: never })).status).toBe(200); // a saved one isn't counted
+
+  vi.setSystemTime(Date.now() + 10 * 60_000);
+  const edge = fakeEdge();
+  const limited = await ask(key, origin, { limits: never });
+  expect(limited.status).toBe(200);
+  expect(limited.headers.get("cache-control")).toBe("public, max-age=0");
+  expect(await limited.json()).toMatchObject({ name: "Asha" });
+  expect(edge.calls).toHaveLength(0);
+
+  fakeEdge({ resolve_bot: () => new Response("", { status: 503 }) });
+  expect((await ask(key, origin)).status).toBe(200);
+
+  // But when the database says no, it is no.
+  fakeEdge({ resolve_bot: () => Response.json([]) });
+  expect((await ask(key, origin)).status).toBe(404);
+});

@@ -5,7 +5,8 @@
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
-  "observability": { "enabled": true },
+  // invocation_logs: Cloudflare's own line for each request can hold the visitor's full internet address.
+  "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": false } },
   // On your computer and in CI. No real address here: with one, wrangler dev changes the Origin of every
   // request to that address, and our server routes refuse it.
   // SUPABASE_URL isn't named NEXT_PUBLIC_..., because OpenNext would then use it instead of the build's value.

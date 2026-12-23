@@ -413,6 +413,9 @@ importers:
 
   workers/chat-api:
     dependencies:
+      '@plugreply/db':
+        specifier: workspace:*
+        version: link:../../packages/db
       '@plugreply/shared':
         specifier: workspace:*
         version: link:../../packages/shared

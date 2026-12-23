@@ -54,8 +54,8 @@ How PlugReply keeps each business’s data apart, keeps visitors and owners safe
 
 ### Bots and spam
 
-- Turnstile once per chat session (invisible in most cases). The token is checked on the server with the secret and the visitor’s IP and is used once.
-- Session tokens: HS256 with a 32-byte secret, 30 minutes, bound to bot, conversation, visitor and origin. A new secret can be added beside the old one (`kid` in the header) so keys can be changed without breaking open chats.
+- Turnstile once per chat session (invisible in most cases). The token is checked on the server with the secret and the visitor’s IP. It is meant for one use, but several requests at the same moment can each start a chat with it; the limit on new chats per IP holds that down.
+- Session tokens: HS256 with a 32-byte secret, 30 minutes, bound to bot, conversation, visitor and origin. Only HS256 is accepted, whatever the token says. Changing the secret ends every open pass: the window then gets a new one by itself, with a new human check, and the chat goes on.
 - Rate limits per chat, per IP and per bot (API spec). Over 30 messages a minute for one bot, visitors are asked to wait a moment. There is no email about it.
 - Lead form: Turnstile already passed; plus a hidden field that bots fill and people don’t; at most 5 lead or handover submissions per chat an hour.
 
@@ -174,6 +174,7 @@ Data is stored in the Supabase region chosen at setup. Choose Mumbai (`ap-south-
 ## Logs and monitoring
 
 - Log request id, route, status, time taken, bot id, account id, outcome. Never log message text, phone numbers, emails, tokens or full IPs (keep the first three parts of an IPv4 address).
+- The chat Worker writes one line for each request: `requestId`, `route` (the pattern, never the address), `status`, `ms`, `botId`, `accountId`, `outcome` (`ok`, `saved`, `saved_old` or the error’s code) and sometimes `reason`. It logs no part of an IP. Cloudflare’s automatic line for each request can hold the full IP, so it is off for the chat Worker and the dashboard (`invocation_logs` in `wrangler.jsonc`). Computing time is in Cloudflare’s Metrics.
 - Errors go to Workers logs and an `operator` alert for repeated 5xx (more than 20 in 5 minutes).
 - Usage spikes per bot and Workers AI daily use above 80% alert the operator.
 
@@ -192,7 +193,7 @@ Data is stored in the Supabase region chosen at setup. Choose Mumbai (`ap-south-
 3. Tell: affected owners by email within 72 hours with what happened and what they should do; the Data Protection Board as the DPDP rules require.
 4. Fix and write a short note in `docs/incidents/` with the cause and the test that now guards it.
 
-A kill switch: a `settings` row `chat_enabled` read with the cached config; setting it to false makes every widget show contact options only.
+To stop every chat at once: switch off the chat Worker’s address in Cloudflare (docs/07, Runbooks). The buttons then don’t appear, and the websites work as before.
 
 ## Before every release
 
@@ -207,5 +208,5 @@ A kill switch: a `settings` row `chat_enabled` read with the cached config; sett
 ## Open and assumed
 
 - Workers AI data handling and the Supabase region on the free plan are to be confirmed.
-- `grant_beta` and the `settings` table (`chat_enabled`) are defined in the database doc under Operator tools.
+- `grant_beta` and the `settings` table are defined in the database doc under Operator tools.
 - The answer clean-up step (removing contacts and links not found in business info) is an assumption; check it doesn’t remove the business’s own WhatsApp number from FAQ answers.
