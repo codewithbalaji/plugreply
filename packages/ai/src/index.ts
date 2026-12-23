@@ -1,4 +1,4 @@
-/** The only code that calls Workers AI (docs/02). `generateAnswer` joins in phase 3. */
+/** The only code that calls Workers AI (docs/02). */
 export type LearnAi = {
   /** One list of 1,024 numbers per text, in the same order. */
   embed(texts: string[]): Promise<number[][]>;
@@ -16,6 +16,41 @@ export type LearnAi = {
 
 export const embedModel = "@cf/baai/bge-m3";
 
+const noThinking = {
+  chat_template_kwargs: { enable_thinking: false },
+  stream_options: { include_usage: true },
+};
+/** The AIs that may write answers, and what each needs to not think first: that costs time and tokens. */
+export const answerModels = {
+  "@cf/google/gemma-4-26b-a4b-it": noThinking,
+  "@cf/zai-org/glm-4.7-flash": noThinking,
+  // It always thinks a little, and that counts as part of its answer.
+  "@cf/openai/gpt-oss-20b": {
+    reasoning_effort: "low",
+    stream_options: { include_usage: true },
+    max_tokens: 1000,
+  },
+  "@cf/aisingapore/gemma-sea-lion-v4-27b-it": {},
+};
+export type AnswerModel = keyof typeof answerModels;
+
+export type AnswerRequest = {
+  model: AnswerModel;
+  messages: { role: "system" | "user" | "assistant"; content: string }[];
+};
+/** `usage` is there once `text` has been read to its end, if the AI told it. */
+export type AiAnswer = {
+  text: AsyncIterable<string>;
+  usage?: { tokensIn: number; tokensOut: number };
+};
+export type AnswerAi = {
+  /**
+   * The answer in small pieces of text, without what the AI thinks. Fails when nothing comes for
+   * 15 seconds, and when the AI breaks off, also in the middle.
+   */
+  generateAnswer(request: AnswerRequest): Promise<AiAnswer>;
+};
+
 /** The day's free AI is used up. Trying again today won't help. */
 export class DailyLimitError extends Error {}
 
@@ -24,6 +59,9 @@ export class DailyLimitError extends Error {}
 const textsPerCall = 50;
 const lettersPerCall = 100_000;
 const vectorLength = 1024;
+// Three short sentences in Tamil are about 300.
+const answerTokens = 500;
+const longestWait = 15_000;
 
 // Describing pictures uses the day's free AI, and says nothing a customer asks about.
 const noPictures = { images: { convert: false } };
@@ -34,24 +72,140 @@ const conversionOptions = (cssSelector?: string) => ({
 
 /** The part of the `Ai` binding we use, so plain Node can stand in for it. */
 type AiBinding = {
-  run(model: typeof embedModel, input: { text: string[] }): Promise<unknown>;
+  run(model: typeof embedModel | AnswerModel, input: object): Promise<unknown>;
   toMarkdown(
     file: { name: string; blob: Blob },
     options: { conversionOptions: ReturnType<typeof conversionOptions> },
   ): Promise<{ format: string; data?: string }>;
 };
 
-/** Runs one call. Cloudflare's own message may repeat the page's text, so we keep only its code. */
+/** Cloudflare's own message may repeat the page's text or the question, so we keep only its code. */
+function cleanError(message: string): Error {
+  const code = /^(?:[a-z]+: *)*(\d{3,4})\b/i.exec(message)?.[1];
+  if (code === "3036" || /daily free allocation/i.test(message)) {
+    return new DailyLimitError("Workers AI: the day's free use is used up");
+  }
+  return new Error(`Workers AI failed (${code ?? "no code"})`);
+}
+
 async function call<T>(ask: () => Promise<T>): Promise<T> {
   try {
     return await ask();
   } catch (error) {
-    const message = error instanceof Error ? error.message : "";
-    const code = /^(?:[a-z]+: *)*(\d{3,4})\b/i.exec(message)?.[1];
-    if (code === "3036" || /daily free allocation/i.test(message)) {
-      throw new DailyLimitError("Workers AI: the day's free use is used up");
+    throw cleanError(error instanceof Error ? error.message : "");
+  }
+}
+
+function before<T>(deadline: number, work: Promise<T>): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(
+      () => reject(new Error("Workers AI is too slow")),
+      Math.max(0, deadline - Date.now()),
+    );
+    work.then(resolve, reject).finally(() => clearTimeout(timer));
+  });
+}
+
+/** One part of the stream. The models don't agree on its shape. */
+type StreamPart = {
+  response?: string | number | null; // a number when the text is only digits
+  choices?: { delta?: { content?: string | null }; finish_reason?: string | null }[];
+  usage?: { prompt_tokens?: number; completion_tokens?: number } | null;
+  error?: { code?: number; message?: string } | string;
+  errors?: { code?: number; message?: string }[];
+};
+
+function readPart(data: string): StreamPart {
+  let part: StreamPart | null = null;
+  try {
+    part = JSON.parse(data);
+  } catch {} // its own error repeats the text
+  if (typeof part !== "object" || part === null) throw new Error("Workers AI sent a broken stream");
+  const error = part.errors?.[0] ?? part.error;
+  if (error) {
+    throw cleanError(typeof error === "string" ? error : `${error.code ?? ""}: ${error.message}`);
+  }
+  return part;
+}
+
+const thinkingMarks = [
+  ["<think>", "</think>"],
+  ["<|channel>", "<channel|>"],
+  ["<|channel|>analysis", "<|channel|>final<|message|>"],
+] as const;
+
+/** Leaves out what the AI thinks before its answer, for a model that puts it in the same text. */
+function withoutThinking(): (text: string) => string {
+  let held = "";
+  let answering = false;
+  return (text) => {
+    if (answering) return text;
+    held += text;
+    for (;;) {
+      const start = held.trimStart();
+      const marks = thinkingMarks.find(([open]) => start.startsWith(open));
+      if (!marks) {
+        // It may still become a mark, or nothing has come yet.
+        if (thinkingMarks.some(([open]) => open.startsWith(start))) return "";
+        answering = true;
+        return held;
+      }
+      const end = start.indexOf(marks[1]);
+      if (end < 0) return "";
+      held = start.slice(end + marks[1].length);
     }
-    throw new Error(`Workers AI failed (${code ?? "no code"})`);
+  };
+}
+
+async function* readAnswer(
+  stream: ReadableStream<Uint8Array>,
+  maxTokens: number,
+  onUsage: (usage: AiAnswer["usage"]) => void,
+): AsyncGenerator<string, void, undefined> {
+  const reader = stream.getReader();
+  const decoder = new TextDecoder(); // keeps the first half of a letter until the rest comes
+  const answerOnly = withoutThinking();
+  let deadline = Date.now() + longestWait;
+  let line = "";
+  let ended = false;
+  let tooLong = false;
+  try {
+    for (let done = false; !done; ) {
+      const read = await before(
+        deadline,
+        call(() => reader.read()),
+      );
+      done = read.done;
+      line += done ? `${decoder.decode()}\n` : decoder.decode(read.value, { stream: true });
+      const lines = line.split("\n");
+      line = lines.pop() ?? "";
+      let text = "";
+      for (const one of lines) {
+        if (!one.startsWith("data:")) continue;
+        const data = one.slice(5).trim();
+        if (data === "[DONE]") ended = true;
+        if (!data || data === "[DONE]") continue;
+        const part = readPart(data);
+        const choice = part.choices?.[0];
+        text += choice?.delta?.content ?? part.response ?? "";
+        if (choice?.finish_reason) ended = true;
+        if (choice?.finish_reason === "length") tooLong = true;
+        if (part.usage) {
+          const { prompt_tokens = 0, completion_tokens = 0 } = part.usage;
+          onUsage({ tokensIn: prompt_tokens, tokensOut: completion_tokens });
+          if (completion_tokens >= maxTokens) tooLong = true;
+        }
+      }
+      const shown = answerOnly(text);
+      if (shown) {
+        yield shown;
+        deadline = Date.now() + longestWait;
+      }
+    }
+    if (tooLong) throw new Error("Workers AI's answer was too long");
+    if (!ended) throw new Error("Workers AI broke off");
+  } finally {
+    reader.cancel().catch(() => {}); // the reader may have left early
   }
 }
 
@@ -71,7 +225,7 @@ function batches(texts: string[]): string[][] {
   return all;
 }
 
-export function workersAi(binding: AiBinding): LearnAi {
+export function workersAi(binding: AiBinding): LearnAi & AnswerAi {
   return {
     async embed(texts) {
       const vectors: number[][] = [];
@@ -95,16 +249,39 @@ export function workersAi(binding: AiBinding): LearnAi {
       }
       return result.data;
     },
+    async generateAnswer({ model, messages }) {
+      const input = {
+        messages,
+        stream: true,
+        temperature: 0,
+        max_tokens: answerTokens,
+        ...answerModels[model],
+      };
+      const stream = await before(
+        Date.now() + longestWait,
+        call(() => binding.run(model, input)),
+      );
+      if (!(stream instanceof ReadableStream)) throw new Error("Workers AI didn't send a stream");
+      const answer: AiAnswer = {
+        text: readAnswer(stream, input.max_tokens, (usage) => {
+          answer.usage = usage;
+        }),
+      };
+      return answer;
+    },
   };
 }
 
 /** The same over the web, for the evals: they run outside Cloudflare. */
-export function restAi(accountId: string, token: string): LearnAi {
+export function restAi(accountId: string, token: string): LearnAi & AnswerAi {
   async function post(path: string, body: string | FormData): Promise<unknown> {
     const response = await fetch(
       `https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/${path}`,
       { method: "POST", headers: { Authorization: `Bearer ${token}` }, body },
     );
+    if (response.ok && response.headers.get("Content-Type")?.startsWith("text/event-stream")) {
+      return response.body;
+    }
     const answer = (await response.json().catch(() => undefined)) as
       | { success?: boolean; result?: unknown; errors?: { code: number; message: string }[] }
       | undefined;
