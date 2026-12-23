@@ -90,18 +90,29 @@ export async function page(
     // Often the only place with the phone number and the address. They are the same on every page,
     // so the home page's are enough.
     const isHome = pageKey(address) === "";
-    const [markdown, topAndBottom] = await Promise.all([
+    const readContact = async () => {
+      try {
+        return contactText(await ai.toMarkdown({ ...file, only: "header, footer" }));
+      } catch (error) {
+        // A new page is better learned without it than not at all. A learned one keeps what it has.
+        if (error instanceof DailyLimitError || !last || source.status === "learned") throw error;
+        return "";
+      }
+    };
+    const [markdown, contact] = await Promise.all([
       ai.toMarkdown(file),
-      isHome ? ai.toMarkdown({ ...file, only: "header, footer" }) : "",
+      isHome ? readContact() : "",
     ]);
     const text = pageText(markdown);
-    const contact = contactText(topAndBottom);
     const contentHash = await sha256(`${embedModel}\n${chunkVersion}\n${text}\n${contact}`);
     // The title is always there, also on a page that is empty without JavaScript.
     const top = pageText(/^---\n[\s\S]*?\n---(\n|$)/.exec(markdown)?.[0] ?? "");
-    // A learned page keeps its old text, whatever this rule thinks of the new one.
-    if (!hasEnoughWords(`${text.slice(top.length)}\n${contact}`)) return close("failed", "no_text");
-    if (source.status === "learned" && source.contentHash === contentHash) {
+    const isSame = source.status === "learned" && source.contentHash === contentHash;
+    // A learned page keeps its old text, whatever this rule thinks of the new one. When only its
+    // bottom is left, the website may be down for a moment, so that doesn't replace the old text.
+    const counts = source.status === "learned" && !isSame ? "" : contact;
+    if (!hasEnoughWords(`${text.slice(top.length)}\n${counts}`)) return close("failed", "no_text");
+    if (isSame) {
       await store.setSourceStatus({ sourceId, status: "learned", reason: null });
     } else {
       // A piece of its own, so that a question about the phone number finds it.

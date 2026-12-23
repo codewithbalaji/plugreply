@@ -28,7 +28,7 @@ One shop whose owner agreed, read through the real app and the real worker:
 - **Waiting helps, but it depends on luck.** An hour's rest wasn't enough to be let in at once.
 - **More workers side by side don't help.** They share the same addresses, and more visits look worse.
 - **Signing may not help either:** this check comes before Shopify sees us.
-- **The screens told the truth.** But "in a few minutes" looked stuck to Balaji. Small wish: show the time of the next try, such as "Next try at 4:13 PM".
+- **The screens told the truth.** But "in a few minutes" looked stuck to Balaji. His wish, the time of the next try ("Next try at 4:13 PM"), is built with pull request B.
 
 **Next thing to try, when we come back:** open Shopify pages from a Supabase Edge Function. Nobody knows if that gets in, so test it before building. The test should be a small function that:
 
@@ -103,7 +103,7 @@ Balaji said "yes to all" on 23 Dec 2026. They are recorded in `docs/decisions/`.
 
 | Where | Words |
 | --- | --- |
-| While we wait | "Your website asked us to slow down. We'll go on in a few minutes." The count stays on screen |
+| While we wait | "Your website asked us to slow down. Next try at 4:13 PM." The count stays on screen. The time comes with pull request B |
 | Stopped, nothing read | "Your website didn't let us in. Your address works, but the website limits automatic visits. You can try again after 4:30 PM." |
 | Stopped halfway | "Your website didn't let us finish", then the same, and "Your bot knows the 12 pages it has read. Next time we start with the others." |
 | After part E | Also a button: Add an answer |
@@ -182,7 +182,7 @@ Branch `feat/polite-reader`.
 
 ### Pull request B: permission
 
-Branch `feat/website-permission`. Not needed for the test, but needed before real owners.
+Branch `feat/website-permission`. **Built on 23 Dec 2026, in review, not merged.** It also shows the time of the next try. Not needed for the test, but needed before real owners.
 
 **5. The tick box**
 

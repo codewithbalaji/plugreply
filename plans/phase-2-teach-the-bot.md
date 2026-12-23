@@ -1,6 +1,6 @@
 # Phase 2: Teach the bot
 
-Status: **approved by Balaji on 22 Dec 2026, with the suggested decisions** · Written 22 Dec 2026 · Pull requests A to D are merged, with Shopify's part A (#16) and the first fixes for ordinary websites (#17). E is built (#18); F is not started
+Status: **approved by Balaji on 22 Dec 2026, with the suggested decisions** · Written 22 Dec 2026 · Pull requests A to E are merged, with Shopify's part A (#16) and the first fixes for ordinary websites (#17). F is being built
 
 **Goal:** the owner types a website address, and the bot reads the pages, PDFs and answers, and can find the right part for a question.
 
@@ -215,9 +215,9 @@ Branch `feat/learn-worker`. Needs your keys, below.
 | Round | Work | State |
 | --- | --- | --- |
 | 1 | Shopify, pull request A | Merged (#16) |
-| 2 | Part E, answers · Ordinary websites, pull request 1 | Ordinary websites 1 merged (#17). E is built and waits for its merge (#18) |
-| 3 | The permission tick box (pull request B of the Shopify plan) · Ordinary websites, pull request 2 | Side by side. The tick box: database, setup form and routes. The other: `packages/ai`, `page.ts`, `chunks.ts`, `evals/` |
-| 4 | Part F, PDFs | After E, because both change `consume.ts` and "What it knows" |
+| 2 | Part E, answers · Ordinary websites, pull request 1 | Both merged (#17, #18) |
+| 3 | The permission tick box (pull request B of the Shopify plan) · Ordinary websites, pull request 2 | Both built, in review. The tick box: database, setup form and routes. The other: `packages/ai`, `page.ts`, `chunks.ts`, `evals/` |
+| 4 | Part F, PDFs | Being built |
 | 5 | Close the phase | Alone |
 | Later | Shopify pages from another place, or signed visits | Set aside, see [shopify-websites.md](shopify-websites.md) |
 
@@ -253,7 +253,7 @@ Branch `feat/what-it-knows`. The biggest one: if it grows past about 10 real fil
 - A fresh agent tried to break D and found 10 problems, now fixed with tests, except for three small ones we know about: a phone clock that is 15 minutes wrong shows "Learning stopped early"; "Your bot" can show the old name until the page is loaded again; and the two gaps in docs/03.
 - Open, for Balaji: how can a business that moved to a new address take its bot along? Today it can't, and the screen says so.
 
-### Pull request E: answers
+### Pull request E: answers ✅ merged (#18)
 
 Branch `feat/answers`.
 

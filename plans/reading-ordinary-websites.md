@@ -82,10 +82,12 @@ I checked each cause in our code.
 | Two menus of 60 links | Phone only in the hidden data | 5,034 letters, nearly all menu | 4,951 letters | The one line with the phone number |
 | The made-up shop | 1,232 letters | 2,207 | 976 | Nothing: there was no number yet |
 
-- **Fix, a little different from the first plan:** not the whole page (`body`), because that brings the menus into the middle of the text. `page.ts` asks a second time, for the top and bottom only, and only for the home page. `contactText` drops every line of links, except to call, to write, WhatsApp and maps. The rest becomes a piece of its own, so it is easy to find, and the page's other pieces stay as they were. Without any number or email, nothing is kept.
-- A WhatsApp link now also keeps its number, on every page.
+- **Fix, a little different from the first plan:** not the whole page (`body`), because that brings the menus into the middle of the text. `page.ts` asks a second time, for the top and bottom only, and only for the home page. `contactText` looks at each line: does it hold a call, email, WhatsApp or map link, an email, about 6 digits (years don't count), or opening hours? Such a line stays wherever it stands: a heading, a link, beside the copyright. Of a line of links only those stay. Other lines stay too, so an address on three lines isn't cut. When no line is useful, nothing is kept. The rest becomes a piece of its own, and the page's other pieces stay as they were.
+- An address without any number, and with nothing else beside it, is still lost. So is a call button that is only a picture: the converter drops it.
+- WhatsApp and call links now keep their number in every usual form, on every page, and emails that Cloudflare hides from robots can be read.
+- A learned home page isn't replaced when only its bottom is left (a website that is down, or was rebuilt).
 - `chunkVersion` in `packages/shared/src/chunks.ts` went up. Pages learned before keep their old text until the owner presses "Learn again", which then saves every page once more.
-- **Check:** the made-up shop gets a phone number only in its footer, and a question that needs it. The search score stays at 45 of 50 or more.
+- **Check:** the made-up shop gets a phone number only in its footer, and the question "what is your phone number?" must find it, though the contact page has another number. It is counted apart from the 50. The search score stays at 45 of 50 or more.
 
 ### 3. A nearly empty page says "Learned"
 
