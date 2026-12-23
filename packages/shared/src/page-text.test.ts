@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { pageText } from "./page-text";
+import { contactText, pageText } from "./page-text";
 
 test("the title and description stay, the rest of the top goes", () => {
   const top =
@@ -190,4 +190,78 @@ test("text made to be slow is still quick", () => {
   const start = performance.now();
   pageText(`---\ntitle:${" ".repeat(100_000)}\u2028x\n---\nHello`);
   expect(performance.now() - start).toBeLessThan(500);
+});
+
+test("a WhatsApp link keeps its number", () => {
+  expect(pageText("[Chat with us](https://wa.me/919000000001?text=Hi)")).toBe(
+    "Chat with us 919000000001",
+  );
+  expect(pageText("[](https://api.whatsapp.com/send?phone=+919000000001&text=Hi)")).toBe(
+    "WhatsApp 919000000001",
+  );
+  expect(pageText("[Chat with us](https://wa.me/message/ABC123)")).toBe("Chat with us");
+});
+
+test("the top and bottom of a page keep what says how to reach the business", () => {
+  // What Cloudflare really answered for a made-up page on 23 Dec 2026, with the hidden data added.
+  const markdown = `---
+description: Tailors in Salem
+---
+
+Priya Tailors
+
+[Call us](tel:+919000000001)
+
+[Home](/)[Blouses](/blouses)[Contact](/contact)
+
+### Visit us
+
+12 Car Street, Salem 636001
+
+Phone: 90000 00002
+
+[Write to us](mailto:hello@priya.example)
+
+### Quick links
+
+* [Privacy Policy](/privacy)
+* [Bridal blouses](/bridal)
+
+[12 Car Street, near the bus stand](https://maps.app.goo.gl/x)
+
+© 2026 Priya Tailors
+\`\`\`json
+{"@type":"Store","name":"Priya Tailors"}
+\`\`\``;
+  expect(contactText(markdown).split("\n")).toEqual([
+    "Priya Tailors",
+    "Call us +919000000001",
+    "### Visit us",
+    "12 Car Street, Salem 636001",
+    "Phone: 90000 00002",
+    "Write to us hello@priya.example",
+    "### Quick links",
+    "12 Car Street, near the bus stand",
+  ]);
+});
+
+test("a big menu doesn't come along", () => {
+  const menu = Array.from({ length: 200 }, (_, i) => `* [Sarees number ${i}](/c/${i})`).join("\n");
+  expect(contactText(`${menu}\n[![logo](/l.png)](/)\nPhone 90000 00004\n${menu}`)).toBe(
+    "Phone 90000 00004",
+  );
+});
+
+test.each([
+  ["nothing", ""],
+  ["a name", "Priya Tailors"],
+  ["a copyright line", "Priya Tailors\n© 2019-2026 Priya Tailors. All rights reserved."],
+  ["a newsletter", "Subscribe to our newsletter for offers and news about our shop"],
+])("%s at the bottom says nothing new", (_, markdown) => {
+  expect(contactText(markdown)).toBe("");
+});
+
+test("a copyright line with the address in it stays, also in Tamil", () => {
+  const line = "© 2026 பிரியா டெய்லர்ஸ், சேலம் 636001";
+  expect(contactText(line)).toBe(line);
 });

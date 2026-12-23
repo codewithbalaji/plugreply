@@ -306,5 +306,12 @@
       "fact": "Measure the bust",
       "language": "hinglish"
     }
+  ],
+  "footer": [
+    {
+      "question": "which number should a newspaper or magazine call?",
+      "page": "/",
+      "fact": "90000 00007"
+    }
   ]
 }

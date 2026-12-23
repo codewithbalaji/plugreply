@@ -552,3 +552,67 @@ test("a learned page that is nearly empty now keeps its old text, also when noth
     expect(world.source).toMatchObject({ status: "learned", reason: "no_text", chunks: [chunk] });
   }
 });
+
+// The top and bottom of the home page
+
+const withFooter = (
+  main: string,
+  footer = "<p>12 Car Street, Salem 636001. Phone 90000 00002</p>",
+) =>
+  `<title>Priya Tailors</title><header><nav><a href="/">Home</a></nav></header><main>${main}</main><footer>${footer}</footer>`;
+
+/** Reads one page with a header and footer. */
+async function readAt(path: string, body: string) {
+  const world = setUp({ [host + path]: body });
+  const source = world.addSource(`https://${host}${path}`);
+  Object.assign(world.job, { status: "running", total: 1 });
+  const toMarkdown = vi.spyOn(world.deps.ai, "toMarkdown");
+  await world.deliver({ type: "page", jobId, sourceId: source.sourceId });
+  return { source, toMarkdown };
+}
+
+test("the home page's phone and address get a piece of their own", async () => {
+  const main = "<h1>Tailors</h1><p>We stitch blouses and school uniforms in five days.</p>";
+  const { source } = await readAt("/", withFooter(main));
+  expect(source.chunks.map(({ heading, content }) => [heading, content])).toEqual([
+    ["Priya Tailors", "12 Car Street, Salem 636001. Phone 90000 00002"],
+    [expect.any(String), expect.stringContaining("We stitch blouses")],
+  ]);
+});
+
+test("a new phone number at the bottom is saved by Learn again", async () => {
+  let phone = "90000 00002";
+  const main = "<p>We stitch blouses and school uniforms in five days.</p>";
+  const headers = { "content-type": "text/html" };
+  const world = setUp({
+    [`${host}/`]: () => new Response(withFooter(main, `Phone ${phone}`), { headers }),
+  });
+  const source = world.addSource(`https://${host}/`);
+  const learn = () => {
+    source.jobId = jobId;
+    Object.assign(world.job, { status: "running", total: 1 });
+    return world.deliver({ type: "page", jobId, sourceId: source.sourceId });
+  };
+  await learn();
+  await learn();
+  expect(world.deps.store.replaceSourceChunks).toHaveBeenCalledTimes(1);
+  phone = "90000 00009";
+  await learn();
+  expect(source.chunks[0]?.content).toBe("Phone 90000 00009");
+});
+
+test("other pages stay without them, and cost one call to the AI", async () => {
+  const main = "<h1>Prices</h1><p>A blouse costs 450 rupees, a kurta 700 rupees.</p>";
+  const { source, toMarkdown } = await readAt("/prices", withFooter(main));
+  expect(JSON.stringify(source.chunks)).not.toContain("636001");
+  expect(toMarkdown).toHaveBeenCalledTimes(1);
+});
+
+test("a home page of pictures is learned from its address, but not from a copyright line", async () => {
+  expect((await readAt("/", withFooter("<img src='/a.jpg'>"))).source.status).toBe("learned");
+  const { source } = await readAt(
+    "/",
+    withFooter("", "© 2026 Priya Tailors. All rights reserved."),
+  );
+  expect(source).toMatchObject({ status: "failed", reason: "no_text" });
+});

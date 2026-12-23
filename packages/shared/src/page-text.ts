@@ -2,6 +2,9 @@
 const link = /\[([^[\]]*)\]\([^()]*(?:\([^()]*\)[^()]*)*\)/g;
 // "[Call us](tel:+919000000001)": the number is what visitors ask for.
 const contact = /\[([^[\]]*)\]\((?:tel|mailto):([^()?]*)[^()]*\)/gi;
+// "[Chat](https://wa.me/919000000001)" too. Not "wa.me/message/...", which has no number.
+const whatsApp =
+  /\[([^[\]]*)\]\(https?:\/\/(?:wa\.me\/|(?:api|web)\.whatsapp\.com\/send\/?\?phone=)\+?(\d{8,15})[^()]*\)/gi;
 const picture = new RegExp(`!${link.source}`, "g");
 
 // A service or a product can be a link too, so only links that are never one of those are a menu.
@@ -136,6 +139,7 @@ export function pageText(markdown: string): string {
     .replace(contact, (_, text: string, to: string) =>
       /\d{4}|@/.test(text) ? text : `${text} ${to}`,
     )
+    .replace(whatsApp, (_, text: string, to: string) => `${text.trim() || "WhatsApp"} ${to}`)
     .split("\n")
     .map((line) => line.trim());
   const text: string[] = [];
@@ -176,4 +180,37 @@ export function pageText(markdown: string): string {
       .replaceAll("\0", "")
       .replace(/\p{Cs}/gu, "")
   );
+}
+
+// Links too, but not a menu: call, email, WhatsApp, and an address that opens a map.
+const contactLink =
+  /\]\((?:tel:|mailto:|[^()\s]*(?:wa\.me\/|whatsapp\.com|\/\/maps\.|\/maps[/?]))/i;
+const rights = /©|copyright|all rights reserved|powered by/i;
+
+/**
+ * What the top and bottom of a page say about the business: phone, address, opening hours.
+ * Every line of links goes here, because shops repeat their whole menu there. Empty when there is
+ * no number or email at all: a name alone says nothing new.
+ */
+export function contactText(markdown: string): string {
+  const kept: string[] = [];
+  let name = "";
+  // The description and the hidden data come with every part of a page, and pageText has them already.
+  const body = markdown.replace(/^---\n[\s\S]*?\n---(\n|$)|^```[\s\S]*?^```$/gm, "");
+  for (const raw of body.split("\n")) {
+    const line = raw.trim();
+    const words = line.replace(picture, "").replace(link, "");
+    if (/^#{1,6}\s/.test(line)) {
+      name = line; // stays only when something below it stays
+      continue;
+    }
+    if (!contactLink.test(line) && !/[\p{L}\p{N}]/u.test(words)) continue;
+    // "© 2026 Priya Sarees" says nothing. With a pincode or a phone number in it, it does.
+    if (rights.test(line) && !/\d{5}/.test(line)) continue;
+    if (name) kept.push(name);
+    name = "";
+    kept.push(line);
+  }
+  const text = pageText(kept.join("\n"));
+  return /(?:\p{N}\P{N}*){3}|@/u.test(text) ? text : "";
 }

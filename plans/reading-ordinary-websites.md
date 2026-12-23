@@ -73,8 +73,18 @@ I checked each cause in our code.
 
 - **The owner notices:** the bot doesn't know the phone number, email or address (3 of 13 websites).
 - **Cause:** Cloudflare's text converter drops `<header>` and `<footer>` unless we name the parts we want. `packages/ai/src/index.ts` names none.
-- **Check this first, before any code:** the real converter, with and without `cssSelector: "body"`, on the made-up shop's home page. Our "Search score" button on GitHub already uses the real AI, so it can show this. Our test only had a stand-in for it.
-- **Fix:** `toMarkdown` gets a way to ask for the whole page. `page.ts` uses it for the home page only. `chunkVersion` in `packages/shared/src/chunks.ts` goes up, so "Learn again" saves the new text.
+- **Checked first (23 Dec 2026):** the real converter, from a small Worker that was never deployed, on four made-up pages. It is free for web pages.
+
+| Page | As before | `body` | `header, footer` | Kept in the end |
+| --- | --- | --- | --- | --- |
+| Tailor, details in `<footer>` | Phone, address, email missing | All there | All there | All of them |
+| Footer in a plain `<div>` | All there | The same | Nothing | Nothing to add |
+| Two menus of 60 links | Phone only in the hidden data | 5,034 letters, nearly all menu | 4,951 letters | The one line with the phone number |
+| The made-up shop | 1,232 letters | 2,207 | 976 | Nothing: there was no number yet |
+
+- **Fix, a little different from the first plan:** not the whole page (`body`), because that brings the menus into the middle of the text. `page.ts` asks a second time, for the top and bottom only, and only for the home page. `contactText` drops every line of links, except to call, to write, WhatsApp and maps. The rest becomes a piece of its own, so it is easy to find, and the page's other pieces stay as they were. Without any number or email, nothing is kept.
+- A WhatsApp link now also keeps its number, on every page.
+- `chunkVersion` in `packages/shared/src/chunks.ts` went up. Pages learned before keep their old text until the owner presses "Learn again", which then saves every page once more.
 - **Check:** the made-up shop gets a phone number only in its footer, and a question that needs it. The search score stays at 45 of 50 or more.
 
 ### 3. A nearly empty page says "Learned"
@@ -119,15 +129,15 @@ After each merge: "Learn again" on `www.bkads.in` on dev, and compare what it kn
 
 ## What you do
 
-- [ ] Say yes or no to the decisions
+- [x] Say yes or no to the decisions
 - [ ] Say yes before I press the "Search score" button for fix 2. It uses a little of the day's free AI
 
 ## Risks
 
 | Risk | What we do |
 | --- | --- |
-| The converter's option doesn't work as its page says | We find out first. Then we take the footer out ourselves, or leave it |
-| The bottom of the home page brings menus and rubbish into the search | `pageText` already drops lines that are only menu links. The search score must not fall |
+| The converter's option doesn't work as its page says | It does: tried on 23 Dec 2026 |
+| The bottom of the home page brings menus and rubbish into the search | Lines of links and copyright lines go. A menu made of plain words would stay. The search score must not fall |
 | A short but useful page is called empty | The rule of decision 3 was tried on 14 short pages. A page learned before keeps its text, and the owner can add an answer (part E) |
 | Learning everything again uses the free AI | Only when an owner presses "Learn again", and 50 pages cost under 1% of a day |
 
@@ -142,6 +152,6 @@ After each merge: "Learn again" on `www.bkads.in` on dev, and compare what it kn
 
 - I first planned to read addresses with a path, because the test called it the most serious problem. Then I checked whether our button can be put there at all. It can't.
 - 13 websites show which problems exist, not how common they are. No Squarespace website, no Wix website with its own domain and no website fully in Tamil was tried.
-- **Not proven:** the converter's option, the numbers 40 and 20 on real websites, and the time our real worker needs on heavy pages.
+- **Not proven:** the search score with the new piece, the numbers 40 and 20 on real websites, and the time our real worker needs on heavy pages.
 
 **Sources:** the experiment of 23 Dec 2026; Cloudflare on [how pages become text](https://developers.cloudflare.com/workers-ai/features/markdown-conversion/how-it-works/) and [its options](https://developers.cloudflare.com/workers-ai/features/markdown-conversion/conversion-options/); Wix on [extra code](https://support.wix.com/en/article/embedding-custom-code-on-your-site) and [plans](https://support.wix.com/en/article/wix-premium-plans); [code on Google Sites](https://steegle.com/google-sites/how-to/insert-custom-code) (not Google's own page).

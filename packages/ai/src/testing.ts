@@ -22,6 +22,12 @@ function embedOne(text: string): number[] {
   return vector.map((n) => n / length);
 }
 
+/** Only the `<header>` and `<footer>` parts, the one selector we use. The hidden data always comes too. */
+const topAndBottom = (html: string) =>
+  (html.match(/<(header|footer)\b[\s\S]*?<\/\1>|<script[^>]*ld\+json[\s\S]*?<\/script>/gi) ?? [])
+    .join("\n")
+    .replace(/<(\/?)(?:header|footer)\b/gi, "<$1div");
+
 /** Copies the shape of Cloudflare's answer: title first, no header or footer, product data last. */
 function htmlToMarkdown(html: string): string {
   const title = /<title[^>]*>([^<]*)/i.exec(html)?.[1]?.trim();
@@ -51,9 +57,10 @@ function htmlToMarkdown(html: string): string {
 export function fakeAi(): LearnAi {
   return {
     embed: async (texts) => texts.map(embedOne),
-    async toMarkdown({ type, bytes }) {
+    async toMarkdown({ type, bytes, only }) {
       const text = new TextDecoder().decode(bytes);
-      return type.includes("html") ? htmlToMarkdown(text) : text;
+      if (!type.includes("html")) return text;
+      return htmlToMarkdown(only ? topAndBottom(text) : text);
     },
   };
 }

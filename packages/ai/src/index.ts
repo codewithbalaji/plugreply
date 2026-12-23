@@ -2,8 +2,16 @@
 export type LearnAi = {
   /** One list of 1,024 numbers per text, in the same order. */
   embed(texts: string[]): Promise<number[][]>;
-  /** The text of a web page or PDF as Markdown. */
-  toMarkdown(file: { name: string; type: string; bytes: ArrayBuffer }): Promise<string>;
+  /**
+   * The text of a web page or PDF as Markdown. Cloudflare leaves out a page's `<header>` and
+   * `<footer>`. `only` is a CSS selector for the parts to read instead.
+   */
+  toMarkdown(file: {
+    name: string;
+    type: string;
+    bytes: ArrayBuffer;
+    only?: string;
+  }): Promise<string>;
 };
 
 export const embedModel = "@cf/baai/bge-m3";
@@ -19,14 +27,17 @@ const vectorLength = 1024;
 
 // Describing pictures uses the day's free AI, and says nothing a customer asks about.
 const noPictures = { images: { convert: false } };
-const conversionOptions = { html: noPictures, pdf: { ...noPictures, metadata: false } };
+const conversionOptions = (cssSelector?: string) => ({
+  html: { ...noPictures, ...(cssSelector && { cssSelector }) },
+  pdf: { ...noPictures, metadata: false },
+});
 
 /** The part of the `Ai` binding we use, so plain Node can stand in for it. */
 type AiBinding = {
   run(model: typeof embedModel, input: { text: string[] }): Promise<unknown>;
   toMarkdown(
     file: { name: string; blob: Blob },
-    options: { conversionOptions: typeof conversionOptions },
+    options: { conversionOptions: ReturnType<typeof conversionOptions> },
   ): Promise<{ format: string; data?: string }>;
 };
 
@@ -74,9 +85,11 @@ export function workersAi(binding: AiBinding): LearnAi {
       }
       return vectors;
     },
-    async toMarkdown({ name, type, bytes }) {
+    async toMarkdown({ name, type, bytes, only }) {
       const file = { name, blob: new Blob([bytes], { type }) };
-      const result = await call(() => binding.toMarkdown(file, { conversionOptions }));
+      const result = await call(() =>
+        binding.toMarkdown(file, { conversionOptions: conversionOptions(only) }),
+      );
       if (typeof result?.data !== "string") {
         throw new Error("Workers AI couldn't turn the file into text");
       }
