@@ -1,6 +1,6 @@
 # Reading ordinary websites better
 
-Status: **approved by Balaji on 23 Dec 2026, with all suggestions** · Written 23 Dec 2026 · Pull request 1 is built, not merged; pull request 2 is not started
+Status: **approved by Balaji on 23 Dec 2026, with all suggestions** · Written 23 Dec 2026 · Pull request 1 is merged (#17); pull request 2 is built, not merged
 
 **Goal:** the bot knows what visitors ask most (phone, address, prices, products), and the owner is never told "Learned" about an empty page.
 
