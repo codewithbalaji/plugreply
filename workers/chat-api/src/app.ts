@@ -29,13 +29,27 @@ import { isAllowed, windowHeaders } from "./websites";
  */
 type LogLine = { botId?: string; accountId?: string; outcome: string; reason?: string };
 type ConfigAnswer = BotConfig | { refused: "BOT_NOT_FOUND" | "DOMAIN_NOT_ALLOWED" };
+/** Only `answer` ever leaves us. `at`: when we asked the database. */
+type Saved = { at: number; botId?: string; accountId?: string; answer: ConfigAnswer };
 type App = { Bindings: SpeedLimits; Variables: { log: LogLine } };
 
 const noBot = () => new AppError("BOT_NOT_FOUND", "We couldn't find this chat.");
 const notHere = () => new AppError("DOMAIN_NOT_ALLOWED", "This chat isn't for this website.");
+/** How long a saved look counts, in ms. */
+const fresh = 60_000;
 const busy = "Chat is busy, please try again in a minute.";
 
 const visitorIp = (c: Context<App>) => c.req.header("cf-connecting-ip") ?? "";
+
+/** Undefined when there is none, or Cloudflare can't read it: then we ask the database. */
+async function savedAnswer(place: string): Promise<Saved | undefined> {
+  try {
+    const saved = await (await caches.default.match(place))?.json<Saved>();
+    return saved?.answer && saved;
+  } catch {
+    return;
+  }
+}
 
 /** After the answer is sent. When it fails, only the log knows. */
 function later(c: Context<App>, name: string, work: Promise<unknown>) {
@@ -55,6 +69,24 @@ export function createApp(env: Settings) {
     const bot = await resolveBot(db, { publicKey: key });
     Object.assign(c.var.log, { botId: bot?.botId, accountId: bot?.accountId });
     return bot;
+  }
+
+  /** The look of a bot for one website, or why not, from the database. Also saves it at `place`. */
+  async function lookUp(c: Context<App>, key: string, origin: string, place: string) {
+    const at = Date.now();
+    const bot = await findBot(c, key);
+    let answer: ConfigAnswer;
+    if (!bot) answer = { refused: "BOT_NOT_FOUND" };
+    else if (!isAllowed(env, bot, origin)) answer = { refused: "DOMAIN_NOT_ALLOWED" };
+    else {
+      answer = botConfig(env, key, bot);
+      later(c, "mark_bot_seen", markBotSeen(db, bot));
+    }
+    const saved: Saved = { at, botId: bot?.botId, accountId: bot?.accountId, answer };
+    // A look stays for an hour, for when we can't ask.
+    const headers = { "Cache-Control": `max-age=${"refused" in answer ? 60 : 3600}` };
+    later(c, "save_config", caches.default.put(place, Response.json(saved, { headers })));
+    return saved;
   }
 
   app.use(async (c, next) => {
@@ -104,37 +136,41 @@ export function createApp(env: Settings) {
     if (!publicKey.safeParse(key).success) throw noBot();
     const origin = c.req.header("origin") ?? "";
 
-    // One saved answer per bot and website, for a minute. A refusal too, or a copied button on a busy
-    // website would ask the database for every visitor. Browsers keep only the good ones: a website that
-    // the owner just added waits for our minute, not for theirs too.
-    const place = `${env.CHAT_URL}/api/v1/config/${key}?origin=${encodeURIComponent(origin)}`;
-    let answer = await (await caches.default.match(place))?.json<ConfigAnswer>();
-    if (answer) c.var.log.outcome = "saved";
+    // One saved answer per bot and website. It is good for a minute, the visitor's browser included. A refusal
+    // too, or a copied button on a busy website would ask the database for every visitor.
+    const place = `${env.CHAT_URL}/api/v1/config/${key}?v=${env.VERSION}&origin=${encodeURIComponent(origin)}`;
+    let saved = await savedAnswer(place);
+    if (saved && Date.now() - saved.at < fresh) c.var.log.outcome = "saved";
     else {
-      await checkSpeed(c.env, "requestsPerIp", ipKey(visitorIp(c)));
-      const bot = await findBot(c, key);
-      if (!bot) answer = { refused: "BOT_NOT_FOUND" };
-      else if (!isAllowed(env, bot, origin)) answer = { refused: "DOMAIN_NOT_ALLOWED" };
-      else {
-        answer = botConfig(env, key, bot);
-        later(c, "mark_bot_seen", markBotSeen(db, bot));
+      try {
+        await checkSpeed(c.env, "requestsPerIp", ipKey(visitorIp(c)));
+        saved = await lookUp(c, key, origin, place);
+      } catch (error) {
+        // Too many questions, or the database is down: an older look is better than no button.
+        if (!saved || "refused" in saved.answer) throw error;
+        const { name, code } = error as { name: string; code?: string };
+        Object.assign(c.var.log, { outcome: "saved_old", reason: code ?? name });
       }
-      const saved = Response.json(answer, { headers: { "Cache-Control": "max-age=60" } });
-      later(c, "save_config", caches.default.put(place, saved));
     }
+    const { at, botId, accountId, answer } = saved;
+    Object.assign(c.var.log, { botId, accountId });
 
     if ("refused" in answer) throw answer.refused === "BOT_NOT_FOUND" ? noBot() : notHere();
     return c.json(answer, 200, {
       "Access-Control-Allow-Origin": origin,
       Vary: "Origin",
-      "Cache-Control": "public, max-age=60",
+      "Cache-Control": `public, max-age=${Math.max(0, Math.floor((at + fresh - Date.now()) / 1000))}`,
     });
   });
 
   app.get("/w/:publicKey", async (c) => {
     const key = c.req.param("publicKey");
-    await checkSpeed(c.env, "requestsPerIp", ipKey(visitorIp(c)));
-    const bot = publicKey.safeParse(key).success ? await findBot(c, key) : undefined;
+    let bot: Bot | undefined;
+    // A false key isn't counted: 60 of them would close the window for everybody behind the same address.
+    if (publicKey.safeParse(key).success) {
+      await checkSpeed(c.env, "windowsPerIp", ipKey(visitorIp(c)));
+      bot = await findBot(c, key);
+    }
     if (!bot) {
       c.var.log.outcome = "BOT_NOT_FOUND";
       return c.html("", 404);
@@ -145,6 +181,11 @@ export function createApp(env: Settings) {
 
   app.post(
     "/api/v1/session",
+    // Counted before the body is read, so too long ones count too.
+    async (c, next) => {
+      await checkSpeed(c.env, "newChatsPerIp", ipKey(visitorIp(c)));
+      await next();
+    },
     bodyLimit({
       maxSize: 32 * 1024, // a page's address can be long before we cut it
       onError: () => {
@@ -152,9 +193,6 @@ export function createApp(env: Settings) {
       },
     }),
     async (c) => {
-      const ip = visitorIp(c);
-      await checkSpeed(c.env, "requestsPerIp", ipKey(ip));
-      await checkSpeed(c.env, "newChatsPerIp", ipKey(ip));
       const body = sessionRequest.parse(await c.req.json().catch(() => undefined));
       const isPreview = body.preview ?? false;
 
@@ -164,7 +202,7 @@ export function createApp(env: Settings) {
       // Side by side, because the visitor waits.
       const [bot, problem, account] = await Promise.all([
         findBot(c, body.publicKey),
-        isPreview ? undefined : turnstileProblem(env, body.turnstileToken ?? "", ip),
+        isPreview ? undefined : turnstileProblem(env, body.turnstileToken ?? "", visitorIp(c)),
         isPreview && signIn
           ? ownerAccount(env.SUPABASE_URL, env.SUPABASE_SECRET_KEY, signIn)
           : undefined,

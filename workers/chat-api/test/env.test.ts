@@ -11,10 +11,12 @@ test("the Worker refuses to start without each setting, and names it without its
     expect(() => parseEnv(settings, { ...dev, [name]: undefined })).toThrow(name);
     expect(() => parseEnv(settings, { ...dev, [name]: "" })).toThrow(name); // an empty GitHub secret
   }
-  const short = { ...dev, SESSION_SIGNING_KEY: btoa("too short") };
-  expect(() => parseEnv(settings, short)).toThrow(
-    /^Missing or invalid settings: SESSION_SIGNING_KEY$/,
-  );
+  for (const wrong of ["not base64!!", "a", btoa("too short"), btoa("x".repeat(33))]) {
+    const key = { ...dev, SESSION_SIGNING_KEY: wrong };
+    expect(() => parseEnv(settings, key)).toThrow(
+      /^Missing or invalid settings: SESSION_SIGNING_KEY$/,
+    );
+  }
 });
 
 test("a slash at the end of an address doesn't matter", () => {

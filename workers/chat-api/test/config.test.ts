@@ -1,13 +1,18 @@
 import { afterEach, expect, test, vi } from "vitest";
 import { env as local } from "../src/env";
-import { botRow, errorCode, fakeEdge, newIp, newKey, send } from "./fakes";
+import { botRow, errorCode, fakeEdge, newKey, send } from "./fakes";
 
-afterEach(() => void vi.unstubAllGlobals());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
 
 const ask = (key: string, Origin?: string, options = {}) =>
   send(`/api/v1/config/${key}`, { headers: Origin ? { Origin } : {} }, options);
 
 test("one of the owner's websites gets the bot's look, for a minute", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
   const edge = fakeEdge();
   const key = newKey();
   const response = await ask(key, "https://yourshop.in");
@@ -81,6 +86,7 @@ test.each([
 });
 
 test("a refusal is saved with us, never in the browser, so a new website waits a minute at most", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
   const edge = fakeEdge();
   const key = newKey();
   for (let i = 0; i < 2; i++) {
@@ -89,9 +95,45 @@ test("a refusal is saved with us, never in the browser, so a new website waits a
     expect(response.headers.get("cache-control")).toBe("no-store");
   }
   expect(edge.to("resolve_bot")).toHaveLength(1);
-  const place = `https://chat.example/api/v1/config/${key}?origin=https%3A%2F%2Fnew.example`;
-  const saved = await caches.default.match(place);
-  expect(saved?.headers.get("cache-control")).toBe("max-age=60");
+
+  vi.setSystemTime(Date.now() + 60_000);
+  fakeEdge({ resolve_bot: () => Response.json([{ ...botRow, allowed_domains: ["new.example"] }]) });
+  expect((await ask(key, "https://new.example")).status).toBe(200);
+});
+
+test("a change in the look is there after a minute, the visitor's browser included", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  const key = newKey();
+  fakeEdge();
+  await ask(key, "https://yourshop.in");
+  vi.setSystemTime(Date.now() + 45_000);
+  const edge = fakeEdge({ resolve_bot: () => Response.json([{ ...botRow, name: "Meena" }]) });
+  const saved = await ask(key, "https://yourshop.in");
+  expect(saved.headers.get("cache-control")).toBe("public, max-age=15");
+  expect(await saved.json()).toMatchObject({ name: "Asha" });
+  expect(edge.calls).toHaveLength(0);
+
+  vi.setSystemTime(Date.now() + 15_000);
+  const changed = await ask(key, "https://yourshop.in");
+  expect(changed.headers.get("cache-control")).toBe("public, max-age=60");
+  expect(await changed.json()).toMatchObject({ name: "Meena" });
+});
+
+test("a saved answer that can't be read counts as none", async () => {
+  const match = vi.spyOn(caches.default, "match");
+  for (const broken of [
+    () => Promise.reject(new Error("cache down")),
+    async () => new Response("<h1>"),
+    async () => Response.json(null),
+    async () => Response.json({}),
+  ]) {
+    match.mockImplementation(broken);
+    fakeEdge();
+    expect((await ask(newKey(), "https://yourshop.in")).status).toBe(200);
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    fakeEdge({ resolve_bot: () => Promise.reject(new Error("down")) });
+    expect(await (await ask(newKey(), "https://yourshop.in")).text()).toContain("Chat is busy");
+  }
 });
 
 test("localhost shows the button on a computer and in CI", async () => {
@@ -127,19 +169,49 @@ test("when the database is down nothing is saved, and its words stay here", asyn
   const down = await ask(key, "https://yourshop.in");
   expect(down.status).toBe(500);
   expect(down.headers.get("cache-control")).toBe("no-store");
-  expect(await down.text()).not.toMatch(/upstream|resolve_bot/);
+  expect(await down.json()).toEqual({
+    error: { code: "INTERNAL", message: "Chat is busy, please try again in a minute." },
+  });
   fakeEdge();
   expect((await ask(key, "https://yourshop.in")).status).toBe(200);
 });
 
-test("one internet address gets 60 a minute from the database", async () => {
+test("a look asks the database 60 times a minute for one internet address, also for a whole IPv6 half", async () => {
   fakeEdge();
-  const ip = newIp();
+  const half = `2401:4900:${Math.floor(Math.random() * 65536).toString(16)}:12`;
+  const headers = { Origin: "https://yourshop.in" };
   const statuses = [];
-  for (let i = 0; i < 61; i++) {
-    const headers = { Origin: "https://yourshop.in" };
+  for (let i = 1; i <= 61; i++) {
+    const ip = `${half}::${i.toString(16)}`;
     statuses.push((await send(`/api/v1/config/${newKey()}`, { headers, ip })).status);
   }
-  expect(statuses.slice(0, 60)).toEqual(Array(60).fill(200));
-  expect(statuses[60]).toBe(429);
+  expect(statuses).toEqual([...Array(60).fill(200), 429]);
+
+  // It closes nothing else for the neighbours behind the same address.
+  expect((await send(`/w/${newKey()}`, { ip: `${half}::1` })).status).toBe(200);
+});
+
+test("the button stays when we may not or can't ask the database", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  const key = newKey();
+  const origin = "https://yourshop.in";
+  fakeEdge();
+  await ask(key, origin);
+  const never = { REQUESTS_PER_IP: { limit: async () => ({ success: false }) } };
+  expect((await ask(key, origin, { limits: never })).status).toBe(200); // a saved one isn't counted
+
+  vi.setSystemTime(Date.now() + 10 * 60_000);
+  const edge = fakeEdge();
+  const limited = await ask(key, origin, { limits: never });
+  expect(limited.status).toBe(200);
+  expect(limited.headers.get("cache-control")).toBe("public, max-age=0");
+  expect(await limited.json()).toMatchObject({ name: "Asha" });
+  expect(edge.calls).toHaveLength(0);
+
+  fakeEdge({ resolve_bot: () => new Response("", { status: 503 }) });
+  expect((await ask(key, origin)).status).toBe(200);
+
+  // But when the database says no, it is no.
+  fakeEdge({ resolve_bot: () => Response.json([]) });
+  expect((await ask(key, origin)).status).toBe(404);
 });

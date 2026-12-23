@@ -13,8 +13,8 @@ export const settings = z.object({
   CHAT_URL: address,
   SUPABASE_URL: address,
   SUPABASE_SECRET_KEY: z.string().min(1),
-  /** 32 bytes. `openssl rand -base64 32` makes one. */
-  SESSION_SIGNING_KEY: z.base64().refine((key) => atob(key).length === 32),
+  /** 32 bytes in base64. `openssl rand -base64 32` makes one. */
+  SESSION_SIGNING_KEY: z.string().regex(/^[A-Za-z0-9+/]{43}=$/),
   TURNSTILE_SITE_KEY: z.string().regex(/^[\w-]+$/), // goes into the window's page as it is
   TURNSTILE_SECRET_KEY: z.string().min(1),
 });

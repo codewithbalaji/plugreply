@@ -23,7 +23,8 @@ export const limits = {
 
   // How often in one minute
   messagesPerChat: 20,
-  requestsPerIp: 60,
+  requestsPerIp: 60, // for looks of a bot that are not a saved answer
+  windowsPerIp: 60, // on its own, so nobody's questions about looks close a neighbour's window
   messagesPerBot: 30, // the free AI gives all businesses about 360 answers a day
   newChatsPerIp: 30, // many phones in India share one address
 };

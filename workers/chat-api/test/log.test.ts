@@ -2,12 +2,16 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { botRow, fakeEdge, ids, newKey, send } from "./fakes";
 
 const lines: string[] = [];
+const errors: string[] = [];
 beforeEach(() => {
   lines.length = 0;
+  errors.length = 0;
   for (const level of ["log", "error", "warn", "info", "debug"] as const) {
-    vi.spyOn(console, level).mockImplementation(
-      (...all) => void lines.push(all.map(String).join(" ")),
-    );
+    vi.spyOn(console, level).mockImplementation((...all) => {
+      const line = all.map(String).join(" ");
+      lines.push(line);
+      if (level === "error") errors.push(line);
+    });
   }
 });
 afterEach(() => {
@@ -63,6 +67,31 @@ test("the line says why a chat didn't start", async () => {
     outcome: "TURNSTILE_FAILED",
     reason: "invalid-input-secret",
   });
+});
+
+test("a saved look says whose bot it is, a refusal too, and only here", async () => {
+  fakeEdge();
+  const key = newKey();
+  for (const Origin of ["https://yourshop.in", "https://evil.com"]) {
+    lines.length = 0;
+    await send(`/api/v1/config/${key}`, { headers: { Origin } });
+    const response = await send(`/api/v1/config/${key}`, { headers: { Origin } });
+    const [first, second] = lines.map((line) => JSON.parse(line));
+    expect(first).toMatchObject({ botId: ids.bot, accountId: ids.account });
+    expect(second).toMatchObject({ botId: ids.bot, accountId: ids.account });
+    expect(await response.text()).not.toMatch(new RegExp(`${ids.bot}|${ids.account}`));
+  }
+  await send(`/api/v1/config/${key}`, { headers: { Origin: "https://yourshop.in" } });
+  expect(JSON.parse(lines.at(-1) ?? "").outcome).toBe("saved");
+});
+
+test("our own trouble is an error line, and a visitor's isn't", async () => {
+  fakeEdge();
+  await start({ origin: "https://evil.com" });
+  expect(errors).toEqual([]);
+  fakeEdge({ resolve_bot: () => Promise.reject(new Error("down")) });
+  await start();
+  expect(errors).toHaveLength(1);
 });
 
 test("no secret, internet address, pass or typed text in any line, whatever goes wrong", async () => {

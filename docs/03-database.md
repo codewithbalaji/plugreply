@@ -708,7 +708,7 @@ After each migration, run `supabase gen types typescript --local > packages/db/s
 Two small pieces for you as the operator: `settings` isn’t built yet, `grant_beta` comes with `operator`. Neither has an endpoint; run them from the Supabase SQL editor.
 
 ```sql
--- Global switches, read by the chat API with the cached config.
+-- Settings for the operator. There is no switch for all chats here: docs/07, Runbooks.
 create table public.settings (
   key text primary key,
   value jsonb not null,
@@ -716,7 +716,6 @@ create table public.settings (
 );
 alter table public.settings enable row level security; -- no policies: service role only
 insert into public.settings values
-  ('chat_enabled', 'true'::jsonb, now()),
   ('operator_user_ids', '[]'::jsonb, now()),   -- auth user ids allowed to open /app/ops
   ('operator_email', '""'::jsonb, now());      -- where operator alerts go
 
@@ -730,4 +729,4 @@ $$;
 revoke all on function public.grant_beta(uuid, text, timestamptz) from public, anon, authenticated;
 ```
 
-The 5-minute cron moves beta accounts back to Free when `plan_expires_at` passes. When `chat_enabled` is false, every widget shows its welcome text and contact options only (PlugReply security, incident response).
+The 5-minute cron moves beta accounts back to Free when `plan_expires_at` passes.

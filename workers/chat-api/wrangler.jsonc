@@ -21,6 +21,7 @@
   // only one in the whole Cloudflare account: two Workers with the same one count together.
   "ratelimits": [
     { "name": "REQUESTS_PER_IP", "namespace_id": "7301", "simple": { "limit": 60, "period": 60 } },
+    { "name": "WINDOWS_PER_IP", "namespace_id": "7305", "simple": { "limit": 60, "period": 60 } },
     { "name": "NEW_CHATS_PER_IP", "namespace_id": "7302", "simple": { "limit": 30, "period": 60 } },
     {
       "name": "MESSAGES_PER_CHAT",
@@ -47,6 +48,11 @@
         {
           "name": "REQUESTS_PER_IP",
           "namespace_id": "7311",
+          "simple": { "limit": 60, "period": 60 }
+        },
+        {
+          "name": "WINDOWS_PER_IP",
+          "namespace_id": "7315",
           "simple": { "limit": 60, "period": 60 }
         },
         {

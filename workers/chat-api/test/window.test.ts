@@ -1,6 +1,6 @@
 import { afterEach, expect, test, vi } from "vitest";
 import { env as local } from "../src/env";
-import { fakeEdge, newKey, send } from "./fakes";
+import { fakeEdge, newIp, newKey, send } from "./fakes";
 
 afterEach(() => void vi.unstubAllGlobals());
 
@@ -68,4 +68,14 @@ test("when the database is down the visitor reads words, not code", async () => 
   const response = await send(`/w/${newKey()}`);
   expect(response.status).toBe(500);
   expect(await response.text()).toBe("Chat is busy, please try again in a minute.");
+});
+
+test("one internet address opens 60 windows a minute, and false keys don't use them up", async () => {
+  const edge = fakeEdge();
+  const ip = newIp();
+  for (let i = 0; i < 61; i++) expect((await send(`/w/nonsense${i}`, { ip })).status).toBe(404);
+  expect(edge.calls).toHaveLength(0);
+  const statuses = [];
+  for (let i = 0; i < 61; i++) statuses.push((await send(`/w/${newKey()}`, { ip })).status);
+  expect(statuses).toEqual([...Array(60).fill(200), 429]);
 });

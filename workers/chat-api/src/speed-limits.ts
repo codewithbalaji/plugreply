@@ -4,6 +4,7 @@ import type { limits } from "@plugreply/shared/limits";
 /** The bindings in wrangler.jsonc. A test compares their numbers with limits.ts. */
 const bindings = {
   requestsPerIp: "REQUESTS_PER_IP",
+  windowsPerIp: "WINDOWS_PER_IP",
   newChatsPerIp: "NEW_CHATS_PER_IP",
   messagesPerChat: "MESSAGES_PER_CHAT",
   messagesPerBot: "MESSAGES_PER_BOT",

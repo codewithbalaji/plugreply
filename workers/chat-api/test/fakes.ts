@@ -53,12 +53,17 @@ export function fakeEdge(
     siteverify: () => Response.json({ success: true, hostname: "chat.example" }),
     ...changes,
   };
-  const calls: { name: string; url: string; headers: Headers; body: Record<string, unknown> }[] =
-    [];
+  const calls: {
+    name: string;
+    url: string;
+    headers: Headers;
+    body: Record<string, unknown>;
+    signal?: AbortSignal | null;
+  }[] = [];
   vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
     const name = url.split("/").at(-1) ?? "";
     const body = init.body ? JSON.parse(String(init.body)) : {};
-    calls.push({ name, url, headers: new Headers(init.headers), body });
+    calls.push({ name, url, headers: new Headers(init.headers), body, signal: init.signal });
     const answer = answers[name];
     if (!answer) throw new Error(`Nobody expected ${url}`);
     return answer(body as never);

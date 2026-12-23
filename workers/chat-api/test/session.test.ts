@@ -3,7 +3,10 @@ import { env as local } from "../src/env";
 import { sessionPasses } from "../src/session-pass";
 import { dev, errorCode, fakeEdge, ids, newIp, newKey, send } from "./fakes";
 
-afterEach(() => void vi.unstubAllGlobals());
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
 
 const visit = {
   publicKey: newKey(),
@@ -42,7 +45,7 @@ test("a visitor gets a pass for this bot and this chat, for 30 minutes", async (
     ids.bot,
   );
 
-  // The human check: our secret, the visitor's address, and a number so that asking twice counts once.
+  // The human check: our secret, the visitor's address, and a number so that asking again is the same question.
   expect(edge.to("siteverify")[0]?.body).toEqual({
     secret: "made-up-human-key-key",
     response: "human",
@@ -117,6 +120,7 @@ test.each([
   ["made for another address", () => Response.json({ success: true, hostname: "evil.com" })],
   ["not JSON", () => new Response("oops")],
   ["not answered", () => Promise.reject(new Error("down"))],
+  ["in trouble twice", () => Response.json({ success: false, "error-codes": ["internal-error"] })],
 ])("no chat when the human check is %s", async (_name, siteverify) => {
   const edge = fakeEdge({ siteverify });
   const response = await start(visit);
@@ -125,19 +129,25 @@ test.each([
   expect(edge.to("start_conversation")).toHaveLength(0);
 });
 
-test("the human check is asked again when Cloudflare didn't answer, with the same number", async () => {
-  let first = true;
-  const edge = fakeEdge({
-    siteverify: () => {
-      if (!first) return Response.json({ success: true, hostname: "chat.example" });
-      first = false;
-      return new Response("", { status: 503 });
-    },
-  });
-  expect((await start(visit)).status).toBe(200);
-  const [one, two] = edge.to("siteverify");
-  expect(two?.body.idempotency_key).toBe(one?.body.idempotency_key);
-});
+test.each([
+  ["didn't answer", () => new Response("", { status: 503 })],
+  ["had trouble", () => Response.json({ success: false, "error-codes": ["internal-error"] })],
+])(
+  "the human check is asked again when Cloudflare %s, with the same number",
+  async (_name, trouble) => {
+    let first = true;
+    const edge = fakeEdge({
+      siteverify: () => {
+        if (!first) return Response.json({ success: true, hostname: "chat.example" });
+        first = false;
+        return trouble();
+      },
+    });
+    expect((await start(visit)).status).toBe(200);
+    const [one, two] = edge.to("siteverify");
+    expect(two?.body.idempotency_key).toBe(one?.body.idempotency_key);
+  },
+);
 
 test("Cloudflare's test keys, which name another address, work only on a computer", async () => {
   fakeEdge({ siteverify: () => Response.json({ success: true, hostname: "example.com" }) });
@@ -209,6 +219,75 @@ test.each([
   expect(response.status).toBe(status);
   expect(await errorCode(response)).toBe(code);
   expect(edge.to("start_conversation")).toHaveLength(0);
+});
+
+const busy = {
+  error: { code: "INTERNAL", message: "Chat is busy, please try again in a minute." },
+};
+test.each(["user", "my_account_id"])(
+  "Supabase's trouble with %s doesn't mean signed out",
+  async (name) => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    for (const trouble of [
+      () => new Response("", { status: 500 }),
+      () => new Response("", { status: 429 }),
+      () => Promise.reject(new DOMException("slow", "TimeoutError")),
+      () => Promise.reject(new TypeError("network")),
+    ]) {
+      const edge = fakeEdge({ [name]: trouble });
+      const response = await start(tryOut, signedIn);
+      expect(response.status).toBe(500);
+      expect(await response.json()).toEqual(busy);
+      expect(edge.to("start_conversation")).toHaveLength(0);
+    }
+  },
+);
+
+test("when the database is down the visitor can try again", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  fakeEdge({ start_conversation: () => new Response("", { status: 503 }) });
+  expect(await (await start(visit)).json()).toEqual(busy);
+});
+
+test("nobody waits for ever: each question to others has its time", async () => {
+  const times = new Map<AbortSignal, number>();
+  const timeout = AbortSignal.timeout.bind(AbortSignal);
+  vi.spyOn(AbortSignal, "timeout").mockImplementation((ms) => {
+    const signal = timeout(ms);
+    times.set(signal, ms);
+    return signal;
+  });
+  const edge = fakeEdge();
+  await start(visit);
+  await start(tryOut, signedIn);
+  const waits = edge.calls.map(({ name, signal }) => [name, signal && times.get(signal)]);
+  expect(Object.fromEntries(waits)).toEqual({
+    resolve_bot: 10_000,
+    siteverify: 5000,
+    start_conversation: 10_000,
+    user: 10_000,
+    my_account_id: 10_000,
+  });
+});
+
+test("our database key goes only where Supabase wants it", async () => {
+  const edge = fakeEdge();
+  await start(visit);
+  for (const name of ["resolve_bot", "start_conversation"]) {
+    const headers = edge.to(name)[0]?.headers;
+    expect(headers?.get("apikey")).toBe("made-up-database-key");
+    expect(headers?.get("authorization")).toBeNull();
+  }
+});
+
+test("requests that are too long count too", async () => {
+  fakeEdge();
+  const ip = newIp();
+  const statuses = [];
+  for (let i = 0; i < 31; i++) {
+    statuses.push((await send("/api/v1/session", { body: "x".repeat(40_000), ip })).status);
+  }
+  expect(statuses).toEqual([...Array(30).fill(400), 429]);
 });
 
 test.each([

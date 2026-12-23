@@ -9,6 +9,7 @@ test("wrangler.jsonc has the numbers of limits.ts, on a computer and on dev", ()
   ];
   const wanted = {
     REQUESTS_PER_IP: limits.requestsPerIp,
+    WINDOWS_PER_IP: limits.windowsPerIp,
     NEW_CHATS_PER_IP: limits.newChatsPerIp,
     MESSAGES_PER_CHAT: limits.messagesPerChat,
     MESSAGES_PER_BOT: limits.messagesPerBot,
@@ -16,7 +17,7 @@ test("wrangler.jsonc has the numbers of limits.ts, on a computer and on dev", ()
   const numbers = found.map(([, name, , simple]) => [name, JSON.parse(simple ?? "")]);
   const once = Object.entries(wanted).map(([name, limit]) => [name, { limit, period: 60 }]);
   expect(numbers).toEqual([...once, ...once]);
-  expect(new Set(found.map(([, , id]) => id)).size).toBe(8); // the same id would count together
+  expect(new Set(found.map(([, , id]) => id)).size).toBe(10); // the same id would count together
 });
 
 test("over the limit it says how long to wait", async () => {
