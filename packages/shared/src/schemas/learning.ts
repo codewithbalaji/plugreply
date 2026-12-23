@@ -16,10 +16,12 @@ export const learnMessage = z.discriminatedUnion("type", [
   }),
   z.strictObject({ type: z.literal("faq"), sourceId: z.uuid() }),
   z.strictObject({ type: z.literal("pdf"), sourceId: z.uuid() }),
+  /** An email to an owner: a row in `alerts`. The learning worker sends it. */
+  z.strictObject({ type: z.literal("alert"), alertId: z.uuid() }),
 ]);
 export type LearnMessage = z.infer<typeof learnMessage>;
 /** The messages that belong to a run over a website. */
-export type RunMessage = Exclude<LearnMessage, { type: "faq" | "pdf" }>;
+export type RunMessage = Exclude<LearnMessage, { type: "faq" | "pdf" | "alert" }>;
 
 /** Why a page was skipped or couldn't be read. The screens turn these codes into words. */
 export type SourceReason =

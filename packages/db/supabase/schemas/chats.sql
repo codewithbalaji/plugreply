@@ -158,6 +158,10 @@ begin
     update public.conversations
     set visitor_message_count = visitor_message_count + 1, last_message_at = now()
     where id = p_conversation_id;
+    if v_chat.visitor_message_count = 0 then
+      perform public.add_event(p_account_id, p_bot_id,
+        case when v_chat.is_preview then 'preview_question' else 'first_visitor_message' end);
+    end if;
   end if;
 
   v_state := case

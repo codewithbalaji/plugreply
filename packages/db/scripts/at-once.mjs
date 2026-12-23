@@ -99,4 +99,14 @@ await withAccount(async (account) => {
   check("one question sent many times", states, { new: 1, writing: visitors - 1 });
 });
 
+await withAccount(async (account) => {
+  await sql(`update public.bots set status = 'ready' where account_id = '${account}'`);
+  const bot = await sql(`select id from public.bots where account_id = '${account}'`);
+  const seen = await atOnce(() => `select count(*) from public.mark_bot_seen('${bot}')`);
+  check("the button is seen for the first time", seen, { 1: 1, 0: visitors - 1 });
+  const alert = await sql(`select id from public.alerts where account_id = '${account}'`);
+  const claims = await atOnce(() => `select count(*) from public.claim_alert('${alert}')`);
+  check("one email for many workers", claims, { 1: 1, 0: visitors - 1 });
+});
+
 if (failed) process.exit(1);

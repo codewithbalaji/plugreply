@@ -1,4 +1,5 @@
 import { learnMessage, type RunMessage } from "@plugreply/shared/schemas/learning";
+import { alert, queueAlerts } from "./alert";
 import type { Deps } from "./deps";
 import { discover } from "./discover";
 import { failFaq, faq } from "./faq";
@@ -9,7 +10,7 @@ import { mayVisit, pause } from "./rounds";
 
 const maxRetries = 3; // the same as in wrangler.jsonc
 
-/** Reads both queues: the pages, answers and PDFs to learn, and the messages that failed every time. */
+/** Reads both queues: the pages, answers and PDFs to learn, the emails to send, and the messages that failed every time. */
 export async function consume(batch: MessageBatch, deps: Deps): Promise<void> {
   const isDead = batch.queue.startsWith("learn-dlq");
   for (const message of batch.messages) {
@@ -20,6 +21,10 @@ export async function consume(batch: MessageBatch, deps: Deps): Promise<void> {
       continue;
     }
     const { data } = parsed;
+    if (data.type === "alert") {
+      await sendAlert(data.alertId, message, isDead, deps);
+      continue;
+    }
     const started = Date.now();
     const log = {
       event: isDead ? "learn_dead" : "learn",
@@ -46,6 +51,32 @@ export async function consume(batch: MessageBatch, deps: Deps): Promise<void> {
       console.warn({ ...log, result: "retry", name, code, ms: Date.now() - started });
       message.retry({ delaySeconds: 10 * message.attempts });
     }
+    await queueAlerts(deps);
+  }
+}
+
+/** An email that isn't sent stays in the database, and queueAlerts finds it again. So nothing is lost here. */
+async function sendAlert(alertId: string, message: Message, isDead: boolean, deps: Deps) {
+  const { attempts } = message;
+  const log = { event: isDead ? "learn_dead" : "learn", type: "alert", alertId, attempt: attempts };
+  if (isDead) {
+    console.log({ ...log, result: "waits" });
+    message.ack();
+    return;
+  }
+  const started = Date.now();
+  try {
+    const { result, error, again } = await alert(alertId, deps);
+    const line = { ...log, result, error, ms: Date.now() - started };
+    if (error) console.warn(line);
+    else console.log(line);
+    if (again && attempts <= maxRetries) message.retry({ delaySeconds: again });
+    else message.ack();
+  } catch (error) {
+    // The database didn't answer. Perhaps the email is claimed already, so not before claim_alert's 5 minutes.
+    const { name, code } = error as { name?: unknown; code?: unknown };
+    console.warn({ ...log, result: "retry", name, code, ms: Date.now() - started });
+    message.retry({ delaySeconds: 5 * 60 + 5 });
   }
 }
 
