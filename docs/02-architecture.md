@@ -109,13 +109,20 @@ One page per queue message keeps each run inside the free plan’s 50 subrequest
 
 ### 4. A visitor message is answered
 
-1. `POST /api/v1/messages` with the session token. The API checks the token, the rate limits (20 a minute per chat, 30 per bot), message length (500 characters) and the 30-turn cap.
-2. `peek_usage`: if the month’s messages are used up, reply with the `limit_reached` fallback (contact options) without calling the AI.
-3. Embed the question (with the previous visitor message for follow-ups) and call `match_chunks` for this bot.
-4. If the best similarity is under the threshold and nothing matched by keyword, send the `not_found` fallback: the bot’s “doesn’t know” reply plus contact options. This doesn’t use a message.
-5. Otherwise `use_message`. If it says no, send `limit_reached`. If yes, build the prompt (bot rules + top 5 chunks + the last 6 turns) and stream the answer from `generateAnswer` as server-sent events.
-6. If the AI call fails or takes over 15 s for the first word, call `release_message` and send the `ai_unavailable` fallback.
-7. Save the answer with sources, outcome, token counts and latency, and bump the conversation counters (`save_answer`). The question itself was saved before the answer, together with step 2 (`begin_message`), so a resend isn’t counted twice. Queue `usage_80` or `usage_100` alerts when a threshold is crossed.
+1. `POST /api/v1/messages` with the session token. The API checks the token, then the text (500 characters), then the rate limits (20 a minute per chat, 30 per bot; not per internet address).
+2. `begin_message` saves the question once and looks at the month (`peek_usage`), the day and the 30-turn cap. If the month’s messages or the day’s AI answers are used up, reply with the `limit_reached` fallback (contact options) without calling the AI. A question that has its answer already gets that one again.
+3. “Hi” and “thanks” get one friendly line. No search, no AI, not counted.
+4. Embed the question (with the previous visitor message for follow-ups) and call `match_chunks` for this bot.
+5. If the best similarity is under the threshold and nothing matched by keyword, send the `not_found` fallback: the bot’s “doesn’t know” reply plus contact options. This doesn’t use a message.
+6. Otherwise `use_message`, but not for a try-out. If it says no, send `limit_reached`. If yes, build the prompt (bot rules + top 5 chunks + the last 6 messages) and stream the answer from `generateAnswer` as server-sent events, whole checked sentences only.
+7. The AI doesn’t know, or its first sentence isn’t true: `not_found`. The AI fails, or takes over 15 s for the first word: `ai_unavailable`. Both give the message back. If it breaks off later, what was shown stays, the visitor also gets “Please check this with us.” and the contact options, and it counts.
+8. Save the answer with sources, outcome, model, token counts and the time to the first words, and bump the conversation counters (`save_answer`, which also gives the message back). The question itself was saved in step 2, so a resend isn’t counted twice. Later: queue `usage_80` or `usage_100` alerts when a threshold is crossed.
+
+The worker goes on when the visitor leaves (`waitUntil`), and a resend then gets the saved answer. Everything before the saving has 27 seconds, because Cloudflare gives a worker 30 once the visitor has left; with the saving, a try ends within 40. If the database fails between steps 2 and 6, the visitor reads “Chat is busy, please try again in a minute.” and nothing is saved, so asking again after a minute gets a real answer.
+
+Computing time: the worker reads the AI’s stream in batches (8,000 bytes until the first sentence is out, then 32,000), uses no Supabase library, and answers one made-up question while it starts (`warm-up.ts`), because the first use of code is slow.
+
+The sources under an answer are the pages that share most words and numbers with it, at most 3: another page only counts when it adds a quarter of the answer’s words (`sourcesOf` in `workers/chat-api/src/answer.ts`). The AI isn’t asked, because that costs tokens.
 
 The target is the first word on screen in under 2 seconds.
 

@@ -68,7 +68,7 @@ The deploy fails until these exist, once per environment:
 1. Two queues: `learn-pages-dev` and `learn-dlq-dev`. The deploy token needs Account → Queues → Edit.
 2. The secret `SUPABASE_SECRET_KEY` on the Worker `plugreply-learn-dev` (its own Supabase secret key, named `workers`). The Worker refuses to start without it.
 
-It also needs `SUPABASE_URL`, which the deploy workflow passes in. `TEST_SITE_ORIGIN` and `AI_EMBED_MODEL=fake` are for your computer and CI only.
+It also needs `SUPABASE_URL`, which the deploy workflow passes in. `TEST_SITE_ORIGIN`, `AI_EMBED_MODEL=fake` and the chat Worker’s `AI_ANSWER_MODEL=fake` are for your computer and CI only.
 
 ### The chat Worker before its first deploy
 
@@ -78,7 +78,7 @@ The deploy fails until these exist, once per environment, and the old version st
 2. A Turnstile widget for the hostname `chat.plugreply.bkads.in`. Its site key is the GitHub secret `TURNSTILE_CHAT_SITE_KEY_DEV`.
 3. No DNS record for `chat.plugreply.bkads.in`: the deploy makes it, as for the dashboard. Cloudflare also makes a certificate for it, which can take minutes. The last step waits up to 10. If the first run is red only there, open the address yourself and then run the job again.
 
-The deploy passes in `VERSION`, `SUPABASE_URL` and `TURNSTILE_SITE_KEY`. `APP_URL` and `CHAT_URL` are in `wrangler.jsonc`.
+The deploy passes in `VERSION`, `SUPABASE_URL` and `TURNSTILE_SITE_KEY`. `APP_URL`, `CHAT_URL` and `AI_ANSWER_MODEL` are in `wrangler.jsonc`. To measure answers on dev: `workers/chat-api/scripts/measure.mjs`, which says how at its top.
 
 ### The place for PDFs
 

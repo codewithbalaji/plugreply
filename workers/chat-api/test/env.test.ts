@@ -19,6 +19,19 @@ test("the Worker refuses to start without each setting, and names it without its
   }
 });
 
+test("the free stand-in for the AI works only on a computer or in CI", () => {
+  const fake = { ...dev, AI_ANSWER_MODEL: "fake" };
+  expect(parseEnv(settings, { ...fake, APP_ENV: "local" }).AI_ANSWER_MODEL).toBe("fake");
+  for (const APP_ENV of ["dev", "prod"]) {
+    expect(() => parseEnv(settings, { ...fake, APP_ENV })).toThrow(/: AI_ANSWER_MODEL$/);
+  }
+  expect(() => parseEnv(settings, { ...dev, AI_ANSWER_MODEL: "@cf/a/b" })).toThrow(
+    "AI_ANSWER_MODEL",
+  );
+  const [, model] = /"AI_ANSWER_MODEL": "(@cf[^"]*)"/.exec(config) ?? [];
+  expect(parseEnv(settings, { ...dev, AI_ANSWER_MODEL: model }).AI_ANSWER_MODEL).toBe(model);
+});
+
 test("a slash at the end of an address doesn't matter", () => {
   const typed = { ...dev, APP_URL: "https://app.example/" };
   expect(parseEnv(settings, typed).APP_URL).toBe("https://app.example");

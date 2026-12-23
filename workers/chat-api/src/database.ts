@@ -1,16 +1,23 @@
 import type { Db } from "@plugreply/db/client";
 import { DbError } from "@plugreply/db/functions";
 
+const callMs = 10_000;
+
 /**
  * Calls the database's functions over plain HTTP. Supabase's library would cost computing time in every
  * fresh worker, and this Worker needs only `rpc`. What the database says went wrong ends in DbError,
- * which keeps the code and drops the words.
+ * which keeps the code and drops the words. `wait` says how many ms the next call may take.
  */
-export function plainDb(url: string, secretKey: string): Db {
+export function plainDb(url: string, secretKey: string, wait = () => callMs): Db {
   return {
     async rpc(name: string, args: unknown) {
       try {
-        const response = await post(`${url}/rest/v1/rpc/${name}`, { apikey: secretKey }, args);
+        const response = await post(
+          `${url}/rest/v1/rpc/${name}`,
+          { apikey: secretKey },
+          args,
+          wait(),
+        );
         const data = response.status === 204 ? null : await response.json(); // 204: a function without an answer
         return response.ok ? { data, error: null } : { data: null, error: data };
       } catch {
@@ -21,12 +28,12 @@ export function plainDb(url: string, secretKey: string): Db {
 }
 
 /** Our own key goes only into `apikey`: it isn't a sign-in token, and Supabase doesn't want it as one. */
-const post = (url: string, headers: Record<string, string>, body: unknown) =>
+const post = (url: string, headers: Record<string, string>, body: unknown, ms = callMs) =>
   fetch(url, {
     method: "POST",
     headers: { ...headers, "Content-Type": "application/json" },
     body: JSON.stringify(body),
-    signal: AbortSignal.timeout(10_000),
+    signal: AbortSignal.timeout(Math.max(0, ms)),
   });
 
 /**
@@ -38,7 +45,7 @@ export async function ownerAccount(url: string, secretKey: string, token: string
   const headers = { apikey: secretKey, Authorization: `Bearer ${token}` };
   try {
     const answers = await Promise.all([
-      fetch(`${url}/auth/v1/user`, { headers, signal: AbortSignal.timeout(10_000) }),
+      fetch(`${url}/auth/v1/user`, { headers, signal: AbortSignal.timeout(callMs) }),
       post(`${url}/rest/v1/rpc/my_account_id`, headers, {}),
     ]);
     if (answers.every((answer) => answer.ok)) {

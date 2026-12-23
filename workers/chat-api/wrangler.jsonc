@@ -15,7 +15,8 @@
     "APP_URL": "http://localhost:3000",
     "CHAT_URL": "http://localhost:8787",
     "SUPABASE_URL": "http://127.0.0.1:54621",
-    "TURNSTILE_SITE_KEY": "1x00000000000000000000AA" // Cloudflare's public test key, which always passes
+    "TURNSTILE_SITE_KEY": "1x00000000000000000000AA", // Cloudflare's public test key, which always passes
+    "AI_ANSWER_MODEL": "fake"
   },
   // The numbers are those of packages/shared/src/limits.ts. A test compares them. Each namespace_id must be the
   // only one in the whole Cloudflare account: two Workers with the same one count together.
@@ -41,7 +42,9 @@
         "APP_ENV": "dev",
         "VERSION": "unknown",
         "APP_URL": "https://plugreply.bkads.in",
-        "CHAT_URL": "https://chat.plugreply.bkads.in"
+        "CHAT_URL": "https://chat.plugreply.bkads.in",
+        // Our guess until the score has chosen (docs/decisions/tech.md).
+        "AI_ANSWER_MODEL": "@cf/google/gemma-4-26b-a4b-it"
       },
       "ai": { "binding": "AI" },
       "ratelimits": [

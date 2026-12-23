@@ -530,6 +530,7 @@ It raises `NOT_FOUND` (the ids don’t belong together, or the chat or account w
 
 - **60 seconds** after a try started it counts as dead, and a resend may answer. **The chat worker must end every try within 40 seconds**, saving included, so two never write at once. If it happens all the same, the first answer saved wins, and the question counts once at most.
 - **The day’s limit** counts saved answers with a `model`, try-outs too, plus every question marked as being answered in the last 60 seconds. So many questions at once can’t pass it. `model` must be saved whenever the AI was asked, also for `not_found`.
+- `latency_ms` is the time from the request to the first words for the visitor.
 - No call holds a lock while the AI writes: each one is short, and a chat deleted between two of them is simply not there any more.
 - It waits for the account’s row, so also while the same account’s learning saves the pieces of a page. How long that is, is measured when the chat worker answers (pull request F of phase 3).
 
@@ -634,7 +635,7 @@ begin
 end $$;
 ```
 
-`match_chunks` merges vector and keyword results with reciprocal rank fusion (k = 60). The Chat API treats the result as “not found” when the best `similarity` is under 0.5 and `keyword_match` is false on every row. The keyword search needs every word to match, so a full question rarely matches on its own; strip common words before passing `p_query` and tune it in phase 2. That 0.5 was kept after the first search score on 22 Dec 2026 (`docs/decisions/tech.md`): it catches about half of the questions a business can’t answer, so the AI’s own instructions must catch the rest.
+`match_chunks` merges vector and keyword results with reciprocal rank fusion (k = 60). The Chat API treats the result as “not found” when the best `similarity` is under 0.5 (`limits.similar` in `packages/shared`, which the evals use too) and `keyword_match` is false on every row. The keyword search needs every word to match, so a full question rarely matches on its own; strip common words before passing `p_query` and tune it in phase 2. That 0.5 was kept after the first search score on 22 Dec 2026 (`docs/decisions/tech.md`): it catches about half of the questions a business can’t answer, so the AI’s own instructions must catch the rest.
 
 ## How much fits in the free 500 MB
 

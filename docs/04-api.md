@@ -149,12 +149,14 @@ Response: `text/event-stream`. Events, in order:
 | --- | --- | --- |
 | `meta` | `{ messageId, conversationId }` | Always first. `messageId` is the question’s, as in `history` |
 | `delta` | `{ text }` | Zero or more pieces of the answer, a sentence each |
-| `sources` | `{ items: { title, url }[] }` | Up to 3, only when the answer used them |
-| `fallback` | `{ reason: 'not_found' \| 'limit_reached' \| 'ai_unavailable', text, contact }` | Instead of `delta`, or after it when the AI broke off. `contact` is `{ whatsapp, email }`: a ready link for each button, or null for none |
+| `sources` | `{ items: { title, url }[] }` | Up to 3, only when the answer used them. After the last `delta`, and after a `fallback` that follows it |
+| `fallback` | `{ reason: 'not_found' \| 'limit_reached' \| 'ai_unavailable', text, contact }` | Instead of `delta`, or after it when the AI broke off or a later sentence wasn’t true. `text` is the owner’s “doesn’t know” words, also for the other reasons. The ready-made ones say “ask us directly”: without WhatsApp and email they become “I’m not sure about that. Please try asking in other words.” or “I can’t answer right now. Please try again later.” `contact` is `{ whatsapp, email }`: a ready link for each button, or null for none |
 | `done` | `{ counted: boolean }` | Always last on success |
-| `error` | `ApiError` | Only for rate limit, length, chat full or internal errors |
+| `error` | `ApiError` | Ends the stream without `done`: the database failed after `meta` |
 
-A repeat `clientMessageId` within the conversation returns the saved answer as one `delta` + `done` without searching or counting again. While that answer is still being written (`begin_message` says `writing`), it returns `RATE_LIMITED` with `retryAfter`. The worker ends every try within 40 seconds, saving included: after 60 a resend may answer. The flow (rate limit, `peek_usage`, search, threshold, `use_message`, AI, `release_message`) is in PlugReply architecture, flow 4; keep the order exactly, because it is what keeps not-found and failed answers from being counted.
+What is refused before `meta` is an ordinary JSON error with its status: 401 `SESSION_EXPIRED` (also when the chat was deleted, so the window starts a new one), 400 `VALIDATION_FAILED`, 413 `MESSAGE_TOO_LONG`, 429 `RATE_LIMITED`, 404 `BOT_NOT_FOUND`, 409 `CHAT_TOO_LONG`, 500 `INTERNAL`.
+
+A repeat `clientMessageId` within the conversation returns the saved answer as one `delta` + `sources` + `done`, or the saved fallback with its buttons, without searching or counting again. An answer that was cut short comes back with “Please check this with us.” in its text and without buttons. While that answer is still being written (`begin_message` says `writing`), it returns `RATE_LIMITED` with `retryAfter: 4`. The worker ends every try within 40 seconds, saving included: after 60 a resend may answer. The flow (rate limit, `peek_usage`, search, threshold, `use_message`, AI, `release_message`) is in PlugReply architecture, flow 4; keep the order exactly, because it is what keeps not-found and failed answers from being counted.
 
 ### POST /api/v1/leads
 
@@ -203,7 +205,7 @@ The summary is built without AI from the last 6 messages, under 500 characters, 
 | Sessions per IP | 30 a minute | IP | 429 |
 | Leads and handovers per chat | 5 an hour | conversation | 429 |
 
-The per-minute limits use the Workers rate limiting binding. It counts roughly, and in each Cloudflare place for itself. When it is missing or fails, people get through, and the log says so once (`no_speed_limit`): a chat that works matters more, and the month and the day are counted exactly in the database. IPv6 visitors count by the first half of their address (`/64`), because one phone has the whole half. Many phones in India share one IPv4 address, so each kind has its own count, and one person can’t use up the others: false bot keys and looks from a saved answer aren’t counted, and messages count only per chat and per bot. `RATE_LIMITED` always says `retryAfter: 60`. The binding only counts over 10 or 60 seconds, so `save_lead` and `save_handover` check the hourly limit by counting rows. All values live in `packages/shared/src/limits.ts`.
+The per-minute limits use the Workers rate limiting binding. It counts roughly, and in each Cloudflare place for itself. When it is missing or fails, people get through, and the log says so once (`no_speed_limit`): a chat that works matters more, and the month and the day are counted exactly in the database. IPv6 visitors count by the first half of their address (`/64`), because one phone has the whole half. Many phones in India share one IPv4 address, so each kind has its own count, and one person can’t use up the others: false bot keys and looks from a saved answer aren’t counted, and messages count only per chat and per bot. Over a limit, `RATE_LIMITED` says `retryAfter: 60`. The binding only counts over 10 or 60 seconds, so `save_lead` and `save_handover` check the hourly limit by counting rows. All values live in `packages/shared/src/limits.ts`.
 
 ## Dashboard server routes (plugreply.com/api)
 
