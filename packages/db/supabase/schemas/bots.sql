@@ -3,7 +3,7 @@ create table public.bots (
   account_id uuid not null references public.accounts (id) on delete cascade,
   name text not null check (char_length(name) between 2 and 40), -- the bot's name in the chat window
   store_name text not null check (char_length(store_name) between 1 and 60),
-  website_url text not null -- https://store.example, with no path. Owners can write this from the browser
+  website_url text not null -- https://store.example, with no path
     check (website_url ~ '^https://[a-z0-9-]+(\.[a-z0-9-]+)+$' and char_length(website_url) <= 261),
   public_key text not null unique
     default ('pk_' || encode(extensions.gen_random_bytes(18), 'hex')),
@@ -16,13 +16,17 @@ create table public.bots (
   first_seen_at timestamptz, -- first load on a real allowed site = Live on your website
   last_seen_at timestamptz,
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  confirmed_url text, -- the address for which the owner said that we may use it. Another website_url asks again
+  confirmed_by uuid, -- the user in auth.users who said so
+  confirmed_at timestamptz
 );
 create index bots_account_id on public.bots (account_id);
 create trigger set_updated_at before update on public.bots
   for each row execute function public.set_updated_at();
 
 -- An owner sees and changes only their own bots. RLS picks the rows, the grants pick the columns.
+-- Not confirmed_*, and no other website_url later: the tick box can't be skipped.
 alter table public.bots enable row level security;
 revoke all on public.bots from anon, authenticated;
 create policy bots_select on public.bots for select to authenticated
@@ -35,7 +39,7 @@ create policy bots_update on public.bots for update to authenticated
 grant select on public.bots to authenticated;
 grant insert (account_id, name, store_name, website_url, allowed_domains, look, rules, languages)
   on public.bots to authenticated;
-grant update (name, store_name, website_url, allowed_domains, look, rules, languages)
+grant update (name, store_name, allowed_domains, look, rules, languages)
   on public.bots to authenticated;
 
 -- Cleans website addresses to bare hosts and drops languages the plan doesn't have.

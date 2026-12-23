@@ -42,6 +42,7 @@ type ApiError = {
 | `FORBIDDEN` | 403 | Signed in but not the owner, or the plan doesn’t allow it | “This needs the Starter plan” (with Upgrade) |
 | `NOT_FOUND` | 404 | Dashboard route: no such bot or page, or it belongs to another owner | “We couldn’t find that. Please open the page again.” (for a bot: “We couldn’t find your bot.”) |
 | `LIMIT_REACHED` | 409 | A plan limit on pages, PDFs, FAQs or bots | Plain limit message, with Upgrade from phase 5. For answers: “Your plan is full. Remove an answer to add a new one.” |
+| `NOT_CONFIRMED` | 403 | The owner hasn’t said yet that we may use this website | “We have a new question about your website. Please open this page again.” Our own screens ask first, so only a page opened before we asked shows it |
 | `JOB_RUNNING` | 409 | The bot is learning now | “Your bot is still learning. Please wait until it’s done.” |
 | `HAS_PAGES` | 409 | Changing the address after a page was learned | “Your bot has already learned this website, so its address can’t change.” |
 | `TOO_SOON` | 429 | Learning again within an hour of a run that worked or that the website refused, or an 11th run in 24 hours | “Please try later. Your bot can learn once an hour, and 10 times a day.” |
@@ -227,7 +228,7 @@ These exist only for work the browser can’t do with RLS alone: anything needin
 ### POST /api/bots
 
 ```ts
-type CreateBotRequest = { website: string }; // what the owner typed, cleaned to its host
+type CreateBotRequest = { website: string; mayUse: true }; // what the owner typed, cleaned to its host, and the tick box
 type CreateBotResponse = { botId: string; publicKey: string; jobId: string | null };
 ```
 
@@ -235,16 +236,22 @@ type CreateBotResponse = { botId: string; publicKey: string; jobId: string | nul
 
 The address stands in for the business’s name until the learning worker reads the website’s title, and the bot’s name is the business name plus “ Help”, cut to 40 characters; the owner can change both in Look. Inserts the bot through the user’s Supabase client (so RLS and the `bots_enforce_limits` trigger apply), then with the service key creates the job and sends the `discover` queue message. The route never opens the website; the learning worker does, some seconds later. So a website that doesn’t open still has its bot, and the progress screen says “We couldn’t open your website”, with Try again and Change the address.
 
+`mayUse` is the box “This is my website, or I’m allowed to use it for my bot.” Without it the request is `VALIDATION_FAILED` and no bot is made. The word is kept with `confirm_website`, with the secret key, before the job is created. A bot inserted straight from a browser has no word, so it can’t learn until its owner is asked.
+
 Once the bot is saved, a problem with learning isn’t an error. If the run can’t be created, `jobId` is null and Home offers “Start learning”. If the queue refuses the message, the run is marked failed (`not_started`) and the owner sees “Learning didn’t start” with Try again.
 
 ### POST /api/bots/:botId/learn
 
 ```ts
-type LearnRequest = { website?: string }; // moves the bot to this address first; {} learns the same website again
+type LearnRequest = {
+  website?: string;  // moves the bot to this address first; {} learns the same website again
+  mayUse?: true;
+  address?: string;  // with mayUse and no website: the address shown beside the box
+};
 type LearnResponse = { jobId: string };
 ```
 
-The bot is found with the owner’s own login, so another owner’s bot is `NOT_FOUND`. The refusals are `JOB_RUNNING` and `TOO_SOON`, and with a `website` also `HAS_PAGES`: the address changes only while no page is learned, so pages of two websites never mix. The address changes before the run starts, so after a `TOO_SOON` the address is already saved, and the message says so: “Your address is saved. Please start learning later: your bot can learn once an hour, and 10 times a day.” A new address doesn’t wait an hour for the old one, only for the 10 runs a day. A queue that refuses is handled as in `POST /api/bots`. A full plan isn’t an error: the run reads what fits and counts the rest in `jobs.left_out`. Learning extra page addresses isn’t built, because no screen asks for it.
+The bot is found with the owner’s own login, so another owner’s bot is `NOT_FOUND`. A `website` always needs `mayUse`. Without one, `mayUse` is only needed once, for a bot made before we asked; until then the answer is `NOT_CONFIRMED`. It is also the answer when `address` isn’t the bot’s address, so a page that still shows the old website can’t say yes for the new one. The other refusals are `JOB_RUNNING` and `TOO_SOON`, and with a `website` also `HAS_PAGES`: the address changes only while no page is learned, so pages of two websites never mix. The address changes before the run starts, so after a `TOO_SOON` the address is already saved, and the message says so: “Your address is saved. Please start learning later: your bot can learn once an hour, and 10 times a day.” A new address doesn’t wait an hour for the old one, only for the 10 runs a day. A queue that refuses is handled as in `POST /api/bots`. A full plan isn’t an error: the run reads what fits and counts the rest in `jobs.left_out`. Learning extra page addresses isn’t built, because no screen asks for it.
 
 ### DELETE /api/sources/:sourceId
 

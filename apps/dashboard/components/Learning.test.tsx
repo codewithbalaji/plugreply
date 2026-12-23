@@ -31,6 +31,14 @@ const sources = vi.fn<(query: Query) => { count: number }>();
 const bots = vi.fn();
 const post = vi.fn();
 let known = 0;
+const bot = {
+  id: "bot-1",
+  name: "A Help",
+  store_name: "a.in",
+  website_url: "https://a.in",
+  confirmed_url: "https://a.in" as string | null,
+};
+const tick = () => fireEvent.click(screen.getByRole("checkbox", { name: /^This is my website/ }));
 const newest = (job: Partial<typeof run>) => jobs.mockReturnValue({ data: [{ ...run, ...job }] });
 
 function Screen() {
@@ -57,7 +65,6 @@ beforeEach(() => {
   vi.useFakeTimers({ now });
   known = 0;
   getSession.mockResolvedValue({ data: { session: { user: { email: "priya@example.com" } } } });
-  const bot = { id: "bot-1", name: "A Help", store_name: "a.in", website_url: "https://a.in" };
   bots.mockReturnValue({ data: [bot] });
   answers.bots = bots;
   answers.jobs = jobs.mockReturnValue({ data: [] });
@@ -178,9 +185,13 @@ test("a run that waits for the website says so, keeps its count and goes on by i
   newest({ status: "running", done: 12, paused_until: inMinutes(4) });
   await open();
   expect(title()).toBe("Reading your website: 12 of 50 pages");
-  const waiting = /asked us to slow down. We'll go on in a few minutes./;
-  expect(screen.getByText(waiting)).toBeDefined();
+  const at = new Date(inMinutes(4)).toLocaleTimeString("en-US", {
+    hour: "numeric",
+    minute: "2-digit",
+  });
+  expect(document.body.textContent).toContain(`asked us to slow down. Next try at ${at}.`);
   await pass(4 * 60_000);
+  expect(document.body.textContent).not.toMatch(/Next try/); // that time is over
   expect(screen.getByText(/asked us to slow down. We'll go on in a moment./)).toBeDefined();
   newest({ status: "running", done: 13 });
   await pass(3000);
@@ -293,6 +304,12 @@ test("changing the address starts from the website it opened, and explains a pro
   const field = screen.getByLabelText("Website address") as HTMLInputElement;
   expect(field.value).toBe("b.in");
 
+  await press("Start learning");
+  expect(screen.getByRole("alert").textContent).toMatch(/^Please tick the box first/);
+  expect(post).not.toHaveBeenCalled();
+  tick();
+  expect(screen.queryByRole("alert")).toBeNull();
+
   const error = { code: "TOO_SOON", message: "Please try later." };
   post.mockResolvedValueOnce(Response.json({ error }, { status: 429 }));
   await press("Start learning");
@@ -300,7 +317,7 @@ test("changing the address starts from the website it opened, and explains a pro
 
   newest({ status: "queued", total: 0 });
   await press("Start learning");
-  expect(post.mock.lastCall?.[1].body).toBe('{"website":"b.in"}');
+  expect(post.mock.lastCall?.[1].body).toBe('{"website":"b.in","mayUse":true}');
   newest({ status: "failed", error: "website_closed" });
   await pass(3000);
   expect(screen.queryByLabelText("Website address")).toBeNull(); // the form doesn't come back
@@ -310,9 +327,10 @@ test("an address that was saved shows everywhere, also when its run is refused",
   newest({ status: "failed", error: "other_site", error_detail: "b.in" });
   await open();
   await press("Change the address");
+  tick();
   const error = { code: "TOO_SOON", message: "Your address is saved." };
   post.mockResolvedValueOnce(Response.json({ error }, { status: 429 }));
-  const moved = { id: "bot-1", name: "B Help", store_name: "b.in", website_url: "https://b.in" };
+  const moved = { ...bot, website_url: "https://b.in", confirmed_url: "https://b.in" };
   bots.mockReturnValue({ data: [moved] });
   newest({ status: "cancelled", error: "other_site", error_detail: "b.in" });
   await press("Start learning");
@@ -320,6 +338,112 @@ test("an address that was saved shows everywhere, also when its run is refused",
   expect(screen.getByText("Your bot will read the pages of https://b.in.")).toBeDefined();
   expect(screen.getByRole("alert").textContent).toBe(error.message);
   expect(document.body.textContent).not.toMatch(/opens/);
+  expect(screen.queryByRole("checkbox")).toBeNull(); // the form is done
+  await press("Change the address"); // mistyped again
+  expect((screen.getByLabelText("Website address") as HTMLInputElement).value).toBe("");
+});
+
+test.each([
+  ["Learn again", { status: "done" }, 2],
+  ["Try again", { status: "failed", error: "website_closed" }, 0],
+])(
+  "a bot from before we asked is asked once, next to %s, and keeps what it knows",
+  async (button, job, pages) => {
+    bots.mockReturnValue({ data: [{ ...bot, confirmed_url: null }] });
+    known = pages;
+    newest(job);
+    await open();
+    const before = title();
+    expect(screen.getByText("Website: https://a.in")).toBeDefined(); // what the box is about
+    await press(button);
+    expect(screen.getByRole("alert").textContent).toMatch(/^Please tick the box first/);
+    expect(title()).toBe(before);
+    expect(post).not.toHaveBeenCalled();
+    tick();
+    expect(screen.queryByRole("alert")).toBeNull();
+
+    // The run is refused, but the owner's word is kept, so the question is gone.
+    bots.mockReturnValue({ data: [bot] });
+    const error = { code: "TOO_SOON", message: "Please try later." };
+    post.mockResolvedValueOnce(Response.json({ error }, { status: 429 }));
+    await press(button);
+    expect(post.mock.calls[0]?.[1].body).toBe('{"mayUse":true,"address":"https://a.in"}');
+    expect(screen.getByRole("alert").textContent).toBe("Please try later.");
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    await press(button);
+    expect(post.mock.lastCall?.[1].body).toBe("{}");
+  },
+);
+
+test("a word for another address doesn't count: the bot is asked again before its first run", async () => {
+  bots.mockReturnValue({ data: [{ ...bot, confirmed_url: "https://old.in" }] });
+  await open();
+  expect(String(bots.mock.calls[0]?.[0].steps[0])).toContain("confirmed_url");
+  expect(title()).toBe("Learn your website");
+  tick();
+  bots.mockReturnValue({ data: [bot] });
+  await press("Start learning");
+  expect(post.mock.calls[0]?.[1].body).toBe('{"mayUse":true,"address":"https://a.in"}');
+});
+
+test("an owner who can't say yes for a mistyped address can change it before anything is read", async () => {
+  bots.mockReturnValue({ data: [{ ...bot, confirmed_url: null }] });
+  await open();
+  expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual([
+    "Start learning",
+    "Change the address",
+  ]);
+  tick();
+  await press("Change the address");
+  const box = screen.getByRole("checkbox") as HTMLInputElement;
+  expect(box.checked).toBe(false);
+});
+
+test("a tick for one address isn't kept when another tab moves the bot", async () => {
+  bots.mockReturnValue({ data: [{ ...bot, confirmed_url: null }] });
+  await open();
+  tick();
+  bots.mockReturnValue({ data: [{ ...bot, website_url: "https://b.in", confirmed_url: null }] });
+  const error = { code: "NOT_CONFIRMED", message: "Please open this page again." };
+  post.mockResolvedValueOnce(Response.json({ error }, { status: 403 }));
+  await press("Start learning");
+  expect(screen.getByText("Website: https://b.in")).toBeDefined();
+  expect((screen.getByRole("checkbox") as HTMLInputElement).checked).toBe(false);
+});
+
+test("after a save that failed, another address needs a new tick, and the same one doesn't", async () => {
+  newest({ status: "failed", error: "website_closed" });
+  await open();
+  await press("Change the address");
+  const field = screen.getByLabelText("Website address");
+  const type = (value: string) => fireEvent.change(field, { target: { value } });
+  const box = () => screen.getByRole("checkbox") as HTMLInputElement;
+  tick();
+  type("mine.i");
+  type("mine.in");
+  expect(box().checked).toBe(true); // ticked first, typed later
+  post.mockRejectedValueOnce(new TypeError("offline"));
+  await press("Start learning");
+  expect(box().checked).toBe(true);
+  type("other.i");
+  expect(box().checked).toBe(false);
+  tick();
+  type("other.in");
+  expect(box().checked).toBe(true);
+});
+
+test("the question shows only where learning can start", async () => {
+  bots.mockReturnValue({ data: [{ ...bot, confirmed_url: "https://old.in" }] }); // for another address
+  newest({ status: "running" });
+  await open();
+  expect(screen.queryByRole("checkbox")).toBeNull();
+  newest({ status: "failed", error: "refused", finished_at: inMinutes(-1) });
+  await pass(3000);
+  expect(screen.queryByRole("checkbox")).toBeNull(); // it can't start before the hour is over
+  await press("Change the address");
+  expect(screen.getAllByRole("checkbox")).toHaveLength(1); // the form asks
+  await pass(60 * 60_000);
+  expect(screen.getAllByRole("checkbox")).toHaveLength(1);
 });
 
 test("a second tap that is refused late leaves nothing behind", async () => {

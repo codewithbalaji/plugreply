@@ -23,6 +23,7 @@ const bot = {
   name: "<img src=x onerror=alert(1)>",
   store_name: "priyasarees.in",
   website_url: "https://priyasarees.in",
+  confirmed_url: "https://priyasarees.in",
 };
 const open = (at: string, screen: ReactNode) => {
   path = at;
@@ -111,6 +112,8 @@ test("signing out ends it everywhere and goes to sign-in, or says it failed", as
 
 const add = (website: string) => {
   fireEvent.change(screen.getByLabelText("Website address"), { target: { value: website } });
+  const box = screen.getByRole("checkbox", { name: /^This is my website/ }) as HTMLInputElement;
+  if (!box.checked) fireEvent.click(box);
   fireEvent.click(screen.getByRole("button", { name: "Start learning" }));
 };
 
@@ -129,7 +132,24 @@ test("setup saves the website and goes on to its progress", async () => {
     true,
   );
   await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/app/setup/reading"));
-  expect(post.mock.calls[0]?.[1]?.body).toBe('{"website":"priyasarees.in"}');
+  expect(post.mock.calls[0]?.[1]?.body).toBe('{"website":"priyasarees.in","mayUse":true}');
+});
+
+test("setup starts nothing before the owner says that we may use the website", async () => {
+  bots.mockReturnValue({ data: [], error: null });
+  const post = vi.spyOn(globalThis, "fetch");
+  open("/app/setup", <Setup />);
+  const field = await screen.findByLabelText("Website address");
+  fireEvent.change(field, { target: { value: "priyasarees.in" } });
+  fireEvent.click(screen.getByRole("button", { name: "Start learning" }));
+  const box = screen.getByRole("checkbox", { description: /^Please tick the box first/ });
+  expect(post).not.toHaveBeenCalled();
+  fireEvent.click(box);
+  expect(screen.queryByRole("alert")).toBeNull();
+  fireEvent.click(box); // and off again
+  fireEvent.click(screen.getByRole("button", { name: "Start learning" }));
+  expect(screen.getByRole("alert").textContent).toMatch(/^Please tick the box first/);
+  expect(post).not.toHaveBeenCalled();
 });
 
 test("setup says what went wrong, from the server or without internet", async () => {

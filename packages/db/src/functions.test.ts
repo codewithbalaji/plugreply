@@ -3,6 +3,7 @@ import { serverClient } from "./client";
 import {
   addSources,
   changeWebsite,
+  confirmWebsite,
   createJob,
   failFaq,
   getFaq,
@@ -112,6 +113,12 @@ test.each([
     code,
     message: `create_job: ${code}`,
   });
+});
+
+test("the owner's word is kept for one bot of their account", async () => {
+  const { db, sent } = answering(200, null);
+  await confirmWebsite(db, { accountId: "a1", botId: "b1" });
+  expect(sent()).toEqual({ p_account_id: "a1", p_bot_id: "b1" });
 });
 
 test("a new address is sent as a bare host, and a refusal keeps its code", async () => {
