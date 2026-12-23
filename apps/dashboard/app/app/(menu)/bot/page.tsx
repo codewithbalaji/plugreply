@@ -1,6 +1,8 @@
 "use client";
 
+import { buttonClass } from "@plugreply/ui/button";
 import { Card } from "@plugreply/ui/card";
+import Link from "next/link";
 import { SeePages } from "../../../../components/Learning";
 import { useOwner } from "../../../../components/Owner";
 
@@ -21,8 +23,11 @@ export default function YourBot() {
           </div>
         </dl>
       </Card>
-      <div>
+      <div className="flex flex-wrap gap-3">
         <SeePages />
+        <Link href="/app/bot/rules" className={buttonClass({ variant: "secondary" })}>
+          How your bot answers
+        </Link>
       </div>
     </>
   );
