@@ -79,7 +79,7 @@ Build PlugReply in 10 phases, each ending in something you can click and test, a
 
 ## Phase 2: Teach the bot
 
-**State (23 Dec 2026):** built and on dev. What was proved and what stays open: [the plan](../plans/phase-2-teach-the-bot.md).
+**State:** finished on 23 Dec 2026, and on dev. What was proved and what stays open: [the plan](../plans/phase-2-teach-the-bot.md).
 
 **Goal:** given a website address, the bot learns the business’s pages, PDFs and FAQs and can find the right passage for a question.
 

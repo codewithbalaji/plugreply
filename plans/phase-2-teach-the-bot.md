@@ -1,6 +1,6 @@
 # Phase 2: Teach the bot
 
-Status: **approved by Balaji on 22 Dec 2026, with the suggested decisions** · Written 22 Dec 2026 · Pull requests A to E are merged, with Shopify's part A (#16) and the fixes for ordinary websites (#17, #20) and the permission tick box (#19). F is merged too (#21). **Everything is on dev. One check is open, see “Done when”; then the phase is finished**
+Status: **approved by Balaji on 22 Dec 2026, with the suggested decisions** · Written 22 Dec 2026 · **Finished on 23 Dec 2026, and on dev.** Pull requests A to E are merged, with Shopify's part A (#16) and the fixes for ordinary websites (#17, #20) and the permission tick box (#19). F is merged too (#21), and the last changes with #22. Not finished with it: Shopify and the computing time above all, see [What stays open](#what-stays-open-after-phase-2)
 
 **Goal:** the owner types a website address, and the bot reads the pages, PDFs and answers, and can find the right part for a question.
 
@@ -9,7 +9,7 @@ The bot doesn't talk yet. It learns and finds in this phase; it answers visitors
 **Done when** (feature #2 in docs/planning.md, and docs/build-plan.md):
 
 - [x] A new answer can be found within 1 minute of saving it. **23 Dec 2026, on dev: "Learned" after 11 seconds, a changed one after 7**
-- [ ] "Learn again" changes only the pages that changed. Tests pass. **On dev still open:** the first "Learn again" after #20 saves every page once more, so only the second one shows it
+- [x] "Learn again" changes only the pages that changed. **23 Dec 2026, on dev, the second "Learn again" of `www.bkads.in`, an hour after the first: all 22 pages opened again, all 58 pieces kept, none saved again**
 - [x] PDFs up to 10 MB are read. **23 Dec 2026, on dev: 9.4 MB, learned 13 seconds after choosing it**
 - [x] A website with more pages than the plan allows: the most important pages are read first, and the owner sees how many were left out. **Proved by tests. On dev a real shop filled 44 to 45 of its 50 places, before Cloudflare's check kept us out; `www.bkads.in` has only 22 pages**
 - [x] Of 50 test questions about a made-up business, at least 45 find the right page in the top 3 results. **23 Dec 2026: 47, and the phone number that is only at the bottom of the home page is found too**
@@ -46,8 +46,8 @@ The one place for it. Nothing here stops phase 3.
 
 **Decided by Balaji on 23 Dec 2026** (all three in `docs/decisions/product.md`)
 
-- A PDF's file is deleted once the bot has learned it. Built on `feat/fair-limits`. PDFs learned before that keep their file until the owner removes them; only a few test ones did
-- At most 100 saved answers a day for one account. Built on `feat/fair-limits`
+- A PDF's file is deleted once the bot has learned it. Merged (#22). PDFs learned before that keep their file until the owner removes them; only a few test ones did
+- At most 100 saved answers a day for one account. Merged (#22)
 - After an account is deleted, keep the website's address, the date and an account number of the owner's yes for 12 months. To build with deleting an account; check the length first with someone who knows the law
 
 **What phase 3 starts with**
@@ -260,7 +260,7 @@ Branch `feat/learn-worker`. Needs your keys, below.
 | 2 | Part E, answers · Ordinary websites, pull request 1 | Both merged (#17, #18) |
 | 3 | The permission tick box (pull request B of the Shopify plan) · Ordinary websites, pull request 2 | Both merged (#19, #20). Search score with the second one: 47 of 50, and the phone number at the bottom of the home page is found |
 | 4 | Part F, PDFs | Merged (#21) |
-| 5 | Close the phase | Docs done; the second "Learn again" on dev is open |
+| 5 | Close the phase | Done (#22), and the second "Learn again" on dev passed |
 | Later | Shopify pages from another place, or signed visits | Set aside, see [shopify-websites.md](shopify-websites.md) |
 
 ### Pull request D: start learning, and see it ✅ merged (#15), and tried on a phone on dev
@@ -289,7 +289,7 @@ Branch `feat/what-it-knows`. The biggest one: if it grows past about 10 real fil
 
 **Changes to part D (23 Dec 2026)**
 
-- D was started before step 10 finished, because Balaji said to continue phase 2. Step 10 is still open, see "So far" there.
+- D was started before step 10 finished, because Balaji said to continue phase 2. Step 10's results are under "So far" there.
 - Tabs move to part E, because D has only one tab.
 - Added: the database function `change_website`, for "Change the address". It removes what was left of the old website, so two websites never mix.
 - A fresh agent tried to break D and found 10 problems, now fixed with tests, except for three small ones we know about: a phone clock that is 15 minutes wrong shows "Learning stopped early"; "Your bot" can show the old name until the page is loaded again; and the two gaps in docs/03.
