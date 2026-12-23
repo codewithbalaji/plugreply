@@ -51,7 +51,7 @@ insert into auth.users (id, email) values ('cccccccc-0000-0000-0000-000000000000
 select id as w from public.accounts where owner_user_id = 'cccccccc-0000-0000-0000-000000000000' \gset
 insert into public.plans select 'ten', 'Ten', 0, 1, 3, 10, 1, 2, 1, '{en}', true, 'none', false, false, false;
 update public.accounts set plan_id = 'ten' where id = :'w';
-insert into public.bots (account_id, name, store_name, website_url) values (:'w', 'W', 'W', 'https://w.example') returning id as bot \gset
+insert into public.bots (account_id, name, store_name, website_url) values (:'w', 'Wait', 'Wait', 'https://w.example') returning id as bot \gset
 insert into public.bots (account_id, name, store_name, website_url) values (:'w', 'Two', 'Two', 'https://two.example') returning id as bot_two \gset
 
 -- Refused before a page was found: 1, 2, then 4 minutes, and the 4th refusal ends the run
