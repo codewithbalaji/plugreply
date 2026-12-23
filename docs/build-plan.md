@@ -79,6 +79,8 @@ Build PlugReply in 10 phases, each ending in something you can click and test, a
 
 ## Phase 2: Teach the bot
 
+**State (23 Dec 2026):** built and on dev. What was proved and what stays open: [the plan](../plans/phase-2-teach-the-bot.md).
+
 **Goal:** given a website address, the bot learns the business’s pages, PDFs and FAQs and can find the right passage for a question.
 
 **Features:** #2 teach the bot.
@@ -86,7 +88,7 @@ Build PlugReply in 10 phases, each ending in something you can click and test, a
 **Build**
 
 - Learning worker on a Cloudflare Queue: read the sitemap, fetch pages, turn them into text (Workers AI toMarkdown), split into chunks with headings, embed with bge-m3, save to `sources`, `chunks` and `jobs`.
-- PDF upload to R2 (up to 10 MB), then the same pipeline. FAQ editor that saves straight to chunks.
+- PDF upload to Supabase Storage (up to 10 MB), then the same pipeline. FAQ editor that saves straight to chunks.
 - “Re-learn website” that skips pages whose `content_hash` hasn’t changed.
 - A Postgres search function that takes `bot_id` as a required argument and mixes vector search (HNSW index) with keyword search (`fts`).
 - A page list showing learned, skipped or failed, with the reason in plain words.

@@ -94,7 +94,7 @@ The browser picks the PDF’s id, so asking again after a lost reply is the same
 
 When the website asks us to slow down (429, Shopify’s 430, or a 503), the whole run waits, not one page. The first refusal is written on the job and starts a new round; messages of an older round are dropped without a visit. The round’s number is `jobs.pauses`, and every message carries it. The wait is as long as the website asks, but at least 1, then 2, then 4 minutes. Then `discover` comes back and sends the pages that still wait 10 seconds apart, after opening only `robots.txt`. If the run had not found its pages yet, it looks for them again. A plain no (403, also Cloudflare’s block) starts no wait: that page is marked failed and counts as a refusal. An ordinary answer in between, also “no such page”, sets the count back. While we look for the pages, a 503 without `Retry-After` still means a website that is down, and is tried 4 times as before. When the Worker dies between starting the wait and asking for the wake-up, the queue delivers its message again and that one asks. If the queue keeps failing, the run ends with `daily_limit`. The run stops with `refused` at the 4th refusal in a row, after 6 waits, when the website asks for more than 5 minutes, on a 403 to the home page, or on 4 in a row to its lists of pages and links. If `robots.txt` can’t be read after a wait, the reason is `refused` too, not `website_closed`. We log who refused: the status, `x-request-id`, `Retry-After`, `cf-mitigated` and the city code from `cf-ray`, never the page’s address or text. A run that ended early goes on next time: pages learned since the last complete run are left alone if that was less than a day ago, and unread pages come first. Pages we tried before and couldn’t use go last, also a page that is refused again right after a wait, so a few closed pages can’t keep us from the others.
 
-One page per queue message keeps each run well inside the free plan’s 50 subrequests and 10 ms CPU per invocation, and lets a failed page retry alone (4 tries in all, then `status = failed` with a reason). If the Worker itself was stopped every time, the message goes to the dead-letter queue, which the same Worker reads to close that page. Every step can run twice without counting or saving anything twice.
+One page per queue message keeps each run inside the free plan’s 50 subrequests and its CPU time small, though most runs still use more than the free 10 ms (see Free-tier budget), and lets a failed page retry alone (4 tries in all, then `status = failed` with a reason). If the Worker itself was stopped every time, the message goes to the dead-letter queue, which the same Worker reads to close that page. Every step can run twice without counting or saving anything twice.
 
 ### 3. The widget loads on a website page
 
@@ -164,7 +164,7 @@ Limits checked on 21 to 22 December 2026 unless marked.
 | Service | Free limit | PlugReply use | When it runs out |
 | --- | --- | --- | --- |
 | Workers requests | 100,000 a day, all Workers | Config and chat calls, dashboard pages | Workers Paid, $5 a month |
-| Workers CPU | 10 ms per request and per cron run | Chat API is mostly waiting on AI and database, which doesn’t count; Next.js server rendering may go over | Workers Paid; see Open |
+| Workers CPU | 10 ms per run, queue messages too. Cloudflare lets a Worker go over “infrequently”, and stops one that does so “consistently” ([limits](https://developers.cloudflare.com/workers/platform/limits/#cpu-time)) | Chat API is mostly waiting on AI and database, which doesn’t count. **The learning worker is over it:** on dev on 23 Dec 2026 a page took 11 to 14 ms in the middle and up to 45, a PDF of 9.4 MB about 200. No run was stopped. Next.js server rendering may go over too | Its message fails after 4 tries, so a page or PDF isn’t learned. Workers Paid allows 30 seconds; see Open |
 | Workers AI | 10,000 neurons a day (R&D doc) | About 480 answered messages a day | Workers Paid, then pay per use |
 | Queues | 10,000 operations a day, messages kept 24 hours | About 3 operations per message, so roughly 3,000 pages learned a day | Workers Paid |
 | Cron Triggers | 5 per account | 3 | n/a |
@@ -194,6 +194,7 @@ Not built at launch, but the shapes leave room: `packages/ai` gains tool calling
 
 ## Open and assumed
 
+- CPU of the learning worker: decide before real owners use it. The numbers and the ways out are in the phase 2 plan, “What stays open after phase 2”.
 - Domain: `plugreply.com` assumed; nothing bought. workers.dev addresses work until launch.
 - Answer model: Gemma 4 26B-A4B is the R&D pick, and its model id was confirmed on 22 Dec 2026; test Hindi and Tamil before phase 7.
 - Dashboard rendering: Next.js server rendering on the free plan’s 10 ms CPU may fail under real pages. Keep owner pages client-rendered (data loaded in the browser through Supabase with RLS) and only landing pages static; if that still isn’t enough, the first spend is Workers Paid at $5 a month.

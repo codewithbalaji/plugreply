@@ -1,6 +1,6 @@
 # Phase 2: Teach the bot
 
-Status: **approved by Balaji on 22 Dec 2026, with the suggested decisions** · Written 22 Dec 2026 · Pull requests A to E are merged, with Shopify's part A (#16) and the fixes for ordinary websites (#17, #20) and the permission tick box (#19). F without step 16 is built, in pull request 21
+Status: **approved by Balaji on 22 Dec 2026, with the suggested decisions** · Written 22 Dec 2026 · Pull requests A to E are merged, with Shopify's part A (#16) and the fixes for ordinary websites (#17, #20) and the permission tick box (#19). F is merged too (#21). **Everything is on dev. One check is open, see “Done when”; then the phase is finished**
 
 **Goal:** the owner types a website address, and the bot reads the pages, PDFs and answers, and can find the right part for a question.
 
@@ -8,12 +8,56 @@ The bot doesn't talk yet. It learns and finds in this phase; it answers visitors
 
 **Done when** (feature #2 in docs/planning.md, and docs/build-plan.md):
 
-- [ ] A new answer can be found within 1 minute of saving it
-- [ ] "Learn again" changes only the pages that changed
-- [ ] PDFs up to 10 MB are read
-- [ ] A website with more pages than the plan allows: the most important pages are read first, and the owner sees how many were left out
-- [ ] Of 50 test questions about a made-up business, at least 45 find the right page in the top 3 results
-- [ ] One business's search never finds another business's pages, even when both have the same text
+- [x] A new answer can be found within 1 minute of saving it. **23 Dec 2026, on dev: "Learned" after 11 seconds, a changed one after 7**
+- [ ] "Learn again" changes only the pages that changed. Tests pass. **On dev still open:** the first "Learn again" after #20 saves every page once more, so only the second one shows it
+- [x] PDFs up to 10 MB are read. **23 Dec 2026, on dev: 9.4 MB, learned 13 seconds after choosing it**
+- [x] A website with more pages than the plan allows: the most important pages are read first, and the owner sees how many were left out. **Proved by tests. On dev a real shop filled 44 to 45 of its 50 places, before Cloudflare's check kept us out; `www.bkads.in` has only 22 pages**
+- [x] Of 50 test questions about a made-up business, at least 45 find the right page in the top 3 results. **23 Dec 2026: 47, and the phone number that is only at the bottom of the home page is found too**
+- [x] One business's search never finds another business's pages, even when both have the same text. **Proved in every CI run, by pgTAP and by two owners in Playwright**
+
+## What stays open after phase 2
+
+The one place for it. Nothing here stops phase 3.
+
+| What | Where it stands | Come back to it |
+| --- | --- | --- |
+| Shopify | Cloudflare's own check keeps our worker out after some pages, or from the start. Next to try: open the pages from Supabase, [shopify-websites.md](shopify-websites.md) | Before we invite real owners with a Shopify shop |
+| Computing time (CPU) | Most of our runs use more than the free 10 ms, see below | Before real owners use it |
+| Shared space, 1 GB | Full with about 50 Free accounts that each keep two PDFs of 10 MB. A file that arrives after its PDF was removed can stay behind | Decision 1 below, and the nightly clean-up in phase 4 |
+| Old Tamil fonts in PDFs | Can come out as nonsense letters, and we can't notice it. A new PDF in Tamil and Hindi was learned on dev, but nobody has read the saved text | With the first real Tamil PDF, at the latest in phase 7 |
+| A PDF we couldn't read | Keeps its place in the plan until the owner removes it | When owners ask |
+| A phone's clock that is 15 minutes fast | Says "Learning stopped early" about a run that is going on | When it is seen |
+| A business that moves to a new address | Its bot can't come along; the screen says so | Balaji decides, before launch |
+| Websites on dev | A WordPress website hasn't been tried there, only from this laptop | In the free beta, phase 6 |
+
+**Computing time, measured on dev on 23 Dec 2026**
+
+| Work | In the middle | Highest |
+| --- | --- | --- |
+| A page of `www.bkads.in` | 11 ms | 33 ms |
+| A page of a real Shopify shop | 14 ms | 45 ms |
+| Finding the pages, one run | 32 ms | |
+| A PDF, five runs. The highest are the two of 9.4 MB | 17 ms | 202 ms |
+
+- **What Cloudflare says:** there is "some built-in flexibility" for a Worker that goes over "infrequently"; one that does so "consistently" is stopped ([limits](https://developers.cloudflare.com/workers/platform/limits/#cpu-time)). Waiting for websites, the AI or the database doesn't count.
+- **What we see:** no run was stopped yet. But more than half of our page runs are over 10 ms. That isn't "infrequently", so we can't count on it.
+- **If they start to stop us:** the queue tries that message 3 more times, then its page says "This page didn't open", or its PDF "Something went wrong. Please try again". Big pages and PDFs go first. Nothing that was learned is lost, and our logs would show `exceededCpu`.
+- **Ways out:** first measure where the time goes, with Cloudflare's CPU profile. Then a cheap one: fewer pieces in one message, so a long page or PDF is spread over several. That uses more of the 10,000 queue operations a day, and doesn't help if the time goes into passing a big file on. The last one costs money, and only Balaji decides it: Workers Paid, $5 a month, where a run may take 30 seconds.
+
+**Decisions that wait for Balaji**
+
+| # | Question | Suggestion |
+| --- | --- | --- |
+| 1 | Delete a PDF's file once the bot has learned it? | Yes. The bot keeps the text and the owner has the file. A better reader later can't read the old PDFs again |
+| 2 | At most 100 saved answers a day for one account? | Yes. About 3,300 saves would use up the day's free queue for every business |
+| 3 | After an account is deleted, keep the website's address and the date of the owner's yes for 12 months, without name or email? | Yes, and say so in the privacy policy. How long we may keep it is a legal question. Needed when deleting an account is built |
+
+**What phase 3 starts with**
+
+- The search can't tell well enough what it doesn't know: with the limit of 0.50 it catches 11 of 20 questions that the business can't answer. The AI's instructions must catch the rest. 47 of 50 known questions pass the limit.
+- The answer model is chosen first, with its own test.
+- Supabase Realtime, speed limits for the chat, and a secret key for the chat worker. I suggest one of its own; docs/05 still says that the Workers share one.
+- "Your bot is ready" email, with `alerts` and `product_events` (decision 4 below).
 
 ## Decisions for Balaji
 
@@ -208,7 +252,7 @@ Branch `feat/learn-worker`. Needs your keys, below.
 - `www.srisairamcraneservice.com`: learned, started from a phone with the screens of part D.
 - **Shopify experiment:** Shopify let Cloudflare in 64 of 65 times, that shop included. The one refusal was Shopify's own limit ("wait 60 seconds"). It ran from Chennai; the real worker runs from the USA and is treated worse. Plan: [shopify-websites.md](shopify-websites.md). Its part A is merged (#16), and **the rest is set aside by Balaji on 23 Dec 2026**, until before we invite real owners with a Shopify shop. Many pages are read only from shops whose owner agreed. On 23 Dec 2026 Balaji said that 7 did; the test uses `thehookproject.in`, `hobbyindia.store` and `craftpriyaa.com`.
 - **Experiment with 13 ordinary websites:** 8 read well, 2 partly, 3 not. Scrapy did no better, so we keep our reader. Plan: [reading-ordinary-websites.md](reading-ordinary-websites.md), approved.
-- Still to do on dev: a WordPress website. Before launch: the CPU time on heavy pages.
+- What is left from this step (a WordPress website, the CPU time, Shopify) is in "What stays open after phase 2".
 
 **Order for the rest of phase 2, approved by Balaji on 23 Dec 2026, and changed the same day when he set Shopify aside.** "Side by side" means that they touch different files.
 
@@ -217,8 +261,8 @@ Branch `feat/learn-worker`. Needs your keys, below.
 | 1 | Shopify, pull request A | Merged (#16) |
 | 2 | Part E, answers · Ordinary websites, pull request 1 | Both merged (#17, #18) |
 | 3 | The permission tick box (pull request B of the Shopify plan) · Ordinary websites, pull request 2 | Both merged (#19, #20). Search score with the second one: 47 of 50, and the phone number at the bottom of the home page is found |
-| 4 | Part F, PDFs | Built, in pull request 21 |
-| 5 | Close the phase | Alone |
+| 4 | Part F, PDFs | Merged (#21) |
+| 5 | Close the phase | Docs done; the second "Learn again" on dev is open |
 | Later | Shopify pages from another place, or signed visits | Set aside, see [shopify-websites.md](shopify-websites.md) |
 
 ### Pull request D: start learning, and see it ✅ merged (#15), and tried on a phone on dev
@@ -263,11 +307,11 @@ Branch `feat/answers`.
 - "Couldn't read" pages get an "Add an answer" link.
 - **Check:** Playwright: save an answer, and the database search finds it. On dev, with a clock: under 1 minute.
 
-### Pull request F: PDFs, and closing the phase
+### Pull request F: PDFs, and closing the phase ✅ merged (#21)
 
 Branch `feat/pdfs`.
 
-**15. Upload, read and remove a PDF.** Built on 23 Dec 2026, in pull request 21, not merged
+**15. Upload, read and remove a PDF.** Built and merged on 23 Dec 2026. Tried on dev in Chrome: 9.4 MB, Tamil and Hindi, only a picture, and a renamed picture all ended as they should
 
 - `packages/shared/src/files.ts`: the only code that reaches files. A private bucket with random file names.
 - `POST /api/uploads/pdf` checks the owner and the plan's limit, and gives the browser an upload address that works once, for one file. The file goes straight from the phone to Supabase, because passing 10 MB through our dashboard could use too much CPU. The bucket itself refuses more than 10 MB.
@@ -277,12 +321,10 @@ Branch `feat/pdfs`.
 - **Check:** a real 10 MB PDF on dev; a picture renamed to `.pdf` is refused; removing a PDF removes the file too.
 - **Added after the review:** one account may start or try again as many PDFs in 24 hours as its plan holds, plus 20 (`use_pdf`), so it can't use up the space and the AI that everybody shares.
 - **For phase 4:** the nightly clean-up deletes the files that are still named in `removed_files`, and `delete_bot` puts the names of a bot's PDFs there. Until then a file that arrives late, from an owner who never adds or removes a PDF again, stays.
-- **Open, for Balaji:** Supabase's free 1 GB is full with about 50 Free accounts that each keep two PDFs of 10 MB. Deleting a file once it is learned would solve that; the bot keeps the text. Then a better reader later can't read the old PDFs again.
-- **Known:** many Tamil PDFs use old fonts and can come out as nonsense letters. We can't notice that. Try a real one on dev.
 
 **16. Close the phase**
 
-- We go through "Done when" on your phone.
+- We go through "Done when" on your phone. Balaji asked for Chrome instead, so an agent did it there on 23 Dec 2026, in a window as wide as a phone. A real phone with slow internet wasn't tried with PDFs.
 - Decisions go in `docs/decisions/`, lessons in `AGENTS.md`. Docs updated: 00 (open questions), 01, 02, 03, 04, 05, 06, 07, `build-plan.md` and `screens.md`. Then stop; phase 3 gets its own plan.
 
 ## When something fails
@@ -316,24 +358,24 @@ All free. Step by step instructions with links come when we reach each one. Secr
 
 **Before pull request B**
 
-- [ ] **Cloudflare:** make an API token that can only use Workers AI, and save it in GitHub as `WORKERS_AI_TOKEN`
+- [x] **Cloudflare:** make an API token that can only use Workers AI, and save it in GitHub as `WORKERS_AI_TOKEN`
 
 **Before pull request C**
 
-- [ ] **Supabase:** make a new **secret key** named `workers`
-- [ ] **Cloudflare:** save that key as the secret `SUPABASE_SECRET_KEY` on the learning worker
-- [ ] **Cloudflare:** make two queues, `learn-pages-dev` and `learn-dlq-dev`
-- [ ] **Cloudflare:** let the deploy token change queues (Account → Queues → Edit), if it can't already
-- [ ] Choose 4 websites to test with. Best are businesses you know, who say it is fine
+- [x] **Supabase:** make a new **secret key** named `workers`
+- [x] **Cloudflare:** save that key as the secret `SUPABASE_SECRET_KEY` on the learning worker
+- [x] **Cloudflare:** make two queues, `learn-pages-dev` and `learn-dlq-dev`
+- [x] **Cloudflare:** let the deploy token change queues (Account → Queues → Edit), if it can't already
+- [x] Choose 4 websites to test with. Best are businesses you know, who say it is fine
 
 **Before pull request D**
 
-- [ ] **Supabase and Cloudflare:** a second secret key named `dashboard`, saved on the dashboard worker. Two keys, so one can be changed without breaking the other
+- [x] **Supabase and Cloudflare:** a second secret key named `dashboard`, saved on the dashboard worker. Two keys, so one can be changed without breaking the other
 
 **Before pull request F**
 
 - [x] **Supabase:** make a private bucket `private-files`, 10 MB per file, PDF only
-- [ ] Have a PDF of about 10 MB and a scanned PDF ready
+- [x] Have a PDF of about 10 MB and a scanned PDF ready (the agent made them)
 
 **During the phase**
 
@@ -393,7 +435,7 @@ Checked against docs 00 to 07, the build plan, `planning.md`, `screens.md`, the 
 
 | What | Where |
 | --- | --- |
-| CPU time of reading a real page | Step 10 |
+| CPU time of reading a real page | Measured, see "What stays open after phase 2" |
 | How clean the text of a real page is, and whether prices come through | Steps 7 and 10 |
 | Both Workers started with one command, with OpenNext | Step 9 |
 | How many websites block a reader that runs on Cloudflare. I opened the 3 shops from this laptop, which is not the same | Shopify shops do, some of the time. See [shopify-websites.md](shopify-websites.md) |
