@@ -1,5 +1,6 @@
 "use client";
 
+import { noButton } from "@plugreply/shared/website";
 import { Button, buttonClass } from "@plugreply/ui/button";
 import { Card } from "@plugreply/ui/card";
 import { Progress } from "@plugreply/ui/progress";
@@ -206,6 +207,8 @@ export function LearningCard({
   );
 
   const other = job?.error === "other_site" ? (job.error_detail ?? undefined) : undefined;
+  // Answers would be work for nothing where our chat button can't be put.
+  const canAnswer = !(job?.error && job.error in noButton);
   const nextSteps = (words: string) =>
     changing ? (
       <WebsiteForm start={other} save={begin} />
@@ -218,15 +221,19 @@ export function LearningCard({
             Change the address
           </Button>
         )}
-        {addAnswer ? (
-          <Button variant="secondary" onClick={addAnswer}>
-            Add an answer
-          </Button>
-        ) : (
-          <Link href="/app/bot/knows#add-answer" className={buttonClass({ variant: "secondary" })}>
-            Add an answer
-          </Link>
-        )}
+        {canAnswer &&
+          (addAnswer ? (
+            <Button variant="secondary" onClick={addAnswer}>
+              Add an answer
+            </Button>
+          ) : (
+            <Link
+              href="/app/bot/knows#add-answer"
+              className={buttonClass({ variant: "secondary" })}
+            >
+              Add an answer
+            </Link>
+          ))}
       </div>
     );
 

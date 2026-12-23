@@ -15,6 +15,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
+      # GitHub's machine may give one of our ports to another program, and then Supabase can't start.
+      - name: Keep our ports free
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54620-54629
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false

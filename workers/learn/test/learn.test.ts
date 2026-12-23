@@ -1,5 +1,7 @@
-import { DailyLimitError } from "@plugreply/ai/index";
+import { DailyLimitError, embedModel } from "@plugreply/ai/index";
+import { chunkVersion } from "@plugreply/shared/chunks";
 import { afterEach, expect, test, vi } from "vitest";
+import { hasEnoughWords } from "../src/page";
 import { discoverMessage, jobId, type Site, setUp, text } from "./fakes";
 
 const host = "priya.example.in";
@@ -147,6 +149,22 @@ test("a website that sends us elsewhere: the run says where", async () => {
     await world.deliver(discoverMessage);
     expect(world.job).toMatchObject({ error: "other_site", detail: "www.priya.com" });
   }
+});
+
+test("a website that can't have our chat button says so", async () => {
+  for (const [to_, error] of [
+    ["https://sites.google.com/view/priya", "google_site"],
+    ["https://priya.wixsite.com/shop", "free_wix"],
+  ] as const) {
+    const world = setUp({ [`${host}/`]: to(to_) });
+    await world.deliver(discoverMessage);
+    expect(world.job).toMatchObject({ status: "failed", error });
+  }
+  // A bot from before the form refused this address: nothing is opened.
+  const old = setUp({}, { websiteUrl: "https://sites.google.com" });
+  await old.deliver(discoverMessage);
+  expect(old.job).toMatchObject({ status: "failed", error: "google_site" });
+  expect(old.internet.visits).toEqual([]);
 });
 
 test("a website closed by robots.txt is not opened at all", async () => {
@@ -469,4 +487,68 @@ test("logs hold no addresses, titles or words", async () => {
   const lines = JSON.stringify(logs.flatMap((log) => log.mock.calls));
   expect(lines).toContain(jobId);
   expect(lines).not.toMatch(/secret|priya|Page/);
+});
+
+const longTitle = `<head><title>${"Priya Sarees in Chennai ".repeat(5)}</title></head>`;
+
+test.each([
+  ["9 letters", `${longTitle}<p>Loading 12</p>`],
+  ["letters only in the address of a link", `<p><a href="/${"a".repeat(80)}">Open</a></p>`],
+])("a page with %s has almost no words", async (_, body) => {
+  const world = pageWorld(body);
+  await world.deliver(world.message);
+  expect(world.source).toMatchObject({ status: "failed", reason: "no_text", chunks: [] });
+});
+
+test.each([
+  ["English", "Phone 98400 12345. 12 Car Street, Mylapore, Chennai 600004"],
+  ["Hindi", "फ़ोन 98400 12345, 12 कार स्ट्रीट, मयलापुर, चेन्नई 600004, रोज़ सुबह दस बजे से"],
+  ["Tamil", "தொலைபேசி 98400 12345, 12 கார் தெரு, மயிலாப்பூர், சென்னை 600004. காலை 10 முதல் மாலை 6 வரை"],
+])("a short contact page in %s is learned", async (_, words) => {
+  const world = pageWorld(`<head><title>Contact</title></head><p>${words}</p>`);
+  await world.deliver(world.message);
+  expect(world.source.status).toBe("learned");
+});
+
+// [page, passes]. What Cloudflare makes of them, below the title.
+test.each([
+  ["Contact\nCall 98400 12345\nT Nagar, Chennai 600017", true],
+  ["Contact Us\n+91 98400 12345\npriya@gmail.com", true],
+  ["Timings\nMon to Sat: 10 am - 8 pm\nSunday closed", true],
+  ["Price list\nHaircut ₹150\nShave ₹80", true],
+  ["Haircut ₹150\nShave ₹80\nFacial ₹500", true],
+  ["Free delivery in Chennai. No returns.", false], // known: 30 letters and no digits
+  ["संपर्क करें\nफ़ोन 98400 12345\nकरोल बाग, नई दिल्ली 110005", true],
+  ["समय\nसोमवार से शनिवार, सुबह 10 से रात 8 बजे\nरविवार बंद", true],
+  ["दाम\nबाल कटाई ₹150\nदाढ़ी ₹80", true],
+  ["दिल्ली में मुफ़्त डिलीवरी। सामान वापस नहीं होगा।", false], // known: 39
+  ["தொடர்பு\nபோன் 98400 12345\nதி. நகர், சென்னை 600017", true],
+  ["நேரம்\nதிங்கள் முதல் சனி வரை காலை 10 முதல் இரவு 8\nஞாயிறு விடுமுறை", true],
+  ["விலை\nமுடி வெட்ட ₹150\nசவரம் ₹80", true],
+  ["சென்னையில் இலவச டெலிவரி. பொருள் திரும்பப் பெறப்படாது.", true],
+  ["Loading...", false],
+  ["You need to enable JavaScript to run this app.", false],
+  ["Home\nOur Sarees\nWedding Collection\nKids Wear", false],
+  ["Room 12 A", false], // digits alone aren't enough
+  ["a ".repeat(39), false],
+  ["a ".repeat(40), true],
+  [`${"a ".repeat(18)}12`, false],
+  [`${"a ".repeat(17)}123`, true],
+  [`${"a ".repeat(16)}123`, false],
+  ["नी".repeat(20), true], // a vowel sign counts
+])("enough words in %j: %s", (words, enough) => {
+  expect(hasEnoughWords(words)).toBe(enough);
+});
+
+test("a learned page that is nearly empty now keeps its old text, also when nothing changed", async () => {
+  const chunk = { heading: null, content: "old", tokenCount: 1, embedding: [] };
+  const saved = new TextEncoder().encode(`${embedModel}\n${chunkVersion}\n# App\nLoading`);
+  const same = Buffer.from(await crypto.subtle.digest("SHA-256", saved)).toString("hex");
+  for (const contentHash of ["another text", same]) {
+    const world = pageWorld("<head><title>App</title></head><p>Loading</p>");
+    Object.assign(world.source, { status: "learned", chunks: [chunk], contentHash });
+    await world.deliver(world.message);
+    expect(world.job).toMatchObject({ failed: 1, skipped: 0 });
+    expect(world.source).toMatchObject({ status: "learned", reason: "no_text", chunks: [chunk] });
+  }
 });

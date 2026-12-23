@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { pageAddress, pageKey, priority, sitemapAddresses } from "../src/addresses";
+import { listRank, pageAddress, pageKey, priority, sitemapAddresses } from "../src/addresses";
 import { businessName, readHtml } from "../src/read-html";
 
 const home = new URL("https://www.priya.example.in/");
@@ -26,6 +26,7 @@ test.each([
   "/cart",
   "/my-account/orders",
   "/wp-login.php",
+  "/feeds/posts/default",
   "https://[bad",
   `/${"a".repeat(1100)}`,
 ])("skips %s", (href) => expect(clean(href)).toBeUndefined());
@@ -35,13 +36,67 @@ test("puts the pages customers ask about first", () => {
     "/shipping-policy",
     "/pages/returns",
     "/faq",
-    "/contact-us",
+    "/contacts/",
     "/our-services",
     "/about",
   ];
   const values = order.map((path) => priority(new URL(path, home)));
-  expect(values).toEqual([90, 80, 70, 60, 50, 0]);
-  expect(priority(new URL("/products/delivery-bag", home))).toBe(0);
+  expect(values).toEqual([90, 80, 70, 60, 50, 10]);
+  const rank = (path: string, list?: number) => priority(new URL(path, home), list);
+  expect(rank("/contact-us")).toBe(60);
+  expect([rank("/products/delivery-bag"), rank("/product/delivery-bag/")]).toEqual([5, 5]);
+  for (const path of [
+    "/blogs/news/returns",
+    "/blog/faq",
+    "/news/returns",
+    "/2026/12/delivery/",
+    "/tag/returns/",
+    "/product-tag/returns/",
+    "/author/contact/",
+    "/post/returns", // Wix
+    "/en/blog/returns",
+  ]) {
+    expect(rank(path), path).toBe(0);
+  }
+  expect([rank("/hi/products/lamp"), rank("/product-page/lamp")]).toEqual([5, 5]);
+  expect([rank("/collections/delivery-bags"), rank("/product-category/oil/")]).toEqual([8, 8]);
+  expect(rank("/1008/about/")).toBe(10); // a number, not a date
+  // A manufacturer's ordinary pages, in a list that says so
+  expect([rank("/products/pump-1/", 20), rank("/news/", 20), rank("/about/", 20)]).toEqual([
+    10, 10, 10,
+  ]);
+  // An address says nothing here, its list does.
+  expect([rank("/delivery-in-chennai/", 0), rank("/delivery-bag/", 5)]).toEqual([0, 5]);
+});
+
+test.each([
+  ["wp-sitemap-posts-page-1.xml", 20],
+  ["page-sitemap.xml", 20],
+  ["sitemap_pages_1.xml", 20],
+  ["sitemap.xml", 10],
+  ["sitemap_index.xml", 10],
+  ["sitemap-0.xml", 10],
+  ["product_cat-sitemap.xml", 8],
+  ["product-category-sitemap.xml", 8],
+  ["wp-sitemap-taxonomies-product_cat-1.xml", 8],
+  ["wp-sitemap-taxonomies-category-1.xml", 8],
+  ["sitemap_collections_1.xml", 8],
+  ["post-office-services-sitemap.xml", 8],
+  ["gallery-sitemap.xml", 8],
+  ["wp-sitemap-posts-product-1.xml", 5],
+  ["product-sitemap2.xml", 5],
+  ["sitemap_products_1.xml?from=1&to=9", 5],
+  ["store-products-sitemap.xml", 5],
+  ["wp-sitemap-posts-post-1.xml", 0],
+  ["post-sitemap2.xml", 0],
+  ["blog-posts-sitemap.xml", 0],
+  ["sitemap_blogs_1.xml", 0],
+  ["post_tag-sitemap.xml", 0],
+  ["product_tag-sitemap.xml", 0],
+  ["author-sitemap.xml", 0],
+  ["wp-sitemap-users-1.xml", 0],
+])("the list %s", (name, rank) => {
+  expect(listRank(`https://my-blog-page.example.in/${name}`)).toBe(rank);
 });
 
 test("reads the addresses in a sitemap, without its pictures", () => {

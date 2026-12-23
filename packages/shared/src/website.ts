@@ -18,3 +18,17 @@ export function websiteHost(typed: string): string | undefined {
   if (/\.(localhost|local|internal)$/.test(url.hostname) || url.hostname.length > 253) return;
   return url.hostname;
 }
+
+/** Websites that our chat button can't be put on, and the words for their owners. */
+export const noButton = {
+  google_site:
+    "Our chat button doesn't work on websites made with Google Sites. You need another website for your bot.",
+  free_wix:
+    "Our chat button doesn't work on free Wix websites. To use it, connect your own web address in Wix. That needs a paid Wix plan.",
+};
+
+/** Every business there shares one address, or has a free one that takes no code of others. */
+export function noButtonPlace(host: string): keyof typeof noButton | undefined {
+  if (/^(www\.)?sites\.google\.com$/.test(host)) return "google_site";
+  if (/\.(wixsite\.com|wixstudio\.(io|com))$/.test(host)) return "free_wix";
+}

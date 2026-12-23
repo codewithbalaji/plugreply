@@ -339,4 +339,4 @@ export function setUp(
 
 export const discoverMessage = { type: "discover", jobId };
 export const text = (words: string) =>
-  `<head><title>Page</title></head><h1>Page</h1><p>${words}</p>`;
+  `<head><title>Page</title></head><h1>Page</h1><p>${words}</p><p>Open every day from ten to six, also on Sundays and holidays.</p>`;

@@ -1,4 +1,5 @@
 import type { JobError, SourceReason } from "@plugreply/shared/schemas/learning";
+import { noButton } from "@plugreply/shared/website";
 
 type Words = { title: string; help: string };
 
@@ -24,9 +25,11 @@ const runs: Record<JobError, Words> = {
     title: "Your address opens another website",
     help: "If the other website is yours, change the address.",
   },
+  google_site: { title: "Your address opens a Google Sites website", help: noButton.google_site },
+  free_wix: { title: "Your address opens a free Wix website", help: noButton.free_wix },
   nothing_read: {
     title: "We couldn't read any pages",
-    help: "Check that the address is right. Then try again.",
+    help: "We found almost no words on your website. Check that it's the right address. Then try again.",
   },
   daily_limit: {
     title: "We can't read more pages today",
@@ -48,7 +51,7 @@ const pages: Record<SourceReason, string> = {
   other_site: "This page opens another website.",
   not_a_page: "This isn't a web page.",
   too_big: "This page is too big.",
-  no_text: "We found no words on this page.",
+  no_text: "We found almost no words on this page.",
   could_not_open: "This page didn't open.",
   stopped: "We didn't get to this page yet. We'll read it the next time your bot learns.",
   daily_limit: "We can't read more pages today. Learn again tomorrow.",
