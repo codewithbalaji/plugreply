@@ -430,3 +430,201 @@ export async function matchChunks(
     score: row.score,
   }));
 }
+
+export type Bot = {
+  botId: string;
+  accountId: string;
+  name: string;
+  storeName: string;
+  allowedDomains: string[];
+  /** As the owner saved it. Read it with readLook (shared/schemas/bot-settings). */
+  look: unknown;
+  /** The same, with readRules. */
+  rules: unknown;
+  /** What the plan allows: en, hi, ta. */
+  languages: string[];
+  status: "learning" | "ready";
+  showPoweredBy: boolean;
+};
+
+/** The bot behind the key in a website's code. Undefined when it is paused, or its account has ended. */
+export async function resolveBot(
+  db: Db,
+  { publicKey }: { publicKey: string },
+): Promise<Bot | undefined> {
+  const [row] = await call(db, "resolve_bot", { p_public_key: publicKey });
+  return (
+    row && {
+      botId: row.bot_id,
+      accountId: row.account_id,
+      name: row.name,
+      storeName: row.store_name,
+      allowedDomains: row.allowed_domains,
+      look: row.look,
+      rules: row.rules,
+      languages: row.languages,
+      status: row.status as Bot["status"],
+      showPoweredBy: row.show_powered_by,
+    }
+  );
+}
+
+/** The button was seen on one of the owner's websites. Writes at most every 10 minutes. */
+export async function markBotSeen(db: Db, { botId }: { botId: string }): Promise<void> {
+  await call(db, "mark_bot_seen", { p_bot_id: botId });
+}
+
+/** `url` is null for a PDF and for an answer the owner typed. */
+export type AnswerSource = { title: string; url: string | null };
+export type Outcome = "answered" | "not_found" | "limit_reached" | "ai_unavailable";
+
+/** Which chat, always from the signed pass, never from the request. */
+export type ChatIds = { accountId: string; botId: string; conversationId: string };
+
+/** A new chat, or the one with `conversationId` when it is this visitor's and less than 24 hours old. */
+export async function startConversation(
+  db: Db,
+  chat: {
+    accountId: string;
+    botId: string;
+    visitorId: string;
+    pageUrl: string | null;
+    isPreview?: boolean;
+    conversationId?: string;
+  },
+): Promise<{
+  conversationId: string;
+  /** The last 30, the oldest first. */
+  history: {
+    id: string;
+    role: "visitor" | "bot";
+    text: string;
+    sources: AnswerSource[];
+    createdAt: string;
+  }[];
+}> {
+  const [row] = await call(db, "start_conversation", {
+    p_account_id: chat.accountId,
+    p_bot_id: chat.botId,
+    p_visitor_id: chat.visitorId,
+    p_page_url: chat.pageUrl,
+    p_is_preview: chat.isPreview, // left out when undefined
+    p_conversation_id: chat.conversationId,
+  });
+  if (!row) throw new DbError("NO_ANSWER", "start_conversation");
+  return { conversationId: row.conversation_id, history: row.history as never };
+}
+
+export type BegunMessage = {
+  questionId: number;
+  /** The bot's name, and the business's. */
+  name: string;
+  storeName: string;
+  /** As the owner saved them. Read them with readRules (shared/schemas/bot-settings). */
+  rules: unknown;
+  /** What the plan allows: en, hi, ta. */
+  languages: string[];
+  /** The 6 messages before this one, the oldest first. */
+  recent: { role: "visitor" | "bot"; text: string }[];
+  /** This month's messages. Null when they weren't looked at: a try-out, `saved` and `writing`. */
+  used: number | null;
+  limit: number | null;
+} & (
+  | {
+      /** new: go on. writing: please wait. month_limit, day_limit: no AI, show the contact buttons. */
+      state: "new" | "writing" | "month_limit" | "day_limit";
+      answer: null;
+    }
+  | {
+      /** This question has its answer already. */
+      state: "saved";
+      answer: { text: string; outcome: Outcome; counted: boolean; sources: AnswerSource[] };
+    }
+);
+
+/**
+ * Right after the speed limits. Saves the question once, and says what to do with it.
+ * Raises NOT_FOUND (no such chat any more), BOT_NOT_FOUND (paused) or CHAT_TOO_LONG (30 questions).
+ */
+export async function beginMessage(
+  db: Db,
+  message: ChatIds & { clientMessageId: string; text: string },
+): Promise<BegunMessage> {
+  const [row] = await call(db, "begin_message", {
+    p_account_id: message.accountId,
+    p_bot_id: message.botId,
+    p_conversation_id: message.conversationId,
+    p_client_message_id: message.clientMessageId,
+    p_text: message.text,
+  });
+  if (!row) throw new DbError("NO_ANSWER", "begin_message");
+  return {
+    state: row.state,
+    questionId: row.question_id,
+    answer: row.answer,
+    name: row.name,
+    storeName: row.store_name,
+    rules: row.rules,
+    languages: row.languages,
+    recent: row.recent,
+    used: row.used,
+    limit: row.msg_limit,
+  } as BegunMessage;
+}
+
+/** Right before the AI, not for a try-out. A question uses one message, however often it is sent. */
+export async function useMessage(
+  db: Db,
+  { accountId, questionId }: { accountId: string; questionId: number },
+): Promise<{ allowed: boolean; used: number; limit: number }> {
+  const [row] = await call(db, "use_message", {
+    p_account_id: accountId,
+    p_question_id: questionId,
+  });
+  if (!row) throw new DbError("NO_ANSWER", "use_message");
+  return { allowed: row.allowed, used: row.used, limit: row.msg_limit };
+}
+
+/** When the AI failed or didn't know. Before saveAnswer: after it, nothing is given back. */
+export async function releaseMessage(
+  db: Db,
+  { accountId, questionId }: { accountId: string; questionId: number },
+): Promise<void> {
+  await call(db, "release_message", { p_account_id: accountId, p_question_id: questionId });
+}
+
+/**
+ * Saves how a question ended, once. `saved` is false when another try was faster. `counted` is for the
+ * visitor's `done` event. Undefined when the chat was deleted meanwhile.
+ */
+export async function saveAnswer(
+  db: Db,
+  answer: ChatIds & {
+    questionId: number;
+    text: string;
+    outcome: Outcome;
+    /** The sources of the pieces it was written from, the best first. */
+    sourceIds?: string[];
+    /** Whenever the AI was asked, also when it didn't know: it counts for the day. */
+    model?: string;
+    tokensIn?: number;
+    tokensOut?: number;
+    latencyMs?: number;
+  },
+): Promise<{ saved: boolean; counted: boolean; sources: AnswerSource[] } | undefined> {
+  const [row] = await call(db, "save_answer", {
+    p_account_id: answer.accountId,
+    p_bot_id: answer.botId,
+    p_conversation_id: answer.conversationId,
+    p_question_id: answer.questionId,
+    p_text: answer.text,
+    p_outcome: answer.outcome,
+    // Left out when undefined, so the database's own defaults count.
+    p_source_ids: answer.sourceIds,
+    p_model: answer.model,
+    p_tokens_in: answer.tokensIn,
+    p_tokens_out: answer.tokensOut,
+    p_latency_ms: answer.latencyMs,
+  });
+  return row && { saved: row.saved, counted: row.counted, sources: row.sources as never };
+}

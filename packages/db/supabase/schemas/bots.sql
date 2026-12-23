@@ -91,3 +91,26 @@ end $$;
 revoke all on function public.bots_enforce_limits() from public, anon, authenticated;
 create trigger bots_enforce_limits after insert on public.bots
   for each row execute function public.bots_enforce_limits();
+
+-- The bot behind the key in a website's code. Nothing when the bot is paused, or its account or plan has ended.
+-- languages: what the plan allows. bots.languages waits for a screen where the owner can choose.
+create or replace function public.resolve_bot(p_public_key text)
+returns table (bot_id uuid, account_id uuid, name text, store_name text, allowed_domains text[],
+               look jsonb, rules jsonb, languages text[], status text, show_powered_by boolean)
+language sql stable security definer set search_path = public as $$
+  select b.id, b.account_id, b.name, b.store_name, b.allowed_domains,
+         b.look, b.rules, p.languages, b.status, p.show_powered_by
+  from public.bots b
+  join public.accounts a on a.id = b.account_id
+  join public.plans p on p.id = a.plan_id
+  where b.public_key = p_public_key and b.status <> 'paused' and a.deleted_at is null and p.is_active
+$$;
+revoke all on function public.resolve_bot(text) from public, anon, authenticated;
+
+-- The button was seen on one of the owner's websites. Writes at most every 10 minutes.
+create or replace function public.mark_bot_seen(p_bot_id uuid) returns void
+language sql security definer set search_path = public as $$
+  update public.bots set first_seen_at = coalesce(first_seen_at, now()), last_seen_at = now()
+  where id = p_bot_id and (last_seen_at is null or last_seen_at < now() - interval '10 minutes')
+$$;
+revoke all on function public.mark_bot_seen(uuid) from public, anon, authenticated;
