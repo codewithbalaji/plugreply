@@ -20,7 +20,11 @@ create table public.jobs (
   -- When the website asks us to slow down, the whole run waits (pause_job).
   paused_until timestamptz, -- null when not waiting
   refusals integer not null default 0, -- in a row
-  pauses integer not null default 0 -- also the number of the round, which every queue message carries
+  pauses integer not null default 0, -- also the number of the round, which every queue message carries
+  -- The owner's word this run was started with, copied from the bot. It stays when the bot gets another address.
+  confirmed_url text,
+  confirmed_by uuid,
+  confirmed_at timestamptz
 );
 create index jobs_bot_created on public.jobs (bot_id, created_at desc);
 create unique index jobs_one_active on public.jobs (bot_id) where status in ('queued', 'running');
@@ -168,12 +172,30 @@ begin
 end $$;
 revoke all on function public.fail_job(uuid, text, text) from public, anon, authenticated;
 
+-- The owner said "This is my website, or I'm allowed to use it for my bot". create_job needs it.
+-- The first yes for an address stays: a later one would look as if it came after we read the website.
+create or replace function public.confirm_website(p_account_id uuid, p_bot_id uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  perform public.lock_account(p_account_id, p_bot_id);
+  update public.bots
+  set confirmed_url = website_url, confirmed_at = now(),
+    confirmed_by = (select owner_user_id from public.accounts where id = p_account_id)
+  where id = p_bot_id and confirmed_url is distinct from website_url;
+end $$;
+revoke all on function public.confirm_website(uuid, uuid) from public, anon, authenticated;
+
 create or replace function public.create_job(p_account_id uuid, p_bot_id uuid, p_type text)
 returns uuid
 language plpgsql security definer set search_path = public as $$
 declare v_id uuid; v_updated timestamptz;
 begin
   perform public.lock_account(p_account_id, p_bot_id);
+  if exists (
+    select from public.bots where id = p_bot_id and confirmed_url is distinct from website_url
+  ) then
+    raise exception 'NOT_CONFIRMED';
+  end if;
 
   select id, updated_at into v_id, v_updated from public.jobs
   where bot_id = p_bot_id and status in ('queued', 'running');
@@ -198,7 +220,9 @@ begin
     raise exception 'TOO_SOON';
   end if;
 
-  insert into public.jobs (account_id, bot_id, type) values (p_account_id, p_bot_id, p_type)
+  insert into public.jobs (account_id, bot_id, type, confirmed_url, confirmed_by, confirmed_at)
+  select p_account_id, p_bot_id, p_type, confirmed_url, confirmed_by, confirmed_at
+  from public.bots where id = p_bot_id
   returning id into v_id;
   return v_id;
 end $$;

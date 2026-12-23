@@ -13,8 +13,8 @@ insert into auth.identities (user_id, provider_id, provider, identity_data, crea
 select id, id::text, 'email', json_build_object('sub', id, 'email', email, 'email_verified', true), now(), now()
 from auth.users;
 
-insert into public.bots (account_id, name, store_name, website_url, allowed_domains)
-select id, name || ' Help', name, 'https://' || site, array[site]
+insert into public.bots (account_id, name, store_name, website_url, allowed_domains, confirmed_url)
+select id, name || ' Help', name, 'https://' || site, array[site], 'https://' || site
 from public.accounts, lateral (select replace(lower(name), ' ', '-') || '.example' as site) s;
 
 -- Twenty made-up answers, waiting to be learned. Store A sells sarees, Store B is a salon.

@@ -137,6 +137,8 @@ Order for every release, done by `deploy-prod.yml`:
 
 1. Backup (the backup job runs first).
 2. Database migrations. Migrations only add: new tables, new nullable columns, new functions. A column is removed only in a later release after no code reads it (expand, then contract), so old Workers keep working during the deploy.
+   Before real owners use PlugReply, a change that starts to refuse something goes out in two releases: first the new columns and the screen that fills them, then the refusal.
+   With both in one release, as for the tick box on dev, owners can’t start learning until the new dashboard is live, or at all if its deploy fails.
 3. Learning worker, then chat API, then dashboard.
 4. Widget files: the new loader is uploaded under its hash name first; `/v1/loader.js` is switched last.
 5. Smoke test: health endpoints, config for the demo bot, one preview chat with the demo bot.

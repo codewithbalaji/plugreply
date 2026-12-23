@@ -1,6 +1,6 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { serverClient } from "@plugreply/db/client";
-import { createJob, failFaq, failJob, failPdf } from "@plugreply/db/functions";
+import { confirmWebsite, createJob, failFaq, failJob, failPdf } from "@plugreply/db/functions";
 import type { LearnMessage } from "@plugreply/shared/schemas/learning";
 import { env } from "../env";
 
@@ -29,13 +29,15 @@ async function sendToWorker(message: LearnMessage): Promise<boolean> {
   }
 }
 
-/** Starts reading a bot's website. When the queue refuses, the run is marked failed, so the owner can try again. */
+/** Starts reading a bot's website. `mayUse`: the owner just said that we may. When the queue refuses, the run is marked failed, so the owner can try again. */
 export async function startLearning(bot: {
   accountId: string;
   botId: string;
   type: "learn_site" | "relearn_site";
+  mayUse?: true;
 }): Promise<string> {
   const db = secretDb();
+  if (bot.mayUse) await confirmWebsite(db, bot);
   const jobId = await createJob(db, bot);
   if (!(await sendToWorker({ type: "discover", jobId }))) {
     await failJob(db, { jobId, error: "not_started" });

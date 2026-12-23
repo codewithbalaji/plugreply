@@ -3,6 +3,7 @@ import {
   ask,
   checkScreen,
   direct,
+  mayUse,
   newOwner,
   reachesFile,
   search,
@@ -23,6 +24,7 @@ test("an owner's PDF is learned and removed with its file, and only by them", as
   const page = await newOwner(browser);
   const nothingBlocked = watchForBlocked(page);
   await page.getByLabel("Website address").fill("by-hand.example");
+  await mayUse(page).check();
   await page.getByRole("button", { name: "Start learning" }).click();
   await expect(page.getByRole("heading", { name: "We couldn't open your website" })).toBeVisible({
     timeout: 90_000,
@@ -78,6 +80,7 @@ test("an owner's PDF is learned and removed with its file, and only by them", as
 test("an upload address takes one PDF, once", async ({ browser }) => {
   const page = await newOwner(browser);
   await page.getByLabel("Website address").fill("by-hand.example");
+  await mayUse(page).check();
   await page.getByRole("button", { name: "Start learning" }).click();
   await expect(page).toHaveURL(/\/app\/setup\/reading$/);
   const [bot] = (await direct(page, "bots?select=id")).body;

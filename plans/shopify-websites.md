@@ -1,6 +1,6 @@
 # Reading Shopify websites
 
-Status: **approved by Balaji on 23 Dec 2026, with all suggestions** · Written 23 Dec 2026, changed the same day after the experiments · Pull request A is being built
+Status: **approved by Balaji on 23 Dec 2026, with all suggestions** · Written 23 Dec 2026, changed the same day after the experiments · Pull requests A (#16) and B (#19) are merged. **The rest is set aside by Balaji on 23 Dec 2026**, to finish phase 2 first. When to come back: see "What the real tests showed"
 
 **Goal:** a business whose website is made with Shopify can teach its bot like any other business. Where a website still keeps us out, the owner is told the truth and has another way.
 
@@ -14,13 +14,41 @@ We say who we are, wait when we are asked to, and stop when we are told to. We n
 - [ ] A Shopify shop, whose owner agreed in writing, is learned completely on dev at 3 different times of the day
 - [ ] The owner says "this is my website, or I may use it" before we read anything
 
-## What we know (23 Dec 2026)
+## What the real tests showed (dev, 23 Dec 2026)
+
+One shop whose owner agreed, read through the real app and the real worker:
+
+| When | What happened |
+| --- | --- |
+| Morning, before pull request A | 0 pages. Refused 4 times in about a minute |
+| 14:35, with A | **44 pages** in about a minute. Then refused at 14:36, 14:37, 14:39 and 14:43, and stopped |
+| 16:08, "Try again" | Refused on the first visit. Let in a minute later: 1 more page. Refused again at 16:10, 16:11, 16:13 and 16:17, and stopped. The bot knows about 45 pages |
+
+- **Every refusal in these logs was Cloudflare's own check** (429 with `cf-mitigated: challenge`), when we came from San Jose, Dallas and Los Angeles. The shop's own limit never stopped us. So "Cloudflare isn't the problem", below, was wrong for the real worker: that experiment ran from Chennai.
+- **Waiting helps, but it depends on luck.** An hour's rest wasn't enough to be let in at once.
+- **More workers side by side don't help.** They share the same addresses, and more visits look worse.
+- **Signing may not help either:** this check comes before Shopify sees us.
+- **The screens told the truth.** But "in a few minutes" looked stuck to Balaji. His wish, the time of the next try ("Next try at 4:13 PM"), is built with pull request B.
+
+**Next thing to try, when we come back:** open Shopify pages from a Supabase Edge Function. Nobody knows if that gets in, so test it before building. The test should be a small function that:
+
+- opens nothing but the shops that agreed, needs a password, and is deleted afterwards
+- uses our real name, one visit at a time, and stops at the first refusal
+- gives back only whether a page opened and who refused, never a page's text
+
+First `robots.txt` and the home page of each shop, from two regions. Then about 50 pages of one shop. (A first draft of such a test was stopped halfway, and nobody has checked it. Write it again.)
+
+**When to come back:** before we invite real owners with a Shopify shop. Until then such an owner gets the pages we could read, the honest message, and can add answers by hand (part E).
+
+**Also seen: computing time.** A page of this shop took 14 ms of CPU in the middle, and 45 ms at most. The free plan promises 10 ms. Cloudflare allowed all of them. Look at this before launch, for every website.
+
+## What we knew before the real tests (23 Dec 2026)
 
 | Fact | How sure |
 | --- | --- |
 | Shopify doesn't keep Cloudflare out: 64 of 65 visits from there got in, at 7 shops, in 3 rounds over 50 minutes | Tried. Small test: at most 4 visits per shop and round, all from Chennai |
 | The one refusal was Shopify's own limit: 429, "wait 60 seconds". The same address worked 24 minutes later | Tried |
-| Cloudflare's own block, which we feared, was never met | Tried, on one morning only |
+| Cloudflare's own block, which we feared, was never met | Tried, on one morning only, and from Chennai. **The real worker does meet it** |
 | `thehookproject.in` refused our real worker 4 times out of 4 that morning, from the first visit, and let the test in 77 minutes later | Our logs. **Not explained.** The real worker is started by a queue and may run in another place |
 | Slow isn't enough: from the laptop, at 10 seconds a page, one shop refused after 12 pages (about 24 visits in all) | Tried once. The refusal's number wasn't saved |
 | Its product pages stayed closed for the next 4 minutes, while its lists of pages still opened | Tried once, and we kept asking, which may have made it longer |
@@ -66,7 +94,7 @@ Balaji said "yes to all" on 23 Dec 2026. They are recorded in `docs/decisions/`.
 | --- | --- | --- | --- |
 | 1 | What do we build first? | Only pull request A: know the reason, wait properly, go on where we stopped | Small, and it helps on every website. Signing takes longer, and may turn out not to be needed |
 | 2 | Which Shopify shop do we test on? | One whose owner you know and who says yes in writing | Without it we can build A but not prove it |
-| 3 | Sign our visits and register the bot with Shopify? | Decide after the test in step 4. Look now if your account can do it | It is Shopify's own, free answer to its limit. Nobody has tested it for us |
+| 3 | Sign our visits and register the bot with Shopify? | (Set aside: the refusals we met come before Shopify sees us.) Decide after the test in step 4. Look now if your account can do it | It is Shopify's own, free answer to its limit. Nobody has tested it for us |
 | 4 | Who starts again after we stopped? | The owner, one hour later. The screen says from what time | By ourselves would need a timer, and could knock on a closed door for ever. Look again in phase 4, when the first timer comes |
 | 5 | Read a shop's products from its one product list (`/products.json`) instead of page by page? | Not now. It is the first thing to try if the test shows that mostly product pages are refused | One visit gives up to 250 products. But it has no delivery or return rules, it is a new way of saving pages, and we must ask Shopify if its terms allow it |
 | 6 | Must owners confirm that they may use the website? | Yes, one tick box for every website, before real owners use PlugReply | Other people's terms often forbid copying, but accept the owner's own yes |
@@ -75,7 +103,7 @@ Balaji said "yes to all" on 23 Dec 2026. They are recorded in `docs/decisions/`.
 
 | Where | Words |
 | --- | --- |
-| While we wait | "Your website asked us to slow down. We'll go on in a few minutes." The count stays on screen |
+| While we wait | "Your website asked us to slow down. Next try at 4:13 PM." The count stays on screen. The time comes with pull request B |
 | Stopped, nothing read | "Your website didn't let us in. Your address works, but the website limits automatic visits. You can try again after 4:30 PM." |
 | Stopped halfway | "Your website didn't let us finish", then the same, and "Your bot knows the 12 pages it has read. Next time we start with the others." |
 | After part E | Also a button: Add an answer |
@@ -140,7 +168,7 @@ Branch `feat/polite-reader`.
 
 - **Check:** pgTAP: the next run leaves learned pages alone after an early end, and reads all of them after a complete run. Vitest: a made-up shop that refuses after every 12 visits is learned completely.
 
-**4. Try it on dev, through the real app**
+**4. Try it on dev, through the real app** (one shop tried, not finished; the others are set aside)
 
 - With the three shops that agreed, one test account each: `thehookproject.in`, `hobbyindia.store`, then `craftpriyaa.com`. Learn each one, then "Learn again" at 2 other times of the day.
 - **Check:** they all finish. The logs also give us the numbers we guess today:
@@ -154,7 +182,7 @@ Branch `feat/polite-reader`.
 
 ### Pull request B: permission
 
-Branch `feat/website-permission`. Not needed for the test, but needed before real owners.
+Branch `feat/website-permission`. **Merged on 23 Dec 2026 (#19).** It also shows the time of the next try. Not needed for the test, but needed before real owners.
 
 **5. The tick box**
 
@@ -211,7 +239,7 @@ Branch `feat/signed-reader`. I ask you again before starting.
 
 ## Not in this plan
 
-- **Opening pages from Supabase or another place.** Nothing in the experiments supports it: the laptop was refused too, and Cloudflare nearly never. It comes back if our logs show **Cloudflare's block** in at least 2 of 3 tries.
+- **Opening pages from Supabase or another place.** The experiments didn't support it, so it was left out. Our logs now show **Cloudflare's block** every time, so it is the next thing to test. See "What the real tests showed".
 - **The owner's own 90-day signature from Shopify.** Only if several owners ask. It can't be renewed, and is a secret we'd have to keep.
 - **`Crawl-delay`.** Of 13 ordinary websites, one used it, for two other bots. We add it when we meet one that asks us.
 - **Reading only what changed, by the dates in the sitemap.** With a wrong date the bot goes on giving an old price. Look again in phase 5, with the automatic "Learn again".
@@ -219,7 +247,7 @@ Branch `feat/signed-reader`. I ask you again before starting.
 
 ## Review notes (Claude, 23 Dec 2026)
 
-- The first version of this plan started with signing and kept Supabase ready, because we thought Cloudflare was the problem. The experiments don't support that, so waiting comes first.
+- The first version of this plan started with signing and kept Supabase ready, because we thought Cloudflare was the problem. The experiments didn't support that, so waiting came first. The real tests then showed that it is Cloudflare after all: a test from another city proved less than we thought.
 - It stopped at the 4th refusal of a run. A shop that allows 12 visits at a time would have stopped at about 40 pages. Now only refusals in a row count, with 6 waits as the end.
 - It needed a new kind of queue message to go on. The "find the pages" message can do it.
 - A waiting page can't simply be "tried again later" by the queue: that uses up its 3 tries.
@@ -234,6 +262,6 @@ Branch `feat/signed-reader`. I ask you again before starting.
 | Changing to another address and back skips the hour's rest | At most 10 runs a day |
 | If lists of pages say no (403) up to 3 times, the pages can still get 4 tries after that | The count starts again when the pages are known. 7 at most, not 200 |
 
-**Not proven:** why the real worker was refused 4 times; how many visits a shop allows; that a few minutes are enough; that signing helps; that a free account can register; that Shopify's terms allow our use with the owner's yes (I read them; I'm not a lawyer).
+**Not proven:** whether Supabase is let in; how many visits a shop allows; that signing helps; that a free account can register; that Shopify's terms allow our use with the owner's yes (I read them; I'm not a lawyer).
 
 **Sources:** the two experiments of 23 Dec 2026. Shopify: [signing](https://shopify.dev/docs/api/usage/web-bot-auth), [notice of May 2026](https://shopify.dev/changelog/posts/bots-and-agents-should-identify-themselves-via-web-bot-auth), [API terms](https://www.shopify.com/legal/api-terms), staff on [Workers' shared addresses](https://community.shopify.dev/t/signed-web-bot-auth-crawler-receives-cloudflare-challenge-page-instead-of-rate-limit/39056), [a bot that waited 10 days](https://community.shopify.dev/t/follow-up-on-our-crawler-registration-productgale-web-bot-auth/39360) and [permission](https://community.shopify.dev/t/can-a-deal-aggregator-register-for-web-bot-auth-under-the-api-terms/39291). Cloudflare: [how to see its block](https://developers.cloudflare.com/cloudflare-challenges/challenge-types/challenge-pages/detect-response/), [queue limits](https://developers.cloudflare.com/queues/platform/limits/) and [prices](https://developers.cloudflare.com/queues/platform/pricing/).

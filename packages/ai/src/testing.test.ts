@@ -30,3 +30,13 @@ test("a page becomes text without its header and footer", async () => {
   expect(text).toContain('```json\n{"@type":"Product","name":"Lamp"}\n```');
   expect(text).not.toMatch(/Home|Bye|<\w/);
 });
+
+test("the top and bottom of a page can be read on their own", async () => {
+  const html =
+    "<title>Lamps</title><header><a href='/'>Home</a></header><p>Middle</p><footer>Call 90000 00001</footer>";
+  const bytes = new TextEncoder().encode(html).buffer as ArrayBuffer;
+  const only = "header, footer";
+  const text = await fakeAi().toMarkdown({ name: "x.html", type: "text/html", bytes, only });
+  expect(text).toContain("Call 90000 00001");
+  expect(text).not.toMatch(/Middle|title|<\w/);
+});

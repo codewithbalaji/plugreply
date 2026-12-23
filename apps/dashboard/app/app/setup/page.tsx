@@ -8,7 +8,7 @@ import { send } from "../../../lib/send";
 export default function Setup() {
   const { reload } = useOwner();
   async function save(website: string) {
-    const error = await send("POST", "/api/bots", { website });
+    const error = await send("POST", "/api/bots", { website, mayUse: true });
     // OwnerGate sees the bot and goes on to the progress. After an error too: the answer can get lost, or
     // another tab made the bot. Without a bot this screen stays as it is.
     reload();

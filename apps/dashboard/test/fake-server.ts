@@ -31,7 +31,12 @@ export function startServer() {
   getUser.mockReset().mockResolvedValue({ data: { user: { id: "owner-a" } } });
   queueSend.mockReset().mockResolvedValue(undefined);
   for (const name of Object.keys(functions)) delete functions[name];
-  Object.assign(functions, { create_job: "job-1", fail_job: null, files_to_remove: [] });
+  Object.assign(functions, {
+    create_job: "job-1",
+    fail_job: null,
+    confirm_website: null,
+    files_to_remove: [],
+  });
   storage.broken = 0;
   fetched.mockReset().mockImplementation(async (url: string) => {
     const file = String(url).split("/storage/v1")[1];

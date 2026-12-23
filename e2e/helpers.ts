@@ -119,6 +119,9 @@ export const ask = (page: Page, method: string, path: string, body = {}) =>
     [method, path, JSON.stringify(body)] as const,
   );
 
+/** "This is my website, or I'm allowed to use it for my bot." */
+export const mayUse = (page: Page) => page.getByRole("checkbox", { name: /^This is my website/ });
+
 /** The headers with which this owner's browser calls Supabase. */
 async function signedIn(page: Page) {
   const cookies = (await page.context().cookies())

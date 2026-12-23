@@ -73,6 +73,17 @@ test("a page becomes text, and a refused file is an error", async () => {
   const fake = binding(() => undefined);
   // Cast to the real binding's type, so the type check proves that it fits.
   expect(await workersAi(fake as unknown as Ai).toMarkdown(page)).toBe("# Hello");
+  expect(fake.toMarkdown).toHaveBeenLastCalledWith(
+    expect.anything(),
+    // Without a selector Cloudflare leaves out the header and footer. An empty one could mean more.
+    { conversionOptions: expect.objectContaining({ html: { images: { convert: false } } }) },
+  );
+  await workersAi(fake).toMarkdown({ ...page, only: "header, footer" });
+  expect(fake.toMarkdown).toHaveBeenLastCalledWith(expect.anything(), {
+    conversionOptions: expect.objectContaining({
+      html: { images: { convert: false }, cssSelector: "header, footer" },
+    }),
+  });
   fake.toMarkdown.mockResolvedValue({ format: "error", error: "secret text" } as never);
   const error = await workersAi(fake)
     .toMarkdown(page)

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { ask, checkScreen, direct, newOwner, search, watchForBlocked } from "./helpers";
+import { ask, checkScreen, direct, mayUse, newOwner, search, watchForBlocked } from "./helpers";
 
 // The made-up business in evals/store: 40 pages, read by the real learning worker with a fake AI.
 test("an owner's website is learned, and only they can change what the bot knows", async ({
@@ -9,6 +9,7 @@ test("an owner's website is learned, and only they can change what the bot knows
   const page = await newOwner(browser);
   const nothingBlocked = watchForBlocked(page);
   await page.getByLabel("Website address").fill("kaveri-crafts.example");
+  await mayUse(page).check();
   await page.getByRole("button", { name: "Start learning" }).click();
   await expect(page.getByText(/^Reading your website: \d+ of 40 pages$/)).toBeVisible({
     timeout: 60_000,
@@ -64,6 +65,7 @@ test("an owner's answer is learned within a minute, changed and removed, and onl
   const nothingBlocked = watchForBlocked(page);
   // There is no such website, so this owner teaches the bot by hand.
   await page.getByLabel("Website address").fill("by-hand.example");
+  await mayUse(page).check();
   await page.getByRole("button", { name: "Start learning" }).click();
   const closed = page.getByRole("heading", { name: "We couldn't open your website" });
   await expect(closed).toBeVisible({ timeout: 90_000 });

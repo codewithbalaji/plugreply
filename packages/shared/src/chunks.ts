@@ -2,7 +2,7 @@
 export type Chunk = { heading: string | null; content: string; tokenCount: number };
 
 /** Raise it when the cutting or page-text.ts changes, so "Learn again" reads every page again. */
-export const chunkVersion = 2;
+export const chunkVersion = 3;
 
 const maxTokens = 500;
 const minTokens = 300;
