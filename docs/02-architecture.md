@@ -52,10 +52,10 @@ The learning worker also calls Workers AI for embeddings, and an owner’s brows
 
 ## Shared packages
 
-- `packages/shared`: zod schemas in `src/schemas/` (bot look and rules, API bodies), plan limit types, error codes, the prompt builder, the not-found threshold, widget strings in `i18n/en.json`, `hi.json`, `ta.json`. Both Workers and the dashboard import from here, so a rule lives in one place.
+- `packages/shared`: zod schemas in `src/schemas/` (bot look and rules, API bodies), plan limit types, error codes, the AI’s instructions (`prompt.ts`), the check of its answer sentence by sentence (`check-answer.ts`), greetings we answer ourselves (`greeting.ts`), the not-found threshold, widget strings in `i18n/en.json`, `hi.json`, `ta.json`. Both Workers and the dashboard import from here, so a rule lives in one place.
 - `packages/db`: the database as SQL files (`supabase/schemas/`), the migrations generated from them, pgTAP tests, `seed.sql`, generated `database.types.ts`, and typed wrappers for each database function (`useMessage`, `matchChunks`, and so on).
 - `packages/ui`: the PlugReply design tokens as a Tailwind 4 theme (light and dark), fonts, and the shared components from the design system.
-- `packages/ai`: the one place that calls Workers AI: `embed(texts)`, `generateAnswer(prompt, stream)`, `toMarkdown(file)`. Swapping models means editing only this package.
+- `packages/ai`: the one place that calls Workers AI: `embed(texts)`, `generateAnswer({ model, messages })`, which gives the text as a stream without what the AI thinks, and the tokens at the end, `toMarkdown(file)`. Swapping models means editing only this package.
 
 ```
 plugreply/

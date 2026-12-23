@@ -183,6 +183,33 @@ C and D both change the list of packages (`pnpm-lock.yaml`), so the second one t
 
 - **Check:** the numbers are in this plan, and you have seen them.
 
+**Measured on dev on 23 Dec 2026** (204 pretend and 20 real answers; the full table is on the branch `test/computing-time`)
+
+| Way | In the middle | 95 of 100 under | Stopped by Cloudflare |
+| --- | --- | --- | --- |
+| Sentence by sentence | 36 to 37 ms | about 50 ms | 12 of 93 pretend answers, 3 of 9 real ones |
+| In one piece | 4 to 5 ms | 7 to 10 ms | none |
+
+- **Sentence by sentence doesn't fit, the way the test did it.** An AI sends 80 to 155 small bits, and reading each one costs about 0.2 ms. Supabase's library costs only about 1 ms.
+- In one piece it fits, but the visitor waits about 3 seconds, not 2.
+- The first answer after a quiet time costs more: 20 to 129 ms in 4 cases. Cloudflare stopped none of those four. That is too few to be sure.
+- Next: cheaper ways to read the stream, before Balaji decides about money. Done the same day:
+
+**Second test, 23 Dec 2026** (40 real and 220 recorded answers, none stopped by Cloudflare)
+
+| Way, real answers in a running worker | Computing time, middle | Highest | First words, middle |
+| --- | --- | --- | --- |
+| Many small bits at once (`batched`, large) | 5 ms | 7 ms | 1.9 s |
+| Straight to the visitor's window, checked there | 4 ms | 6 ms | 1.6 s |
+| In one piece | 4 ms | 5 ms | 2.5 s |
+
+- **Pull request F builds `batched`:** the check stays on our server, before the visitor sees a sentence. "In one piece" is the way back.
+- **The first request of a fresh worker is over 10 ms whichever way we send the answer:** 65 of 66 cases, 15 to 21 ms in the middle. A quiet website meets that often. Cloudflare allows going over "infrequently", and stopped none.
+- F tries two free helps: run the code once while the worker starts, and let the start of a chat wake the worker. Then it measures again.
+- Tokens: about 1,700 to 2,250 in and up to 142 out, so about 21 neurons an answer, not 28. That would be about 480 answers a day.
+- No way reached "3 of 4 within 2 seconds"; the best had 5 of 7. 3 of 40 answers waited 15 to 22 seconds for the AI.
+- The test's simple number check would have stopped a sentence in 4 of 40 answers; nobody looked yet whether rightly. The real check (pull request A) must be tried on real answers.
+
 ### Pull request A: answers, and their score
 
 Branch `feat/answers-score`. It also carries this plan, and the small docs change that closed phase 2 (e1ab819), if that isn't pushed before.
@@ -363,21 +390,21 @@ All free. Secrets go straight into Cloudflare or GitHub, never into this chat. T
 
 **Before the computing test**
 
-- [ ] **Supabase:** project `plugreply-dev`, Settings, API Keys, New secret key. Name it `chat`. Copy it
-- [ ] **Cloudflare:** Workers & Pages, `plugreply-chat-dev`, Settings, Variables and Secrets, Add. Type: Secret. Name: `SUPABASE_SECRET_KEY`. Paste the key. Deploy
+- [x] **Supabase:** project `plugreply-dev`, Settings, API Keys, New secret key. Name it `chat`. Copy it
+- [x] **Cloudflare:** Workers & Pages, `plugreply-chat-dev`, Settings, Variables and Secrets, Add. Type: Secret. Name: `SUPABASE_SECRET_KEY`. Paste the key. Deploy
 - [ ] Say yes to putting the test on dev
 
 **Before pull request C**
 
-- [ ] **Your terminal:** make a key for the visitors' passes with the line below. Save what it prints in the same place in Cloudflare, as `SESSION_SIGNING_KEY`
+- [x] **Your terminal:** make a key for the visitors' passes with the line below. Save what it prints in the same place in Cloudflare, as `SESSION_SIGNING_KEY`
 
 ```bash
 openssl rand -base64 32
 ```
 
-- [ ] **Cloudflare:** Turnstile, Add widget. Name: `PlugReply chat dev`. Hostname: `chat.plugreply.bkads.in`. Mode: Managed. It shows two keys
-- [ ] The **secret key** goes into Cloudflare, same place as above, as `TURNSTILE_SECRET_KEY`
-- [ ] The **site key** goes into GitHub: the repo, Settings, Secrets and variables, Actions, New repository secret, as `TURNSTILE_CHAT_SITE_KEY_DEV`
+- [x] **Cloudflare:** Turnstile, Add widget. Name: `PlugReply chat dev`. Hostname: `chat.plugreply.bkads.in`. Mode: Managed. It shows two keys
+- [x] The **secret key** goes into Cloudflare, same place as above, as `TURNSTILE_SECRET_KEY`
+- [x] The **site key** goes into GitHub: the repo, Settings, Secrets and variables, Actions, New repository secret, as `TURNSTILE_CHAT_SITE_KEY_DEV`
 
 Without these the deploy fails, and dev keeps its old version.
 
