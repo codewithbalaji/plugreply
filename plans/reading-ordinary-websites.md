@@ -1,6 +1,6 @@
 # Reading ordinary websites better
 
-Status: **approved by Balaji on 23 Dec 2026, with all suggestions** · Written 23 Dec 2026 · Not started; it comes after Shopify pull request A
+Status: **approved by Balaji on 23 Dec 2026, with all suggestions** · Written 23 Dec 2026 · Pull request 1 is built, not merged; pull request 2 is not started
 
 **Goal:** the bot knows what visitors ask most (phone, address, prices, products), and the owner is never told "Learned" about an empty page.
 
@@ -92,6 +92,8 @@ I checked each cause in our code.
 - **Fix:** other pages 10, products 5, blog posts 0. A page from a sitemap list of posts counts as a blog post, in `discover.ts`. Careful: WordPress calls its lists `wp-sitemap-posts-page-1` and `wp-sitemap-posts-product-1`, so "posts" in the name isn't enough.
 - "contacts" joins the important words, and "feeds" the places we skip.
 - **Check:** Vitest with the lists of WordPress, WooCommerce and Shopify.
+
+**Built a little differently (pull request 1, 23 Dec 2026):** tags and authors go last with the posts, or a WordPress shop's tags would push its products out. Addresses with a date (`/2026/12/...`) count as posts. Lists of products are opened before lists of posts, because we open at most 10 lists. A page that was "Learned" while nearly empty becomes "Couldn't read" at the next "Learn again".
 
 ## Steps
 

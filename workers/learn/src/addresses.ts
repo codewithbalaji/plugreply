@@ -5,7 +5,7 @@ const files =
   /\.(jpe?g|png|gif|webp|avif|svg|ico|bmp|css|js|json|xml|txt|csv|pdf|docx?|xlsx?|pptx?|zip|rar|gz|apk|mp3|mp4|webm|mov|woff2?|ttf)$/i;
 
 const privatePlaces = new Set(
-  "cart basket checkout checkouts login log-in signin sign-in signup sign-up register logout account my-account wishlist search admin wp-admin wp-login.php wp-json cdn-cgi feed".split(
+  "cart basket checkout checkouts login log-in signin sign-in signup sign-up register logout account my-account wishlist search admin wp-admin wp-login.php wp-json cdn-cgi feed feeds".split(
     " ",
   ),
 );
@@ -49,17 +49,43 @@ const important = [
   "shipping delivery deliveries dispatch courier",
   "return returns refund refunds exchange exchanges cancellation cancellations",
   "faq faqs help questions",
-  "contact contactus location locations visit hours timings",
+  "contact contacts contactus location locations visit hours timings",
   "price prices pricing rates fees charges packages plans services menu",
 ].map((words) => new Set(words.split(" ")));
 
-/** Higher is read first. The home page (100) is set by discover. */
-export function priority(url: URL): number {
+const page = 10;
+const product = 5;
+const post = 0;
+
+/**
+ * What a sitemap lists, by its name: page, product or post, or 20 when it says "page" itself.
+ * An ordinary WordPress post has an address like any page, so only its list tells.
+ */
+export function listRank(sitemap: string): number {
+  // WordPress calls its lists "wp-sitemap-posts-page-1.xml", Shopify "sitemap_products_1.xml".
+  const name = new URL(sitemap).pathname
+    .toLowerCase()
+    .replace(/wp-sitemap-(posts|taxonomies)-|sitemap_/, "");
+  if (name.includes("page")) return 20;
+  const words = name.split(/[^a-z_]+|_(?=\d)/); // "product_cat", a page of many products, stays whole
+  const has = (kinds: string) => kinds.split(" ").some((kind) => words.includes(kind));
+  if (has("post posts blog blogs news tag tags post_tag product_tag author authors users")) {
+    return post;
+  }
+  return has("product products") ? product : page;
+}
+
+/** Higher is read first. The home page (100) is set by discover. `rank` is its list's. */
+export function priority(url: URL, rank = page): number {
   const path = url.pathname.toLowerCase();
-  if (/^\/(products?|blogs?|news)\//.test(path)) return 0; // "/products/delivery-bag" isn't about delivery
+  // These come before the words: "/products/delivery-bag" isn't about delivery.
+  if (rank === post || /^\/((blogs?|news|tag|product-tag|author)\/|\d{4}\/\d\d\/)/.test(path)) {
+    return post;
+  }
+  if (rank === product || /^\/products?\//.test(path)) return product;
   const words = path.split(/[^a-z0-9]+/);
   const group = important.findIndex((set) => words.some((word) => set.has(word)));
-  return group < 0 ? 0 : 90 - group * 10;
+  return group < 0 ? page : 90 - group * 10;
 }
 
 /** The addresses in a sitemap. A plain search, because a big file must not use up the CPU time. */

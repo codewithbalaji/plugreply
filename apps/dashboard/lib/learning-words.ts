@@ -48,7 +48,7 @@ const pages: Record<SourceReason, string> = {
   other_site: "This page opens another website.",
   not_a_page: "This isn't a web page.",
   too_big: "This page is too big.",
-  no_text: "We found no words on this page.",
+  no_text: "We found almost no words on this page.",
   could_not_open: "This page didn't open.",
   stopped: "We didn't get to this page yet. We'll read it the next time your bot learns.",
   daily_limit: "We can't read more pages today. Learn again tomorrow.",

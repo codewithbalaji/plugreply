@@ -1,4 +1,5 @@
-import { DailyLimitError } from "@plugreply/ai/index";
+import { DailyLimitError, embedModel } from "@plugreply/ai/index";
+import { chunkVersion } from "@plugreply/shared/chunks";
 import { afterEach, expect, test, vi } from "vitest";
 import { discoverMessage, jobId, type Site, setUp, text } from "./fakes";
 
@@ -469,4 +470,44 @@ test("logs hold no addresses, titles or words", async () => {
   const lines = JSON.stringify(logs.flatMap((log) => log.mock.calls));
   expect(lines).toContain(jobId);
   expect(lines).not.toMatch(/secret|priya|Page/);
+});
+
+const longTitle = `<head><title>${"Priya Sarees in Chennai ".repeat(5)}</title></head>`;
+
+test.each([
+  ["9 letters", `${longTitle}<p>Loading 12</p>`],
+  ["letters only in the address of a link", `<p><a href="/${"a".repeat(80)}">Open</a></p>`],
+  // 36 letters and 18 vowel signs, which don't count by themselves
+  ["a short line of Hindi", `<p>${"नमस्ते ".repeat(9)}</p>`],
+])("a page with %s has almost no words", async (_, body) => {
+  const world = pageWorld(body);
+  await world.deliver(world.message);
+  expect(world.source).toMatchObject({ status: "failed", reason: "no_text", chunks: [] });
+});
+
+test.each([
+  ["English", "Phone 98400 12345. 12 Car Street, Mylapore, Chennai 600004"],
+  ["Hindi", "फ़ोन 98400 12345, 12 कार स्ट्रीट, मयलापुर, चेन्नई 600004, रोज़ सुबह दस बजे से"],
+  ["Tamil", "தொலைபேசி 98400 12345, 12 கார் தெரு, மயிலாப்பூர், சென்னை 600004. காலை 10 முதல் மாலை 6 வரை"],
+])("a short contact page in %s is learned", async (_, words) => {
+  const world = pageWorld(`<head><title>Contact</title></head><p>${words}</p>`);
+  await world.deliver(world.message);
+  expect(world.source.status).toBe("learned");
+});
+
+test("a learned page that is nearly empty now keeps its old text, unless that was empty too", async () => {
+  const chunk = { heading: null, content: "old", tokenCount: 1, embedding: [] };
+  const learnAgain = async (contentHash: string) => {
+    const world = pageWorld("<head><title>App</title></head><p>Loading</p>");
+    Object.assign(world.source, { status: "learned", chunks: [chunk], contentHash });
+    await world.deliver(world.message);
+    expect(world.job).toMatchObject({ failed: 1, skipped: 0 });
+    return world.source;
+  };
+  const kept = { status: "learned", reason: "no_text", chunks: [chunk] };
+  expect(await learnAgain("another text")).toMatchObject(kept);
+
+  const saved = new TextEncoder().encode(`${embedModel}\n${chunkVersion}\n# App\nLoading`);
+  const hash = Buffer.from(await crypto.subtle.digest("SHA-256", saved)).toString("hex");
+  expect(await learnAgain(hash)).toMatchObject({ status: "failed", reason: "no_text", chunks: [] });
 });

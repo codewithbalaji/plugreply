@@ -1,6 +1,6 @@
 import type { JobError, LearnMessage } from "@plugreply/shared/schemas/learning";
 import { websiteHost } from "@plugreply/shared/website";
-import { pageAddress, pageKey, priority, sitemapAddresses } from "./addresses";
+import { listRank, pageAddress, pageKey, priority, sitemapAddresses } from "./addresses";
 import { type Deps, TryAgain } from "./deps";
 import { createVisitor, type Opened } from "./fetch-page";
 import { businessName, readHtml } from "./read-html";
@@ -122,10 +122,10 @@ export async function discover(
 
   const { allows } = rules;
 
-  const pages = new Map<string, URL>();
-  const add = (href: string, from: string | URL = home) => {
+  const pages = new Map<string, { url: URL; rank?: number }>();
+  const add = (href: string, from: string | URL = home, rank?: number) => {
     const url = pages.size < maxPages ? pageAddress(href, from, home) : undefined;
-    if (url && !pages.has(pageKey(url))) pages.set(pageKey(url), url);
+    if (url && !pages.has(pageKey(url))) pages.set(pageKey(url), { url, rank });
   };
   add("/");
 
@@ -154,10 +154,10 @@ export async function discover(
     const found = sitemapAddresses(xml, maxPages);
     if (xml.includes("<sitemapindex")) {
       // Lists of pages first: a shop's thousands of products would leave no room for them.
-      const isPages = (child: string) => Number(child.includes("page"));
-      found.sort((a, b) => isPages(b) - isPages(a));
-      for (const child of found.slice(0, maxSitemaps)) sitemaps.add(child);
-    } else for (const href of found) add(href);
+      const lists = found.filter((child) => URL.canParse(child));
+      lists.sort((a, b) => listRank(b) - listRank(a));
+      for (const child of lists.slice(0, maxSitemaps)) sitemaps.add(child);
+    } else for (const href of found) add(href, home, listRank(address));
   }
 
   if (pages.size <= 1 && homePage) {
@@ -168,7 +168,8 @@ export async function discover(
       for (const href of page.links) add(href, from);
     };
     addLinks(homePage, home);
-    const follow = [...pages.values()].slice(1).filter(allows).slice(0, maxFollowed);
+    const links = [...pages.values()].slice(1).map(({ url }) => url);
+    const follow = links.filter(allows).slice(0, maxFollowed);
     for (const url of follow) {
       if (visitor.left === 0 || bytes > maxFollowedBytes) break;
       const page = await visitor.open(url.href, "page");
@@ -182,9 +183,9 @@ export async function discover(
   if (homePage?.shopify) for (const name of shopifyPolicies) add(`/policies/${name}`);
 
   const ranked = [...pages.values()]
-    .map((url) => ({
+    .map(({ url, rank }) => ({
       url: url.href,
-      priority: pageKey(url) === "" ? 100 : priority(url),
+      priority: pageKey(url) === "" ? 100 : priority(url, rank),
       blocked: !allows(url),
     }))
     .sort((a, b) => b.priority - a.priority);
