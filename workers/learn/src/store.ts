@@ -9,6 +9,9 @@ export const createStore = (db: Db) => ({
   addSources: (input: Input<typeof functions.addSources>) => functions.addSources(db, input),
   failJob: (input: Input<typeof functions.failJob>) => functions.failJob(db, input),
   nameBusiness: (input: Input<typeof functions.nameBusiness>) => functions.nameBusiness(db, input),
+  getRound: (input: Input<typeof functions.getRound>) => functions.getRound(db, input),
+  pauseJob: (input: Input<typeof functions.pauseJob>) => functions.pauseJob(db, input),
+  resumeJob: (input: Input<typeof functions.resumeJob>) => functions.resumeJob(db, input),
   getSource: (input: Input<typeof functions.getSource>) => functions.getSource(db, input),
   replaceSourceChunks: (input: Input<typeof functions.replaceSourceChunks>) =>
     functions.replaceSourceChunks(db, input),

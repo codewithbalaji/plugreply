@@ -1,5 +1,11 @@
-import { expect, test } from "vitest";
-import { createVisitor, isPublicAddress, type VisitorOptions } from "../src/fetch-page";
+import { expect, test, vi } from "vitest";
+import {
+  AskedToWait,
+  createVisitor,
+  isPublicAddress,
+  retryAfter,
+  type VisitorOptions,
+} from "../src/fetch-page";
 import { fakeInternet, type Site } from "./fakes";
 
 const home = "https://priya.example.in/";
@@ -215,7 +221,6 @@ test("says what trying again can fix", async () => {
     "priya.example.in/404": status(404),
     "priya.example.in/410": status(410),
     "priya.example.in/403": status(403),
-    "priya.example.in/429": status(429),
     "priya.example.in/503": status(503),
     "priya.example.in/525": status(525),
     "priya.example.in/down": () => Promise.reject(new Error("connection lost")),
@@ -223,13 +228,51 @@ test("says what trying again can fix", async () => {
   const gone = { ok: false, reason: "gone", retry: false };
   expect(await visitor.open(`${home}404`, "page")).toEqual(gone);
   expect(await visitor.open(`${home}410`, "page")).toEqual(gone);
-  expect(await visitor.open(`${home}403`, "page")).toEqual(couldNotOpen);
+  expect(await visitor.open(`${home}403`, "page")).toEqual({ ...couldNotOpen, no: true });
   for (const path of ["down", "525"]) {
     expect(await visitor.open(home + path, "page")).toEqual(noAnswer);
   }
-  for (const path of ["429", "503"]) {
-    expect(await visitor.open(home + path, "page")).toEqual(tryLater);
-  }
+  expect(await visitor.open(`${home}503`, "page")).toEqual(tryLater);
+});
+
+test("a website that asks us to wait says how long, and the log says who asked", async () => {
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+  const ray = { "cf-ray": "8f1a2b3c4d5e6f70-MAA" };
+  const visit = async (status: number, headers: Record<string, string> = {}) => {
+    const { visitor } = visitorFor({ "priya.example.in/": { status, headers, body: "secret" } });
+    const result = await visitor.open(home, "page").catch((error: unknown) => error);
+    return [result instanceof AskedToWait ? result.seconds : result, warn.mock.lastCall?.[0]];
+  };
+  const shopify = { "x-request-id": "abc-1", "retry-after": "60", ...ray };
+  expect(await visit(429, shopify)).toEqual([
+    60,
+    {
+      event: "visit_refused",
+      kind: "page",
+      status: 429,
+      requestId: "abc-1",
+      retryAfter: "60",
+      city: "MAA",
+    },
+  ]);
+  const cloudflare = await visit(429, { "cf-mitigated": "challenge", ...ray });
+  expect(cloudflare).toMatchObject([0, { mitigated: "challenge", city: "MAA" }]);
+  expect(await visit(403)).toMatchObject([{ no: true }, { status: 403 }]);
+  expect(await visit(430)).toMatchObject([0, {}]);
+  expect(await visit(503, { "retry-after": "120" })).toMatchObject([120, {}]);
+  expect(JSON.stringify(warn.mock.calls)).not.toMatch(/priya|secret/);
+  warn.mockRestore();
+});
+
+test("reads how long to wait in every form", () => {
+  vi.useFakeTimers({ now: new Date("2026-12-23T10:00:00Z") });
+  expect(retryAfter("60")).toBe(60);
+  expect(retryAfter(" 7 ")).toBe(7);
+  expect(retryAfter("Wed, 23 Dec 2026 10:02:00 GMT")).toBe(120);
+  expect(retryAfter("Wed, 23 Dec 2026 09:00:00 GMT")).toBe(0);
+  expect(retryAfter("9".repeat(400))).toBe(86_400);
+  for (const odd of [null, "", "-5", "soon", "NaN"]) expect(retryAfter(odd)).toBe(0);
+  vi.useRealTimers();
 });
 
 test("waits between visits, looks a name up once and stops at the request limit", async () => {

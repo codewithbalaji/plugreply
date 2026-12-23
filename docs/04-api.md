@@ -44,7 +44,7 @@ type ApiError = {
 | `LIMIT_REACHED` | 409 | A plan limit on pages, PDFs, FAQs or bots | Plain limit message with Upgrade |
 | `JOB_RUNNING` | 409 | The bot is learning now | “Your bot is still learning. Please wait until it’s done.” |
 | `HAS_PAGES` | 409 | Changing the address after a page was learned | “Your bot has already learned this website, so its address can’t change.” |
-| `TOO_SOON` | 429 | Learning again within an hour of a run that worked, or an 11th run in 24 hours | “Please try later. Your bot can learn once an hour, and 10 times a day.” |
+| `TOO_SOON` | 429 | Learning again within an hour of a run that worked or that the website refused, or an 11th run in 24 hours | “Please try later. Your bot can learn once an hour, and 10 times a day.” |
 | `INTERNAL` | 500 | Anything else | “Something went wrong. Please try again.” |
 
 The chat window never shows an error for AI trouble or a used-up message limit: those come back as fallbacks inside a normal reply (below).
@@ -211,7 +211,7 @@ These exist only for work the browser can’t do with RLS alone: anything needin
 | `POST /api/bots` | Create a bot and start learning | Bot count |
 | `DELETE /api/bots/:botId` | Delete a bot, its chats and its files | None |
 | `POST /api/bots/:botId/email-steps` | “Email these steps to my developer” | One email per address an hour |
-| `POST /api/bots/:botId/learn` | Learn again, or try again after a failure; can change the address first | Once an hour after a run that worked, 10 runs a day |
+| `POST /api/bots/:botId/learn` | Learn again, or try again after a failure; can change the address first | Once an hour after a run that worked or was refused, 10 runs a day |
 | `POST /api/bots/:botId/faqs` | Add or edit an FAQ, queue it | FAQ count |
 | `POST /api/uploads/pdf` | Upload a PDF and queue it | PDF count, 10 MB each |
 | `POST /api/uploads/logo` | Upload a logo | 1 MB, PNG/JPEG/WebP only |
@@ -243,7 +243,7 @@ type LearnRequest = { website?: string }; // moves the bot to this address first
 type LearnResponse = { jobId: string };
 ```
 
-The bot is found with the owner’s own login, so another owner’s bot is `NOT_FOUND`. The refusals are `JOB_RUNNING` and `TOO_SOON`, and with a `website` also `HAS_PAGES`: the address changes only while no page is learned, so pages of two websites never mix. The address changes before the run starts, so after a `TOO_SOON` the new address is already saved, and the message says so. A new address doesn’t wait an hour for the old one, only for the 10 runs a day. A queue that refuses is handled as in `POST /api/bots`. A full plan isn’t an error: the run reads what fits and counts the rest in `jobs.left_out`. Learning extra page addresses isn’t built, because no screen asks for it.
+The bot is found with the owner’s own login, so another owner’s bot is `NOT_FOUND`. The refusals are `JOB_RUNNING` and `TOO_SOON`, and with a `website` also `HAS_PAGES`: the address changes only while no page is learned, so pages of two websites never mix. The address changes before the run starts, so after a `TOO_SOON` the address is already saved, and the message says so: “Your address is saved. Please start learning later: your bot can learn once an hour, and 10 times a day.” A new address doesn’t wait an hour for the old one, only for the 10 runs a day. A queue that refuses is handled as in `POST /api/bots`. A full plan isn’t an error: the run reads what fits and counts the rest in `jobs.left_out`. Learning extra page addresses isn’t built, because no screen asks for it.
 
 ### DELETE /api/sources/:sourceId
 

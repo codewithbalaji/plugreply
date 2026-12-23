@@ -1,7 +1,7 @@
 import { DailyLimitError, embedModel } from "@plugreply/ai/index";
 import { chunkText, chunkVersion, textToEmbed } from "@plugreply/shared/chunks";
 import { pageText } from "@plugreply/shared/page-text";
-import type { SourceReason } from "@plugreply/shared/schemas/learning";
+import type { LearnMessage, SourceReason } from "@plugreply/shared/schemas/learning";
 import { websiteHost } from "@plugreply/shared/website";
 import { pageKey } from "./addresses";
 import { type Deps, TryAgain } from "./deps";
@@ -9,8 +9,8 @@ import { createVisitor, tryLater } from "./fetch-page";
 import { readTitle } from "./read-html";
 import { rulesFrom } from "./robots";
 
-// Two hosts looked up twice (A and AAAA), and three visits with three redirects each. With 3 calls
-// to the database and 3 to the AI, a page makes at most 22 of the 50 requests a run may make.
+// Two hosts looked up twice (A and AAAA), and three visits with three redirects each. With 4 calls
+// to the database and 3 to the AI, a page makes at most 23 of the 50 requests a run may make.
 const visitorRequests = 16;
 // shortcut: only the first 100 pieces (about 40,000 tokens) of a page are kept, so one run stays
 // inside the free CPU time. Split the page into two messages if real pages turn out longer.
@@ -18,7 +18,7 @@ const maxChunks = 100;
 
 /** Reads one page and saves its pieces. Safe to run twice. */
 export async function page(
-  message: { jobId: string; sourceId: string },
+  message: Extract<LearnMessage, { type: "page" }>,
   last: boolean,
   deps: Deps,
 ): Promise<string> {
@@ -28,25 +28,36 @@ export async function page(
   // Removed, already counted, or taken over by a later run.
   if (!source?.url || source.jobId !== jobId) return "ignored";
 
-  const close = async (status: "skipped" | "failed", reason: SourceReason) => {
+  const close = async (
+    status: "skipped" | "failed",
+    reason: SourceReason,
+    outcome: typeof status | "refused" = status,
+  ) => {
     await store.setSourceStatus({ sourceId, status, reason });
-    await store.finishJobStep({ jobId, sourceId, outcome: status });
+    await store.finishJobStep({ jobId, sourceId, outcome });
     return reason;
   };
 
   const site = websiteHost(source.websiteUrl);
   if (!site) return close("failed", "could_not_open");
-  const visitor = createVisitor({ ...deps.visits, site, requests: visitorRequests });
-  // discover checked robots.txt for new pages moments ago. Pages from an earlier run join by
-  // themselves, so discover may not have seen that the website has closed them since.
-  const isOld = source.status === "learned";
+  const visitor = createVisitor({
+    ...deps.visits,
+    site,
+    requests: visitorRequests,
+    hasPages: true,
+  });
+  if (message.robots === "closed") return close("skipped", "blocked");
+  // discover checked robots.txt moments ago. Older messages have no round, and nobody checked their
+  // learned pages.
+  const mustAsk =
+    message.robots === "ask" || (message.round === undefined && source.status === "learned");
   const address = new URL(source.url);
   const readRules = async (from: URL) =>
     rulesFrom(await visitor.open(new URL("/robots.txt", from).href, "robots"));
 
-  let rules = isOld ? await readRules(address) : undefined;
+  let rules = mustAsk ? await readRules(address) : undefined;
   if (rules && !rules.allows(address)) return close("skipped", "blocked");
-  let opened = isOld && !rules ? tryLater : await visitor.open(address.href, "page");
+  let opened = mustAsk && !rules ? tryLater : await visitor.open(address.href, "page");
   if (opened.ok && opened.url.href !== address.href) {
     // Many websites send visitors of a deleted page to the home page.
     if (pageKey(opened.url) === "" && pageKey(address) !== "") return close("skipped", "gone");
@@ -58,6 +69,7 @@ export async function page(
   if (!opened.ok) {
     if (opened.retry && !last) throw new TryAgain();
     const isNoLongerAPage = ["gone", "other_site", "not_a_page"].includes(opened.reason);
+    if (opened.no) return close("failed", opened.reason, "refused");
     return close(isNoLongerAPage ? "skipped" : "failed", opened.reason);
   }
 

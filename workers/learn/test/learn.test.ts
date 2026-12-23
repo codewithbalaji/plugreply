@@ -86,7 +86,7 @@ test("stays under Cloudflare's 50 requests, also on a big website without a site
   expect(found(world)).toHaveLength(2000);
   const batches = world.sendBatch.mock.calls.map(([messages]) => [...messages].length);
   expect(batches).toEqual(Array(20).fill(100));
-  expect(world.internet.requests + batches.length + 4).toBeLessThanOrEqual(50);
+  expect(world.internet.requests + batches.length + 5).toBeLessThanOrEqual(50);
 });
 
 test("robots.txt: closed pages are never opened, and are saved as blocked", async () => {
@@ -135,18 +135,10 @@ test("a website that doesn't open is tried 4 times", async () => {
   }
 });
 
-test("the log says which answer kept us out", async () => {
-  const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-  const world = setUp({ [`${host}/robots.txt`]: { status: 429 } });
-  await world.deliver(discoverMessage);
-  expect(warn).toHaveBeenCalledWith({ event: "visit_refused", kind: "robots", status: 429 });
-  warn.mockRestore();
-});
-
 test("a website that refuses us isn't tried again", async () => {
   const world = setUp({ [`${host}/`]: { status: 403, body: "" } });
   expect(await world.deliver(discoverMessage)).toBe("closed");
-  expect(world.job.error).toBe("website_closed");
+  expect(world.job).toMatchObject({ status: "failed", error: "refused" });
 });
 
 test("a website that sends us elsewhere: the run says where", async () => {
@@ -251,7 +243,7 @@ test("running out of requests in the sitemaps doesn't start the run again", asyn
   const lines = Array.from({ length: 10 }, (_, i) => `Sitemap: https://${host}/${i}/0`);
   const world = setUp({ ...site, [`${host}/robots.txt`]: robots(lines.join("\n")) });
   expect(await world.deliver(discoverMessage)).toBe("closed");
-  expect(world.internet.requests).toBe(26);
+  expect(world.internet.requests).toBe(25);
 });
 
 test("a home page with odd HTML doesn't stop the run", async () => {
@@ -309,6 +301,7 @@ test("an unchanged page isn't saved again, a changed one is", async () => {
   await world.deliver(world.message);
   const learnAgain = () => {
     world.source.jobId = jobId;
+    world.job.status = "running";
     return world.deliver(world.message);
   };
   await learnAgain();
@@ -408,8 +401,8 @@ test.each([
   expect(world.job.status).toBe("done");
 });
 
-test("a page that is down is tried 4 times, then marked", async () => {
-  const world = pageWorld(down);
+test("a page that is broken is tried 4 times, then marked", async () => {
+  const world = pageWorld({ status: 500, body: "" });
   for (const attempt of [1, 2, 3])
     expect(await world.deliver(world.message, attempt)).toBe("again");
   expect(world.job.failed).toBe(0);
@@ -469,6 +462,7 @@ test("logs hold no addresses, titles or words", async () => {
   const world = pageWorld(text("secret words"));
   await world.deliver(world.message);
   world.source.jobId = jobId;
+  world.job.status = "running";
   vi.spyOn(world.deps.ai, "toMarkdown").mockRejectedValue(new Error(`secret at ${host}`));
   await world.deliver(world.message);
   await world.deliver({ type: "secret" });

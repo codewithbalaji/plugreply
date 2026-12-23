@@ -13,7 +13,11 @@ type Reply = { status?: number; type?: string; body?: BodyInit; headers?: Record
 export type Site = Record<string, string | Reply | (() => Response | Promise<Response>)>;
 
 /** An internet with these pages. Every name leads to a public address unless `dns` says otherwise. */
-export function fakeInternet(site: Site, dns: Record<string, string[]> = {}) {
+export function fakeInternet(
+  site: Site,
+  dns: Record<string, string[]> = {},
+  door: (visit: number) => Response | undefined = () => undefined,
+) {
   const visits: string[] = [];
   const headers: Headers[] = [];
   let requests = 0;
@@ -32,6 +36,8 @@ export function fakeInternet(site: Site, dns: Record<string, string[]> = {}) {
     }
     visits.push(url.href);
     headers.push(new Headers(init?.headers));
+    const refusal = door(visits.length);
+    if (refusal) return refusal;
     const reply = site[url.host + url.pathname + url.search];
     if (typeof reply === "function") return reply();
     if (reply === undefined) return new Response("Not found", { status: 404 });
@@ -61,6 +67,8 @@ type Source = {
   url: string;
   title: string | null;
   jobId: string | null;
+  /** Tried before and couldn't be used: goes behind the others. */
+  tried: boolean;
   status: string;
   reason: string | null;
   contentHash: string | null;
@@ -69,7 +77,22 @@ type Source = {
 
 /** The parts of the database functions' rules that the Worker depends on. */
 export function fakeDatabase(websiteUrl = "https://priya.example.in", maxPages = 50) {
-  const job = { status: "queued", error: "", detail: "", total: 0, done: 0, skipped: 0, failed: 0 };
+  const job = {
+    status: "queued",
+    error: "",
+    detail: "",
+    total: 0,
+    done: 0,
+    skipped: 0,
+    failed: 0,
+    refusals: 0,
+    pauses: 0,
+    pausedUntil: null as number | null,
+  };
+  const clock = { seconds: 0 };
+  const isActive = () => ["queued", "running"].includes(job.status);
+  const end = (status: string, error = "", detail = "") =>
+    Object.assign(job, { status, error, detail, pausedUntil: null });
   const sources = new Map<string, Source>();
   const names: string[] = [];
   let nextId = 1;
@@ -80,6 +103,7 @@ export function fakeDatabase(websiteUrl = "https://priya.example.in", maxPages =
       url,
       title: null,
       jobId,
+      tried: false,
       status: "pending",
       reason: null,
       contentHash: null,
@@ -108,22 +132,62 @@ export function fakeDatabase(websiteUrl = "https://priya.example.in", maxPages =
       if (job.total === 0) {
         const open = pages.filter((p) => !p.blocked).slice(0, maxPages);
         const blocked = pages.filter((p) => p.blocked);
-        for (const { url } of open) addSource(url);
+        const known = [...sources.values()];
+        for (const { url } of open) {
+          const old = known.find((source) => source.url === url);
+          if (old?.status === "learned") continue;
+          sources.delete(old?.sourceId ?? "");
+          const tried = !!old && (old.tried || old.reason !== "stopped");
+          addSource(url, { tried: tried && url !== open[0]?.url });
+        }
         for (const { url } of blocked) {
           addSource(url, { jobId: null, status: "skipped", reason: "blocked" });
         }
         Object.assign(job, {
           status: "running",
-          total: open.length + blocked.length,
+          total: blocked.length + [...sources.values()].filter((s) => s.jobId === jobId).length,
           skipped: blocked.length,
         });
       }
-      return [...sources.values()].filter((s) => s.jobId === jobId);
+      return [...sources.values()]
+        .filter((s) => s.jobId === jobId)
+        .sort((a, b) => Number(a.tried) - Number(b.tried));
     }),
     failJob: vi.fn<Deps["store"]["failJob"]>(async ({ error, detail }) => {
-      if (!["queued", "running"].includes(job.status)) return;
-      Object.assign(job, { status: "failed", error, detail: detail ?? "" });
-      for (const source of sources.values()) source.jobId = null;
+      if (!isActive()) return;
+      end("failed", error, detail ?? "");
+      for (const source of sources.values()) {
+        if (source.jobId && source.status === "pending") {
+          Object.assign(source, { status: "failed", reason: "stopped" });
+        }
+        source.jobId = null;
+      }
+    }),
+    getRound: async () =>
+      isActive()
+        ? {
+            round: job.pauses,
+            secondsLeft:
+              job.pausedUntil === null ? null : Math.max(job.pausedUntil - clock.seconds, 0),
+          }
+        : undefined,
+    pauseJob: vi.fn<Deps["store"]["pauseJob"]>(async ({ round, seconds, sourceId }) => {
+      if (!isActive() || job.pauses !== round) return null;
+      const source = sources.get(sourceId ?? "");
+      if (source && job.refusals > 0) source.tried = true;
+      if (++job.refusals >= 4 || round >= 6 || seconds > 300) {
+        await store.failJob({ jobId, error: "refused" });
+        return null;
+      }
+      const wait = Math.max(seconds, 60 * 2 ** (job.refusals - 1));
+      job.pauses++;
+      job.pausedUntil = clock.seconds + wait;
+      return wait;
+    }),
+    resumeJob: vi.fn<Deps["store"]["resumeJob"]>(async ({ round }) => {
+      if (!isActive() || job.pauses !== round || job.pausedUntil === null) return false;
+      job.pausedUntil = null;
+      return true;
     }),
     nameBusiness: async ({ name }: { name: string }) => void names.push(name),
     getSource: async ({ sourceId }: { sourceId: string }) => {
@@ -149,18 +213,50 @@ export function fakeDatabase(websiteUrl = "https://priya.example.in", maxPages =
       const source = find(sourceId);
       if (source.jobId !== jobId) return false;
       source.jobId = null;
-      job[outcome as "done" | "skipped" | "failed"]++;
-      if (job.done + job.skipped + job.failed < job.total) return false;
-      job.status = "done";
+      job[outcome === "refused" ? "failed" : outcome]++;
+      if (outcome === "refused") job.refusals++;
+      const answered = ["gone", "other_site", "not_a_page", "too_big", "no_text"];
+      if (
+        job.pausedUntil === null &&
+        (outcome === "done" || answered.includes(source.reason ?? ""))
+      ) {
+        job.refusals = 0;
+      }
+      if (job.done + job.skipped + job.failed < job.total) {
+        if (outcome !== "refused" || job.refusals < 4) return false;
+        await store.failJob({ jobId, error: "refused" });
+        return true;
+      }
+      end("done");
       return true;
     }),
   };
-  return { store: store as unknown as Deps["store"], job, sources, names, addSource };
+  /** The owner starts again. */
+  const nextRun = () =>
+    Object.assign(
+      job,
+      { status: "queued", error: "", total: 0, done: 0, skipped: 0, failed: 0 },
+      {
+        refusals: 0,
+        pauses: 0,
+        pausedUntil: null,
+      },
+    );
+  const kit = { job, clock, sources, names, addSource, nextRun };
+  return { ...kit, store: store as unknown as Deps["store"] };
 }
 
 /** A Worker with a fake internet, database, AI and queue. */
-export function setUp(site: Site, options: { websiteUrl?: string; maxPages?: number } = {}) {
-  const internet = fakeInternet(site);
+export function setUp(
+  site: Site,
+  options: {
+    websiteUrl?: string;
+    maxPages?: number;
+    /** Decides before every visit whether the website lets us in. */
+    door?: (visit: number, seconds: number) => Response | undefined;
+  } = {},
+) {
+  const internet = fakeInternet(site, {}, (visit) => options.door?.(visit, database.clock.seconds));
   const database = fakeDatabase(options.websiteUrl, options.maxPages);
   const sent: { body: LearnMessage; delaySeconds?: number }[] = [];
   const sendBatch = vi.fn(async (messages: Iterable<MessageSendRequest<LearnMessage>>) => {
@@ -190,7 +286,26 @@ export function setUp(site: Site, options: { websiteUrl?: string; maxPages?: num
   async function drain() {
     for (const { body } of sent.splice(0)) await deliver(body);
   }
-  return { ...database, internet, sent, sendBatch, deps, deliver, drain };
+  /** The whole run on a clock: every message on its time, and again when it fails, as the queue does. */
+  async function runAll(first: LearnMessage = { type: "discover", jobId }) {
+    const waiting = [{ body: first, at: database.clock.seconds, attempts: 1 }];
+    for (let message = waiting.shift(); message; message = waiting.shift()) {
+      const { body, attempts } = message;
+      database.clock.seconds = message.at;
+      const isDead = attempts > 4;
+      if (
+        (await deliver(body, isDead ? 1 : attempts, isDead ? "learn-dlq" : undefined)) === "again"
+      ) {
+        if (isDead) throw new Error("A dead message failed");
+        waiting.push({ body, at: message.at + 10 * attempts, attempts: attempts + 1 });
+      }
+      for (const { body, delaySeconds = 0 } of sent.splice(0)) {
+        waiting.push({ body, at: message.at + delaySeconds, attempts: 1 });
+      }
+      waiting.sort((a, b) => a.at - b.at);
+    }
+  }
+  return { ...database, internet, sent, sendBatch, deps, deliver, drain, runAll };
 }
 
 export const discoverMessage = { type: "discover", jobId };

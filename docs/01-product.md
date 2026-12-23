@@ -163,7 +163,7 @@ The last rule is part of every prompt and isn’t an owner setting; it is shown 
 | Pages | 50 / 500 / 2,000 | Counted across the account |
 | PDFs | 2 / 20 / 100, 10 MB each | Text PDFs only; scanned PDFs show “We couldn’t read text in this PDF” |
 | Answers | 50 / 500 / 2,000 | Question up to 300 characters, answer up to 2,000 |
-| Learn again | Manual, once an hour / weekly + manual / daily + manual | At most 10 runs in 24 hours for one account, the failed ones too |
+| Learn again | Manual, once an hour / weekly + manual / daily + manual | At most 10 runs in 24 hours for one account, the failed ones too. After a website refused us, an hour’s rest |
 | Website addresses | Up to 3 per bot | The address and its www form count as one |
 
 These limits other than messages are open, like prices; answer limits are new in this doc.

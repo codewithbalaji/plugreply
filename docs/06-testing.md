@@ -69,6 +69,7 @@ The most important tests in the project, because the database is the wall betwee
 
 - Discover: sitemap present, sitemap index, no sitemap (link following), `robots.txt` disallow respected, page ranking order, page limit respected.
 - Page: timeout, oversize, non-HTML, redirect to another site refused, private IP refused, unchanged hash skipped, chunks of at most 500 tokens (only a very long table row may pass it; a short page is one short chunk).
+- A website that refuses us: at the first visit, halfway, for ever, and let in again after a wait. The visits are counted: 4 to a website that always refuses, not 200. Who refused is logged, without address or text.
 - Job finishes when every page is done, skipped or failed; alert queued once.
 - Crons: each cron handler with a fixed clock (`vi.setSystemTime`).
 - Alerts: the same `dedupe_key` sends once; lead emails within 5 minutes are batched.

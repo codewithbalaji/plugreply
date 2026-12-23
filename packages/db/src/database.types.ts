@@ -79,14 +79,14 @@ isOneToOne: false
                   ]
                 },"jobs": {
                   Row: {
-                    "account_id": string,"bot_id": string,"created_at": string,"done": number,"error": string | null,"error_detail": string | null,"failed": number,"finished_at": string | null,"id": string,"left_out": number,"skipped": number,"started_at": string | null,"status": string,"total": number,"type": string,"updated_at": string
+                    "account_id": string,"bot_id": string,"created_at": string,"done": number,"error": string | null,"error_detail": string | null,"failed": number,"finished_at": string | null,"id": string,"left_out": number,"paused_until": string | null,"pauses": number,"refusals": number,"skipped": number,"started_at": string | null,"status": string,"total": number,"type": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "account_id": string,"bot_id": string,"created_at"?: string,"done"?: number,"error"?: string | null,"error_detail"?: string | null,"failed"?: number,"finished_at"?: string | null,"id"?: string,"left_out"?: number,"skipped"?: number,"started_at"?: string | null,"status"?: string,"total"?: number,"type": string,"updated_at"?: string
+                    "account_id": string,"bot_id": string,"created_at"?: string,"done"?: number,"error"?: string | null,"error_detail"?: string | null,"failed"?: number,"finished_at"?: string | null,"id"?: string,"left_out"?: number,"paused_until"?: string | null,"pauses"?: number,"refusals"?: number,"skipped"?: number,"started_at"?: string | null,"status"?: string,"total"?: number,"type": string,"updated_at"?: string
                   }
                   Update: {
-                    "account_id"?: string,"bot_id"?: string,"created_at"?: string,"done"?: number,"error"?: string | null,"error_detail"?: string | null,"failed"?: number,"finished_at"?: string | null,"id"?: string,"left_out"?: number,"skipped"?: number,"started_at"?: string | null,"status"?: string,"total"?: number,"type"?: string,"updated_at"?: string
+                    "account_id"?: string,"bot_id"?: string,"created_at"?: string,"done"?: number,"error"?: string | null,"error_detail"?: string | null,"failed"?: number,"finished_at"?: string | null,"id"?: string,"left_out"?: number,"paused_until"?: string | null,"pauses"?: number,"refusals"?: number,"skipped"?: number,"started_at"?: string | null,"status"?: string,"total"?: number,"type"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -186,6 +186,11 @@ isOneToOne: false
               "account_id": string,"bot_id": string,"job_id": string,"status": string,"type": string,"updated_at": string,"website_url": string
             }[]
                            },
+"get_round":
+{ Args: { "p_job_id": string }; Returns: {
+              "round": number,"seconds_left": number
+            }[]
+                           },
 "get_source":
 { Args: { "p_source_id": string }; Returns: {
               "account_id": string,"bot_id": string,"content_hash": string,"job_id": string,"source_id": string,"status": string,"title": string,"type": string,"url": string,"website_url": string
@@ -205,11 +210,17 @@ isOneToOne: false
 "name_business":
 { Args: { "p_bot_id": string,"p_name": string }; Returns: undefined
                            },
+"pause_job":
+{ Args: { "p_job_id": string,"p_round": number,"p_seconds": number,"p_source_id"?: string }; Returns: number
+                           },
 "refresh_bot":
 { Args: { "p_bot_id": string }; Returns: undefined
                            },
 "replace_source_chunks":
 { Args: { "p_chunks": Json,"p_content_hash": string,"p_embedding_model": string,"p_source_id": string,"p_title": string }; Returns: undefined
+                           },
+"resume_job":
+{ Args: { "p_job_id": string,"p_round": number }; Returns: boolean
                            },
 "save_faq":
 { Args: { "p_account_id": string,"p_answer": string,"p_bot_id": string,"p_question": string,"p_source_id": string }; Returns: string

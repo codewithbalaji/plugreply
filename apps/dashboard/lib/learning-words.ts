@@ -11,6 +11,11 @@ const runs: Record<JobError, Words> = {
     // It may be down, but also working and refusing us.
     help: "Check the address. If it's right, your website may be down, or it may not let us in. Please try again later.",
   },
+  // The card adds from what time the owner can try again.
+  refused: {
+    title: "Your website didn't let us in",
+    help: "Your address works, but the website limits automatic visits.",
+  },
   blocked: {
     title: "Your website doesn't let us read it",
     help: "Ask the person who made your website to allow PlugReplyBot. Then try again.",
@@ -45,7 +50,7 @@ const pages: Record<SourceReason, string> = {
   too_big: "This page is too big.",
   no_text: "We found no words on this page.",
   could_not_open: "This page didn't open.",
-  stopped: "We didn't get to this page. Learn again to read it.",
+  stopped: "We didn't get to this page yet. We'll read it the next time your bot learns.",
   daily_limit: "We can't read more pages today. Learn again tomorrow.",
 };
 

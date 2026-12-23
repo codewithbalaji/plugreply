@@ -246,15 +246,20 @@ create table public.jobs (
   created_at timestamptz not null default now(),
   started_at timestamptz,
   finished_at timestamptz,
+  paused_until timestamptz,                    -- the website asked us to wait until then; null when not waiting
+  refusals integer not null default 0,         -- in a row; an ordinary answer sets it back
+  pauses integer not null default 0,           -- waits in this run, at most 6; also the round’s number
   updated_at timestamptz not null default now()
 );
 create index jobs_bot_created on public.jobs (bot_id, created_at desc);
 create unique index jobs_one_active on public.jobs (bot_id) where status in ('queued','running');
 ```
 
-A job is one run over a website. A PDF or an answer has no job, because its own status is enough. `sources.job_id` says which run is waiting for a page and is cleared when the page is counted, so a repeated message is never counted twice. A run with no change for 15 minutes counts as dead. `create_job` refuses with `TOO_SOON` within an hour of a run that worked, and after 10 runs in 24 hours for one account, because all businesses share the day’s free AI. A run that failed can be tried again at once.
+A job is one run over a website. A PDF or an answer has no job, because its own status is enough. `sources.job_id` says which run is waiting for a page and is cleared when the page is counted, so a repeated message is never counted twice. A run with no change for 15 minutes counts as dead. `create_job` refuses with `TOO_SOON` within an hour of a run that worked or that ended as `refused`, and after 10 runs in 24 hours for one account, because all businesses share the day’s free AI. A run that failed for any other reason can be tried again at once.
 
-`change_website(p_account_id, p_bot_id, p_host)` points a bot at another website. `POST /api/bots/:botId/learn` calls it before `create_job`. It refuses with `NOT_FOUND` for another account’s bot, `JOB_RUNNING` while a live run is going, and `HAS_PAGES` once a page is learned. It deletes the pages the bot couldn’t read, swaps the old address in `allowed_domains`, and sets both names back to the address, because they came from the old website. The bot’s earlier runs become `cancelled`: a run that died is closed, so its late worker can’t bring back old pages, and the new website doesn’t wait an hour for the old one. They still count for the 10 runs a day. In phase 4, when owners can type their own names in Look, that reset must keep a name the owner typed.
+`pause_job` writes a refusal on the run and starts the wait, or ends the run as `refused`. A page that is refused again right after a wait goes behind the others: its `priority` drops below 0, as `add_sources` does for pages that couldn’t be used in an earlier run. `get_round` tells the worker which round the run is in and how long it still waits, and `resume_job` ends the wait, once. `paused_until` is null again when the run goes on or ends in any way. `finish_job_step` with `refused` counts a page that got a 403, and ends the run at the 4th refusal in a row. A page that was read, is gone, is too big, has no text, isn’t a page or leads to another website sets the count back; one that the owner removed or `robots.txt` closes doesn’t. A waiting run keeps its status, and starting the wait counts as a sign of life, so it isn’t dead: one wait is 5 minutes at most.
+
+`change_website(p_account_id, p_bot_id, p_host)` points a bot at another website. `POST /api/bots/:botId/learn` calls it before `create_job`. It refuses with `NOT_FOUND` for another account’s bot, `JOB_RUNNING` while a live run is going, and `HAS_PAGES` once a page is learned. It deletes the pages the bot couldn’t read, swaps the old address in `allowed_domains`, and sets both names back to the address, because they came from the old website. The bot’s earlier runs become `cancelled`: a run that died is closed, so its late worker can’t bring back old pages, and the new website doesn’t wait an hour for the old one. When the same address is typed again, with or without `www.`, runs that had ended stay as they are, so the hour’s rest stays too. All of them still count for the 10 runs a day. In phase 4, when owners can type their own names in Look, that reset must keep a name the owner typed.
 
 Two known gaps, both only inside the owner’s own bot. `name_business` doesn’t check which run calls it, so a worker that was quiet for over 15 minutes could still put the old website’s name on a bot whose address just changed. And owners can still write `website_url` straight from the browser, which skips the checks of `change_website`; a later migration should take that grant away.
 
@@ -470,7 +475,7 @@ The rule that server code touches data only through functions means each phase a
 
 | Phase | Functions to add |
 | --- | --- |
-| 2 | `create_job`, `get_job`, `add_sources`, `get_source`, `set_source_status`, `finish_job_step`, `fail_job`, `name_business`, `change_website`, `save_faq`, `add_pdf`, `delete_source`, and two used only inside these: `lock_account`, `refresh_bot` |
+| 2 | `create_job`, `get_job`, `add_sources`, `get_source`, `set_source_status`, `finish_job_step`, `fail_job`, `get_round`, `pause_job`, `resume_job`, `name_business`, `change_website`, `save_faq`, `add_pdf`, `delete_source`, and two used only inside these: `lock_account`, `refresh_bot` |
 | 3 | `enqueue_alert`, `claim_alerts`, `finish_alert`, `start_conversation`, `get_history`, `save_exchange`, `save_lead`, `save_handover` |
 | 4 | `list_expired_files` for the file cleanup, `request_account_deletion`, `delete_bot` (returns the file keys to remove; deleting a bot deletes its runs, so it must not give the account 10 new ones), with their screens |
 | 5 | `apply_billing_event` (one transaction per webhook), `end_expired_plans` |
