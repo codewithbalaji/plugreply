@@ -96,7 +96,7 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Shows: One question: the website address.
 - Main action: Start learning
 - Data: Creates bots row and a learn job (jobs table).
-- Rules: Accept "priyasarees.in" without https. Free Google Sites and Wix addresses are refused at once, with the reason. The bot is saved at once; the learning worker checks whether the website opens.
+- Rules: Accept "priyasarees.in" without https. Google Sites and free Wix addresses are refused at once, with the reason: our chat button can’t be put there. The bot is saved at once; the learning worker checks whether the website opens.
 
 ### Setup step 1: website not found
 - Route: /app/setup/reading (error), and the same card on Home and What it knows

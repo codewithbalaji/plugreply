@@ -53,40 +53,58 @@ const important = [
   "price prices pricing rates fees charges packages plans services menu",
 ].map((words) => new Set(words.split(" ")));
 
-const page = 10;
-const product = 5;
+export const ordinary = 10;
+/** Collections, categories, and lists of a kind we don't know. discover puts most of them behind the products. */
+export const group = 8;
+export const product = 5;
 const post = 0;
 
 /**
- * What a sitemap lists, by its name: page, product or post, or 20 when it says "page" itself.
+ * What a sitemap lists, by its name: page, group, product or post, or 20 when it says "page" itself.
  * An ordinary WordPress post has an address like any page, so only its list tells.
  */
 export function listRank(sitemap: string): number {
-  // WordPress calls its lists "wp-sitemap-posts-page-1.xml", Shopify "sitemap_products_1.xml".
-  const name = new URL(sitemap).pathname
+  // WordPress calls its lists "wp-sitemap-posts-page-1.xml", Yoast "page-sitemap.xml", Shopify
+  // "sitemap_pages_1.xml". What is left is the kind.
+  const kind = (new URL(sitemap).pathname.split("/").pop() ?? "")
     .toLowerCase()
-    .replace(/wp-sitemap-(posts|taxonomies)-|sitemap_/, "");
-  if (name.includes("page")) return 20;
-  const words = name.split(/[^a-z_]+|_(?=\d)/); // "product_cat", a page of many products, stays whole
-  const has = (kinds: string) => kinds.split(" ").some((kind) => words.includes(kind));
-  if (has("post posts blog blogs news tag tags post_tag product_tag author authors users")) {
+    .replace(/\.(xml|php).*$/, "")
+    .replace(/^wp-sitemap-(posts-|taxonomies-)?|sitemap|\d+/g, "")
+    .replace(/^[-_]+|[-_]+$/g, "");
+  if (kind.includes("page")) return 20;
+  if (kind === "" || kind === "index") return ordinary;
+  if (/^((blog[-_]?)?posts?|blogs?|news|((post|product)[-_])?tags?|authors?|users?)$/.test(kind)) {
     return post;
   }
-  return has("product products") ? product : page;
+  return /^(store[-_])?products?$/.test(kind) ? product : group;
 }
 
+// Also behind a language: "/hi/products/lamp".
+const language = "^(?:/[a-z]{2}(?:-[a-z]{2,4})?)?/";
+const posts = new RegExp(
+  `${language}(?:(?:blogs?|news|posts?|tag|product-tag|author)/|\\d{4}/\\d\\d/)`,
+);
+const products = new RegExp(`${language}(?:products?|product-page)/`);
+const groups = new RegExp(`${language}(?:collections|category|product-category)/`);
+
 /** Higher is read first. The home page (100) is set by discover. `rank` is its list's. */
-export function priority(url: URL, rank = page): number {
+export function priority(url: URL, rank = ordinary): number {
   const path = url.pathname.toLowerCase();
-  // These come before the words: "/products/delivery-bag" isn't about delivery.
-  if (rank === post || /^\/((blogs?|news|tag|product-tag|author)\/|\d{4}\/\d\d\/)/.test(path)) {
-    return post;
+  if (rank === post || rank === product) return rank;
+  // These come before the words: "/products/delivery-bag" isn't about delivery. In a list of pages
+  // they are pages all the same.
+  if (rank !== 20) {
+    if (posts.test(path)) return post;
+    if (products.test(path)) return product;
+    if (groups.test(path)) return group;
   }
-  if (rank === product || /^\/products?\//.test(path)) return product;
   const words = path.split(/[^a-z0-9]+/);
-  const group = important.findIndex((set) => words.some((word) => set.has(word)));
-  return group < 0 ? page : 90 - group * 10;
+  const found = important.findIndex((set) => words.some((word) => set.has(word)));
+  return found < 0 ? Math.min(rank, ordinary) : 90 - found * 10;
 }
+
+/** The key of the same page without its language, "/about" for "/hi/about". */
+export const originalKey = (key: string) => key.replace(/^\/[a-z]{2}(-[a-z]{2,4})?(?=\/.)/i, "");
 
 /** The addresses in a sitemap. A plain search, because a big file must not use up the CPU time. */
 export function sitemapAddresses(xml: string, max: number): string[] {

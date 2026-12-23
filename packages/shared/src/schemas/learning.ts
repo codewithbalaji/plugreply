@@ -35,6 +35,8 @@ export type JobError =
   | "website_closed" // it doesn't open
   | "blocked" // robots.txt closes the whole website
   | "other_site" // it opens as another website; error_detail holds that host
+  | "google_site" // it is, or opens as, a website that our chat button can't be put on
+  | "free_wix" // the same
   | "refused" // it keeps telling us to wait, or says no. The run rests for an hour
   | "nothing_read"
   | "daily_limit"

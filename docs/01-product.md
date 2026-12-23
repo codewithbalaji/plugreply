@@ -124,7 +124,7 @@ All limits live in `packages/shared/src/limits.ts`; plan numbers come from the `
 
 | Field | Default | Check | Error words |
 | --- | --- | --- | --- |
-| Website address | Empty | A real https address; `http` is upgraded; a path is dropped to the home page. Free Google Sites and Wix addresses are refused | “Enter a website like yourbusiness.in”, or “PlugReply doesn’t work with free Google Sites or Wix addresses yet. You need a web address of your own, like yourbusiness.in.” |
+| Website address | Empty | A real https address; `http` is upgraded; a path is dropped to the home page. Free Google Sites and Wix addresses are refused | “Enter a website like yourbusiness.in”, or “Our chat button doesn’t work on websites made with Google Sites. You need another website for your bot.”, or “Our chat button doesn’t work on free Wix websites. To use it, connect your own web address in Wix. That needs a paid Wix plan.” |
 
 ### Look
 

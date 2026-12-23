@@ -15,8 +15,17 @@ const visitorRequests = 16;
 // shortcut: only the first 100 pieces (about 40,000 tokens) of a page are kept, so one run stays
 // inside the free CPU time. Split the page into two messages if real pages turn out longer.
 const maxChunks = 100;
-/** 40 letters and numbers, about one line. Vowel signs of Tamil and Hindi don't count by themselves. */
-const enoughText = /(?:[\p{L}\p{N}][^\p{L}\p{N}]*){40}/u;
+
+const letters = (count: number) =>
+  new RegExp(`(?:[\\p{L}\\p{M}\\p{N}][^\\p{L}\\p{M}\\p{N}]*){${count}}`, "u");
+const [letters40, letters20] = [letters(40), letters(20)];
+
+/**
+ * 40 letters, about one line. Vowel signs count, or Hindi and Tamil would need longer lines than
+ * English. Half is enough with a few digits: a phone number, a price or opening hours.
+ */
+export const hasEnoughWords = (text: string) =>
+  letters40.test(text) || (letters20.test(text) && /(?:\p{N}\P{N}*){3}/u.test(text));
 
 /** Reads one page and saves its pieces. Safe to run twice. */
 export async function page(
@@ -83,14 +92,8 @@ export async function page(
     const contentHash = await sha256(`${embedModel}\n${chunkVersion}\n${text}`);
     // The title is always there, also on a page that is empty without JavaScript.
     const top = pageText(/^---\n[\s\S]*?\n---(\n|$)/.exec(markdown)?.[0] ?? "");
-    if (!enoughText.test(text.slice(top.length))) {
-      // Learned before we asked for enough words: what we saved is just as empty, so it goes.
-      // Any other learned page keeps its old text.
-      if (source.contentHash === contentHash) {
-        await store.setSourceStatus({ sourceId, status: "skipped", reason: "no_text" });
-      }
-      return close("failed", "no_text");
-    }
+    // A learned page keeps its old text, whatever this rule thinks of the new one.
+    if (!hasEnoughWords(text.slice(top.length))) return close("failed", "no_text");
     if (source.status === "learned" && source.contentHash === contentHash) {
       await store.setSourceStatus({ sourceId, status: "learned", reason: null });
     } else {

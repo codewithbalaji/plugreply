@@ -44,7 +44,7 @@ Balaji said "yes to all" on 23 Dec 2026. They are recorded in `docs/decisions/`.
 | --- | --- | --- | --- |
 | 1 | Free addresses such as `sites.google.com/view/shop` and `name.wixsite.com/shop`: read them, or say that they can't work? | Say it clearly now. Don't build reading them | **Our chat button couldn't work there anyway.** Wix allows extra code only with your own domain, which needs a paid Wix plan. Google Sites puts code in a closed box inside the page. Reading them would be a big change for a bot nobody can use |
 | 2 | Take the top and bottom of which pages? | Only the home page | Phone and address are the same on every page. On one shop, keeping them everywhere made the text 64% longer and full of repeats |
-| 3 | When is a page "nearly empty"? | Fewer than 40 letters and numbers below the title | The empty app in our test had 9. A guess, easy to change |
+| 3 | When is a page "nearly empty"? | Fewer than 40 letters below the title, or fewer than 20 when it has at least 3 digits. Vowel signs count | Changed on 23 Dec 2026, after the review. With a plain 40, 13 of 14 short useful pages failed (a phone number, prices, opening hours), most of them in Hindi and Tamil. Now 12 of the 14 pass, and the empty app in our test, with 9, still fails |
 
 ## The fixes, best first
 
@@ -54,8 +54,8 @@ I checked each cause in our code.
 
 - **The owner notices:** "We couldn't open your website", though it opens on their phone.
 - **Cause:** we keep only the name before the first `/`. For Google Sites that is Google's own front page.
-- **Fix now:** `createBotRequest` in `packages/shared/src/schemas/bots.ts` refuses `sites.google.com` and names ending in `.wixsite.com`, with the words below. The same check serves setup and "Change the address". Free addresses with a name of their own (`shop.blogspot.com`, Zoho, Netlify) keep working.
-- **Words:** "PlugReply doesn't work with free Google Sites or Wix addresses yet. You need a web address of your own, like yourbusiness.in."
+- **Fix now:** `createBotRequest` in `packages/shared/src/schemas/bots.ts` refuses `sites.google.com` and names ending in `.wixsite.com`, `.wixstudio.io` or `.wixstudio.com`, with the words below. An address of the owner's own that leads there ends the run with the same words. The same check serves setup and "Change the address". Free addresses with a name of their own (`shop.blogspot.com`, Zoho, Netlify) keep working.
+- **Words:** Google Sites: "Our chat button doesn't work on websites made with Google Sites. You need another website for your bot." Free Wix: "Our chat button doesn't work on free Wix websites. To use it, connect your own web address in Wix. That needs a paid Wix plan." One sentence for both would send the owner of a Google Site to buy an address that doesn't help.
 - **Check:** Vitest for both, with and without a path, and for Blogger and Zoho, which stay allowed.
 
 **If we ever read them,** a path touches all of this. That is why it isn't a small fix:
@@ -81,8 +81,8 @@ I checked each cause in our code.
 
 - **The owner notices:** "Learned", but the bot knows nothing from that page. This happens with websites that need JavaScript.
 - **Cause:** in `page.ts` one letter below the title is enough.
-- **Fix:** ask for 40. The reason on screen becomes "We found almost no words on this page."
-- **Check:** Vitest: 9 letters fail, a short contact page in English, Hindi and Tamil passes.
+- **Fix:** ask for the letters of decision 3. The reason on screen becomes "We found almost no words on this page."
+- **Check:** Vitest: 9 letters fail; short contact, price and opening-hours pages in English, Hindi and Tamil pass.
 - It makes us honest; it doesn't read the page. Product pages with only their products missing still pass.
 
 ### 4. The wrong 50 pages
@@ -93,7 +93,20 @@ I checked each cause in our code.
 - "contacts" joins the important words, and "feeds" the places we skip.
 - **Check:** Vitest with the lists of WordPress, WooCommerce and Shopify.
 
-**Built a little differently (pull request 1, 23 Dec 2026):** tags and authors go last with the posts, or a WordPress shop's tags would push its products out. Addresses with a date (`/2026/12/...`) count as posts. Lists of products are opened before lists of posts, because we open at most 10 lists. A page that was "Learned" while nearly empty becomes "Couldn't read" at the next "Learn again".
+**Built a little differently (pull request 1, 23 Dec 2026):** tags and authors go last with the posts, or a WordPress shop's tags would push its products out. Addresses with a date (`/2026/12/...`) count as posts. Lists of products are opened before lists of posts, because we open at most 10 lists. After the review:
+
+- At most 10 collections or categories come before the products, or a shop with 45 collections had no product in its first 50. One of the 10 lists we open is always a list of products.
+- The same page in another language goes last. A shop in 5 languages had 5 copies of each page, and no products.
+- In a list that says "page", an address such as `/products/pump-1/` or `/news/` is an ordinary page.
+- A page that was learned keeps its old text, whatever the new rule thinks of it. An empty page learned before this change therefore stays "Learned", now with "We found almost no words on this page." The owner can remove it.
+
+**Known, and left as it is:**
+
+- **A bot that is already full keeps its pages.** Learned pages keep their places in the plan, so "Learn again" gives a full bot no products until the owner removes some pages.
+- **WordPress posts that are really service pages** (`/price-list/`, `/our-services/`) go last with the posts, because their list says "post". With more than 50 other pages they are left out.
+- **Pages that only say "Page not found", "Coming soon", "Checking your browser" or a cookie notice** have more than 40 letters and still say "Learned". We found no small rule that works in English, Hindi and Tamil.
+- **One short line without digits** ("Free delivery in Chennai. No returns.") says "Couldn't read". The owner can add an answer.
+- **A website of the owner's own address, built with Google Sites**, looks like any other website to us.
 
 ## Steps
 
@@ -115,7 +128,7 @@ After each merge: "Learn again" on `www.bkads.in` on dev, and compare what it kn
 | --- | --- |
 | The converter's option doesn't work as its page says | We find out first. Then we take the footer out ourselves, or leave it |
 | The bottom of the home page brings menus and rubbish into the search | `pageText` already drops lines that are only menu links. The search score must not fall |
-| A short but useful page is called empty | 40 letters is about one line. The owner can add an answer (part E) |
+| A short but useful page is called empty | The rule of decision 3 was tried on 14 short pages. A page learned before keeps its text, and the owner can add an answer (part E) |
 | Learning everything again uses the free AI | Only when an owner presses "Learn again", and 50 pages cost under 1% of a day |
 
 ## Not in this plan
@@ -129,6 +142,6 @@ After each merge: "Learn again" on `www.bkads.in` on dev, and compare what it kn
 
 - I first planned to read addresses with a path, because the test called it the most serious problem. Then I checked whether our button can be put there at all. It can't.
 - 13 websites show which problems exist, not how common they are. No Squarespace website, no Wix website with its own domain and no website fully in Tamil was tried.
-- **Not proven:** the converter's option, the number 40, and the time our real worker needs on heavy pages.
+- **Not proven:** the converter's option, the numbers 40 and 20 on real websites, and the time our real worker needs on heavy pages.
 
 **Sources:** the experiment of 23 Dec 2026; Cloudflare on [how pages become text](https://developers.cloudflare.com/workers-ai/features/markdown-conversion/how-it-works/) and [its options](https://developers.cloudflare.com/workers-ai/features/markdown-conversion/conversion-options/); Wix on [extra code](https://support.wix.com/en/article/embedding-custom-code-on-your-site) and [plans](https://support.wix.com/en/article/wix-premium-plans); [code on Google Sites](https://steegle.com/google-sites/how-to/insert-custom-code) (not Google's own page).
