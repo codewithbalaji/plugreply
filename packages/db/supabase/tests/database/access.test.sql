@@ -17,9 +17,12 @@ select is(
     'anon:plans:SELECT',
     'authenticated:accounts:SELECT',
     'authenticated:bots:SELECT',
+    'authenticated:conversations:SELECT',
     'authenticated:jobs:SELECT',
+    'authenticated:messages:SELECT',
     'authenticated:plans:SELECT',
-    'authenticated:sources:SELECT'
+    'authenticated:sources:SELECT',
+    'authenticated:usage:SELECT'
   ], ' '),
   'browsers have only these rights on whole tables'
 );

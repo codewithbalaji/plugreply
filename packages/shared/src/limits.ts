@@ -1,4 +1,4 @@
-/** Limits on what owners type. The database checks the same ones. Plan limits live in the plans table. */
+/** Limits on what people type and how fast. The database checks some of the same ones. Plan limits live in the plans table. */
 export const limits = {
   botName: 40,
   storeName: 60,
@@ -6,4 +6,24 @@ export const limits = {
   answer: 2000,
   pdfBytes: 10 * 1024 * 1024, // the bucket refuses more too
   pdfName: 200,
+
+  // How the bot looks and answers
+  welcome: 200,
+  suggestions: 3,
+  suggestion: 60,
+  buttonText: 20,
+  avoidTopics: 10,
+  avoidTopic: 60,
+  unknownReply: 300,
+
+  // A visitor's chat
+  message: 500,
+  chatQuestions: 30, // begin_message has the same number, and a test compares them
+  pageUrl: 2000,
+
+  // How often in one minute
+  messagesPerChat: 20,
+  requestsPerIp: 60,
+  messagesPerBot: 30, // the free AI gives all businesses about 360 answers a day
+  newChatsPerIp: 30, // many phones in India share one address
 };

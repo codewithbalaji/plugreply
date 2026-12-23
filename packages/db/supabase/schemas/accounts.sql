@@ -13,7 +13,8 @@ create table public.plans (
   auto_relearn text not null check (auto_relearn in ('none', 'weekly', 'daily')),
   has_insights boolean not null,
   has_alerts boolean not null, -- lead, handover and daily summary emails
-  is_active boolean not null default true
+  is_active boolean not null default true,
+  max_ai_a_day integer not null default 50 -- AI answers in 24 hours, counted for the month or not, see begin_message
 );
 
 alter table public.plans enable row level security;

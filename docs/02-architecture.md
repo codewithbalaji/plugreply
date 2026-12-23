@@ -109,13 +109,13 @@ One page per queue message keeps each run inside the free plan’s 50 subrequest
 
 ### 4. A visitor message is answered
 
-1. `POST /api/v1/messages` with the session token. The API checks the token, the rate limits (20 a minute per chat, 60 per IP, 300 per bot), message length (500 characters) and the 30-turn cap.
+1. `POST /api/v1/messages` with the session token. The API checks the token, the rate limits (20 a minute per chat, 60 per IP, 30 per bot), message length (500 characters) and the 30-turn cap.
 2. `peek_usage`: if the month’s messages are used up, reply with the `limit_reached` fallback (contact options) without calling the AI.
 3. Embed the question (with the previous visitor message for follow-ups) and call `match_chunks` for this bot.
 4. If the best similarity is under the threshold and nothing matched by keyword, send the `not_found` fallback: the bot’s “doesn’t know” reply plus contact options. This doesn’t use a message.
 5. Otherwise `use_message`. If it says no, send `limit_reached`. If yes, build the prompt (bot rules + top 5 chunks + the last 6 turns) and stream the answer from `generateAnswer` as server-sent events.
 6. If the AI call fails or takes over 15 s for the first word, call `release_message` and send the `ai_unavailable` fallback.
-7. Save the visitor and bot messages with sources, outcome, token counts and latency. Bump conversation counters. Queue `usage_80` or `usage_100` alerts when a threshold is crossed.
+7. Save the answer with sources, outcome, token counts and latency, and bump the conversation counters (`save_answer`). The question itself was saved before the answer, together with step 2 (`begin_message`), so a resend isn’t counted twice. Queue `usage_80` or `usage_100` alerts when a threshold is crossed.
 
 The target is the first word on screen in under 2 seconds.
 

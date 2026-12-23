@@ -2,6 +2,7 @@ import { expect, test, vi } from "vitest";
 import { serverClient } from "./client";
 import {
   addSources,
+  beginMessage,
   changeWebsite,
   confirmWebsite,
   createJob,
@@ -15,9 +16,14 @@ import {
   learnPdf,
   matchChunks,
   pauseJob,
+  releaseMessage,
   replaceSourceChunks,
+  resolveBot,
   retryFaq,
+  saveAnswer,
   saveFaq,
+  startConversation,
+  useMessage,
 } from "./functions";
 
 /** A client whose requests get this answer, and the body of the last request. */
@@ -156,4 +162,95 @@ test("a new address is sent as a bare host, and a refusal keeps its code", async
   expect(sent()).toEqual({ p_account_id: "a1", p_bot_id: "b1", p_host: "new.example" });
   const refusing = answering(400, { code: "P0001", message: "HAS_PAGES" });
   await expect(changeWebsite(refusing.db, bot)).rejects.toMatchObject({ code: "HAS_PAGES" });
+});
+
+test("a bot is found by its key, or isn't there", async () => {
+  const row = {
+    bot_id: "b1",
+    account_id: "a1",
+    name: "Asha",
+    store_name: "Kaveri Crafts",
+    allowed_domains: ["a.example"],
+    look: {},
+    rules: { tone: "formal" },
+    languages: ["en"],
+    status: "ready",
+    show_powered_by: true,
+  };
+  const { db, sent } = answering(200, [row]);
+  expect(await resolveBot(db, { publicKey: "pk_1" })).toEqual({
+    botId: "b1",
+    accountId: "a1",
+    name: "Asha",
+    storeName: "Kaveri Crafts",
+    allowedDomains: ["a.example"],
+    look: {},
+    rules: { tone: "formal" },
+    languages: ["en"],
+    status: "ready",
+    showPoweredBy: true,
+  });
+  expect(sent()).toEqual({ p_public_key: "pk_1" });
+  expect(await resolveBot(answering(200, []).db, { publicKey: "pk_1" })).toBeUndefined();
+});
+
+test("a chat starts, with what wasn't given left out", async () => {
+  const { db, sent } = answering(200, [{ conversation_id: "c1", history: [] }]);
+  const chat = { accountId: "a1", botId: "b1", visitorId: "v1", pageUrl: null };
+  expect(await startConversation(db, chat)).toEqual({ conversationId: "c1", history: [] });
+  expect(sent()).toEqual({
+    p_account_id: "a1",
+    p_bot_id: "b1",
+    p_visitor_id: "v1",
+    p_page_url: null,
+  });
+});
+
+const ids = { accountId: "a1", botId: "b1", conversationId: "c1" };
+
+test("a question comes back with its state and what its answer needs", async () => {
+  const about = { name: "Asha", rules: {}, languages: ["en"], recent: [], used: null };
+  const saved = { text: "Yes.", outcome: "answered", counted: true, sources: [] };
+  const row = { ...about, state: "saved", question_id: 7, answer: saved, store_name: "K" };
+  const { db, sent } = answering(200, [{ ...row, msg_limit: null }]);
+  const message = { ...ids, clientMessageId: "m1", text: "Do you deliver?" };
+  const begun = { ...about, state: "saved", questionId: 7, answer: saved, storeName: "K" };
+  expect(await beginMessage(db, message)).toEqual({ ...begun, limit: null });
+  expect(sent()).toEqual({
+    p_account_id: "a1",
+    p_bot_id: "b1",
+    p_conversation_id: "c1",
+    p_client_message_id: "m1",
+    p_text: "Do you deliver?",
+  });
+  const full = answering(400, { code: "P0001", message: "CHAT_TOO_LONG" });
+  await expect(beginMessage(full.db, message)).rejects.toMatchObject({ code: "CHAT_TOO_LONG" });
+});
+
+test("a message is used and given back for one question", async () => {
+  const use = answering(200, [{ allowed: false, used: 100, msg_limit: 100 }]);
+  const question = { accountId: "a1", questionId: 7 };
+  expect(await useMessage(use.db, question)).toEqual({ allowed: false, used: 100, limit: 100 });
+  expect(use.sent()).toEqual({ p_account_id: "a1", p_question_id: 7 });
+  const release = answering(200, null);
+  await releaseMessage(release.db, question);
+  expect(release.sent()).toEqual({ p_account_id: "a1", p_question_id: 7 });
+});
+
+test("an answer is saved, or its chat is gone", async () => {
+  const row = { saved: true, counted: false, sources: [{ title: "Shipping", url: null }] };
+  const { db, sent } = answering(200, [row]);
+  const answer = { ...ids, questionId: 7, text: "Not sure.", outcome: "not_found" } as const;
+  expect(await saveAnswer(db, { ...answer, model: "m", sourceIds: ["s1"] })).toEqual(row);
+  expect(sent()).toEqual({
+    p_account_id: "a1",
+    p_bot_id: "b1",
+    p_conversation_id: "c1",
+    p_question_id: 7,
+    p_text: "Not sure.",
+    p_outcome: "not_found",
+    p_source_ids: ["s1"],
+    p_model: "m",
+  });
+  expect(await saveAnswer(answering(200, []).db, answer)).toBeUndefined();
 });

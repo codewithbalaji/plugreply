@@ -65,6 +65,8 @@ jobs:
       - run: pnpm db:check
       - run: pnpm db:start
       - run: pnpm test:db
+      - name: Many visitors at the same moment
+        run: node packages/db/scripts/at-once.mjs
       - name: Types match the database
         run: pnpm db:types && git diff --exit-code packages/db/src/database.types.ts
 

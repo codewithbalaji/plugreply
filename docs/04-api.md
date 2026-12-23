@@ -91,24 +91,25 @@ type BotConfig = {
   };
   welcome: string;              // max 200 chars
   suggestedQuestions: string[]; // up to 3
-  leadForm: { mode: 'off' | 'start' | 'after_3' | 'when_stuck'; required: boolean }; // asks name, and phone or email
-  contact: { whatsapp: boolean; email: boolean; leaveMessage: boolean };
+  showPoweredBy: boolean;       // “Powered by PlugReply”, from the plan
   turnstileSiteKey: string;
   status: 'ready' | 'learning'; // 'learning' still shows, answers may be thin
 };
 ```
 
-`Access-Control-Allow-Origin` is set to the request Origin only when that Origin is allowed; otherwise 403 `DOMAIN_NOT_ALLOWED`. Cached at the edge for 60 seconds per `publicKey` and Origin. Side effect: if the bot has no `first_seen_at`, call `mark_bot_seen` (this is how “Your bot is live” appears in the dashboard). Contact details themselves (phone, email) are not in the config; the window only learns them through `/handover`, so scrapers can’t harvest them from a public GET.
+The shapes are in `packages/shared/src/schemas/chat.ts`. `leadForm` joins in phase 4.
+
+`Access-Control-Allow-Origin` is set to the request Origin only when that Origin is allowed; otherwise 403 `DOMAIN_NOT_ALLOWED`. Cached at the edge for 60 seconds per `publicKey` and Origin. Side effect: if the bot has no `first_seen_at`, call `mark_bot_seen` (this is how “Your bot is live” appears in the dashboard). Contact details themselves (phone, email) are not in the config; the window only learns them with a `fallback`, so scrapers can’t harvest them from a public GET.
 
 ### POST /api/v1/session
 
 ```ts
 type SessionRequest = {
   publicKey: string;
-  origin: string;          // from the postMessage handshake (event.origin)
-  pageUrl: string;         // the website page, max 2,000 chars
+  origin: string;          // from the postMessage handshake (event.origin), without a path or a slash at the end
+  pageUrl: string;         // the website page. What comes after ? or # is cut off, then 2,000 chars
   visitorId: string;       // UUID kept in the window's localStorage
-  turnstileToken: string;
+  turnstileToken?: string; // left out only with preview: the owner’s sign-in takes its place
   conversationId?: string; // resume a chat from the last 24 hours
   preview?: boolean;       // dashboard preview only, see below
 };
@@ -146,14 +147,14 @@ Response: `text/event-stream`. Events, in order:
 
 | Event | Data | Notes |
 | --- | --- | --- |
-| `meta` | `{ messageId, conversationId }` | Always first |
-| `delta` | `{ text }` | Zero or more pieces of the answer |
+| `meta` | `{ messageId, conversationId }` | Always first. `messageId` is the question’s, as in `history` |
+| `delta` | `{ text }` | Zero or more pieces of the answer, a sentence each |
 | `sources` | `{ items: { title, url }[] }` | Up to 3, only when the answer used them |
-| `fallback` | `{ reason: 'not_found' \| 'limit_reached' \| 'ai_unavailable', text, contact }` | Instead of `delta`; `contact` says which buttons to show |
+| `fallback` | `{ reason: 'not_found' \| 'limit_reached' \| 'ai_unavailable', text, contact }` | Instead of `delta`, or after it when the AI broke off. `contact` is `{ whatsapp, email }`: a ready link for each button, or null for none |
 | `done` | `{ counted: boolean }` | Always last on success |
 | `error` | `ApiError` | Only for rate limit, length, chat full or internal errors |
 
-A repeat `clientMessageId` within the conversation returns the saved answer as one `delta` + `done` without searching or counting again. The flow (rate limit, `peek_usage`, search, threshold, `use_message`, AI, `release_message`) is in PlugReply architecture, flow 4; keep the order exactly, because it is what keeps not-found and failed answers from being counted.
+A repeat `clientMessageId` within the conversation returns the saved answer as one `delta` + `done` without searching or counting again. While that answer is still being written (`begin_message` says `writing`), it returns `RATE_LIMITED` with `retryAfter`. The worker ends every try within 40 seconds, saving included: after 60 a resend may answer. The flow (rate limit, `peek_usage`, search, threshold, `use_message`, AI, `release_message`) is in PlugReply architecture, flow 4; keep the order exactly, because it is what keeps not-found and failed answers from being counted.
 
 ### POST /api/v1/leads
 
@@ -197,8 +198,8 @@ The summary is built without AI from the last 6 messages, under 500 characters, 
 | --- | --- | --- | --- |
 | Messages per chat | 20 a minute | conversation | 429 `RATE_LIMITED` |
 | Requests per visitor IP | 60 a minute | IP | 429 |
-| Messages per bot | 300 a minute | bot | 429 |
-| Sessions per IP | 10 a minute | IP | 429 |
+| Messages per bot | 30 a minute | bot | 429 |
+| Sessions per IP | 30 a minute | IP | 429 |
 | Leads and handovers per chat | 5 an hour | conversation | 429 |
 
 The per-minute limits use the Workers rate limiting binding where available, otherwise a per-minute counter row in Postgres (see Open in PlugReply architecture). The binding only counts over 10 or 60 seconds, so `save_lead` and `save_handover` check the hourly limit by counting rows. All values live in `packages/shared/src/limits.ts`.

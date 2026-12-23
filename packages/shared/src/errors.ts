@@ -4,18 +4,31 @@ import { z } from "zod";
 const statuses = {
   VALIDATION_FAILED: 400,
   UNAUTHORIZED: 401,
+  SESSION_EXPIRED: 401,
   FORBIDDEN: 403,
   NOT_CONFIRMED: 403,
+  DOMAIN_NOT_ALLOWED: 403,
+  TURNSTILE_FAILED: 403,
   NOT_FOUND: 404,
+  BOT_NOT_FOUND: 404,
   LIMIT_REACHED: 409,
   JOB_RUNNING: 409,
   HAS_PAGES: 409,
+  CHAT_TOO_LONG: 409,
+  MESSAGE_TOO_LONG: 413,
   TOO_SOON: 429,
+  RATE_LIMITED: 429,
   INTERNAL: 500,
 };
 export type ErrorCode = keyof typeof statuses;
 export type ApiError = {
-  error: { code: ErrorCode; message: string; fields?: Record<string, string> };
+  error: {
+    code: ErrorCode;
+    message: string;
+    /** Seconds to wait, with RATE_LIMITED. */
+    retryAfter?: number;
+    fields?: Record<string, string>;
+  };
 };
 
 /** An error whose message is plain English and safe to show. */
@@ -24,6 +37,7 @@ export class AppError extends Error {
     readonly code: ErrorCode,
     message: string,
     readonly fields?: Record<string, string>,
+    readonly retryAfter?: number,
   ) {
     super(message);
   }
@@ -37,8 +51,8 @@ export function errorResponse(thrown: unknown): Response {
     const fields = Object.fromEntries(thrown.issues.map((i) => [i.path.join("."), i.message]));
     error = new AppError("VALIDATION_FAILED", thrown.issues[0]?.message ?? "", fields);
   }
-  const { code, message, fields } = error;
-  return Response.json({ error: { code, message, fields } } satisfies ApiError, {
+  const { code, message, fields, retryAfter } = error;
+  return Response.json({ error: { code, message, retryAfter, fields } } satisfies ApiError, {
     status: statuses[code],
   });
 }

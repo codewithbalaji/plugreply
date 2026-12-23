@@ -211,8 +211,9 @@ All emails are plain, short, from “PlugReply <hello@plugreply.com>” (address
 | Daily summary | 9 AM, opt-in | Yesterday on {business name} | Chats, enquiries, couldn’t-answer count |
 | Install steps | Owner taps “Email these steps to my developer” | How to add {business name}’s chat to the website | The steps and the code, sent on the owner’s behalf |
 | Card problem | Dodo says the card will fail next time | Your card needs an update | Update card before {date} |
-| Bot very busy | Over 300 messages a minute | Your bot is very busy | Visitors see contact options for 10 minutes |
 | Account deleted | Delete confirmed | Your PlugReply account is deleted | What happens in 30 days |
+
+There is no email when a bot is very busy: over 30 messages a minute for one bot, visitors read “You’re sending messages quickly. Please wait a moment.”
 
 Enquiry and handover emails are sent at most once per chat. The first goes out at once; more enquiries in the next 5 minutes are grouped into one email.
 
