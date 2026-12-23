@@ -321,7 +321,7 @@ export function addPdf(
   });
 }
 
-/** The file came, or the owner tries again. False when it is learned already, or still waits. */
+/** The file came, or the owner tries again. False when it is finished already, or still waits. */
 export function retryPdf(
   db: Db,
   { accountId, sourceId }: { accountId: string; sourceId: string },
@@ -329,22 +329,22 @@ export function retryPdf(
   return call(db, "retry_pdf", { p_account_id: accountId, p_source_id: sourceId });
 }
 
+/** `fileKey` is null when it is finished: nothing needs its file any more. */
 export async function getPdf(
   db: Db,
   { sourceId }: { sourceId: string },
-): Promise<{ fileKey: string; title: string; isLearned: boolean; isWaiting: boolean } | undefined> {
+): Promise<{ fileKey: string | null; title: string; isLearned: boolean } | undefined> {
   const [row] = await call(db, "get_pdf", { p_source_id: sourceId });
   return (
     row && {
       fileKey: row.file_key,
       title: row.title,
       isLearned: row.is_learned,
-      isWaiting: row.is_waiting,
     }
   );
 }
 
-/** False when it is learned meanwhile, or gone. */
+/** False when it is finished already, or gone. */
 export function failPdf(
   db: Db,
   { sourceId, reason }: { sourceId: string; reason: string },
@@ -365,7 +365,7 @@ export function learnPdf(
   });
 }
 
-/** Files of removed PDFs. One can arrive after it was deleted, so they stay on this list for 3 hours. */
+/** Files that nothing needs any more, of removed and learned PDFs. One can arrive after it was deleted, so they stay on this list for 3 hours. */
 export function filesToRemove(db: Db, { accountId }: { accountId: string }): Promise<string[]> {
   return call(db, "files_to_remove", { p_account_id: accountId });
 }

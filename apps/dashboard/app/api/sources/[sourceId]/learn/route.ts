@@ -1,7 +1,7 @@
 import { retryFaq, retryPdf } from "@plugreply/db/functions";
 import { AppError } from "@plugreply/shared/errors";
 import { clearFiles, inPdfWords } from "../../../../../lib/files";
-import { learnAnswer, learnPdf, secretDb } from "../../../../../lib/learning";
+import { inAnswerWords, learnAnswer, learnPdf, secretDb } from "../../../../../lib/learning";
 import { idFrom, ownAccount, ownerRoute } from "../../../../../lib/owner-route";
 
 /** Tries again to learn an answer, with the text we have, or a PDF. The first time too, when its file has arrived. */
@@ -23,7 +23,10 @@ export function POST(request: Request, { params }: { params: Promise<{ sourceId:
     if (data.type === "pdf") {
       const isSent = await retryPdf(secretDb(), { accountId, sourceId }).catch(inPdfWords);
       if (isSent) await learnPdf(sourceId);
-    } else if (await retryFaq(secretDb(), { accountId, sourceId })) await learnAnswer(sourceId);
+    } else {
+      const isSent = await retryFaq(secretDb(), { accountId, sourceId }).catch(inAnswerWords);
+      if (isSent) await learnAnswer(sourceId);
+    }
     return {};
   });
 }

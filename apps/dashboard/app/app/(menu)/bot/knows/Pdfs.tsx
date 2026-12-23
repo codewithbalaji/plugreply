@@ -25,7 +25,7 @@ async function read(botId: string, from: number) {
   const [pdfs, used, account] = await Promise.all([
     db
       .from("sources")
-      .select("id, title, status, status_reason, updated_at", { count: "exact" })
+      .select("id, title, status, status_reason, updated_at, file_key", { count: "exact" })
       .eq("bot_id", botId)
       .eq("type", "pdf")
       .order("created_at", { ascending: false })
@@ -51,6 +51,8 @@ async function read(botId: string, from: number) {
   };
 }
 type Pdf = NonNullable<Awaited<ReturnType<typeof read>>>["rows"][number];
+
+const textOnly = "Once your bot has learned a PDF, we delete the file and keep only its text.";
 
 /** The PDFs the owner uploaded, and the one that is on its way. */
 export function Pdfs() {
@@ -110,6 +112,7 @@ export function Pdfs() {
             {list.used} of the {list.max} PDFs in your plan
           </p>
           {uploadButton}
+          <p className="w-full text-small text-ink-muted">{textOnly}</p>
         </div>
       )}
       {isFull && !upload.isBusy && <p>Your plan is full. Remove a PDF to add a new one.</p>}
@@ -130,17 +133,19 @@ export function Pdfs() {
               title="No PDFs yet"
               action={uploadButton}
             >
-              Upload a price list, a menu or a brochure of up to 10 MB. Your bot will learn it.
+              Upload a price list, a menu or a brochure of up to 10 MB. {textOnly}
             </EmptyState>
           )
         }
       >
         {list?.rows.map((pdf) =>
-          pdf.id === mine ? null : (
+          upload.own[pdf.id] === "here" ? null : (
             <PdfRow
               key={pdf.id}
               pdf={pdf}
+              list={list}
               waited={waited(pdf)}
+              own={isUploading(pdf) ? upload.own[pdf.id] : undefined}
               sent={() => {
                 watch.sent(pdf.id);
                 pdfs.reload();
@@ -155,7 +160,7 @@ export function Pdfs() {
           what="PDF"
           sourceId={removing.id}
           name={removing.title ?? ""}
-          note="We delete the file too."
+          note={removing.file_key ? "We delete the file too." : undefined}
           close={(changed, isLeft = false) => {
             setRemoving(undefined);
             setFileLeft(isLeft);
@@ -199,6 +204,7 @@ const unfinished: State = {
   badge: "Not finished",
   help: "The upload didn't finish. Remove it and upload the PDF again.",
 };
+const reading: State = { tone: "info", badge: "Waiting", help: "Your bot is reading it." };
 const failed = (help: string, again = false): State => ({
   tone: "error",
   badge: "Couldn't read",
@@ -210,6 +216,7 @@ const failures: Partial<Record<PdfReason, State>> = {
   not_a_pdf: failed("This file isn't a PDF. Remove it and choose another one."),
   locked: failed(
     "This PDF may have a password. If it does, save it without one and upload it again. If it holds only pictures, type the important parts as answers.",
+    true,
   ),
   no_text: failed(
     "We couldn't read text in this PDF. It may hold only pictures. Type the important parts as answers.",
@@ -243,10 +250,9 @@ function stateOf({ status, status_reason: reason }: Pdf, waited: number): State 
     };
   }
   if (status === "pending") {
-    let help = "Your bot is reading it.";
-    if (waited >= slowMs) help = "This is taking a bit longer.";
-    if (waited >= lateMs) help = "This is taking longer than it should.";
-    return { tone: "info", badge: "Waiting", help, again: waited >= lateMs };
+    if (waited < slowMs) return reading;
+    if (waited < lateMs) return { ...reading, help: "This is taking a bit longer." };
+    return { ...reading, help: "This is taking longer than it should.", again: true };
   }
   return (
     failures[reason as PdfReason] ??
@@ -258,16 +264,32 @@ function stateOf({ status, status_reason: reason }: Pdf, waited: number): State 
   );
 }
 
-function PdfRow(props: { pdf: Pdf; waited: number; sent: () => void; remove: () => void }) {
-  const { pdf } = props;
+function PdfRow(props: {
+  pdf: Pdf;
+  /** Another one each time it has loaded. */
+  list: object;
+  waited: number;
+  /** This phone sent it, and the list doesn't know yet how that ended. */
+  own?: string;
+  sent: () => void;
+  remove: () => void;
+}) {
+  const { pdf, own } = props;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
-  const { tone, badge, help, again } = stateOf(pdf, props.waited);
+  // Sent again: until the list has loaded, the row still says what it said before.
+  const [sentIn, setSentIn] = useState<object>();
+  let state = stateOf(pdf, props.waited);
+  if (own === "stopped") state = { ...unfinished, again: true };
+  if (own === "arrived" || sentIn === props.list) state = reading;
+  const { tone, badge, help, again } = state;
   const title = pdf.title ?? "";
 
   async function tryAgain() {
     setBusy(true);
-    setError(await send("POST", `/api/sources/${pdf.id}/learn`));
+    const problem = await send("POST", `/api/sources/${pdf.id}/learn`);
+    setError(problem);
+    if (!problem) setSentIn(props.list);
     setBusy(false);
     props.sent();
   }

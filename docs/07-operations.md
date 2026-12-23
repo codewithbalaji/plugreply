@@ -201,7 +201,7 @@ Nothing here costs money until one of these happens. The numbers are in PlugRepl
 
 | Trigger | Spend | About |
 | --- | --- | --- |
-| Workers AI, requests or CPU limits hit more than twice a week, or the dashboard needs server rendering | Workers Paid | $5 a month |
+| Workers AI, requests or CPU limits hit more than twice a week (a run stopped with `exceededCpu` in the Worker’s logs), or the dashboard needs server rendering | Workers Paid | $5 a month |
 | Database over 400 MB, or real customers who need daily backups and no pausing | Supabase Pro | $25 a month |
 | Over 100 emails a day | Resend paid tier or a second free sender | Open |
 | Launching publicly | Domain | Open, yearly |

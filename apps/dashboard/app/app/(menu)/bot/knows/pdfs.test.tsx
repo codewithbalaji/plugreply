@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { OwnerGate } from "../../../../../components/Owner";
@@ -401,7 +401,7 @@ test.each([
   [["learned", "cut_short"], "Learned", /only the first part/, false],
   [["failed", "not_uploaded"], "Not finished", /Remove it and upload the PDF again/, false],
   [["failed", "not_a_pdf"], "Couldn't read", /This file isn't a PDF\./, false],
-  [["failed", "locked"], "Couldn't read", /may have a password/, false],
+  [["failed", "locked"], "Couldn't read", /may have a password/, true],
   [["failed", "no_text"], "Couldn't read", /We couldn't read text in this PDF/, false],
   [["failed", "unreadable"], "Couldn't read", /couldn't open this PDF/, true],
   [["failed", "daily_limit"], "Couldn't read", /try again tomorrow/, true],
@@ -415,6 +415,65 @@ test.each([
   expect(item.getByText(help)).toBeDefined();
   expect(!!item.queryByRole("button", { name: "Try again: PDF 1" })).toBe(again);
   expect(item.getByRole("button", { name: "Remove PDF 1" })).toBeDefined();
+});
+
+/** The list was read a moment ago: it still says that the PDF is being uploaded. */
+const oldList = () => list.mockReturnValue({ data: [uploading("new")], count: 1 });
+const said = () => screen.queryAllByRole("listitem").map((item) => item.textContent);
+
+test("an upload that just arrived is being read, whatever an older list says", async () => {
+  const show = await open();
+  await choose(pdf());
+  oldList();
+  await arrive();
+  expect(said()).toEqual([expect.stringContaining("Your bot is reading it.")]);
+  show(<p>Home</p>);
+  show(<Knows />);
+  await pass();
+  await tab("PDFs");
+  expect(said()).toEqual([expect.stringContaining("Your bot is reading it.")]);
+});
+
+test("while the server makes the row, the list doesn't call it another screen's", async () => {
+  rows = [row("1", { status: "pending", updated_at: ago(0) })]; // so the list looks every 3 seconds
+  await open();
+  server.mockReturnValueOnce(new Promise(() => {}));
+  await choose(pdf());
+  rows.unshift(uploading("new"));
+  await pass(3000);
+  expect(said()).toEqual([expect.stringContaining("PDF 1")]);
+});
+
+test("an upload that stopped is gone, or not finished when its place couldn't be given back", async () => {
+  await open();
+  await choose(pdf());
+  oldList();
+  await act(async () => upload().onerror());
+  await pass();
+  expect(asked().at(-1)).toBe("DELETE /api/sources/new");
+  expect(said()).toEqual([]);
+
+  list.mockReturnValue({ data: [uploading("new2")], count: 1 });
+  await press("Try again");
+  server.mockRejectedValueOnce(new TypeError("offline"));
+  await act(async () => upload().onerror());
+  await pass();
+  expect(said()).toEqual([expect.stringContaining("Not finished")]);
+});
+
+test("when the last step failed and another file is chosen, the first one can still be tried again", async () => {
+  await open();
+  await choose(pdf());
+  oldList();
+  server.mockRejectedValueOnce(new TypeError("offline"));
+  await arrive();
+  expect(said()).toEqual([]); // its card has the button
+  await choose(pdf("Photo.png", 10, "image/png"));
+  expect(said()).toEqual([expect.stringContaining("Not finished")]);
+  list.mockReturnValue(new Promise(() => {})); // the new list is still on its way
+  await press("Try again: PDF new");
+  expect(asked().at(-1)).toBe(finish);
+  expect(said()).toEqual([expect.stringContaining("Your bot is reading it.")]);
 });
 
 test("an upload on another screen is followed, and after a while it counts as not finished", async () => {
@@ -444,8 +503,21 @@ test("a PDF that waits too long can be tried again", async () => {
   expect(screen.getByRole("alert").textContent).toBe("Too many");
 });
 
+test("when trying again sent nothing, Try again comes back", async () => {
+  // This phone's clock is ahead. For the database it hasn't waited long enough.
+  rows = [row("1", { status: "pending", updated_at: ago(130) })];
+  await open();
+  server.mockImplementationOnce(() => {
+    list.mockReturnValue({ data: rows, count: 1 });
+    return Response.json({});
+  });
+  await press("Try again: PDF 1");
+  expect(asked()).toEqual(["POST /api/sources/1/learn"]);
+  expect(button("Try again: PDF 1").disabled).toBe(false);
+});
+
 test("a PDF is removed with its file, after asking", async () => {
-  rows = [row("1", { title: "<b>Menu</b>" })];
+  rows = [row("1", { title: "<b>Menu</b>", file_key: "pdf/account-a/1.pdf" })];
   await open();
   await press("Remove <b>Menu</b>");
   expect(screen.getByText(/will forget “<b>Menu<\/b>”. We delete the file too./)).toBeDefined();
@@ -454,6 +526,21 @@ test("a PDF is removed with its file, after asking", async () => {
   expect(asked()).toEqual(["DELETE /api/sources/1"]);
   expect(screen.getByText("No PDFs yet")).toBeDefined();
   expect(screen.queryByRole("alert")).toBeNull();
+});
+
+test("of a learned PDF only the text is left, and the owner knows that", async () => {
+  await open();
+  const textOnly = /Once your bot has learned a PDF, we delete the file and keep only its text\./;
+  expect(screen.getByText(textOnly)).toBeDefined();
+  rows = [row("1", { file_key: null })];
+  await act(async () => cleanup());
+  await open();
+  expect(screen.getByText(textOnly)).toBeDefined();
+  await press("Remove PDF 1");
+  expect(screen.getByText(/will forget “PDF 1”\./)).toBeDefined();
+  expect(screen.queryByText(/We delete the file too/)).toBeNull();
+  const query = list.mock.lastCall?.[0] as Parameters<typeof step>[0];
+  expect(String(step(query, "select"))).toContain("file_key");
 });
 
 test("when the file couldn't be deleted yet, the owner is told", async () => {

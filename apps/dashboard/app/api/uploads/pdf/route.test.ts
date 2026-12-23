@@ -112,7 +112,8 @@ test("an account that starts very many PDFs in a day has to wait", async () => {
     429,
     {
       code: "TOO_SOON",
-      message: "You've uploaded or tried again many times today. Please go on tomorrow.",
+      message:
+        "You've uploaded or tried again many times in the last 24 hours. Please try again later.",
     },
   ]);
   expect(called()).toHaveLength(1);

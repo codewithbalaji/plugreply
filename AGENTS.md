@@ -81,6 +81,7 @@ pnpm db:reset | pnpm db:types | pnpm build:widget | pnpm evals
 - When the local database already runs, test new SQL lightly: one `psql` session with `begin; <new migration>; <test file>; rollback;`. It changes nothing and needs no reset.
 - Before you push a new pgTAP file, check its own setup rows against the tables' checks and the test plan's limits: one refused row stops the whole file. Count and change only rows the test made: seed.sql has two bots of its own. Together this cost us three CI rounds.
 - The default Cloudflare and Supabase sign-ins here are work accounts without PlugReply. Use the wrangler profile `plugreply` (`--profile plugreply`), and never change anything in the default ones.
+- In a git worktree the commit hook's secret scan checks nothing ("0 commits scanned"). Before a push, run gitleaks on the main checkout's `.git` for `origin/main..<branch>`.
 - Python isn't installed. Use Node for scripts that edit files.
 - The docs use curly apostrophes (’) and the code uses straight ones ('). Search for both.
 - To test something from Cloudflare without deploying, run a tiny Worker with `wrangler dev --remote --profile plugreply` and stop it after. It ran from Chennai; the real worker may run elsewhere.
@@ -95,4 +96,4 @@ pnpm db:reset | pnpm db:types | pnpm build:widget | pnpm evals
 ### Things that surprised us
 
 - Shopify's own policy pages (`/policies/...`) were in none of the page lists of 3 shops we checked, but they do open.
-- A Free account has one bot, so testing several websites on dev means reusing it. Never change a plan by hand to get around that.
+- A Free account has one bot, and its address is fixed once it has learned a page. To test another website on dev, sign in with another email. Never change a plan by hand to get around that.

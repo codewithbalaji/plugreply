@@ -32,7 +32,7 @@ export function inPdfWords(error: unknown): never {
   if (code === "TOO_SOON") {
     throw new AppError(
       code,
-      "You've uploaded or tried again many times today. Please go on tomorrow.",
+      "You've uploaded or tried again many times in the last 24 hours. Please try again later.",
     );
   }
   throw error;

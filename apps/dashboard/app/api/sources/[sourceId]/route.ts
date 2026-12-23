@@ -10,7 +10,8 @@ export function DELETE(request: Request, { params }: { params: Promise<{ sourceI
     const sourceId = idFrom((await params).sourceId);
     const accountId = await ownAccount(supabase);
     // The database refuses one of another account.
-    const file = await deleteSource(secretDb(), { accountId, sourceId });
-    return { fileLeft: file !== null && !(await clearFiles(accountId)) };
+    await deleteSource(secretDb(), { accountId, sourceId });
+    // Also when it had no file: one that couldn't be deleted before may still be there.
+    return { fileLeft: !(await clearFiles(accountId)) };
   });
 }

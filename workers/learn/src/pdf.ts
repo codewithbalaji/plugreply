@@ -31,21 +31,43 @@ const isLocked = (bytes: ArrayBuffer) => {
 const withoutPageNumbers = (markdown: string) =>
   markdown.replace(/^#{1,6} (?:file\.pdf|Contents|Page \d+)[ \t]*$/gm, "");
 
-/** Learns one PDF that the owner uploaded. Safe to run twice. */
+/** Learns one PDF that the owner uploaded, and then deletes its file. Safe to run twice. */
 export async function pdf(sourceId: string, last: boolean, deps: Deps): Promise<string> {
+  const found = await deps.store.getPdf({ sourceId });
+  // Removed, or finished: this message came twice.
+  if (!found?.fileKey || found.isLearned) return "ignored";
+  const { fileKey, title } = found;
+  const result = await learn({ sourceId, fileKey, title }, last, deps);
+  await dropFile(sourceId, fileKey, deps);
+  return result;
+}
+
+/**
+ * Deletes the file when nothing needs it any more. The database decides that, in learn_pdf and fail_pdf, and has
+ * its name on the list of files to remove. So a failure here loses nothing, and must not teach the PDF again.
+ */
+async function dropFile(sourceId: string, fileKey: string, { store, files }: Deps) {
+  try {
+    if ((await store.getPdf({ sourceId }))?.fileKey) return; // a new try needs it
+    await files.remove([fileKey]).catch(() => files.remove([fileKey]));
+  } catch (error) {
+    const { name, code } = error as { name?: string; code?: string };
+    console.warn({ event: "file_not_removed", sourceId, name, code });
+  }
+}
+
+async function learn(
+  { sourceId, fileKey, title }: { sourceId: string; fileKey: string; title: string },
+  last: boolean,
+  deps: Deps,
+): Promise<string> {
   const { store, ai, files } = deps;
-  const found = await store.getPdf({ sourceId });
-  if (!found || found.isLearned) return "ignored"; // removed, or this message came twice
   const fail = (reason: PdfReason) => failPdf(sourceId, reason, deps);
 
-  const bytes = await files.open(found.fileKey);
-  // A file that isn't a PDF is gone when this message comes twice, and the owner knows why already.
-  if (!bytes) return found.isWaiting ? fail("not_uploaded") : "ignored";
-  if (!isPdf(bytes)) {
-    const result = await fail("not_a_pdf"); // first, or the next try would find no file and no reason
-    await files.remove([found.fileKey]);
-    return result;
-  }
+  const bytes = await files.open(fileKey);
+  // Another message may have finished it since we looked. Then the database keeps what that one said.
+  if (!bytes) return fail("not_uploaded");
+  if (!isPdf(bytes)) return fail("not_a_pdf");
 
   try {
     let markdown: string;
@@ -66,7 +88,7 @@ export async function pdf(sourceId: string, last: boolean, deps: Deps): Promise<
     // Many PDFs have no headings, and the name often says what it is: "Price list".
     const chunks = all
       .slice(0, maxChunks)
-      .map((chunk) => ({ ...chunk, heading: chunk.heading ?? found.title }));
+      .map((chunk) => ({ ...chunk, heading: chunk.heading ?? title }));
     const embeddings = await ai.embed(chunks.map(textToEmbed));
     const isSaved = await store.learnPdf({
       sourceId,

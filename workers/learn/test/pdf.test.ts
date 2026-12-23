@@ -35,7 +35,7 @@ test("a PDF is learned, with its name where a piece has no heading of its own", 
   expect(JSON.stringify(world.now())).not.toMatch(/file\.pdf|Contents|Page \d/);
   expect(world.embed.mock.calls[0]?.[0][0]).toMatch(/^Price list\n/);
   expect(world.toMarkdown.mock.calls[0]?.[0]).toMatchObject({ type: "application/pdf" });
-  expect(world.stored.has(sourceId)).toBe(true);
+  expect(world.stored.size).toBe(0); // the bot has the text, so the file goes
   expect(world.internet.requests).toBe(0);
   const logged = JSON.stringify(log.mock.calls);
   expect(logged).toContain(sourceId);
@@ -57,6 +57,71 @@ test("a message that comes twice, or for a PDF that is gone, costs nothing", asy
   expect(world.toMarkdown).toHaveBeenCalledOnce();
 });
 
+test("a PDF learned before we deleted files keeps its file, and isn't read again", async () => {
+  const world = withPdf();
+  world.pdfs.set(sourceId, { title: "Price list", status: "learned", reason: null, chunks: [] });
+  expect(await world.deliver(message)).toBe("closed");
+  expect(world.toMarkdown).not.toHaveBeenCalled();
+  expect(world.stored.size).toBe(1);
+});
+
+test("the file goes only when the text is saved", async () => {
+  vi.spyOn(console, "warn").mockImplementation(() => {});
+  const world = withPdf();
+  const save = vi.mocked(world.deps.store.learnPdf);
+  save.mockRejectedValueOnce(new Error("no answer"));
+  expect(await world.deliver(message)).toBe("again");
+  expect(world.stored.size).toBe(1);
+  expect(world.now()?.status).toBe("pending");
+
+  // Saved this time, but the reply gets lost. The database has the file on its list, so nothing is read again.
+  const real = save.getMockImplementation();
+  save.mockImplementationOnce(async (input) => {
+    await real?.(input);
+    throw new Error("no answer");
+  });
+  expect(await world.deliver(message, 2)).toBe("again");
+  expect(await world.deliver(message, 3)).toBe("closed");
+  expect(world.now()?.status).toBe("learned");
+  expect(world.toMarkdown).toHaveBeenCalledTimes(2);
+  expect(world.stored.size).toBe(1); // left over, until the owner uploads or removes something
+});
+
+test("a file that can't be deleted doesn't undo what was learned", async () => {
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+  const world = withPdf();
+  vi.mocked(world.deps.files.remove).mockRejectedValueOnce(new Error("no answer"));
+  expect(await world.deliver(message)).toBe("closed");
+  expect(world.stored.size).toBe(0); // the second time worked
+  expect(warn).not.toHaveBeenCalled();
+
+  const unlucky = withPdf();
+  vi.mocked(unlucky.deps.files.remove).mockRejectedValue(
+    Object.assign(new Error("pdf/account/secret.pdf"), { code: "503" }),
+  );
+  expect(await unlucky.deliver(message)).toBe("closed");
+  expect(unlucky.now()?.status).toBe("learned");
+  expect(warn.mock.calls).toMatchObject([[{ event: "file_not_removed", code: "503" }]]);
+  expect(JSON.stringify(warn.mock.calls)).not.toContain("secret");
+});
+
+test("of two messages at once, the slower one changes nothing", async () => {
+  for (const [text, reason] of [
+    [words, null],
+    ["", "no_text"],
+  ] as const) {
+    const world = withPdf(text);
+    // This one has looked at the row. Before it opens the file, the other one finishes the PDF.
+    vi.spyOn(world.deps.files, "open").mockImplementationOnce(async () => {
+      await world.deliver(message);
+      return undefined;
+    });
+    expect(await world.deliver(message)).toBe("closed");
+    expect(world.now()).toMatchObject({ status: reason ? "failed" : "learned", reason });
+    expect(world.toMarkdown).toHaveBeenCalledOnce();
+  }
+});
+
 test("a PDF the owner removes while it is read doesn't come back", async () => {
   const world = withPdf();
   world.embed.mockImplementationOnce(async (texts) => {
@@ -65,6 +130,7 @@ test("a PDF the owner removes while it is read doesn't come back", async () => {
   });
   expect(await world.deliver(message)).toBe("closed");
   expect(world.pdfs.size).toBe(0);
+  expect(world.stored.size).toBe(0);
 });
 
 test("an upload that never arrived is said, and nothing is read", async () => {
@@ -91,22 +157,17 @@ test("a file that isn't a PDF is deleted before anything reads it", async () => 
   }
 });
 
-test("when a file that isn't a PDF can't be deleted, or its reason saved, we try again", async () => {
+test("when the reason can't be saved, the file stays and we try again", async () => {
   vi.spyOn(console, "warn").mockImplementation(() => {});
-  for (const part of ["remove", "failPdf"] as const) {
-    const world = withPdf(words, "a picture");
-    const broken = part === "remove" ? world.deps.files.remove : world.deps.store.failPdf;
-    vi.mocked<(...args: never[]) => Promise<unknown>>(broken).mockRejectedValueOnce(
-      new Error("no answer"),
-    );
-    expect(await world.deliver(message)).toBe("again");
-    expect(await world.deliver(message, 2)).toBe("closed");
-    expect(world.stored.size).toBe(0);
-    expect(world.now()).toMatchObject({ status: "failed", reason: "not_a_pdf" });
-    // Once more, and the file is gone: that isn't an upload that never finished.
-    expect(await world.deliver(message, 3)).toBe("closed");
-    expect(world.now()?.reason).toBe("not_a_pdf");
-  }
+  const world = withPdf(words, "a picture");
+  vi.mocked(world.deps.store.failPdf).mockRejectedValueOnce(new Error("no answer"));
+  expect(await world.deliver(message)).toBe("again");
+  expect(world.stored.size).toBe(1);
+  expect(await world.deliver(message, 2)).toBe("closed");
+  expect(world.stored.size).toBe(0);
+  // Once more, and the file is gone: that isn't an upload that never finished.
+  expect(await world.deliver(message, 3)).toBe("closed");
+  expect(world.now()).toMatchObject({ status: "failed", reason: "not_a_pdf" });
 });
 
 test("a PDF with only pictures, or with a password, says so", async () => {
@@ -114,10 +175,12 @@ test("a PDF with only pictures, or with a password, says so", async () => {
   await empty.deliver(message);
   expect(empty.now()).toMatchObject({ status: "failed", reason: "no_text" });
   expect(empty.embed).not.toHaveBeenCalled();
+  expect(empty.stored.size).toBe(0); // reading it again can't help
 
   const noText = withPdf("", locked);
   await noText.deliver(message);
   expect(noText.now()).toMatchObject({ status: "failed", reason: "locked" });
+  expect(noText.stored.size).toBe(1);
 });
 
 const broken = new Error("Workers AI couldn't turn the file into text");
@@ -145,6 +208,7 @@ test("a PDF the reader can't open is tried 4 times, because it may have a bad da
     expect(world.now()?.status).toBe("pending");
     expect(await world.deliver(message, 4)).toBe("closed");
     expect(world.now()).toMatchObject({ status: "failed", reason });
+    expect(world.stored.size).toBe(1); // "Try again" needs it
   }
 });
 
@@ -181,6 +245,7 @@ test("when the day's free AI is used up the owner reads that", async () => {
     world[part].mockRejectedValue(new DailyLimitError());
     expect(await world.deliver(message, 4)).toBe("closed"); // also on the last try
     expect(world.now()).toMatchObject({ status: "failed", reason: "daily_limit" });
+    expect(world.stored.size).toBe(1);
   }
 });
 
@@ -188,6 +253,7 @@ test("a message that failed every time closes the PDF, but never one that is lea
   const world = withPdf();
   await world.deliver(message, 1, "learn-dlq");
   expect(world.now()).toMatchObject({ status: "failed", reason: "stopped" });
+  expect(world.stored.size).toBe(1);
   await world.deliver(message);
   await world.deliver(message, 1, "learn-dlq");
   expect(world.now()?.status).toBe("learned");

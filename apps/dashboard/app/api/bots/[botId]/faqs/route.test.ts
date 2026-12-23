@@ -97,6 +97,18 @@ test("a full plan is said in plain words", async () => {
   expect(queueSend).not.toHaveBeenCalled();
 });
 
+test("after very many saves in a day the owner is asked to go on later", async () => {
+  functions.save_faq = new Error("TOO_SOON");
+  expect(await problem(await save())).toEqual([
+    429,
+    {
+      code: "TOO_SOON",
+      message: "You've saved many answers in the last 24 hours. Please try again later.",
+    },
+  ]);
+  expect(queueSend).not.toHaveBeenCalled();
+});
+
 test("when the queue refuses, the answer is kept and marked, and the log has no words of the owner", async () => {
   const log = vi.spyOn(console, "error").mockImplementation(() => {});
   queueSend.mockRejectedValue(new TypeError("Do you deliver on Sundays?"));

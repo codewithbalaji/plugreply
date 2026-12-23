@@ -99,7 +99,8 @@ They are in [decisions/](decisions/README.md), one file per topic.
 | When to buy `plugreply.com` (costs money). Until then `plugreply.bkads.in` is used, for emails too. Move before real businesses add the chat button, because their website holds our chat address | Phase 6 | Balaji |
 | Should a visitor’s left message reach Free owners by email? Planning feature 13 says yes, the product spec says no | Phase 7 | Balaji |
 | Answer model: Gemma 4 26B-A4B vs others, after the language test | Phase 3 | Test result |
-| Dashboard on the free 10 ms CPU limit, or spend $5 on Workers Paid. On dev on 22 Dec 2026 the slowest 1% of requests used 172 ms, with no errors: Cloudflare allows going over now and then, not all the time | Phase 2 finds which requests are slow; decide before real owners use it | Test result, then Balaji |
+| Stay on the free 10 ms CPU limit, or spend $5 a month on Workers Paid. The learning worker goes over it in most runs (23 Dec 2026: pages 11 to 14 ms in the middle, a big PDF 200), and the dashboard’s slowest 1% took 172 ms (22 Dec). No errors yet, but Cloudflare promises that only for now and then | Before real owners use it | Balaji, after a measurement of where the time goes |
+| What phase 2 left open: Shopify, shared space, old Tamil fonts, and a bot that moves to a new address. All in [the phase 2 plan](../plans/phase-2-teach-the-bot.md), “What stays open after phase 2” | Each has its own date there | Balaji |
 | Supabase region on the free plan (Mumbai or Singapore) | Phase 0 | At setup |
 
 ## Assumptions in these docs

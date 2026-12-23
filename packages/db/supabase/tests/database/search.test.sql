@@ -1,6 +1,6 @@
 -- What a bot knows: answers, PDFs, their pieces and the search. Two businesses that must never mix.
 begin;
-select plan(123);
+select plan(147);
 
 -- Runs one statement as an owner (or signed out, for null) and says how many rows it touched, or the error.
 create function pg_temp.run(owner uuid, statement text) returns text language plpgsql as $$
@@ -100,6 +100,25 @@ select is(public.learn_faq(:'faq2', 'Q2', 'A2', 'test', 1, pg_temp.numbers(9)), 
 select is(pg_temp.try(format('select public.save_faq(%L, %L, %L, %L, %L)', :'a', :'bot_a', 'cccccccc-0000-0000-0000-000000000001', 'Q3', 'A3')), 'cccccccc-0000-0000-0000-000000000001', 'there is room again, and a new answer gets the id the browser picked');
 select is(pg_temp.try(format('select public.save_faq(%L, %L, %L, %L, %L)', :'a', :'bot_a', 'cccccccc-0000-0000-0000-000000000002', 'Q4', 'A4')), 'LIMIT_REACHED', 'which doesn''t get past the plan''s limit');
 
+-- How often in a day: 100 times
+select is((select cardinality(answer_uses) from public.accounts where id = :'a'), 7, 'every save and every new try counted, but none that changed nothing or was refused');
+update public.accounts set answer_uses = array_fill(now() - interval '25 hours', array[30]) || array_fill(now() - interval '23 hours', array[99]) where id = :'a';
+select is(pg_temp.try(format('select public.save_faq(%L, %L, %L, %L, %L)', :'a', :'bot_a', :'faq', 'Q', 'Yes.')), :'faq', 'an answer can be saved for the 100th time in a day');
+select is((select cardinality(answer_uses) from public.accounts where id = :'a'), 100, 'what was more than 24 hours ago doesn''t count any more');
+select is(pg_temp.try(format('select public.save_faq(%L, %L, %L, %L, %L)', :'a', :'bot_a', :'faq', 'Q', 'Maybe.')), 'TOO_SOON', 'the next one is refused');
+select is((select faq_answer from public.sources where id = :'faq'), 'Yes.', 'and changes nothing');
+select is(pg_temp.try(format('select public.retry_faq(%L, %L)', :'a', :'faq')), 'TOO_SOON', 'trying again is refused too');
+insert into public.bots (account_id, name, store_name, website_url) values (:'a', 'Second', 'Second', 'https://a2.example') returning id as bot_a2 \gset
+update public.plans set max_faqs = 3 where id = 'tiny';
+select is(pg_temp.try(format('select public.save_faq(%L, %L, null, %L, %L)', :'a', :'bot_a2', 'Q', 'A')), 'TOO_SOON', 'a second bot gives no more, though the plan has room');
+update public.plans set max_faqs = 2 where id = 'tiny';
+update public.sources set status = 'learned' where id = :'faq';
+select is(pg_temp.try(format('select public.save_faq(%L, %L, %L, %L, %L)', :'a', :'bot_a', :'faq', 'Q', 'Yes.')), null, 'saving a learned answer unchanged is always fine');
+select public.use_answer(:'b');
+select is((select cardinality(answer_uses) from public.accounts where id = :'b'), 1, 'another account has a count of its own');
+update public.accounts set answer_uses = array_fill(now() - interval '24 hours', array[100]) where id = :'a';
+select is(pg_temp.try(format('select public.save_faq(%L, %L, %L, %L, %L)', :'a', :'bot_a', :'faq', 'Q', 'No.')), :'faq', 'a day later this one can go on');
+
 -- PDFs
 \set pdf dddddddd-0000-0000-0000-000000000001
 select is(pg_temp.try(format('select public.add_pdf(%L, %L, %L, %L, %L, 10)', :'a', :'bot_b', :'pdf', 'Prices', 'a/1.pdf')), 'NOT_FOUND', 'a PDF can''t go to another account''s bot');
@@ -130,8 +149,8 @@ select is((select cardinality(pdf_uses) from public.accounts where id = :'a'), 2
 select is(pg_temp.try(format('select public.add_pdf(%L, %L, %L, %L, %L, 10)', :'a', :'bot_a', :'pdf', 'More', 'a/9.pdf')), 'NOT_FOUND', 'a PDF whose file came gets no new address');
 select results_eq(format('select * from public.get_pdf(%L)', :'pdf'), $$ values ('a/2.pdf', 'More', false, true) $$, 'the worker sees the file and its name');
 select is_empty(format('select * from public.get_pdf(%L)', :'faq'), 'but no answer');
-select is(public.fail_pdf(:'pdf', 'no_text'), true, 'a PDF that can''t be read');
-select is((select concat_ws(' ', status, status_reason) from public.sources where id = :'pdf'), 'failed no_text', 'says why');
+select is(public.fail_pdf(:'pdf', 'unreadable'), true, 'a PDF that can''t be read');
+select is((select concat_ws(' ', status, status_reason) from public.sources where id = :'pdf'), 'failed unreadable', 'says why');
 select is((select is_waiting from public.get_pdf(:'pdf')), false, 'and the worker sees that it was said');
 select is(public.fail_pdf(:'faq', 'no_text'), false, 'an answer isn''t closed as a PDF');
 select is(public.learn_pdf(:'faq', null, 'test', '[]'), false, 'nor overwritten as one');
@@ -143,24 +162,51 @@ select is((select count(*)::int from public.chunks where source_id = :'pdf'), 2,
 select is(public.retry_pdf(:'a', :'pdf'), false, 'a learned PDF needs no more work');
 select is(public.fail_pdf(:'pdf', 'stopped'), false, 'and an older message can''t close it');
 select is((select is_learned from public.get_pdf(:'pdf')), true, 'the worker sees that too');
+select is((select file_key from public.get_pdf(:'pdf')), null, 'and that nothing needs its file any more');
 
--- The files of removed PDFs
-select is((select string_agg(file_key, ' ') from public.removed_files where account_id = :'a'), 'a/1.pdf', 'the removed PDF''s file is remembered');
-select is((select string_agg(k, ' ') from public.files_to_remove(:'a') k), 'a/1.pdf', 'to be deleted at once');
-select public.forget_files(:'a', '{a/1.pdf}');
+-- The files of removed and of learned PDFs
+select is((select string_agg(file_key, ' ' order by file_key) from public.removed_files where account_id = :'a'), 'a/1.pdf a/2.pdf', 'the files of the removed and of the learned PDF are remembered');
+select is((select string_agg(k, ' ' order by k) from public.files_to_remove(:'a') k), 'a/1.pdf a/2.pdf', 'to be deleted at once');
+select public.forget_files(:'a', '{a/1.pdf,a/2.pdf}');
 update public.removed_files set created_at = now() - interval '179 minutes';
-select public.forget_files(:'a', '{a/1.pdf}');
-select is((select string_agg(k, ' ') from public.files_to_remove(:'a') k), 'a/1.pdf', 'and again, for as long as an upload could bring it back');
+select public.forget_files(:'a', '{a/1.pdf,a/2.pdf}');
+select is((select string_agg(k, ' ' order by k) from public.files_to_remove(:'a') k), 'a/1.pdf a/2.pdf', 'and again, for as long as an upload could bring it back');
 update public.removed_files set created_at = now() - interval '181 minutes';
 select is_empty(format('select public.files_to_remove(%L)', :'b'), 'by its own account only');
-select public.forget_files(:'b', '{a/1.pdf}');
-select is((select count(*)::int from public.removed_files), 1, 'another account can''t forget it');
-select public.forget_files(:'a', '{a/1.pdf}');
-select is((select count(*)::int from public.removed_files), 0, 'its own can, after 3 hours');
-select is(public.delete_source(:'a', :'pdf'), 'a/2.pdf', 'a learned PDF can be removed');
+select public.forget_files(:'b', '{a/1.pdf,a/2.pdf}');
+select is((select count(*)::int from public.removed_files where account_id = :'a'), 2, 'another account can''t forget them');
+select public.forget_files(:'a', '{a/1.pdf,a/2.pdf}');
+select is((select count(*)::int from public.removed_files where account_id = :'a'), 0, 'its own can, after 3 hours');
+select is(public.delete_source(:'a', :'pdf'), null, 'a learned PDF can be removed, and has no file left');
 select is((select count(*)::int from public.chunks where source_id = :'pdf'), 0, 'with its pieces');
 select is(public.learn_pdf(:'pdf', null, 'test', '[]'), false, 'and doesn''t come back');
 select is_empty(format('select * from public.get_pdf(%L)', :'pdf'), 'the worker doesn''t find it');
+
+-- A PDF that failed keeps its file only when reading it again can help
+create function pg_temp.file_after(pdf uuid, reason text) returns text language plpgsql as $$
+begin
+  update public.sources set status = 'pending', status_reason = null, file_key = 'a/7.pdf' where id = pdf;
+  perform public.fail_pdf(pdf, reason);
+  return (select case when file_key is null then 'gone' else 'kept' end from public.sources where id = pdf);
+end $$;
+\set pdf dddddddd-0000-0000-0000-000000000007
+select from public.add_pdf(:'a', :'bot_a', :'pdf', 'Photo', 'a/7.pdf', 10);
+select public.retry_pdf(:'a', :'pdf');
+select is(public.fail_pdf(:'pdf', 'stopped'), true, 'a PDF the worker couldn''t finish');
+select is((select file_key from public.get_pdf(:'pdf')), 'a/7.pdf', 'keeps its file');
+select is(public.fail_pdf(:'pdf', 'no_text'), true, 'a PDF with only pictures');
+select is((select concat_ws(' ', status, status_reason, file_key) from public.sources where id = :'pdf'), 'failed no_text', 'doesn''t');
+select is((select string_agg(file_key, ' ') from public.removed_files where account_id = :'a'), 'a/7.pdf', 'that file has to be deleted');
+select is(public.fail_pdf(:'pdf', 'not_uploaded'), false, 'an older message that finds no file any more');
+select is((select status_reason from public.sources where id = :'pdf'), 'no_text', 'doesn''t change what the owner reads');
+select is(public.retry_pdf(:'a', :'pdf'), false, 'there is nothing to try again');
+select is((select cardinality(pdf_uses) from public.accounts where id = :'a'), 4, 'so it doesn''t count');
+select is(
+  (select string_agg(reason || ' ' || pg_temp.file_after(:'pdf', reason), ', ' order by n)
+   from unnest('{not_a_pdf,locked,no_text,unreadable,daily_limit,stopped,not_uploaded}'::text[]) with ordinality r (reason, n)),
+  'not_a_pdf gone, locked kept, no_text gone, unreadable kept, daily_limit kept, stopped kept, not_uploaded kept',
+  'each reason decides about the file');
+select is(public.delete_source(:'a', :'pdf'), 'a/7.pdf', 'removing one that kept its file gives it back');
 
 -- An upload that never finished gives its place back after 2 hours
 \set pdf dddddddd-0000-0000-0000-000000000003
@@ -170,7 +216,7 @@ select is(pg_temp.try(format('select public.add_pdf(%L, %L, %L, %L, %L, 10)', :'
 update public.sources set created_at = now() - interval '121 minutes' where id = :'pdf';
 select is(pg_temp.try(format('select public.add_pdf(%L, %L, %L, %L, %L, 10)', :'a', :'bot_a', 'dddddddd-0000-0000-0000-000000000004', 'Next', 'a/4.pdf')), 'a/4.pdf', 'after that it makes room');
 select is((select string_agg(title, ' ') from public.sources where account_id = :'a' and type = 'pdf'), 'Next', 'and is gone');
-select is((select string_agg(file_key, ' ' order by file_key) from public.removed_files), 'a/2.pdf a/3.pdf', 'its file is remembered, because it may have arrived');
+select is((select string_agg(file_key, ' ' order by file_key) from public.removed_files where account_id = :'a'), 'a/3.pdf a/7.pdf', 'its file is remembered, because it may have arrived');
 update public.sources set status_reason = null, created_at = now() - interval '3 hours' where account_id = :'a' and type = 'pdf';
 select is(pg_temp.try(format('select public.add_pdf(%L, %L, %L, %L, %L, 10)', :'a', :'bot_a', 'dddddddd-0000-0000-0000-000000000005', 'More', 'a/5.pdf')), 'LIMIT_REACHED', 'an older PDF whose file came keeps its place');
 
@@ -189,6 +235,7 @@ select is(pg_temp.try(format('select public.retry_pdf(%L, %L)', :'a', :'pdf')), 
 select is((select concat_ws(' ', status, status_reason) from public.sources where id = :'pdf'), 'failed stopped', 'and changes nothing');
 select public.delete_source(:'a', :'pdf');
 select is(pg_temp.try(format('select public.add_pdf(%L, %L, %L, %L, %L, 10)', :'a', :'bot_a', 'dddddddd-0000-0000-0000-000000000005', 'More', 'a/5.pdf')), 'TOO_SOON', 'a new PDF is refused too, though there is room: removed ones count');
+select is(pg_temp.try(format('select public.add_pdf(%L, %L, %L, %L, %L, 10)', :'a', :'bot_a2', 'dddddddd-0000-0000-0000-000000000005', 'More', 'a/5.pdf')), 'TOO_SOON', 'also for a second bot');
 select is(pg_temp.try(format('select public.add_pdf(%L, %L, %L, %L, %L, 10)', :'b', :'bot_b', 'dddddddd-0000-0000-0000-000000000006', 'Menu', 'b/1.pdf')), 'b/1.pdf', 'another account can go on');
 update public.accounts set pdf_uses = array_fill(now() - interval '24 hours', array[21]) where id = :'a';
 select is(pg_temp.try(format('select public.add_pdf(%L, %L, %L, %L, %L, 10)', :'a', :'bot_a', 'dddddddd-0000-0000-0000-000000000005', 'More', 'a/5.pdf')), 'a/5.pdf', 'and this one can again, a day later');
@@ -218,6 +265,7 @@ select is(pg_temp.run(:A, 'select id from public.chunks'), 'refused', 'nobody re
 select is(pg_temp.run(null, 'select id from public.chunks'), 'refused', 'signed out neither');
 select is(pg_temp.run(:A, 'select * from public.removed_files'), 'refused', 'or the names of removed files');
 select is(pg_temp.run(:A, $$update public.accounts set pdf_uses = '{}'$$), 'refused', 'or starts their day''s count of PDFs again');
+select is(pg_temp.run(:A, $$update public.accounts set answer_uses = '{}'$$), 'refused', 'or of answers');
 select ok(not has_sequence_privilege('anon', 'public.chunks_id_seq', 'usage, select, update') and not has_sequence_privilege('authenticated', 'public.chunks_id_seq', 'usage, select, update'), 'or touches their numbering');
 select is(pg_temp.run(:A, format($$insert into public.sources (account_id, bot_id, type) values (%L, %L, 'faq')$$, :'a', :'bot_a')), 'refused', 'an owner can''t add a source past the limits');
 select is(pg_temp.run(:A, $$update public.sources set status = 'learned'$$), 'refused', 'or change one');
