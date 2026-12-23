@@ -146,16 +146,18 @@ All limits live in `packages/shared/src/limits.ts`; plan numbers come from the `
 | --- | --- | --- |
 | How it talks | Friendly | Friendly or Formal |
 | Language | Match the visitor | Match the visitor, English only (Hindi and Tamil need Starter) |
-| Topics to avoid | Empty | Up to 10 lines, 60 characters each |
+| Topics to avoid | Empty | Up to 10, added one at a time, 60 characters each |
 | When it doesn’t know | “I’m not sure about that. You can ask us directly.” + contact buttons | Up to 300 characters |
 | Ask for name and phone | Only when it can’t answer | Only when it can’t answer, At the start, After 3 messages, Never. Asks for a name, and a phone or email |
 | Visitors must fill it in | Off | On or off |
-| WhatsApp number | Empty | Indian mobile, 10 digits, stored as +91 |
-| Business email | Account email | Valid email |
+| WhatsApp number | Empty | Indian mobile, 10 digits, stored as +91. A pasted +91, 0, spaces or dashes are fine |
+| Business email | Empty, because visitors see it. The sign-in email is offered to tap, never filled in by itself | Valid email |
 | Leave a message | On | On or off |
 | Never make up prices, stock or discounts | On, locked | Can’t be turned off |
 
 The last rule is part of every prompt and isn’t an owner setting; it is shown so owners know it is there.
+
+The screen’s title is “How your bot answers”. It doesn’t show what doesn’t work yet: Ask for name and phone, and Visitors must fill it in (phase 4), Leave a message (phase 7), and Language.
 
 ### What it knows
 

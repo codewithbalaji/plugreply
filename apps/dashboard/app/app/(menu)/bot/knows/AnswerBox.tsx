@@ -11,7 +11,7 @@ import { send } from "../../../../../lib/send";
 export type AnswerText = { id: string; isNew?: boolean; question: string; answer: string };
 
 /** Says how much is left to type, once it gets close. */
-function left(text: string, max: number, near: number): string | undefined {
+export function left(text: string, max: number, near: number): string | undefined {
   const more = max - text.trim().length; // spaces around it aren't saved
   if (more > near) return;
   const letters = Math.abs(more) === 1 ? "letter" : "letters";
