@@ -5,7 +5,13 @@ import { usePathname, useRouter } from "next/navigation";
 import { createContext, type ReactNode, useContext, useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
 
-type Bot = { id: string; name: string; store_name: string; website_url: string };
+type Bot = {
+  id: string;
+  name: string;
+  store_name: string;
+  website_url: string;
+  confirmed_url: string | null;
+};
 type Owner = { email: string; bot?: Bot };
 const OwnerContext = createContext<Owner & { reload: () => void }>({ email: "", reload: () => {} });
 
@@ -42,7 +48,7 @@ export function OwnerGate({ children }: { children: ReactNode }) {
       }
       const bots = await supabase()
         .from("bots")
-        .select("id, name, store_name, website_url")
+        .select("id, name, store_name, website_url, confirmed_url")
         .order("created_at")
         .limit(1);
       if (stale) return;

@@ -93,10 +93,10 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Route: /app/setup?step=website
 - Phase: 1 · Build plan phase 2
 - Features: #1 Sign up and create a bot, #2 Teach the bot
-- Shows: One question: the website address.
+- Shows: The website address, and one box to tick: “This is my website, or I’m allowed to use it for my bot.”
 - Main action: Start learning
 - Data: Creates bots row and a learn job (jobs table).
-- Rules: Accept "priyasarees.in" without https. Google Sites and free Wix addresses are refused at once, with the reason: our chat button can’t be put there. The bot is saved at once; the learning worker checks whether the website opens.
+- Rules: Nothing starts before the box is ticked; pressing without it says why. Accept "priyasarees.in" without https. Google Sites and free Wix addresses are refused at once, with the reason: our chat button can’t be put there. The bot is saved at once; the learning worker checks whether the website opens.
 
 ### Setup step 1: website not found
 - Route: /app/setup/reading (error), and the same card on Home and What it knows
@@ -105,7 +105,7 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Shows: What went wrong and the ways forward: Try again, Change the address, and Add an answer (not for Google Sites or free Wix, where our chat button can’t be put).
 - Main action: Try again
 - Data: The bot is saved. jobs (error, error_detail).
-- Rules: Never show error codes. Change the address shows only while no page is learned, also after the owner removed every page. A website that refused us (`refused`) has its own words: “Your website didn’t let us in”, or “didn’t let us finish” when it read some pages, with the time from which Try again works. Before that time there is no Try again button. Some websites refuse without an answer and look like one that is down, so those words fit both. When the address opens another website and the bot knows pages, say that it can’t move yet.
+- Rules: Never show error codes. Change the address asks the box again. A bot made before we asked shows the box once, above Start learning, Try again or Learn again; what it knows stays. Change the address shows only while no page is learned, also after the owner removed every page. A website that refused us (`refused`) has its own words: “Your website didn’t let us in”, or “didn’t let us finish” when it read some pages, with the time from which Try again works. Before that time there is no Try again button. Some websites refuse without an answer and look like one that is down, so those words fit both. When the address opens another website and the bot knows pages, say that it can’t move yet.
 
 ### Setup step 1: reading your pages
 - Route: /app/setup/reading
@@ -114,7 +114,7 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Shows: Live progress of the first learn, and the 5 newest pages it learned.
 - Main action: Go to Home. “Next: make it yours” when setup step 2 exists (phase 4)
 - Data: jobs (done, skipped, failed, total, paused_until), read every 3 seconds.
-- Rules: The owner can move on while learning runs. Over the plan page limit: "We read your most important pages. 70 pages were left out, because your plan is full." An Upgrade button joins in phase 5. While the run waits for the website: “Your website asked us to slow down. We’ll go on in a few minutes.” The count stays. A run with no change for 15 minutes shows as stopped, with Try again.
+- Rules: The owner can move on while learning runs. Over the plan page limit: "We read your most important pages. 70 pages were left out, because your plan is full." An Upgrade button joins in phase 5. While the run waits for the website: “Your website asked us to slow down. Next try at 4:13 PM.”, in the phone’s own time, and “We’ll go on in a moment.” once that time has passed. The count stays. A run with no change for 15 minutes shows as stopped, with Try again.
 
 ### Setup step 2: make it yours
 - Route: /app/setup?step=look

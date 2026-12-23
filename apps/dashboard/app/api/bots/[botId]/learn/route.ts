@@ -7,11 +7,11 @@ import { ownBot, ownerRoute } from "../../../../../lib/owner-route";
 /** Learn again, or try again after a failure. With a website, the bot moves to that address first. */
 export function POST(request: Request, { params }: { params: Promise<{ botId: string }> }) {
   return ownerRoute(request, async (supabase): Promise<LearnResponse> => {
-    const { website } = learnRequest.parse(await request.json().catch(() => null));
+    const { website, mayUse } = learnRequest.parse(await request.json().catch(() => null));
     const { botId, accountId, status } = await ownBot(supabase, (await params).botId);
     if (website) await changeWebsite(secretDb(), { accountId, botId, host: website });
     const type = status === "learning" ? "learn_site" : "relearn_site";
-    const jobId = await startLearning({ accountId, botId, type }).catch((error) => {
+    const jobId = await startLearning({ accountId, botId, type, mayUse }).catch((error) => {
       if (!website || !(error instanceof DbError) || error.code !== "TOO_SOON") throw error;
       throw new AppError(
         "TOO_SOON",

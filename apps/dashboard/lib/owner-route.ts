@@ -1,6 +1,7 @@
 import { DbError } from "@plugreply/db/functions";
 import type { Database } from "@plugreply/db/types";
 import { AppError, errorResponse } from "@plugreply/shared/errors";
+import { mayUseWords } from "@plugreply/shared/schemas/bots";
 import { createServerClient } from "@supabase/ssr";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
@@ -10,6 +11,7 @@ import { env } from "../env";
 /** What the database's functions raise, in the owner's words. */
 const raised = {
   NOT_FOUND: "We couldn't find that. Please open the page again.",
+  NOT_CONFIRMED: mayUseWords.reload,
   JOB_RUNNING: "Your bot is still learning. Please wait until it's done.",
   HAS_PAGES: "Your bot has already learned this website, so its address can't change.",
   TOO_SOON: "Please try later. Your bot can learn once an hour, and 10 times a day.",

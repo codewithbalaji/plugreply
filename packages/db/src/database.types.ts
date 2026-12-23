@@ -27,14 +27,14 @@ isOneToOne: false
                   ]
                 },"bots": {
                   Row: {
-                    "account_id": string,"allowed_domains": (string)[],"created_at": string,"first_seen_at": string | null,"id": string,"languages": (string)[],"last_seen_at": string | null,"look": NonNullable<Json>,"name": string,"public_key": string,"rules": NonNullable<Json>,"status": string,"store_name": string,"updated_at": string,"website_url": string
+                    "account_id": string,"allowed_domains": (string)[],"confirmed_at": string | null,"confirmed_by": string | null,"confirmed_url": string | null,"created_at": string,"first_seen_at": string | null,"id": string,"languages": (string)[],"last_seen_at": string | null,"look": NonNullable<Json>,"name": string,"public_key": string,"rules": NonNullable<Json>,"status": string,"store_name": string,"updated_at": string,"website_url": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "account_id": string,"allowed_domains"?: (string)[],"created_at"?: string,"first_seen_at"?: string | null,"id"?: string,"languages"?: (string)[],"last_seen_at"?: string | null,"look"?: NonNullable<Json>,"name": string,"public_key"?: string,"rules"?: NonNullable<Json>,"status"?: string,"store_name": string,"updated_at"?: string,"website_url": string
+                    "account_id": string,"allowed_domains"?: (string)[],"confirmed_at"?: string | null,"confirmed_by"?: string | null,"confirmed_url"?: string | null,"created_at"?: string,"first_seen_at"?: string | null,"id"?: string,"languages"?: (string)[],"last_seen_at"?: string | null,"look"?: NonNullable<Json>,"name": string,"public_key"?: string,"rules"?: NonNullable<Json>,"status"?: string,"store_name": string,"updated_at"?: string,"website_url": string
                   }
                   Update: {
-                    "account_id"?: string,"allowed_domains"?: (string)[],"created_at"?: string,"first_seen_at"?: string | null,"id"?: string,"languages"?: (string)[],"last_seen_at"?: string | null,"look"?: NonNullable<Json>,"name"?: string,"public_key"?: string,"rules"?: NonNullable<Json>,"status"?: string,"store_name"?: string,"updated_at"?: string,"website_url"?: string
+                    "account_id"?: string,"allowed_domains"?: (string)[],"confirmed_at"?: string | null,"confirmed_by"?: string | null,"confirmed_url"?: string | null,"created_at"?: string,"first_seen_at"?: string | null,"id"?: string,"languages"?: (string)[],"last_seen_at"?: string | null,"look"?: NonNullable<Json>,"name"?: string,"public_key"?: string,"rules"?: NonNullable<Json>,"status"?: string,"store_name"?: string,"updated_at"?: string,"website_url"?: string
                   }
                   Relationships: [
                     {
@@ -168,6 +168,9 @@ isOneToOne: false
                            },
 "change_website":
 { Args: { "p_account_id": string,"p_bot_id": string,"p_host": string }; Returns: undefined
+                           },
+"confirm_website":
+{ Args: { "p_account_id": string,"p_bot_id": string }; Returns: undefined
                            },
 "create_job":
 { Args: { "p_account_id": string,"p_bot_id": string,"p_type": string }; Returns: string

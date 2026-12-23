@@ -111,6 +111,9 @@ export async function search(botId: string, words: string): Promise<string[]> {
   return found.filter((piece) => piece.keyword_match).map((piece) => piece.content);
 }
 
+/** "This is my website, or I'm allowed to use it for my bot." */
+export const mayUse = (page: Page) => page.getByRole("checkbox", { name: /^This is my website/ });
+
 /** Calls the Supabase API directly, with the sign-in this owner's browser holds. No PlugReply code in between. */
 export async function direct(
   page: Page,

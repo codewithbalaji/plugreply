@@ -2,22 +2,48 @@
 
 import { createBotRequest } from "@plugreply/shared/schemas/bots";
 import { Button } from "@plugreply/ui/button";
+import { Checkbox } from "@plugreply/ui/checkbox";
 import { TextInput } from "@plugreply/ui/text-input";
 import { type FormEvent, useState } from "react";
 
-/** Asks for the website address, in setup and to change it. `save` gives back what went wrong. */
+/** The one question before we read a website. */
+export function MayUse(props: {
+  ticked: boolean;
+  onTick: (ticked: boolean) => void;
+  error?: string;
+}) {
+  return (
+    <Checkbox
+      checked={props.ticked}
+      onChange={(event) => props.onTick(event.target.checked)}
+      error={props.error}
+    >
+      This is my website, or I'm allowed to use it for my bot.
+    </Checkbox>
+  );
+}
+
+/**
+ * Asks for the website address and if we may use it, in setup and to change it. `save` is only called
+ * with the box ticked, and gives back what went wrong.
+ */
 export function WebsiteForm(props: {
   start?: string;
   save: (website: string) => Promise<string | undefined>;
 }) {
   const [website, setWebsite] = useState(props.start ?? "");
   const [error, setError] = useState<string>();
+  const [mayUse, setMayUse] = useState(false);
+  const [boxError, setBoxError] = useState<string>();
   const [busy, setBusy] = useState(false);
 
   async function save(event: FormEvent) {
     event.preventDefault();
-    const typed = createBotRequest.safeParse({ website });
-    setError(typed.error?.issues[0]?.message);
+    const typed = createBotRequest.safeParse({ website, mayUse });
+    const wrong = (field: string) =>
+      typed.error?.issues.find(({ path }) => path[0] === field)?.message;
+    setError(wrong("website"));
+    setBoxError(wrong("mayUse"));
     if (!typed.success) return;
     setBusy(true);
     const problem = await props.save(website);
@@ -38,6 +64,14 @@ export function WebsiteForm(props: {
         value={website}
         onChange={(event) => setWebsite(event.target.value)}
         error={error}
+      />
+      <MayUse
+        ticked={mayUse}
+        onTick={(ticked) => {
+          setMayUse(ticked);
+          setBoxError(undefined);
+        }}
+        error={boxError}
       />
       <Button type="submit" size="lg" disabled={busy}>
         {busy ? "Saving…" : "Start learning"}

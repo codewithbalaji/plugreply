@@ -177,7 +177,7 @@ Limits checked on 21 to 22 December 2026 unless marked.
 | Workers AI down or slow | Contact options (`ai_unavailable`), never an error | Nothing; the message isn’t counted |
 | Monthly messages used up | Welcome text and contact options | Home banner and 100% email |
 | Supabase unreachable | “Chat is busy, please try again in a minute” plus the business’s contact options from the cached config | Dashboard error page in plain words |
-| A website refuses us | n/a | “Your website asked us to slow down. We’ll go on in a few minutes.” If it goes on: “Your website didn’t let us in”, and from what time to try again |
+| A website refuses us | n/a | “Your website asked us to slow down. Next try at 4:13 PM.” If it goes on: “Your website didn’t let us in”, and from what time to try again |
 | A page can’t be read | n/a | The reason, with “Add an answer” |
 | An answer can’t be learned | Nothing; an older text of it still answers | “Something went wrong. Please try again. If it still doesn’t work, try again tomorrow.” (also when the queue’s free amount for the day is used up: it doesn’t say so), or “Your bot can’t learn more today. Please try again tomorrow.” |
 | Daily Workers request limit hit | The chat button doesn’t show (routes fail open, so the website page is unaffected) | Error emails to you, the operator |

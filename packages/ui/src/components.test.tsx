@@ -3,6 +3,7 @@ import { useState } from "react";
 import { expect, test, vi } from "vitest";
 import { Badge } from "./badge";
 import { Button } from "./button";
+import { Checkbox } from "./checkbox";
 import { EmptyState } from "./empty-state";
 import { Modal } from "./modal";
 import { Progress } from "./progress";
@@ -39,6 +40,18 @@ test("a field for longer text works the same way", () => {
   const field = screen.getByRole("textbox", { name: "Answer", description: "Type an answer." });
   expect(field.tagName).toBe("TEXTAREA");
   expect(field.getAttribute("aria-invalid")).toBe("true");
+});
+
+test("a box is ticked by its words too, and says what is wrong", () => {
+  render(<Checkbox error="Please tick the box.">I agree</Checkbox>);
+  const box = screen.getByRole("checkbox", {
+    name: "I agree",
+    description: "Please tick the box.",
+  });
+  expect(box.getAttribute("aria-invalid")).toBe("true");
+  expect(screen.getByRole("alert").textContent).toBe("Please tick the box.");
+  fireEvent.click(screen.getByText("I agree"));
+  expect((box as HTMLInputElement).checked).toBe(true);
 });
 
 const tabs = ["Pages", "PDFs", "Answers"].map((name) => ({ id: name, name }));

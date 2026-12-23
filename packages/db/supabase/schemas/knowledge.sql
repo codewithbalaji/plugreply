@@ -155,12 +155,29 @@ begin
 end $$;
 revoke all on function public.fail_job(uuid, text, text) from public, anon, authenticated;
 
+-- The owner said "This is my website, or I'm allowed to use it for my bot". create_job needs it.
+create or replace function public.confirm_website(p_account_id uuid, p_bot_id uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  perform public.lock_account(p_account_id, p_bot_id);
+  update public.bots
+  set confirmed_url = website_url, confirmed_at = now(),
+    confirmed_by = (select owner_user_id from public.accounts where id = p_account_id)
+  where id = p_bot_id;
+end $$;
+revoke all on function public.confirm_website(uuid, uuid) from public, anon, authenticated;
+
 create or replace function public.create_job(p_account_id uuid, p_bot_id uuid, p_type text)
 returns uuid
 language plpgsql security definer set search_path = public as $$
 declare v_id uuid; v_updated timestamptz;
 begin
   perform public.lock_account(p_account_id, p_bot_id);
+  if exists (
+    select from public.bots where id = p_bot_id and confirmed_url is distinct from website_url
+  ) then
+    raise exception 'NOT_CONFIRMED';
+  end if;
 
   select id, updated_at into v_id, v_updated from public.jobs
   where bot_id = p_bot_id and status in ('queued', 'running');

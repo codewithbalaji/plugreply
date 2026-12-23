@@ -7,7 +7,7 @@ import { ownerRoute } from "../../../lib/owner-route";
 /** Creates a bot for a website and starts learning it. */
 export function POST(request: Request) {
   return ownerRoute(request, async (supabase): Promise<CreateBotResponse> => {
-    const { website } = createBotRequest.parse(await request.json().catch(() => null));
+    const { website, mayUse } = createBotRequest.parse(await request.json().catch(() => null));
     const account = await supabase.from("accounts").select("id").single();
     if (account.error) throw account.error;
 
@@ -36,6 +36,7 @@ export function POST(request: Request) {
       accountId: account.data.id,
       botId,
       type: "learn_site",
+      mayUse,
     }).catch((error: { name?: string; code?: string }) => {
       const { name, code } = error;
       console.error(JSON.stringify({ event: "learning_not_started", botId, name, code }));

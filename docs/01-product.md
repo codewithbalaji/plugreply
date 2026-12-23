@@ -87,7 +87,7 @@ A chat window preview (the real widget in an iframe with `?preview=1`) sits besi
 
 1. Landing, Start free.
 2. Sign in: Google, or email link. A new email gets an account on the free plan (no separate sign-up page).
-3. Setup step 1, “Your website”: one box, the website address. Next starts learning in the background and takes the business’s name from the website.
+3. Setup step 1, “Your website”: the website address, and a box to tick: “This is my website, or I’m allowed to use it for my bot.” Next starts learning in the background and takes the business’s name from the website.
 4. Setup step 2, “Look”: bot name, colour (from the business’s logo if found, else PlugReply teal), welcome message, all filled in, Next. Learning progress shows at the top: “Reading your website: 34 of 50 pages”.
 5. Setup step 3, “Add to website”: three tabs, Shopify, WooCommerce or WordPress, Any other website. Each has numbered steps with screenshots and a Copy button. “I’ll do this later” goes to Home.
 6. Home shows “Waiting for your bot to appear on your website” until the config endpoint sees it, then “Your bot is live on yourstore.in” with a celebration once.
@@ -125,6 +125,7 @@ All limits live in `packages/shared/src/limits.ts`; plan numbers come from the `
 | Field | Default | Check | Error words |
 | --- | --- | --- | --- |
 | Website address | Empty | A real https address; `http` is upgraded; a path is dropped to the home page. Free Google Sites and Wix addresses are refused | “Enter a website like yourbusiness.in”, or “Our chat button doesn’t work on websites made with Google Sites. You need another website for your bot.”, or “Our chat button doesn’t work on free Wix websites. To use it, connect your own web address in Wix. That needs a paid Wix plan.” |
+| “This is my website, or I’m allowed to use it for my bot.” | Not ticked | Must be ticked before we read a website. A new address asks again. A bot made before we asked is asked once, at its next start | “Please tick the box first. We only read a website that is yours, or that you’re allowed to use.” |
 
 ### Look
 

@@ -1,6 +1,6 @@
 -- Learning a website: runs, pages, limits, and everything that can arrive twice or too late.
 begin;
-select plan(84);
+select plan(89);
 
 -- Runs one statement and gives its first value, or the error.
 create function pg_temp.try(statement text) returns text language plpgsql as $$
@@ -51,6 +51,13 @@ select account_id as b, id as bot_b from public.bots where website_url = 'https:
 insert into public.plans select 'tiny', 'Tiny', 0, 1, 3, 3, 1, 2, 1, '{en}', true, 'none', false, false, false;
 update public.accounts set plan_id = 'tiny' where id = :'a';
 
+-- No run before the owner said that we may use the website
+select is(pg_temp.try(format('select public.create_job(%L, %L, %L)', :'a', :'bot_a', 'learn_site')), 'NOT_CONFIRMED', 'a run needs the owner''s word');
+select is(pg_temp.try(format('select public.confirm_website(%L, %L)', :'a', :'bot_b')), 'NOT_FOUND', 'and only for the owner''s own bot');
+select public.confirm_website(:'a', :'bot_a');
+select public.confirm_website(:'b', :'bot_b');
+select is((select concat_ws(' ', confirmed_url, confirmed_by, confirmed_at = now()) from public.bots where id = :'bot_a'), 'https://www.a.example aaaaaaaa-0000-0000-0000-000000000000 t', 'it is kept with the address, who and when');
+
 -- Starting a run
 select is(pg_temp.try(format('select public.create_job(%L, %L, %L)', :'a', :'bot_b', 'learn_site')), 'NOT_FOUND', 'an account can''t start a run for another account''s bot');
 select is(pg_temp.try(format('select public.create_job(%L, %L, %L)', :'a', :'bot_a', 'learn_pdf')), '23514', 'only websites have runs');
@@ -58,6 +65,9 @@ select public.create_job(:'a', :'bot_a', 'learn_site') as job \gset
 select is((select concat_ws(' ', account_id = :'a', bot_id = :'bot_a', type, status, website_url) from public.get_job(:'job')), 't t learn_site queued https://www.a.example', 'the worker sees whose run it is');
 select is(pg_temp.try(format('select public.create_job(%L, %L, %L)', :'a', :'bot_a', 'learn_site')), 'JOB_RUNNING', 'a second run at the same time is refused');
 select is(pg_temp.try(format('insert into public.jobs (account_id, bot_id, type) values (%L, %L, %L)', :'a', :'bot_a', 'learn_site')), '23505', 'and the table itself refuses it too');
+
+-- From here the bot is like one made before we asked: its run goes on
+update public.bots set confirmed_url = null where id = :'bot_a';
 
 -- Saving the pages. The plan allows 3
 select results_eq(
@@ -99,6 +109,8 @@ select is(public.account_page_count(:'a'), 1, 'only learned pages count for the 
 select is(pg_temp.try(format('select pg_temp.learn(%L, %L)', pg_temp.page('/returns'), 'late')), 'REMOVED', 'a page of a closed run can''t be saved late, past the limit');
 
 -- Learning again
+select is(pg_temp.try(format('select public.create_job(%L, %L, %L)', :'a', :'bot_a', 'relearn_site')), 'NOT_CONFIRMED', 'an older bot is asked at its next start');
+select public.confirm_website(:'a', :'bot_a');
 select is(pg_temp.try(format('select public.create_job(%L, %L, %L)', :'a', :'bot_a', 'relearn_site')), 'TOO_SOON', 'learning again within an hour is refused');
 select is(pg_temp.try(format('select public.create_job(%L, %L, %L)', :'a', :'bot_a', 'learn_site')), 'TOO_SOON', 'also when it is called the first time');
 update public.jobs set finished_at = now() - interval '61 minutes' where id = :'job';
@@ -193,6 +205,7 @@ select public.fail_job(:'job', 'stopped');
 -- Ten runs a day for one account. Store B had 5, all failed
 insert into public.bots (account_id, name, store_name, website_url) values (:'b', 'Two', 'Two', 'https://b2.example')
 returning id as bot_b2 \gset
+select public.confirm_website(:'b', :'bot_b2');
 insert into public.jobs (account_id, bot_id, type, status) select :'b', :'bot_b', 'learn_site', 'failed' from generate_series(1, 4);
 select public.create_job(:'b', :'bot_b2', 'learn_site') as job \gset
 select public.fail_job(:'job', 'website_closed');
@@ -204,6 +217,7 @@ select matches(pg_temp.try(format('select public.create_job(%L, %L, %L)', :'b', 
 -- Two bots share one account's limit of 3 pages
 insert into public.bots (account_id, name, store_name, website_url) values (:'a', 'Two', 'Two', 'https://two.example')
 returning id as bot_two \gset
+select public.confirm_website(:'a', :'bot_two');
 select public.create_job(:'a', :'bot_a', 'learn_site') as job \gset
 select from public.add_sources(:'job', pg_temp.pages('/one', '/two'));
 select public.create_job(:'a', :'bot_two', 'learn_site') as job_two \gset
@@ -234,6 +248,7 @@ select is((select status from public.bots where id = :'bot_a'), 'paused', 'a pau
 insert into public.bots (account_id, name, store_name, website_url, allowed_domains)
 values (:'a', 'Old Shop Help', 'Old Shop', 'https://www.old.example', '{old.example,extra.example}')
 returning id as bot_c \gset
+select public.confirm_website(:'a', :'bot_c');
 insert into public.sources (account_id, bot_id, type, url, status) values (:'a', :'bot_c', 'page', 'https://www.old.example/', 'failed');
 insert into public.jobs (account_id, bot_id, type) values (:'a', :'bot_c', 'learn_site') returning id as job \gset
 select is(pg_temp.try(format('select public.change_website(%L, %L, %L)', :'a', :'bot_c', 'new.example')), 'JOB_RUNNING', 'the address can''t change while a run is going');
@@ -248,8 +263,11 @@ select is(pg_temp.progress(:'job'), 'cancelled 0+0+0 of 0, 0 left out', 'a run t
 select is((select count(*)::int from public.add_sources(:'job', '[{"url": "https://www.old.example/"}]')), 0, 'so its late worker can''t bring them back');
 update public.jobs set created_at = now() - interval '25 hours' where account_id = :'a'; -- room for one more today
 insert into public.jobs (account_id, bot_id, type, status, finished_at) values (:'a', :'bot_c', 'learn_site', 'done', now());
+select is(pg_temp.try(format('select public.create_job(%L, %L, %L)', :'a', :'bot_c', 'learn_site')), 'NOT_CONFIRMED', 'another address asks again');
+select public.confirm_website(:'a', :'bot_c');
 select is(pg_temp.try(format('select public.create_job(%L, %L, %L)', :'a', :'bot_c', 'learn_site')), 'TOO_SOON', 'the same website waits an hour after a run that worked');
 select public.change_website(:'a', :'bot_c', 'www.newer.example');
+select public.confirm_website(:'a', :'bot_c');
 select matches(pg_temp.try(format('select public.create_job(%L, %L, %L)', :'a', :'bot_c', 'learn_site')), '^[0-9a-f-]{36}$', 'another website doesn''t');
 select public.fail_job(id, 'stopped') from public.jobs where bot_id = :'bot_c' and status = 'queued';
 insert into public.sources (account_id, bot_id, type, url, status) values (:'a', :'bot_c', 'page', 'https://www.new.example/', 'learned');

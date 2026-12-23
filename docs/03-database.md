@@ -134,7 +134,7 @@ create table public.bots (
   account_id uuid not null references public.accounts(id) on delete cascade,
   name text not null check (char_length(name) between 2 and 40), -- the bot's name in the chat window
   store_name text not null check (char_length(store_name) between 1 and 60), -- from the website's title, else its address, the business’s name
-  website_url text not null                    -- https://store.example, no path; owners can write it from the browser
+  website_url text not null                    -- https://store.example, no path
     check (website_url ~ '^https://[a-z0-9-]+(\.[a-z0-9-]+)+$' and char_length(website_url) <= 261),
   public_key text not null unique
     default ('pk_' || encode(extensions.gen_random_bytes(18), 'hex')),
@@ -148,7 +148,10 @@ create table public.bots (
   first_seen_at timestamptz,                   -- first load on a real allowed site = Live on your website
   last_seen_at timestamptz,
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  confirmed_url text, -- the address for which the owner said that we may use it. Another website_url asks again
+  confirmed_by uuid,  -- the user in auth.users who said so
+  confirmed_at timestamptz
 );
 create index bots_account_id on public.bots (account_id);
 ```
@@ -259,9 +262,11 @@ A job is one run over a website. A PDF or an answer has no job, because its own 
 
 `pause_job` writes a refusal on the run and starts the wait, or ends the run as `refused`. A page that is refused again right after a wait goes behind the others: its `priority` drops below 0, as `add_sources` does for pages that couldn’t be used in an earlier run. `get_round` tells the worker which round the run is in and how long it still waits, and `resume_job` ends the wait, once. `paused_until` is null again when the run goes on or ends in any way. `finish_job_step` with `refused` counts a page that got a 403, and ends the run at the 4th refusal in a row. A page that was read, is gone, is too big, has no text, isn’t a page or leads to another website sets the count back; one that the owner removed or `robots.txt` closes doesn’t. A waiting run keeps its status, and starting the wait counts as a sign of life, so it isn’t dead: one wait is 5 minutes at most.
 
+`confirm_website(p_account_id, p_bot_id)` keeps the owner’s word that we may use the website (the tick box): for which address, who and when. `create_job` refuses with `NOT_CONFIRMED` while `confirmed_url` isn’t the bot’s `website_url`, so a new address asks again, and a bot made before we asked is asked at its next start. A run that is already going isn’t stopped, and what the bot knows stays. Only the last word is kept, not the ones for earlier addresses.
+
 `change_website(p_account_id, p_bot_id, p_host)` points a bot at another website. `POST /api/bots/:botId/learn` calls it before `create_job`. It refuses with `NOT_FOUND` for another account’s bot, `JOB_RUNNING` while a live run is going, and `HAS_PAGES` once a page is learned. It deletes the pages the bot couldn’t read, swaps the old address in `allowed_domains`, and sets both names back to the address, because they came from the old website. The bot’s earlier runs become `cancelled`: a run that died is closed, so its late worker can’t bring back old pages, and the new website doesn’t wait an hour for the old one. When the same address is typed again, with or without `www.`, runs that had ended stay as they are, so the hour’s rest stays too. All of them still count for the 10 runs a day. In phase 4, when owners can type their own names in Look, that reset must keep a name the owner typed.
 
-Two known gaps, both only inside the owner’s own bot. `name_business` doesn’t check which run calls it, so a worker that was quiet for over 15 minutes could still put the old website’s name on a bot whose address just changed. And owners can still write `website_url` straight from the browser, which skips the checks of `change_website`; a later migration should take that grant away.
+One known gap, only inside the owner’s own bot: `name_business` doesn’t check which run calls it, so a worker that was quiet for over 15 minutes could still put the old website’s name on a bot whose address just changed.
 
 When there are more pages than the plan allows, pages that couldn’t be read last time go behind pages never tried, so they don’t hold a place for ever.
 
@@ -418,7 +423,7 @@ In the same schema file as each table, right after it: turn RLS on, `revoke all`
 | --- | --- | --- | --- | --- |
 | `plans` | Everyone, `is_active` rows (also `anon`, for the pricing page) | No | No | No |
 | `accounts` | `owner_user_id = auth.uid()` | No (trigger) | Columns `name`, `alert_settings` | No (server route) |
-| `bots` | Own account | Own account, limit trigger | Columns `name`, `store_name`, `website_url`, `allowed_domains`, `look`, `rules`, `languages` | No (server route) |
+| `bots` | Own account | Own account, limit trigger | Columns `name`, `store_name`, `allowed_domains`, `look`, `rules`, `languages` | No (server route) |
 | `sources`, `jobs`, `messages`, `handovers`, `usage`, `subscriptions` | Own account | No | No | No (sources: server route) |
 | `conversations`, `leads` | Own account | No | No | Own account |
 | `chunks`, `webhook_events`, `alerts`, `product_events`, `settings` | No | No | No | No |
@@ -439,7 +444,7 @@ create policy bots_update on public.bots for update to authenticated
 grant select on public.bots to authenticated;
 grant insert (account_id, name, store_name, website_url, allowed_domains, look, rules, languages)
   on public.bots to authenticated;
-grant update (name, store_name, website_url, allowed_domains, look, rules, languages)
+grant update (name, store_name, allowed_domains, look, rules, languages)
   on public.bots to authenticated;
 
 revoke all on public.accounts from anon, authenticated;
@@ -480,7 +485,7 @@ The rule that server code touches data only through functions means each phase a
 
 | Phase | Functions to add |
 | --- | --- |
-| 2 | `create_job`, `get_job`, `add_sources`, `get_source`, `set_source_status`, `finish_job_step`, `fail_job`, `get_round`, `pause_job`, `resume_job`, `name_business`, `change_website`, `save_faq`, `retry_faq`, `fail_faq`, `get_faq`, `learn_faq`, `add_pdf`, `delete_source`, and two used only inside these: `lock_account`, `refresh_bot` |
+| 2 | `create_job`, `get_job`, `add_sources`, `get_source`, `set_source_status`, `finish_job_step`, `fail_job`, `get_round`, `pause_job`, `resume_job`, `name_business`, `confirm_website`, `change_website`, `save_faq`, `retry_faq`, `fail_faq`, `get_faq`, `learn_faq`, `add_pdf`, `delete_source`, and two used only inside these: `lock_account`, `refresh_bot` |
 | 3 | `enqueue_alert`, `claim_alerts`, `finish_alert`, `start_conversation`, `get_history`, `save_exchange`, `save_lead`, `save_handover` |
 | 4 | `list_expired_files` for the file cleanup, `request_account_deletion`, `delete_bot` (returns the file keys to remove; deleting a bot deletes its runs, so it must not give the account 10 new ones), with their screens |
 | 5 | `apply_billing_event` (one transaction per webhook), `end_expired_plans` |

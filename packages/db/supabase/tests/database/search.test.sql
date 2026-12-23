@@ -43,6 +43,7 @@ insert into auth.users (id, email) values
 insert into public.bots (account_id, name, store_name, website_url)
 select id, 'Help', 'Shop', 'https://' || left(owner_user_id::text, 1) || '.example' from public.accounts
 where owner_user_id in ('aaaaaaaa-0000-0000-0000-000000000000', 'bbbbbbbb-0000-0000-0000-000000000000');
+update public.bots set confirmed_url = website_url;
 select account_id as a, id as bot_a from public.bots where website_url = 'https://a.example' \gset
 select account_id as b, id as bot_b from public.bots where website_url = 'https://b.example' \gset
 \set A '\'aaaaaaaa-0000-0000-0000-000000000000\'::uuid'

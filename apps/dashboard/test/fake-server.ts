@@ -28,7 +28,7 @@ export function startServer() {
   getUser.mockReset().mockResolvedValue({ data: { user: { id: "owner-a" } } });
   queueSend.mockReset().mockResolvedValue(undefined);
   for (const name of Object.keys(functions)) delete functions[name];
-  Object.assign(functions, { create_job: "job-1", fail_job: null });
+  Object.assign(functions, { create_job: "job-1", fail_job: null, confirm_website: null });
   fetched.mockReset().mockImplementation(async (url: string) => {
     const answer = functions[String(url).split("/rpc/")[1] ?? ""];
     if (!(answer instanceof Error)) return Response.json(answer ?? null);

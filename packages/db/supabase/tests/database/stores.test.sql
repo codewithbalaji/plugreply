@@ -1,6 +1,6 @@
 -- Two stores that must never touch each other. Each check runs with that owner's own sign-in.
 begin;
-select plan(38);
+select plan(42);
 
 -- Runs one statement as an owner (or signed out, for null) and says how many rows it touched, or the error.
 create function pg_temp.run(owner uuid, statement text) returns text language plpgsql as $$
@@ -55,8 +55,10 @@ select is((select languages from public.bots where store_name = 'A2'), '{en,ta}'
 update public.accounts set plan_id = 'free' where id = (select a from t);
 
 -- Bad website addresses, sent straight to the database
-select is(pg_temp.run(:A, $$update public.bots set website_url = 'javascript:alert(1)'$$), '23514', 'a website must be https');
-select is(pg_temp.run(:A, $$update public.bots set website_url = 'https://a.example/path'$$), '23514', 'a website has no path');
+select is(pg_temp.run(:A, format($$insert into public.bots (account_id, name, store_name, website_url)
+  values (%L, 'Bad', 'Bad', 'javascript:alert(1)')$$, (select a from t))), '23514', 'a website must be https');
+select is(pg_temp.run(:A, format($$insert into public.bots (account_id, name, store_name, website_url)
+  values (%L, 'Bad', 'Bad', 'https://a.example/path')$$, (select a from t))), '23514', 'a website has no path');
 select is(pg_temp.run(:A, $$update public.bots set allowed_domains = '{a.example,b.example,c.example,d.example}'$$), '23514', 'a fourth website address is refused');
 select is(pg_temp.run(:A, $$update public.bots set allowed_domains = '{"a.example; script-src *"}'$$), 'INVALID_WEBSITE', 'nothing can be added to the security header');
 select is(pg_temp.run(:A, $$update public.bots set allowed_domains = '{NULL}'$$), 'INVALID_WEBSITE', 'an empty website address is refused');
@@ -72,6 +74,13 @@ select is(pg_temp.run(:A, format($$insert into public.bots (account_id, name, st
   values (%L, 'Bad', 'Bad', 'https://bad.example')$$, (select b from t))), 'refused', 'Store A can''t add a bot to Store B');
 select is(pg_temp.run(:A, format($$update public.bots set name = 'Bad' where account_id = %L$$, (select b from t))), '0 rows', 'or change Store B''s bot');
 select is(pg_temp.run(:A, format($$update public.accounts set name = 'Bad' where id = %L$$, (select b from t))), '0 rows', 'or change Store B''s account');
+
+-- The tick box "This is my website, or I'm allowed to use it for my bot" can't be skipped
+select is((select count(*)::int from public.bots where confirmed_url is not null), 0, 'a bot made in the browser isn''t confirmed');
+select is(pg_temp.run(:A, format($$insert into public.bots (account_id, name, store_name, website_url, confirmed_url)
+  values (%L, 'Bad', 'Bad', 'https://a3.example', 'https://a3.example')$$, (select a from t))), 'refused', 'and can''t say that it is');
+select is(pg_temp.run(:A, 'update public.bots set confirmed_url = website_url'), 'refused', 'also not later');
+select is(pg_temp.run(:A, $$update public.bots set website_url = 'https://a4.example'$$), 'refused', 'or move to another address without the question');
 
 -- Own rows, forbidden columns
 select is(pg_temp.run(:A, $$update public.accounts set name = 'New'$$), '1 rows', 'an owner can change their name');

@@ -75,6 +75,7 @@ test.each([
   ["JOB_RUNNING", 409, /still learning/],
   ["TOO_SOON", 429, /once an hour/],
   ["NOT_FOUND", 404, /couldn't find/],
+  ["NOT_CONFIRMED", 403, /open this page again/],
 ])("%s is said in plain words", async (code, status, words) => {
   functions.create_job = new Error(code);
   const [got, error] = await problem(await learn());
@@ -83,10 +84,22 @@ test.each([
   expect(queueSend).not.toHaveBeenCalled();
 });
 
+test("a bot from before we asked keeps the owner's word, then learns", async () => {
+  expect((await learn({ mayUse: true })).status).toBe(200);
+  expect(called()).toEqual([
+    ["confirm_website", { p_account_id: "account-a", p_bot_id: botId }],
+    ["create_job", { p_account_id: "account-a", p_bot_id: botId, p_type: "relearn_site" }],
+  ]);
+});
+
 test("a new address is saved before the run starts", async () => {
   bots.mockReturnValue(own("learning"));
-  expect((await learn({ website: "https://WWW.New.in/shop" })).status).toBe(200);
-  expect(called().map(([name]) => name)).toEqual(["change_website", "create_job"]);
+  expect((await learn({ website: "https://WWW.New.in/shop", mayUse: true })).status).toBe(200);
+  expect(called().map(([name]) => name)).toEqual([
+    "change_website",
+    "confirm_website",
+    "create_job",
+  ]);
   expect(called()[0]?.[1]).toEqual({
     p_account_id: "account-a",
     p_bot_id: botId,
@@ -96,12 +109,14 @@ test("a new address is saved before the run starts", async () => {
 
 test("when it is too soon, the owner hears that the address is saved, with words that fit the same address too", async () => {
   functions.create_job = new Error("TOO_SOON");
-  const [status, error] = await problem(await learn({ website: "new.in" }));
+  const [status, error] = await problem(await learn({ website: "new.in", mayUse: true }));
   expect([status, error.code]).toEqual([429, "TOO_SOON"]);
   expect(error.message).toMatch(/^Your address is saved.*once an hour, and 10 times a day/);
   expect(error.message).not.toMatch(/new|tomorrow|today/);
   functions.create_job = new Error("JOB_RUNNING");
-  expect((await problem(await learn({ website: "new.in" })))[1].message).toMatch(/still learning/);
+  expect((await problem(await learn({ website: "new.in", mayUse: true })))[1].message).toMatch(
+    /still learning/,
+  );
 });
 
 test("when the database fails nothing starts, and only its code is logged", async () => {
@@ -115,7 +130,7 @@ test("when the database fails nothing starts, and only its code is logged", asyn
 
 test("the address of a bot that knows its website stays, and no run starts", async () => {
   functions.change_website = new Error("HAS_PAGES");
-  const [status, error] = await problem(await learn({ website: "new.in" }));
+  const [status, error] = await problem(await learn({ website: "new.in", mayUse: true }));
   expect([status, error.code]).toEqual([409, "HAS_PAGES"]);
   expect(error.message).toMatch(/can't change/);
   expect(called()).toHaveLength(1);
@@ -125,7 +140,10 @@ test("the address of a bot that knows its website stays, and no run starts", asy
 test.each([
   ["an account", { account_id: "account-b" }],
   ["a bot", { botId: "bot-b" }],
-  ["something that isn't a website", { website: "my shop" }],
+  ["something that isn't a website", { website: "my shop", mayUse: true }],
+  ["a new address without the owner's word", { website: "new.in" }],
+  ["a new address with the box left empty", { website: "new.in", mayUse: false }],
+  ["a word that isn't a tick", { mayUse: "yes" }],
   ["nothing", null],
 ])("%s in the body is refused", async (_, body) => {
   expect((await learn(body)).status).toBe(400);

@@ -33,6 +33,14 @@ async function call<Name extends keyof Functions>(
   return data as Functions[Name]["Returns"];
 }
 
+/** The owner said that we may use the bot's website. createJob refuses without it (NOT_CONFIRMED). */
+export async function confirmWebsite(
+  db: Db,
+  { accountId, botId }: { accountId: string; botId: string },
+): Promise<void> {
+  await call(db, "confirm_website", { p_account_id: accountId, p_bot_id: botId });
+}
+
 export function createJob(
   db: Db,
   job: { accountId: string; botId: string; type: "learn_site" | "relearn_site" },

@@ -49,8 +49,7 @@ select is(
     'authenticated:bots:rules:UPDATE',
     'authenticated:bots:store_name:INSERT',
     'authenticated:bots:store_name:UPDATE',
-    'authenticated:bots:website_url:INSERT',
-    'authenticated:bots:website_url:UPDATE'
+    'authenticated:bots:website_url:INSERT'
   ], ' '),
   'browsers have only these rights on single columns'
 );
