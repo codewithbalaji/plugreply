@@ -289,3 +289,28 @@ test("the stand-in answers from the business information, or doesn't know", asyn
   expect((await say("how much is delivery?")).length).toBeGreaterThan(1);
   expect((await say("do you sell cars")).join("")).toBe("NO_ANSWER");
 });
+
+test("nothing is waited for longer than the caller says", async () => {
+  vi.useFakeTimers();
+  const never = () => new Promise(() => {});
+  const ai = workersAi({ run: never, toMarkdown: vi.fn() } as never);
+  const until = Date.now() + 4_000;
+  const search = expect(ai.embed(["a"], until)).rejects.toThrow("too slow");
+  const start = expect(ai.generateAnswer({ model: gemma, messages, until })).rejects.toThrow(
+    "too slow",
+  );
+  await vi.advanceTimersByTimeAsync(4_000);
+  await Promise.all([search, start]);
+
+  // In the middle of an answer too, although words still come.
+  const { body, cancel } = stream([openai("It is ")], "open");
+  const run = async () => body;
+  const middle = workersAi({ run, toMarkdown: vi.fn() } as never);
+  const answer = await middle.generateAnswer({ model: gemma, messages, until: Date.now() + 4_000 });
+  const texts = answer.text[Symbol.asyncIterator]();
+  expect(await texts.next()).toEqual({ done: false, value: "It is " });
+  const rest = expect(texts.next()).rejects.toThrow("too slow");
+  await vi.advanceTimersByTimeAsync(4_000);
+  await rest;
+  expect(cancel).toHaveBeenCalled();
+});

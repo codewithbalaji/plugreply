@@ -40,6 +40,10 @@ const onlyGreeting = new RegExp(
 const otherSigns = /[^\p{L}\p{M}\p{N}\s.,!?'"’~…।()\u200b-\u200d-]/u;
 const kindSigns = /(?:👋|🙏|👍|😊|🙂|😀|😄|🌹|❤)[\u{1f3fb}-\u{1f3ff}]?\ufe0f?/gu;
 
+/** Our answer to all of them, so it must fit "hi" as well as "thanks" and "bye". */
+export const greetingReply = (businessName: string) =>
+  `Happy to help! Ask me anything about ${businessName}.`;
+
 /**
  * Is the whole message a greeting or thanks? Then we answer it ourselves: the search finds nothing
  * for "hi", and the AI would cost a message. One word more, and it is a question.

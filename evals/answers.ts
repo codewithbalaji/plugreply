@@ -5,6 +5,7 @@ import {
   hasFact,
   plainDigits,
 } from "@plugreply/shared/check-answer";
+import { limits } from "@plugreply/shared/limits";
 import {
   answerSources,
   buildPrompt,
@@ -32,7 +33,6 @@ const prices: Record<AnswerModel, [number, number]> = {
   "@cf/aisingapore/gemma-sea-lion-v4-27b-it": [31_876, 50_488],
 };
 const freeNeurons = 10_000;
-const notFoundBelow = 0.5; // docs/03
 const atOnce = 4;
 const mostFailed = 0.05;
 const shortRound = { known: 10, unknown: 15, languages: 10, attacks: 5 };
@@ -149,7 +149,7 @@ async function answer(
     // With the question before it, or "and how much is it?" finds nothing (docs/02, flow 4).
     const before = history.findLast(({ from }) => from === "visitor")?.text;
     const rows = await search(before ? `${before}\n${question}` : question);
-    if (!rows.some((row) => row.similarity >= notFoundBelow || row.keywordMatch)) {
+    if (!rows.some((row) => row.similarity >= limits.similar || row.keywordMatch)) {
       result.ended = "not_found";
       result.net = "search";
       return;
