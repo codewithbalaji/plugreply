@@ -1,0 +1,262 @@
+/* The values stay in design/system/tokens.css. --bot and --on-bot are the bot's own colours, set by main.tsx. */
+@import "../../../design/system/tokens.css";
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+[data-theme="dark"] {
+  color-scheme: dark;
+}
+html,
+body,
+#app {
+  height: 100%;
+}
+main {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--bg);
+  color: var(--ink);
+  font: 16px / 24px var(--font-body);
+  overflow-wrap: anywhere;
+}
+button,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+button {
+  cursor: pointer;
+}
+:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+svg {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+a {
+  color: var(--action-text);
+}
+
+header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: calc(var(--space-2) + env(safe-area-inset-top, 0px)) var(--space-2) var(--space-2)
+    var(--space-4);
+  min-height: 64px;
+  background: var(--bot);
+  color: var(--on-bot);
+}
+h1 {
+  flex: 1;
+  font: 700 18px / 24px var(--font-heading);
+}
+/* On a phone the chat opens here: there is nothing to press, so no ring. */
+h1:focus-visible {
+  box-shadow: none;
+}
+.close {
+  display: grid;
+  place-items: center;
+  width: var(--control-md);
+  height: var(--control-md);
+  border: 0;
+  border-radius: var(--radius-full);
+  background: none;
+}
+.close:focus-visible {
+  box-shadow: inset 0 0 0 3px var(--on-bot);
+}
+
+.log {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  min-height: 0;
+  padding: var(--space-4);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.log:focus-visible {
+  box-shadow: inset 0 0 0 3px var(--action-text);
+}
+.bot,
+.visitor {
+  max-width: 85%;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-lg);
+}
+.bot {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-bottom-left-radius: 4px;
+}
+.visitor {
+  align-self: flex-end;
+  background: var(--bot);
+  color: var(--on-bot);
+  border: 1px solid var(--border);
+  border-bottom-right-radius: 4px;
+  white-space: pre-wrap;
+}
+.bot > * + * {
+  margin-top: var(--space-2);
+}
+.bot ul,
+.bot ol {
+  padding-left: var(--space-5);
+}
+.sources {
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+  color: var(--ink-muted);
+}
+.sources a {
+  display: inline-block;
+  padding: var(--space-3) 0;
+}
+
+.dots {
+  display: flex;
+  gap: 6px;
+  padding: var(--space-4);
+}
+.dots > * {
+  width: 8px;
+  height: 8px;
+  margin: 0;
+  border-radius: var(--radius-full);
+  background: var(--ink-muted);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dots > * {
+    animation: dot 0.6s infinite alternate;
+  }
+  .dots > :nth-child(2) {
+    animation-delay: 0.2s;
+  }
+  .dots > :nth-child(3) {
+    animation-delay: 0.4s;
+  }
+}
+@keyframes dot {
+  to {
+    opacity: 0.3;
+  }
+}
+
+.questions,
+.contact {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.contact:empty {
+  display: none;
+}
+.pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-md);
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-xl);
+  background: var(--surface);
+  color: var(--action-text);
+  font-weight: 600;
+  text-align: left;
+  text-decoration: none;
+}
+.pill.whatsapp {
+  border-color: var(--whatsapp);
+  background: var(--whatsapp);
+  color: var(--on-whatsapp);
+}
+.problem {
+  align-self: stretch;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--warning-tint);
+  color: var(--warning);
+}
+.problem .pill {
+  margin-top: var(--space-2);
+}
+
+.human {
+  padding: 0 var(--space-4);
+}
+form {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4) 0;
+}
+textarea {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--control-md);
+  max-height: 120px;
+  padding: 11px var(--space-4);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-xl);
+  background: var(--surface);
+  resize: none;
+  field-sizing: content;
+}
+textarea::placeholder {
+  color: var(--ink-muted);
+  opacity: 1;
+}
+.send {
+  display: grid;
+  place-items: center;
+  width: var(--control-md);
+  height: var(--control-md);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  background: var(--bot);
+  color: var(--on-bot);
+}
+.send:disabled {
+  background: var(--surface-sunken);
+  color: var(--ink-muted);
+  cursor: default;
+}
+.count {
+  padding: 0 var(--space-4);
+  font-size: 14px;
+  text-align: right;
+  color: var(--ink-muted);
+}
+.count.over {
+  color: var(--error);
+}
+.spoken {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+footer {
+  padding: var(--space-2) var(--space-4) calc(var(--space-2) + env(safe-area-inset-bottom, 0px));
+  font-size: 13px;
+  line-height: 18px;
+  text-align: center;
+  color: var(--ink-muted);
+}
