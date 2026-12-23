@@ -348,6 +348,8 @@ test("near the end it says how much is left, and too much is refused without cut
   expect(screen.getByText("1 letter too many")).toBeDefined();
   type("Answer", ` ${"a".repeat(2000)}  `); // spaces around it aren't saved
   expect(screen.getByText("0 letters left")).toBeDefined();
+  type("Answer", "😀".repeat(2000)); // one letter each, as when it is checked
+  expect(screen.getByText("0 letters left")).toBeDefined();
 });
 
 test("an answer is changed and removed", async () => {

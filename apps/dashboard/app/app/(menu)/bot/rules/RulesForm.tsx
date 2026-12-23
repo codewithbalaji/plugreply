@@ -4,7 +4,7 @@ import { Button } from "@plugreply/ui/button";
 import { Card } from "@plugreply/ui/card";
 import { TextArea, TextInput } from "@plugreply/ui/text-input";
 import { Lock, Trash2 } from "lucide-react";
-import { type FormEvent, useRef, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import { useOwner } from "../../../../../components/Owner";
 import { left } from "../knows/AnswerBox";
 import { type ShownRules, saveRules, shownRules } from "./saved";
@@ -24,11 +24,33 @@ const fill = (rules: BotRules) => ({
   contactEmail: rules.contactEmail ?? "",
 });
 
-/** Owners paste their number in many ways: +91 98765 43210, 098765-43210. Phones add marks nobody can see. */
+/**
+ * Owners write their number in many ways: +91 98765 43210, 098765-43210, wa.me/919876543210, ९८७६५ ४३२१०.
+ * Only spaces and marks are dropped. Any other letter or digit stays, so that the check refuses it.
+ */
 function toWhatsApp(typed: string): string | null {
-  const number = typed.replace(/[^\p{L}\d+]/gu, "").replace(/^((\+|00)?91)?0?(?=\d{10}$)/, "");
+  const number = typed
+    .normalize("NFKC") // full-width digits
+    .trim()
+    // In every Indian script the digits 0 to 9 end in 6 to F.
+    .replace(/(?=[\u0900-\u0d7f])\p{Nd}/gu, (digit) => String((digit.charCodeAt(0) & 15) - 6))
+    .replace(/^(?:https?:\/\/)?wa\.me\/(\+?\d+)\/?(?:\?.*)?$/i, "$1")
+    .replace(/[^\p{L}\p{N}+]/gu, "")
+    .replace(/^(?:\+?0{0,2}91)?0?(?=\d{10}$)/, "");
   return typed.trim() ? `+91${number}` : null;
 }
+
+type Issue = NonNullable<ReturnType<typeof shownRules.safeParse>["error"]>["issues"][number];
+/** What is wrong with a box. Two need other words here than the shared ones. */
+function wordsFor(issue: Issue): string {
+  if (issue.path[0] === "whatsappNumber") return "Enter a 10-digit mobile number.";
+  if (issue.path[0] === "contactEmail" && issue.code === "too_big") {
+    return `Use ${issue.maximum} letters or fewer.`;
+  }
+  return issue.message;
+}
+
+const notSaved = <p className="text-small font-semibold">Not saved yet. Press Save.</p>;
 
 export function RulesForm({ botId, start }: { botId: string; start: BotRules }) {
   const { email } = useOwner();
@@ -36,35 +58,54 @@ export function RulesForm({ botId, start }: { botId: string; start: BotRules }) 
   const [errors, setErrors] = useState<Partial<Record<keyof ShownRules, string>>>({});
   const [state, setState] = useState<"typing" | "saving" | "saved" | "failed">("typing");
   /** What the owner changed since it was saved. Only this is saved. */
-  const changed = useRef(new Set<string>());
+  const [changed, setChanged] = useState<ReadonlySet<string>>(new Set());
+  /** What became of the topic that was added last. */
+  const [added, setAdded] = useState("");
   const count = useRef<HTMLParagraphElement>(null);
+  const topicBox = useRef<HTMLInputElement>(null);
+  const saveButton = useRef<HTMLButtonElement>(null);
   const emailBox = useRef<HTMLInputElement>(null);
 
-  function change(field: keyof ShownRules, values: Partial<typeof typed>) {
-    changed.current.add(field);
+  // The boxes are off while saving, and that takes the focus away. The message is right above the button.
+  useEffect(() => {
+    if (state === "saved" || state === "failed") saveButton.current?.focus();
+  }, [state]);
+
+  function show(field: keyof ShownRules, values: Partial<typeof typed>) {
     setTyped({ ...typed, ...values });
     setErrors({ ...errors, [field]: undefined });
+    setAdded("");
     setState("typing");
   }
+  function change(field: keyof ShownRules, values: Partial<typeof typed>) {
+    setChanged(new Set([...changed, field]));
+    show(field, values);
+  }
 
-  const withTopic = [...new Set([...typed.avoidTopics, typed.topic.trim()])];
+  const topic = typed.topic.trim();
+  const isListed = typed.avoidTopics.some((other) => other.toLowerCase() === topic.toLowerCase());
+  const withTopic = isListed ? typed.avoidTopics : [...typed.avoidTopics, topic];
+  const isUnsaved = state !== "saving" && (changed.size > 0 || topic !== "");
   function addTopic() {
+    topicBox.current?.focus();
     const { data, error } = shownRules.shape.avoidTopics.safeParse(withTopic);
-    if (data) change("avoidTopics", { avoidTopics: data, topic: "" });
-    else setErrors({ ...errors, avoidTopics: error?.issues[0]?.message });
+    if (!data) return setErrors({ ...errors, avoidTopics: error?.issues[0]?.message });
+    if (isListed) show("avoidTopics", { topic: "" });
+    else change("avoidTopics", { avoidTopics: data, topic: "" });
+    setAdded(isListed ? `“${topic}” is already on your list.` : `Added “${topic}”.`);
   }
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const checked = shownRules.safeParse({
       tone: typed.tone,
-      avoidTopics: typed.topic.trim() ? withTopic : typed.avoidTopics,
+      avoidTopics: topic ? withTopic : typed.avoidTopics,
       unknownReply: typed.unknownReply,
       whatsappNumber: toWhatsApp(typed.whatsappNumber),
       contactEmail: typed.contactEmail.trim() || null,
     });
     const issues = checked.error?.issues ?? [];
-    setErrors(Object.fromEntries(issues.map((issue) => [issue.path[0], issue.message])));
+    setErrors(Object.fromEntries(issues.map((issue) => [issue.path[0], wordsFor(issue)])));
     if (!checked.success) {
       setState("typing");
       // The first wrong box can be far above the button.
@@ -73,10 +114,14 @@ export function RulesForm({ botId, start }: { botId: string; start: BotRules }) 
       return;
     }
     setState("saving");
-    const changes = Object.entries(checked.data).filter(([field]) => changed.current.has(field));
+    // Kept when saving fails: the reply can be lost after it was saved.
+    const fields = new Set([...changed, ...(topic && !isListed ? ["avoidTopics"] : [])]);
+    setChanged(fields);
+    const changes = Object.entries(checked.data).filter(([field]) => fields.has(field));
     try {
       setTyped(fill(await saveRules(botId, Object.fromEntries(changes))));
-      changed.current.clear();
+      setChanged(new Set());
+      setAdded("");
       setState("saved");
     } catch {
       setState("failed");
@@ -109,11 +154,12 @@ export function RulesForm({ botId, start }: { botId: string; start: BotRules }) 
           <div className="flex flex-col items-start gap-3">
             <div className="w-full">
               <TextInput
+                ref={topicBox}
                 label="Topics to avoid"
                 name="avoidTopics"
                 autoComplete="off"
                 value={typed.topic}
-                onChange={(event) => change("avoidTopics", { topic: event.target.value })}
+                onChange={(event) => show("avoidTopics", { topic: event.target.value })}
                 onKeyDown={(event) => {
                   // Not while a Hindi or Tamil keyboard is still making the word.
                   if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
@@ -130,23 +176,26 @@ export function RulesForm({ botId, start }: { botId: string; start: BotRules }) 
             <Button variant="secondary" onClick={addTopic}>
               Add topic
             </Button>
-            <p ref={count} tabIndex={-1} className="text-small text-ink-muted outline-none">
-              {typed.avoidTopics.length} of {limits.avoidTopics} topics
-            </p>
+            <div className="text-small text-ink-muted">
+              <p role="status">{added}</p>
+              <p ref={count} tabIndex={-1} className="outline-none">
+                {typed.avoidTopics.length} of {limits.avoidTopics} topics
+              </p>
+            </div>
             {typed.avoidTopics.length > 0 && (
               <ul className="flex w-full flex-col gap-2">
-                {typed.avoidTopics.map((topic) => (
+                {typed.avoidTopics.map((listed) => (
                   <li
-                    key={topic}
+                    key={listed}
                     className="flex items-center justify-between gap-3 rounded-md border border-border pl-3.5"
                   >
-                    <span className="min-w-0 break-words">{topic}</span>
+                    <span className="min-w-0 break-words">{listed}</span>
                     <Button
                       variant="ghost"
                       className="shrink-0 px-3.5"
-                      aria-label={`Remove ${topic}`}
+                      aria-label={`Remove ${listed}`}
                       onClick={() => {
-                        const rest = typed.avoidTopics.filter((other) => other !== topic);
+                        const rest = typed.avoidTopics.filter((other) => other !== listed);
                         change("avoidTopics", { avoidTopics: rest });
                         count.current?.focus();
                       }}
@@ -157,6 +206,7 @@ export function RulesForm({ botId, start }: { botId: string; start: BotRules }) 
                 ))}
               </ul>
             )}
+            {isUnsaved && changed.has("avoidTopics") && notSaved}
           </div>
 
           <TextArea
@@ -230,15 +280,16 @@ export function RulesForm({ botId, start }: { botId: string; start: BotRules }) 
           </div>
 
           <div className="flex flex-col items-start gap-3">
-            <Button type="submit">{state === "saving" ? "Saving…" : "Save"}</Button>
+            {isUnsaved && state !== "failed" && notSaved}
             {state === "failed" && (
               <p role="alert" className="text-small font-semibold text-error">
-                We couldn't save your changes. Check your internet and try again.
+                We couldn't save your changes. Please try again.
               </p>
             )}
-            <p role="status">
-              {state === "saved" && "Saved. Visitors get the new answers within a minute."}
-            </p>
+            <p role="status">{state === "saved" && "Saved."}</p>
+            <Button ref={saveButton} type="submit" className="scroll-mb-20">
+              {state === "saving" ? "Saving…" : "Save"}
+            </Button>
           </div>
         </fieldset>
       </form>

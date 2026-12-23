@@ -31,10 +31,12 @@ test("an owner sets how the bot answers, and only they can", async ({ browser },
   await topic.press("Enter");
   await topic.fill("other brands");
   await page.getByRole("button", { name: "Add topic" }).click();
+  await expect(topic).toBeFocused();
+  await expect(page.getByText("Not saved yet. Press Save.")).toHaveCount(2);
   await page.getByLabel("WhatsApp number").fill("98765");
   await page.getByLabel("Business email").fill("hello@");
   await page.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByText("Enter all 10 digits of your number.")).toBeVisible();
+  await expect(page.getByText("Enter a 10-digit mobile number.")).toBeVisible();
   await expect(page.getByLabel("WhatsApp number")).toBeFocused();
   await checkScreen(page, "rules-error", project.name);
   for (const part of await page
@@ -50,9 +52,8 @@ test("an owner sets how the bot answers, and only they can", async ({ browser },
   const meanwhile = { leadMode: "start", later: { kept: true } };
   await direct(page, path, { method: "PATCH", body: { rules: meanwhile } });
   await page.getByRole("button", { name: "Save" }).click();
-  await expect(
-    page.getByText("Saved. Visitors get the new answers within a minute."),
-  ).toBeVisible();
+  await expect(page.getByText("Saved.", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Save" })).toBeFocused();
   const rules = {
     ...meanwhile,
     tone: "formal",

@@ -150,7 +150,7 @@ All limits live in `packages/shared/src/limits.ts`; plan numbers come from the `
 | When it doesn’t know | “I’m not sure about that. You can ask us directly.” + contact buttons | Up to 300 characters |
 | Ask for name and phone | Only when it can’t answer | Only when it can’t answer, At the start, After 3 messages, Never. Asks for a name, and a phone or email |
 | Visitors must fill it in | Off | On or off |
-| WhatsApp number | Empty | Indian mobile, 10 digits, stored as +91. A pasted +91, 0, spaces or dashes are fine |
+| WhatsApp number | Empty | Indian mobile, 10 digits, stored as +91. A pasted +91, 0, spaces, dashes or wa.me link is fine, and so are Hindi or Tamil digits. Else “Enter a 10-digit mobile number.” |
 | Business email | Empty, because visitors see it. The sign-in email is offered to tap, never filled in by itself | Valid email |
 | Leave a message | On | On or off |
 | Never make up prices, stock or discounts | On, locked | Can’t be turned off |

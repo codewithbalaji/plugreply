@@ -12,7 +12,7 @@ export type AnswerText = { id: string; isNew?: boolean; question: string; answer
 
 /** Says how much is left to type, once it gets close. */
 export function left(text: string, max: number, near: number): string | undefined {
-  const more = max - text.trim().length; // spaces around it aren't saved
+  const more = max - [...text.trim()].length; // as it is checked: an emoji is one, spaces around it aren't saved
   if (more > near) return;
   const letters = Math.abs(more) === 1 ? "letter" : "letters";
   return more < 0 ? `${-more} ${letters} too many` : `${more} ${letters} left`;

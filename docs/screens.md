@@ -317,7 +317,7 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Shows: "How your bot answers": how it talks, topics to avoid, what to say when it doesn’t know, WhatsApp number, business email, and the locked line "Never make up prices, stock or discounts". Later: when to ask for details (phase 4), Leave a message (phase 7), languages.
 - Main action: Save
 - Data: bots (rules; later languages).
-- Rules: Bot answers only from the business’s information. Reached from Your bot. Saving changes only what the owner changed here; other saved rules stay, also those another tab saved meanwhile. A topic that is typed but not added yet is saved too. With no number and no email, it says what visitors then see. When saving fails, what was typed stays. After saving: "Saved. Visitors get the new answers within a minute." Leaving without saving doesn’t ask. Languages are phase 2; Free plan sees "Upgrade to add Hindi and Tamil".
+- Rules: Bot answers only from the business’s information. Reached from Your bot. Saving changes only what the owner changed here; other saved rules stay, also those another tab saved meanwhile. The topics are saved as one list. A topic that is typed but not added yet is saved too. With no number and no email, it says what visitors then see. When saving fails, what was typed stays. After saving: "Saved." When visitors get the new answers is said once the bot answers them (pull request F of phase 3). While something is changed: "Not saved yet. Press Save." Leaving then doesn’t ask; that is how it is now, not a decision. Languages are phase 2; Free plan sees "Upgrade to add Hindi and Tamil".
 
 ### Your bot: add to website
 - Route: /app/bot/install
