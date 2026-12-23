@@ -193,7 +193,22 @@ C and D both change the list of packages (`pnpm-lock.yaml`), so the second one t
 - **Sentence by sentence doesn't fit, the way the test did it.** An AI sends 80 to 155 small bits, and reading each one costs about 0.2 ms. Supabase's library costs only about 1 ms.
 - In one piece it fits, but the visitor waits about 3 seconds, not 2.
 - The first answer after a quiet time costs more: 20 to 129 ms in 4 cases. Cloudflare stopped none of those four. That is too few to be sure.
-- Next: cheaper ways to read the stream, before Balaji decides about money.
+- Next: cheaper ways to read the stream, before Balaji decides about money. Done the same day:
+
+**Second test, 23 Dec 2026** (40 real and 220 recorded answers, none stopped by Cloudflare)
+
+| Way, real answers in a running worker | Computing time, middle | Highest | First words, middle |
+| --- | --- | --- | --- |
+| Many small bits at once (`batched`, large) | 5 ms | 7 ms | 1.9 s |
+| Straight to the visitor's window, checked there | 4 ms | 6 ms | 1.6 s |
+| In one piece | 4 ms | 5 ms | 2.5 s |
+
+- **Pull request F builds `batched`:** the check stays on our server, before the visitor sees a sentence. "In one piece" is the way back.
+- **The first request of a fresh worker is over 10 ms whichever way we send the answer:** 65 of 66 cases, 15 to 21 ms in the middle. A quiet website meets that often. Cloudflare allows going over "infrequently", and stopped none.
+- F tries two free helps: run the code once while the worker starts, and let the start of a chat wake the worker. Then it measures again.
+- Tokens: about 1,700 to 2,250 in and up to 142 out, so about 21 neurons an answer, not 28. That would be about 480 answers a day.
+- No way reached "3 of 4 within 2 seconds"; the best had 5 of 7. 3 of 40 answers waited 15 to 22 seconds for the AI.
+- The test's simple number check would have stopped a sentence in 4 of 40 answers; nobody looked yet whether rightly. The real check (pull request A) must be tried on real answers.
 
 ### Pull request A: answers, and their score
 
