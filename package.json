@@ -17,6 +17,7 @@
     "test:e2e": "playwright test -c e2e",
     "db:start": "pnpm --filter @plugreply/db db:start",
     "stack:start": "pnpm --filter @plugreply/db stack:start",
+    "stack:start:files": "pnpm --filter @plugreply/db stack:start:files",
     "db:stop": "pnpm --filter @plugreply/db db:stop",
     "db:new": "pnpm --filter @plugreply/db db:new",
     "db:check": "pnpm --filter @plugreply/db db:check",

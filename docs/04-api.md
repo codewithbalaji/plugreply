@@ -213,9 +213,9 @@ These exist only for work the browser can’t do with RLS alone: anything needin
 | `POST /api/bots/:botId/email-steps` | “Email these steps to my developer” | One email per address an hour |
 | `POST /api/bots/:botId/learn` | Learn again, or try again after a failure; can change the address first | Once an hour after a run that worked or was refused, 10 runs a day |
 | `POST /api/bots/:botId/faqs` | Add or edit an FAQ, queue it | FAQ count |
-| `POST /api/uploads/pdf` | Upload a PDF and queue it | PDF count, 10 MB each |
+| `POST /api/uploads/pdf` | Make room for a PDF, and give an address to send it to | PDF count, 10 MB each |
 | `POST /api/uploads/logo` | Upload a logo | 1 MB, PNG/JPEG/WebP only |
-| `DELETE /api/sources/:sourceId` | Forget a page or an answer (PDFs from part F of phase 2) | None |
+| `DELETE /api/sources/:sourceId` | Forget a page, an answer or a PDF | None |
 | `POST /api/sources/:sourceId/learn` | Try again to learn an answer | None |
 | `GET /api/leads.csv?botId=` | Download leads | None |
 | `POST /api/billing/checkout` | Start a Dodo checkout | Not already on that plan |
@@ -248,11 +248,11 @@ The bot is found with the owner’s own login, so another owner’s bot is `NOT_
 
 ### DELETE /api/sources/:sourceId
 
-No body; answers `{}`. What the bot learned from the page is deleted. The page’s row stays, marked as removed, so “Learn again” doesn’t bring it back. An answer’s row is deleted. A page or answer of another account is `NOT_FOUND`.
+No body; answers `{}`. What the bot learned from the page is deleted. The page’s row stays, marked as removed, so “Learn again” doesn’t bring it back. An answer’s or a PDF’s row is deleted, and the PDF’s file too. When the file can’t be deleted the reply is still 200: the PDF is gone, and `removed_files` keeps the file’s name for the next time. Anything of another account is `NOT_FOUND`.
 
 ### POST /api/sources/:sourceId/learn
 
-No body; answers `{}`. The answer waits again and a `faq` message is sent, with the text we have: the phone may show an older one. Nothing happens when it is learned already. An answer of another account, a page or a PDF is `NOT_FOUND`.
+No body; answers `{}`. The answer waits again and a `faq` message is sent, with the text we have: the phone may show an older one. For a PDF the same route says that its file has arrived, or tries again, and sends a `pdf` message. Nothing happens when it is learned already. Anything of another account, and a page, is `NOT_FOUND`.
 
 ### POST /api/bots/:botId/faqs
 
@@ -262,9 +262,22 @@ type FaqRequest = { sourceId: string; question: string; answer: string }; // 300
 
 Changes the answer with this id, or adds it; answers `{}`. The browser picks the id of a new answer once, so saving again after a lost reply can’t make two. An id of another owner, another bot, a page or a PDF is `NOT_FOUND`. Spaces around both texts are dropped. The answer is saved with `save_faq`, then a `faq` message goes to the learning queue. The reply doesn’t wait for the learning: the screen reads the answer’s status every 3 seconds while it waits, and every 30 seconds after 2 minutes. If the queue refuses, the answer stays saved, marked failed (`stopped`), and the reply is still 200. A text that is learned already isn’t sent again. There is no limit on how often one owner saves; add one with the rate limits of phase 3.
 
-### POST /api/uploads/pdf and /api/uploads/logo
+### POST /api/uploads/pdf
 
-`multipart/form-data` with `botId` and `file`. The server checks the size, then the file’s first bytes (`%PDF-` for PDFs; PNG, JPEG or WebP magic bytes for logos), never just the extension or the browser’s type. SVG logos are refused because they can carry scripts. Files are stored under random names: `pdf/<accountId>/<uuid>.pdf` in the private bucket, `logo/<botId>/<uuid>.<ext>` in the public one. PDF response `{ sourceId, jobId }`; logo response `{ logoUrl }`.
+```ts
+type PdfRequest = { botId: string; name: string; size: number }; // the file's name, and at most 10 MB
+type PdfResponse = { sourceId: string; uploadUrl: string };
+```
+
+The file doesn’t come here. The bot is found with the owner’s own login, and the name without “.pdf” becomes the title. `add_pdf` checks the plan’s limit (“Your plan is full. Remove a PDF to add a new one.”). `uploadUrl` is a signed address of Supabase Storage for `pdf/<accountId>/<uuid>.pdf` in the private bucket: it takes one file, once, for 2 hours, and never replaces one. The bucket refuses more than 10 MB and any type but `application/pdf`.
+
+1. The browser sends the file with `PUT` and the header `Content-Type: application/pdf`.
+2. Then it calls `POST /api/sources/:sourceId/learn`. The worker checks the first letters of the file, because a name or a type says nothing.
+3. If the upload fails, the browser calls `DELETE /api/sources/:sourceId`, so it doesn’t hold a place in the plan.
+
+### POST /api/uploads/logo (phase 4)
+
+`multipart/form-data` with `botId` and `file`. The server checks the size, then the file’s first bytes (PNG, JPEG or WebP), never just the extension or the browser’s type. SVG logos are refused because they can carry scripts. Files are stored under random names: `logo/<botId>/<uuid>.<ext>` in the public bucket. Response `{ logoUrl }`.
 
 ### Billing
 

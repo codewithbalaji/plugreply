@@ -109,7 +109,9 @@ The crawler fetches addresses an owner typed, so it must not become a way to rea
 
 ## Files
 
-- PDFs: private Supabase Storage bucket, random names, 10 MB, magic-byte check (`%PDF-`), read only by the learning worker. Owners download them through a server route that checks ownership; no public links.
+- PDFs: private Supabase Storage bucket, random names in the owner’s own folder, 10 MB, magic-byte check (`%PDF-`), read only by the learning worker with the secret key. The bucket has no policies, so nobody’s own sign-in can open, write, list or delete a file, not even its owner’s. No download is built; if it comes, through a server route that checks ownership, never a public link.
+- The browser sends a PDF to a signed address for that one name. It works for 2 hours, takes one file and never replaces one. It can’t be taken back, so a removed PDF’s file is deleted twice (`removed_files` in docs/03). The security header already lets the browser talk to our Supabase project, and to nothing else.
+- Names of files and what is in them never go in a log or an error, only the `sourceId` and a code.
 - Logos: public bucket, PNG, JPEG or WebP only, 1 MB, re-encoded or at least checked by magic bytes; SVG refused. Served with `Content-Type` from the checked type and `X-Content-Type-Options: nosniff`.
 - Deleting a source deletes its file and chunks.
 

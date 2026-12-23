@@ -7,14 +7,9 @@ import { useOwner } from "../../../../../components/Owner";
 import { send } from "../../../../../lib/send";
 import { supabase } from "../../../../../lib/supabase";
 import { AnswerBox, type AnswerText } from "./AnswerBox";
-import { ListView, pageSize, pollMs, useList } from "./list";
+import { ListView, pageSize, useList } from "./list";
 import { RemoveBox } from "./RemoveBox";
-
-// The worker needs seconds, and its last try starts after about a minute.
-const slowMs = 60_000;
-// Later than this its message is probably lost, so Try again shows.
-const lateMs = 2 * 60_000;
-const latePollMs = 30_000;
+import { lateMs, slowMs, useWatch } from "./watch";
 
 async function read(botId: string, from: number) {
   const db = supabase();
@@ -44,36 +39,6 @@ async function read(botId: string, from: number) {
 }
 type Answer = NonNullable<Awaited<ReturnType<typeof read>>>["rows"][number];
 
-/**
- * How long this screen has watched each answer wait, and since when it was last sent. A phone's clock can be
- * wrong, but the time between two looks at it isn't.
- */
-function useWatch() {
-  const since = useRef(new Map<string, number>());
-  const time = (key: string) => since.current.get(key);
-  const watched = ({ id, updated_at }: Answer) => {
-    const key = `${id} ${updated_at}`; // sent again is a new wait
-    const start = time(key) ?? Date.now();
-    since.current.set(key, start);
-    return Date.now() - start;
-  };
-  return {
-    sent: (id: string) => since.current.set(id, Date.now()),
-    /** With the clock too, for an answer that waited before this screen was open. */
-    waited: (answer: Answer) =>
-      Math.max(watched(answer), Date.now() - Date.parse(answer.updated_at)),
-    /** When to look again. After it was sent, "failed" can come from an older message, and the new one follows. */
-    next: (rows: Answer[]) => {
-      const waiting = rows.filter(({ status }) => status === "pending");
-      const isNew = (row: Answer) =>
-        Date.now() - (time(row.id) ?? Number.NEGATIVE_INFINITY) < lateMs;
-      const failed = rows.filter((row) => row.status !== "pending" && row.status_reason);
-      if (failed.some(isNew) || waiting.some((row) => watched(row) < lateMs)) return pollMs;
-      return waiting.length > 0 ? latePollMs : undefined;
-    },
-  };
-}
-
 /** The answers the owner typed. `adding` asks for the box, and `draft` is a new answer that isn't saved yet. */
 export function Answers(props: {
   adding: boolean;
@@ -83,7 +48,7 @@ export function Answers(props: {
 }) {
   const { adding, setAdding, draft, setDraft } = props;
   const { bot } = useOwner();
-  const watch = useWatch();
+  const watch = useWatch<Answer>();
   const answers = useList((from) => read(bot?.id ?? "", from), {
     poll: ({ rows }) => watch.next(rows),
   });

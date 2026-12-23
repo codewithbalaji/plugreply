@@ -1,6 +1,7 @@
 import { workersAi } from "@plugreply/ai/index";
 import { fakeAi } from "@plugreply/ai/testing";
 import { serverClient } from "@plugreply/db/client";
+import { createFiles } from "@plugreply/shared/files";
 import { consume } from "./consume";
 import { env } from "./env";
 import { createStore } from "./store";
@@ -12,15 +13,18 @@ function createAi(binding: Ai | undefined) {
 }
 
 export default {
-  queue: (batch, bindings) =>
-    consume(batch, {
-      store: createStore(serverClient(env.SUPABASE_URL, env.SUPABASE_SECRET_KEY)),
+  queue: (batch, bindings) => {
+    const db = serverClient(env.SUPABASE_URL, env.SUPABASE_SECRET_KEY);
+    return consume(batch, {
+      store: createStore(db),
       ai: createAi(bindings.AI),
+      files: createFiles(db),
       queue: bindings.LEARN_QUEUE,
       visits: {
         fetch: (...args) => fetch(...args),
         appUrl: env.APP_URL,
         testOrigin: env.TEST_SITE_ORIGIN,
       },
-    }),
+    });
+  },
 } satisfies ExportedHandler<Bindings>;

@@ -84,6 +84,14 @@ type Faq = {
   learned: string | null;
 };
 
+type Pdf = {
+  title: string;
+  status: string;
+  reason: string | null;
+  /** What the search finds. */
+  chunks: Source["chunks"];
+};
+
 /** The parts of the database functions' rules that the Worker depends on. */
 export function fakeDatabase(websiteUrl = "https://priya.example.in", maxPages = 50) {
   const job = {
@@ -106,6 +114,8 @@ export function fakeDatabase(websiteUrl = "https://priya.example.in", maxPages =
   const names: string[] = [];
   /** The answers the owner typed. */
   const faqs = new Map<string, Faq>();
+  /** The PDFs the owner uploaded. Their file key is their id. */
+  const pdfs = new Map<string, Pdf>();
   let nextId = 1;
   const addSource = (url: string, more: Partial<Source> = {}) => {
     const sourceId = `44444444-4444-4444-8444-${String(nextId++).padStart(12, "0")}`;
@@ -231,6 +241,22 @@ export function fakeDatabase(websiteUrl = "https://priya.example.in", maxPages =
       Object.assign(faq, { status: faq.learned === null ? "failed" : "learned", reason });
       return true;
     }),
+    getPdf: async ({ sourceId }: { sourceId: string }) => {
+      const pdf = pdfs.get(sourceId);
+      return pdf && { fileKey: sourceId, title: pdf.title, isLearned: pdf.status === "learned" };
+    },
+    learnPdf: vi.fn<Deps["store"]["learnPdf"]>(async ({ sourceId, reason, chunks }) => {
+      const pdf = pdfs.get(sourceId);
+      if (!pdf) return false;
+      Object.assign(pdf, { status: "learned", reason, chunks });
+      return true;
+    }),
+    failPdf: vi.fn<Deps["store"]["failPdf"]>(async ({ sourceId, reason }) => {
+      const pdf = pdfs.get(sourceId);
+      if (!pdf || pdf.status === "learned") return false;
+      Object.assign(pdf, { status: "failed", reason });
+      return true;
+    }),
     setSourceStatus: vi.fn<Deps["store"]["setSourceStatus"]>(async (input) => {
       const source = find(input.sourceId);
       if (source.reason === "removed") return;
@@ -271,7 +297,7 @@ export function fakeDatabase(websiteUrl = "https://priya.example.in", maxPages =
         pausedUntil: null,
       },
     );
-  const kit = { job, clock, sources, faqs, names, addSource, nextRun };
+  const kit = { job, clock, sources, faqs, pdfs, names, addSource, nextRun };
   return { ...kit, store: store as unknown as Deps["store"] };
 }
 
@@ -291,9 +317,17 @@ export function setUp(
   const sendBatch = vi.fn(async (messages: Iterable<MessageSendRequest<LearnMessage>>) => {
     sent.push(...messages);
   });
+  /** The files that were uploaded, by key. */
+  const stored = new Map<string, Uint8Array<ArrayBuffer>>();
   const deps: Deps = {
     store: database.store,
     ai: fakeAi(),
+    files: {
+      open: async (key) => stored.get(key)?.slice().buffer,
+      remove: vi.fn(async (keys) => {
+        for (const key of keys) stored.delete(key);
+      }),
+    },
     queue: { sendBatch } as unknown as Deps["queue"],
     visits: {
       fetch: internet.fetch,
@@ -334,7 +368,7 @@ export function setUp(
       waiting.sort((a, b) => a.at - b.at);
     }
   }
-  return { ...database, internet, sent, sendBatch, deps, deliver, drain, runAll };
+  return { ...database, stored, internet, sent, sendBatch, deps, deliver, drain, runAll };
 }
 
 export const discoverMessage = { type: "discover", jobId };

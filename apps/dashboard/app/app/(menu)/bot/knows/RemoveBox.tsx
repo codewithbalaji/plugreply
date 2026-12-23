@@ -3,9 +3,9 @@ import { Modal } from "@plugreply/ui/modal";
 import { useState } from "react";
 import { send } from "../../../../../lib/send";
 
-/** Asks before the bot forgets a page or an answer, and removes it. */
+/** Asks before the bot forgets a page, an answer or a PDF, and removes it. */
 export function RemoveBox(props: {
-  what: "page" | "answer";
+  what: "page" | "answer" | "PDF";
   sourceId: string;
   name: string;
   /** What the owner should know before. */

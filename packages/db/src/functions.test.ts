@@ -5,10 +5,13 @@ import {
   changeWebsite,
   createJob,
   failFaq,
+  forgetFiles,
   getFaq,
+  getPdf,
   getRound,
   getSource,
   learnFaq,
+  learnPdf,
   matchChunks,
   pauseJob,
   replaceSourceChunks,
@@ -92,6 +95,31 @@ test("saving, trying again and failing an answer say whether there is something 
   const fail = answering(200, true);
   expect(await failFaq(fail.db, { sourceId: "s1", reason: "stopped" })).toBe(true);
   expect(fail.sent()).toEqual({ p_source_id: "s1", p_reason: "stopped" });
+});
+
+test("a PDF's file, pieces and reason go the way the database reads them", async () => {
+  const row = { file_key: "pdf/a1/1.pdf", title: "Prices", is_learned: false };
+  expect(await getPdf(answering(200, [row]).db, { sourceId: "s1" })).toEqual({
+    fileKey: "pdf/a1/1.pdf",
+    title: "Prices",
+    isLearned: false,
+  });
+  expect(await getPdf(answering(200, []).db, { sourceId: "s1" })).toBeUndefined();
+
+  const learn = answering(200, true);
+  const piece = { heading: "Prices", content: "Tyre 450", tokenCount: 3, embedding: [0.5, 1] };
+  const pdf = { sourceId: "s1", reason: null, embeddingModel: "m", chunks: [piece] };
+  expect(await learnPdf(learn.db, pdf)).toBe(true);
+  expect(learn.sent()).toEqual({
+    p_source_id: "s1",
+    p_reason: null,
+    p_embedding_model: "m",
+    p_chunks: [{ heading: "Prices", content: "Tyre 450", token_count: 3, embedding: [0.5, 1] }],
+  });
+
+  const forget = answering(200, null);
+  await forgetFiles(forget.db, { accountId: "a1", keys: ["pdf/a1/1.pdf"] });
+  expect(forget.sent()).toEqual({ p_account_id: "a1", p_file_keys: ["pdf/a1/1.pdf"] });
 });
 
 test("a search sends its numbers as one text and leaves out what wasn't given", async () => {

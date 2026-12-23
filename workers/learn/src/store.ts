@@ -20,6 +20,9 @@ export const createStore = (db: Db) => ({
   getFaq: (input: Input<typeof functions.getFaq>) => functions.getFaq(db, input),
   failFaq: (input: Input<typeof functions.failFaq>) => functions.failFaq(db, input),
   learnFaq: (input: Input<typeof functions.learnFaq>) => functions.learnFaq(db, input),
+  getPdf: (input: Input<typeof functions.getPdf>) => functions.getPdf(db, input),
+  failPdf: (input: Input<typeof functions.failPdf>) => functions.failPdf(db, input),
+  learnPdf: (input: Input<typeof functions.learnPdf>) => functions.learnPdf(db, input),
   finishJobStep: (input: Input<typeof functions.finishJobStep>) =>
     functions.finishJobStep(db, input),
 });

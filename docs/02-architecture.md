@@ -21,11 +21,11 @@ Visitor traffic lives on a different host from the owner dashboard on purpose: a
 
 | Part | Runs on | Talks to | Holds secrets |
 | --- | --- | --- | --- |
-| Dashboard (`apps/dashboard`) | Next.js 16 App Router on Cloudflare Workers via the OpenNext adapter | Supabase with the owner’s login (RLS applies), and with the secret key only through database functions; Queue producer `learn-pages`; R2; Dodo API | Supabase secret key (server code only), Dodo API key and webhook secret, R2 |
+| Dashboard (`apps/dashboard`) | Next.js 16 App Router on Cloudflare Workers via the OpenNext adapter | Supabase with the owner’s login (RLS applies), and with the secret key only through database functions; Queue producer `learn-pages`; Supabase Storage; Dodo API | Supabase secret key (server code only), Dodo API key and webhook secret |
 | Widget loader (`apps/widget/loader`) | Plain TypeScript built to one file under 10 KB, served as static assets by the chat Worker | Chat window by `postMessage` | None |
 | Chat window (`apps/widget/window`) | Preact page in an iframe on `chat.plugreply.com` | Chat API, same origin, so no CORS | None (Turnstile site key is public) |
 | Chat API (`workers/chat-api`) | Cloudflare Worker with Hono for routing | Supabase with the secret key, only through database functions; Workers AI; Turnstile; Queue producer `alerts` | Supabase secret key, session signing key, Turnstile secret |
-| Learning worker (`workers/learn`) | Cloudflare Worker: Queue consumer plus Cron Triggers | Business websites (fetch), R2, Workers AI, Supabase with the secret key, email provider | Supabase secret key, email API key |
+| Learning worker (`workers/learn`) | Cloudflare Worker: Queue consumer plus Cron Triggers | Business websites (fetch), Supabase Storage, Workers AI, Supabase with the secret key, email provider | Supabase secret key, email API key |
 | Database | Supabase Postgres + pgvector, Auth, Realtime | Nobody calls out from it | n/a |
 | AI | Workers AI: Gemma 4 26B-A4B (`@cf/google/gemma-4-26b-a4b-it`) for answers (to confirm, see Open), `@cf/baai/bge-m3` for embeddings, `toMarkdown` for pages and PDFs | n/a | n/a |
 | Files | Supabase Storage: `private-files` (PDFs). Logos and backups: R2 or Supabase, decided in phases 4 and 6 | n/a | n/a |
@@ -42,13 +42,13 @@ Dodo Payments · checkout, webhooks\
 Workers AI · answers, embeddings\
 Supabase · pgvector + RLS\
 Learning worker · queue + crons\
-R2 files · logos, PDFs, backups\
+Files · PDFs, logos, backups\
 visitor chats\
 signed in\
 queue\
 webhook
 
-The learning worker also calls Workers AI for embeddings, and the dashboard writes uploads to R2; those lines are left out to keep the picture readable.
+The learning worker also calls Workers AI for embeddings, and an owner’s browser sends a PDF straight to Supabase Storage; those lines are left out to keep the picture readable.
 
 ## Shared packages
 
@@ -86,7 +86,9 @@ plugreply/
 1. `discover`: the learning worker reads `robots.txt` and `sitemap.xml` (or follows links from the home page when there’s no sitemap), ranks pages (home, shipping, returns, FAQ, contact, then prices and services, then other pages, then up to 10 collections or categories, then products, then the other collections, then blog posts, tags and authors, and last the copies of a page in another language; the kind is known by the name of the sitemap that lists the page, or by its address). It opens at most 10 sitemaps, lists of pages first, and keeps the last opening for a list of products. A website that our chat button can’t be put on (Google Sites, free Wix), also when the owner’s own address leads there, ends the run as `google_site` or `free_wix`, and sends one `page` message per page, spaced one second apart, and says in it whether `robots.txt` lets us in, so that file is read once for all pages. `add_sources` keeps the pages the plan has room for and counts the rest in `jobs.left_out`. On a Shopify website it also tries the `/policies/...` pages, which are in no list. Pages closed by `robots.txt` are saved as skipped and never opened.
 2. `page`: fetch the page (10 s timeout, 2 MB cap, same site only), convert to Markdown with `toMarkdown`, drop menus and footers, and hash it. A page with fewer than 40 letters below its title, or fewer than 20 when it has at least 3 digits, is marked “Couldn’t read” (`no_text`); vowel signs count as letters. If we learned it before, its old text always stays. Stop if the hash is unchanged. Otherwise split by heading into chunks of at most 500 tokens, embed them in batches with bge-m3, and call `replace_source_chunks`.
 3. Each message updates `jobs.done`, `skipped` or `failed`. When `done + skipped + failed = total`, the job finishes and the bot’s status becomes `ready`. From phase 3 a `learn_done` alert is queued too.
-4. PDFs (`pdf` message) and FAQs (`faq` message) take the same path from step 2: PDFs are read from the private Supabase Storage bucket; FAQs skip fetching and are one chunk each, with the question as its heading. A new FAQ is searchable within a minute. A `faq` message has no job, only the `sourceId`, never the text. The Worker reads the text, embeds it, and `learn_faq` saves it only if the owner hasn’t changed it meanwhile: a changed answer has a message of its own, so an old text can’t come after the new one. When it can’t be learned, the source gets a reason (`daily_limit` or `stopped`) and an older text stays in use. When the message itself is lost, the answer stays `pending`, and the screen offers Try again after 2 minutes, which sends a new message for the text we have (`retry_faq`).
+4. PDFs (`pdf` message) and FAQs (`faq` message) take the same path from step 2: PDFs have a paragraph of their own below; FAQs skip fetching and are one chunk each, with the question as its heading. A new FAQ is searchable within a minute. A `faq` message has no job, only the `sourceId`, never the text. The Worker reads the text, embeds it, and `learn_faq` saves it only if the owner hasn’t changed it meanwhile: a changed answer has a message of its own, so an old text can’t come after the new one. When it can’t be learned, the source gets a reason (`daily_limit` or `stopped`) and an older text stays in use. When the message itself is lost, the answer stays `pending`, and the screen offers Try again after 2 minutes, which sends a new message for the text we have (`retry_faq`).
+
+A PDF never passes through the dashboard, because 10 MB would use too much of its CPU time. `POST /api/uploads/pdf` makes the row (`uploading`) and gives the browser an address for one file. When the file is there, the browser calls `POST /api/sources/:sourceId/learn`, and the `pdf` message goes out, with only the `sourceId`. The worker opens the file and looks at its first letters: anything but `%PDF-` is deleted (`not_a_pdf`). `toMarkdown` turns it into text, which is free; Cloudflare names no limit of size or pages. We drop its page numbers, cut the text after 200,000 letters or 100 chunks (`cut_short`, so one message stays inside the free CPU time), and give a chunk without a heading the PDF’s name. No text means `no_text`, or `locked` when the file says it is encrypted. When `toMarkdown` fails we can’t tell a damaged file from a bad day of the reader, so it is tried 4 times before `unreadable`.
 
 When the website asks us to slow down (429, Shopify’s 430, or a 503), the whole run waits, not one page. The first refusal is written on the job and starts a new round; messages of an older round are dropped without a visit. The round’s number is `jobs.pauses`, and every message carries it. The wait is as long as the website asks, but at least 1, then 2, then 4 minutes. Then `discover` comes back and sends the pages that still wait 10 seconds apart, after opening only `robots.txt`. If the run had not found its pages yet, it looks for them again. A plain no (403, also Cloudflare’s block) starts no wait: that page is marked failed and counts as a refusal. An ordinary answer in between, also “no such page”, sets the count back. While we look for the pages, a 503 without `Retry-After` still means a website that is down, and is tried 4 times as before. When the Worker dies between starting the wait and asking for the wake-up, the queue delivers its message again and that one asks. If the queue keeps failing, the run ends with `daily_limit`. The run stops with `refused` at the 4th refusal in a row, after 6 waits, when the website asks for more than 5 minutes, on a 403 to the home page, or on 4 in a row to its lists of pages and links. If `robots.txt` can’t be read after a wait, the reason is `refused` too, not `website_closed`. We log who refused: the status, `x-request-id`, `Retry-After`, `cf-mitigated` and the city code from `cf-ray`, never the page’s address or text. A run that ended early goes on next time: pages learned since the last complete run are left alone if that was less than a day ago, and unread pages come first. Pages we tried before and couldn’t use go last, also a page that is refused again right after a wait, so a few closed pages can’t keep us from the others.
 
@@ -166,7 +168,8 @@ Limits checked on 21 to 22 December 2026 unless marked.
 | Cron Triggers | 5 per account | 3 | n/a |
 | Supabase | 500 MB database, 50,000 monthly users, pauses after a week idle, no backups | About 30 to 50 businesses | Supabase Pro, $25 a month |
 | Supabase email | 2 emails an hour, team addresses only | Not usable for real owners | Custom SMTP from day one |
-| R2 | 10 GB stored (R&D doc) | Logos, PDFs, encrypted dumps | Pay per GB |
+| Supabase Storage | 1 GB stored, 50 MB a file | PDFs of about 50 Free accounts, if each keeps 2 of 10 MB | Supabase Pro |
+| R2 | 10 GB stored (R&D doc) | Encrypted dumps, maybe logos | Pay per GB |
 | Resend | 100 emails a day, 3,000 a month | Sign-in links plus alerts | Paid tier or a second provider |
 | Turnstile | Free (R&D doc) | One check per chat | n/a |
 

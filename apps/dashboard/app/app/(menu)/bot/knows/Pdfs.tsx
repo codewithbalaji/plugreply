@@ -1,0 +1,294 @@
+import type { PdfReason } from "@plugreply/shared/schemas/learning";
+import { Badge } from "@plugreply/ui/badge";
+import { Button } from "@plugreply/ui/button";
+import { Card } from "@plugreply/ui/card";
+import { EmptyState } from "@plugreply/ui/empty-state";
+import { Progress } from "@plugreply/ui/progress";
+import { FileText, Trash2 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { useOwner } from "../../../../../components/Owner";
+import { send } from "../../../../../lib/send";
+import { supabase } from "../../../../../lib/supabase";
+import { ListView, pageSize, useList } from "./list";
+import { RemoveBox } from "./RemoveBox";
+import type { useUpload } from "./upload";
+import { lateMs, slowMs, useWatch } from "./watch";
+
+// The database gives the place back after this, because the upload address stops working.
+const uploadMs = 2 * 60 * 60_000;
+// 10 MB takes about this long on a very slow phone.
+const slowUploadMs = 15 * 60_000;
+
+async function read(botId: string, from: number) {
+  const db = supabase();
+  const stillUploading = `created_at.gt."${new Date(Date.now() - uploadMs).toISOString()}"`;
+  const [pdfs, used, account] = await Promise.all([
+    db
+      .from("sources")
+      .select("id, title, status, status_reason, updated_at", { count: "exact" })
+      .eq("bot_id", botId)
+      .eq("type", "pdf")
+      .order("created_at", { ascending: false })
+      .order("id")
+      .range(from, from + pageSize - 1),
+    // The plan counts the PDFs of all the owner's bots. Row-level security keeps it to theirs.
+    db
+      .from("sources")
+      .select("id", { count: "exact", head: true })
+      .eq("type", "pdf")
+      .or(`status_reason.is.null,status_reason.neq.uploading,${stillUploading}`),
+    db.from("accounts").select("plans(max_pdfs)").single(),
+  ]);
+  // 416: past the end
+  if (from > 0 && (pdfs.status === 416 || pdfs.data?.length === 0)) return;
+  if (pdfs.error || used.error || account.error) throw new Error("Couldn't load");
+  return {
+    from,
+    rows: pdfs.data,
+    total: pdfs.count ?? 0,
+    used: used.count ?? 0,
+    max: account.data.plans.max_pdfs,
+  };
+}
+type Pdf = NonNullable<Awaited<ReturnType<typeof read>>>["rows"][number];
+
+/** The PDFs the owner uploaded, and the one that is on its way. */
+export function Pdfs({ upload }: { upload: ReturnType<typeof useUpload> }) {
+  const { bot } = useOwner();
+  const watch = useWatch<Pdf>();
+  const mine = upload.now?.sourceId;
+  const isUploading = (pdf: Pdf) => pdf.status_reason === "uploading";
+  const pdfs = useList((from) => read(bot?.id ?? "", from), {
+    // An upload on another screen that takes this long has stopped, so there is nothing to wait for.
+    poll: ({ rows }) =>
+      watch.next(rows.filter((pdf) => !isUploading(pdf) || watch.waited(pdf) < slowUploadMs)),
+  });
+  const [removing, setRemoving] = useState<Pdf>();
+  const { list } = pdfs;
+  const isFull = !!list && list.used >= list.max;
+  const picker = useRef<HTMLInputElement>(null);
+
+  // It got its row, arrived or failed: the list looks different now.
+  const step = upload.now && [mine, upload.now.error].join();
+  const last = useRef({ step, mine });
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only when the upload takes a step
+  useEffect(() => {
+    if (last.current.step === step) return;
+    if (last.current.mine) watch.sent(last.current.mine);
+    last.current = { step, mine };
+    pdfs.setFrom(0); // new ones come first
+    pdfs.reload();
+  }, [step]);
+
+  const uploadButton = (
+    <Button disabled={isFull || upload.isBusy} onClick={() => picker.current?.click()}>
+      Upload a PDF
+    </Button>
+  );
+
+  return (
+    <section className="flex flex-col gap-3">
+      <input
+        ref={picker}
+        type="file"
+        accept="application/pdf,.pdf"
+        aria-label="Choose a PDF"
+        hidden
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          event.target.value = ""; // the same file can be chosen again
+          if (file) upload.start(file);
+        }}
+      />
+      {list && list.total > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-small text-ink-muted">
+            {list.used} of the {list.max} PDFs in your plan
+          </p>
+          {uploadButton}
+        </div>
+      )}
+      {isFull && !upload.isBusy && <p>Your plan is full. Remove a PDF to add a new one.</p>}
+      {upload.now && <UploadCard now={upload.now} />}
+      <ListView
+        of={pdfs}
+        what="PDFs"
+        empty={
+          !upload.isBusy && (
+            <EmptyState
+              icon={<FileText size={32} aria-hidden />}
+              title="No PDFs yet"
+              action={uploadButton}
+            >
+              Upload a price list, a menu or a brochure of up to 10 MB. Your bot will learn it.
+            </EmptyState>
+          )
+        }
+      >
+        {list?.rows.map((pdf) =>
+          pdf.id === mine ? null : (
+            <PdfRow
+              key={pdf.id}
+              pdf={pdf}
+              waited={watch.waited(pdf)}
+              sent={() => {
+                watch.sent(pdf.id);
+                pdfs.reload();
+              }}
+              remove={() => setRemoving(pdf)}
+            />
+          ),
+        )}
+      </ListView>
+      {removing && (
+        <RemoveBox
+          what="PDF"
+          sourceId={removing.id}
+          name={removing.title ?? ""}
+          note="We delete the file too."
+          close={(changed) => {
+            setRemoving(undefined);
+            if (changed) pdfs.reload();
+          }}
+        />
+      )}
+    </section>
+  );
+}
+
+function UploadCard({ now }: { now: NonNullable<ReturnType<typeof useUpload>["now"]> }) {
+  if (now.error) {
+    return (
+      <Card className="flex flex-col items-start gap-3">
+        <p className="w-full font-semibold break-words">{now.name}</p>
+        <p role="alert" className="text-small font-semibold text-error">
+          {now.error}
+        </p>
+        {now.tryAgain && <Button onClick={now.tryAgain}>Try again</Button>}
+      </Card>
+    );
+  }
+  return (
+    <Card className="flex flex-col gap-3">
+      <p className="w-full font-semibold break-words">{now.name}</p>
+      <Progress label="Uploading your PDF" value={now.percent} max={100} />
+      <p className="text-small text-ink-muted">
+        {now.percent < 100
+          ? `Uploading: ${now.percent}%. Keep PlugReply open until it's done.`
+          : "Almost done…"}
+      </p>
+    </Card>
+  );
+}
+
+type State = { tone: "success" | "error" | "info"; badge: string; help?: string; again?: boolean };
+
+const unfinished: State = {
+  tone: "error",
+  badge: "Not finished",
+  help: "The upload didn't finish. Remove it and upload the PDF again.",
+};
+const failed = (help: string, again = false): State => ({
+  tone: "error",
+  badge: "Couldn't read",
+  help,
+  again,
+});
+const failures: Partial<Record<PdfReason, State>> = {
+  not_uploaded: unfinished,
+  not_a_pdf: failed("This file isn't a PDF. Remove it and choose another one."),
+  locked: failed("This PDF has a password. Save it without one, then upload it again."),
+  no_text: failed(
+    "We couldn't read text in this PDF. It may hold only pictures. Type the important parts as answers.",
+  ),
+  unreadable: failed(
+    "We couldn't open this PDF. Save it again as a new PDF and upload that.",
+    true,
+  ),
+  daily_limit: failed("Your bot can't learn more today. Please try again tomorrow.", true),
+};
+
+/** What is going on with a PDF, and whether trying again can help. */
+function stateOf({ status, status_reason: reason }: Pdf, waited: number): State {
+  if (status === "learned") {
+    return {
+      tone: "success",
+      badge: "Learned",
+      help:
+        reason === "cut_short"
+          ? "This PDF is very long, so your bot learned only the first part. Upload the rest as a PDF of its own."
+          : undefined,
+    };
+  }
+  if (status === "pending" && reason === "uploading") {
+    // The file may be there, when only the last step got lost. So trying again can help.
+    if (waited >= slowUploadMs) return { ...unfinished, again: true };
+    return {
+      tone: "info",
+      badge: "Uploading",
+      help: "It's being uploaded on another screen. If you closed that one, remove this and upload the PDF again.",
+    };
+  }
+  if (status === "pending") {
+    let help = "Your bot is reading it.";
+    if (waited >= slowMs) help = "This is taking a bit longer.";
+    if (waited >= lateMs) help = "This is taking longer than it should.";
+    return { tone: "info", badge: "Waiting", help, again: waited >= lateMs };
+  }
+  return (
+    failures[reason as PdfReason] ??
+    // Also when the queue refuses. It doesn't say if its free amount for the day is used up.
+    failed(
+      "Something went wrong. Please try again. If it still doesn't work, try a shorter PDF, or try again tomorrow.",
+      true,
+    )
+  );
+}
+
+function PdfRow(props: { pdf: Pdf; waited: number; sent: () => void; remove: () => void }) {
+  const { pdf } = props;
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string>();
+  const { tone, badge, help, again } = stateOf(pdf, props.waited);
+  const title = pdf.title ?? "";
+
+  async function tryAgain() {
+    setBusy(true);
+    setError(await send("POST", `/api/sources/${pdf.id}/learn`));
+    setBusy(false);
+    props.sent();
+  }
+
+  return (
+    <li className="flex items-start gap-3 rounded-lg border border-border bg-surface p-4">
+      <div className="flex min-w-0 flex-1 flex-col items-start gap-2">
+        <p className="w-full font-semibold break-words">{title}</p>
+        <Badge tone={tone}>{badge}</Badge>
+        {help && <p className="text-small text-ink-muted">{help}</p>}
+        {again && (
+          <Button
+            variant="secondary"
+            aria-label={`Try again: ${title}`}
+            disabled={busy}
+            onClick={tryAgain}
+          >
+            {busy ? "One moment…" : "Try again"}
+          </Button>
+        )}
+        {error && (
+          <p role="alert" className="text-small font-semibold text-error">
+            {error}
+          </p>
+        )}
+      </div>
+      <Button
+        variant="ghost"
+        className="px-3"
+        aria-label={`Remove ${title}`}
+        onClick={props.remove}
+      >
+        <Trash2 size={20} aria-hidden />
+      </Button>
+    </li>
+  );
+}

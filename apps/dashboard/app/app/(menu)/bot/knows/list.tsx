@@ -52,7 +52,7 @@ export function useList<List extends Part>(
 /** The list with its loading, error and empty states, and Back and Next. */
 export function ListView(props: {
   of: ReturnType<typeof useList<Part>>;
-  /** "pages" or "answers" */
+  /** "pages", "PDFs" or "answers" */
   what: string;
   empty: ReactNode;
   children: ReactNode;

@@ -28,7 +28,7 @@ cp workers/learn/.dev.vars.example workers/learn/.dev.vars
 pnpm dev
 ```
 
-To sign in on your computer, start the small local Supabase (about 200 MB of memory) and put the publishable key it prints into `.env.local`. The sign-in emails arrive at http://localhost:54624, not in a real mailbox. `pnpm db:stop` stops it.
+To sign in on your computer, start the small local Supabase (about 200 MB of memory) and put the publishable key it prints into `.env.local`. The sign-in emails arrive at http://localhost:54624, not in a real mailbox. `pnpm db:stop` stops it. To work on PDFs, use `pnpm stack:start:files` instead: it also starts the part that keeps files.
 
 ```bash
 pnpm stack:start

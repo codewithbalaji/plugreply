@@ -1,6 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 
-// Needs the local Supabase (pnpm stack:start), a dashboard build made with its settings, and its secret key in
+// Needs the local Supabase (pnpm stack:start:files), a dashboard build made with its settings, and its secret key in
 // apps/dashboard/.env.local and workers/learn/.dev.vars. CI does all three.
 export default defineConfig({
   testDir: ".",

@@ -3,7 +3,7 @@ import { z } from "zod";
 /** How many times the run had waited when the message was sent. An older message is dropped. None means 0. */
 const round = z.int().min(0).optional();
 
-/** Messages in the learning queue. One page or answer per message (docs/02). */
+/** Messages in the learning queue. One page, answer or PDF per message (docs/02). */
 export const learnMessage = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("discover"), jobId: z.uuid(), round }),
   z.strictObject({
@@ -15,10 +15,11 @@ export const learnMessage = z.discriminatedUnion("type", [
     robots: z.enum(["closed", "ask"]).optional(),
   }),
   z.strictObject({ type: z.literal("faq"), sourceId: z.uuid() }),
+  z.strictObject({ type: z.literal("pdf"), sourceId: z.uuid() }),
 ]);
 export type LearnMessage = z.infer<typeof learnMessage>;
 /** The messages that belong to a run over a website. */
-export type RunMessage = Exclude<LearnMessage, { type: "faq" }>;
+export type RunMessage = Exclude<LearnMessage, { type: "faq" | "pdf" }>;
 
 /** Why a page was skipped or couldn't be read. The screens turn these codes into words. */
 export type SourceReason =
@@ -31,6 +32,18 @@ export type SourceReason =
   | "no_text" // empty without JavaScript
   | "could_not_open" // timeout, error, or refused
   | "stopped" // the worker was stopped halfway, or the run ended early
+  | "daily_limit"; // the day's free AI is used up
+
+/** What is special about a PDF, or why it couldn't be read. */
+export type PdfReason =
+  | "uploading" // the file isn't here yet
+  | "not_uploaded" // we looked, and there was no file
+  | "not_a_pdf" // its first letters aren't %PDF-. The file is deleted
+  | "locked" // it has a password
+  | "unreadable" // damaged, or the reader failed every time
+  | "no_text" // only pictures of pages
+  | "cut_short" // learned, but only its first part
+  | "stopped" // the worker was stopped, or the queue refused the message
   | "daily_limit"; // the day's free AI is used up
 
 /** Why a whole run failed. */

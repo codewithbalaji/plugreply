@@ -1,7 +1,14 @@
 // @vitest-environment node
 import { beforeEach, expect, test, vi } from "vitest";
 import { answers } from "../../../../test/fake-db";
-import { called, functions, getUser, problem, startServer } from "../../../../test/fake-server";
+import {
+  called,
+  functions,
+  getUser,
+  problem,
+  startServer,
+  storage,
+} from "../../../../test/fake-server";
 import { DELETE } from "./route";
 
 vi.mock("next/headers", async () => (await import("../../../../test/fake-server")).nextHeaders);
@@ -31,6 +38,33 @@ test("a page is removed with the signed-in owner's own account", async () => {
   expect(called()).toEqual([
     ["delete_source", { p_account_id: "account-a", p_source_id: sourceId }],
   ]);
+});
+
+const file = "pdf/account-a/1.pdf";
+const removed = ["delete_source", { p_account_id: "account-a", p_source_id: sourceId }];
+
+test("a PDF's file is deleted too, and older ones once more", async () => {
+  functions.delete_source = file;
+  functions.old_files = ["pdf/account-a/old.pdf"];
+  expect((await remove()).status).toBe(200);
+  expect(called()).toEqual([
+    removed,
+    ["DELETE private-files", { prefixes: [file] }],
+    ["old_files", { p_account_id: "account-a" }],
+    ["DELETE private-files", { prefixes: ["pdf/account-a/old.pdf"] }],
+    ["forget_files", { p_account_id: "account-a", p_file_keys: ["pdf/account-a/old.pdf"] }],
+  ]);
+});
+
+test("when the file can't be deleted the PDF is gone all the same, and its name is kept for later", async () => {
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  functions.delete_source = file;
+  functions.old_files = ["pdf/account-a/old.pdf"];
+  storage.broken = true;
+  expect((await remove()).status).toBe(200);
+  expect(called().map(([name]) => name)).not.toContain("forget_files");
+  expect(log.mock.calls.join()).toContain("files_not_removed");
+  expect(log.mock.calls.join()).not.toContain("account-a");
 });
 
 test("somebody else's page, or no page at all, isn't found", async () => {
