@@ -79,9 +79,11 @@ pnpm db:reset | pnpm db:types | pnpm build:widget | pnpm evals
 
 - The laptop runs out of memory. Run heavy things (dashboard build, local Supabase, all pgTAP tests, Playwright) in CI. If one must run here, ask first and run one at a time.
 - When the local database already runs, test new SQL lightly: one `psql` session with `begin; <new migration>; <test file>; rollback;`. It changes nothing and needs no reset.
+- Before you push a new pgTAP file, check its own setup rows against the tables' checks and the test plan's limits: one refused row stops the whole file, and cost us two CI rounds.
 - The default Cloudflare and Supabase sign-ins here are work accounts without PlugReply. Use the wrangler profile `plugreply` (`--profile plugreply`), and never change anything in the default ones.
 - Python isn't installed. Use Node for scripts that edit files.
 - The docs use curly apostrophes (’) and the code uses straight ones ('). Search for both.
+- To test something from Cloudflare without deploying, run a tiny Worker with `wrangler dev --remote --profile plugreply` and stop it after. It ran from Chennai; the real worker may run elsewhere.
 
 ### Keep the context small
 

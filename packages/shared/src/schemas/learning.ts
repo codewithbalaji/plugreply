@@ -1,9 +1,19 @@
 import { z } from "zod";
 
+/** How many times the run had waited when the message was sent. An older message is dropped. None means 0. */
+const round = z.int().min(0).optional();
+
 /** Messages in the learning queue. One page per message (docs/02). */
 export const learnMessage = z.discriminatedUnion("type", [
-  z.strictObject({ type: z.literal("discover"), jobId: z.uuid() }),
-  z.strictObject({ type: z.literal("page"), jobId: z.uuid(), sourceId: z.uuid() }),
+  z.strictObject({ type: z.literal("discover"), jobId: z.uuid(), round }),
+  z.strictObject({
+    type: z.literal("page"),
+    jobId: z.uuid(),
+    sourceId: z.uuid(),
+    round,
+    /** Left out when robots.txt lets us in. "ask": the page has to look by itself. */
+    robots: z.enum(["closed", "ask"]).optional(),
+  }),
 ]);
 export type LearnMessage = z.infer<typeof learnMessage>;
 
@@ -25,6 +35,7 @@ export type JobError =
   | "website_closed" // it doesn't open
   | "blocked" // robots.txt closes the whole website
   | "other_site" // it opens as another website; error_detail holds that host
+  | "refused" // it keeps telling us to wait, or says no. The run rests for an hour
   | "nothing_read"
   | "daily_limit"
   | "timed_out" // no progress for 15 minutes

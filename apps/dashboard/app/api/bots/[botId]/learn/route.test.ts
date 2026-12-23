@@ -94,11 +94,12 @@ test("a new address is saved before the run starts", async () => {
   });
 });
 
-test("when today's runs are used up, the owner hears that the new address is saved", async () => {
+test("when it is too soon, the owner hears that the address is saved, with words that fit the same address too", async () => {
   functions.create_job = new Error("TOO_SOON");
   const [status, error] = await problem(await learn({ website: "new.in" }));
   expect([status, error.code]).toEqual([429, "TOO_SOON"]);
-  expect(error.message).toMatch(/new address is saved/);
+  expect(error.message).toMatch(/^Your address is saved.*once an hour, and 10 times a day/);
+  expect(error.message).not.toMatch(/new|tomorrow|today/);
   functions.create_job = new Error("JOB_RUNNING");
   expect((await problem(await learn({ website: "new.in" })))[1].message).toMatch(/still learning/);
 });

@@ -1,0 +1,132 @@
+# Reading ordinary websites better
+
+Status: **approved by Balaji on 23 Dec 2026, with all suggestions** · Written 23 Dec 2026 · Not started; it comes after Shopify pull request A
+
+**Goal:** the bot knows what visitors ask most (phone, address, prices, products), and the owner is never told "Learned" about an empty page.
+
+**Why:** we tried our reader on 13 small Indian business websites. 8 were read well, 2 partly, 3 not. Scrapy found the same pages and text, so we keep our own reader and fix it.
+
+**Done when:**
+
+- [ ] An owner with a free Google Sites or Wix address is told at once that it can't work, and why
+- [ ] A phone number that is only at the bottom of the home page can be found by the search
+- [ ] A page that is nearly empty says "Couldn't read"
+- [ ] A shop's first 50 pages hold products before blog posts
+
+## The flow in one picture
+
+```mermaid
+flowchart TD
+    A["Owner types the address"] --> B{"Free Google Sites<br/>or Wix address?"}
+    B -- Yes --> C["Say why it can't work,<br/>and what to use instead"]
+    B -- No --> D["Find the pages"]
+    D --> E["Put them in order: home, delivery,<br/>contact and prices, other pages,<br/>products, then blog posts"]
+    E --> F["Read a page"]
+    F --> G{"Enough words?"}
+    G -- No --> H["Couldn't read this page"]
+    G -- Yes --> I["Save it. From the home page,<br/>also the top and bottom parts"]
+    I --> J["Bot knows the phone,<br/>the address and the products"]
+    H --> K["Owner adds an answer<br/>(part E)"]
+
+    classDef owner fill:#CCFBF1,stroke:#0F766E,color:#134E4A
+    classDef problem fill:#FEF3C7,stroke:#B45309,color:#78350F
+    class A,J,K owner
+    class C,H problem
+```
+
+Green: what the owner does or sees. Yellow: something can't work, and we say so. Purple: what PlugReply does by itself.
+
+## Decisions for Balaji
+
+Balaji said "yes to all" on 23 Dec 2026. They are recorded in `docs/decisions/`.
+
+| # | Question | My suggestion | Why |
+| --- | --- | --- | --- |
+| 1 | Free addresses such as `sites.google.com/view/shop` and `name.wixsite.com/shop`: read them, or say that they can't work? | Say it clearly now. Don't build reading them | **Our chat button couldn't work there anyway.** Wix allows extra code only with your own domain, which needs a paid Wix plan. Google Sites puts code in a closed box inside the page. Reading them would be a big change for a bot nobody can use |
+| 2 | Take the top and bottom of which pages? | Only the home page | Phone and address are the same on every page. On one shop, keeping them everywhere made the text 64% longer and full of repeats |
+| 3 | When is a page "nearly empty"? | Fewer than 40 letters and numbers below the title | The empty app in our test had 9. A guess, easy to change |
+
+## The fixes, best first
+
+I checked each cause in our code.
+
+### 1. Free addresses with a path
+
+- **The owner notices:** "We couldn't open your website", though it opens on their phone.
+- **Cause:** we keep only the name before the first `/`. For Google Sites that is Google's own front page.
+- **Fix now:** `createBotRequest` in `packages/shared/src/schemas/bots.ts` refuses `sites.google.com` and names ending in `.wixsite.com`, with the words below. The same check serves setup and "Change the address". Free addresses with a name of their own (`shop.blogspot.com`, Zoho, Netlify) keep working.
+- **Words:** "PlugReply doesn't work with free Google Sites or Wix addresses yet. You need a web address of your own, like yourbusiness.in."
+- **Check:** Vitest for both, with and without a path, and for Blogger and Zoho, which stay allowed.
+
+**If we ever read them,** a path touches all of this. That is why it isn't a small fix:
+
+| Place | What would change |
+| --- | --- |
+| `websiteHost`, `bots.website_url` and its check | Both hold a name only |
+| `change_website`, `name_business`, the two starting names | They build the business's name from the address |
+| `allowed_domains`, and "is it live on your website" | They hold names only. `sites.google.com` would allow the bot on **everybody's** Google Site |
+| "Same website" in `fetch-page.ts` and `addresses.ts` | Must stay inside the path, or we would read other people's websites |
+| `discover.ts`: first page, sitemap, and "sent to the home page" | All start at `/` |
+| `robots.txt` | Stays at the front, for the whole of Google Sites |
+
+### 2. Contact details only at the bottom of the page
+
+- **The owner notices:** the bot doesn't know the phone number, email or address (3 of 13 websites).
+- **Cause:** Cloudflare's text converter drops `<header>` and `<footer>` unless we name the parts we want. `packages/ai/src/index.ts` names none.
+- **Check this first, before any code:** the real converter, with and without `cssSelector: "body"`, on the made-up shop's home page. Our "Search score" button on GitHub already uses the real AI, so it can show this. Our test only had a stand-in for it.
+- **Fix:** `toMarkdown` gets a way to ask for the whole page. `page.ts` uses it for the home page only. `chunkVersion` in `packages/shared/src/chunks.ts` goes up, so "Learn again" saves the new text.
+- **Check:** the made-up shop gets a phone number only in its footer, and a question that needs it. The search score stays at 45 of 50 or more.
+
+### 3. A nearly empty page says "Learned"
+
+- **The owner notices:** "Learned", but the bot knows nothing from that page. This happens with websites that need JavaScript.
+- **Cause:** in `page.ts` one letter below the title is enough.
+- **Fix:** ask for 40. The reason on screen becomes "We found almost no words on this page."
+- **Check:** Vitest: 9 letters fail, a short contact page in English, Hindi and Tamil passes.
+- It makes us honest; it doesn't read the page. Product pages with only their products missing still pass.
+
+### 4. The wrong 50 pages
+
+- **The owner notices:** the bot knows the blog but no products. On one shop, 24 of the first 50 were blog posts, and none was a product.
+- **Cause:** in `addresses.ts`, products, blog posts and all other pages get the same place: 0. WordPress posts often have an ordinary address, such as `/my-post/`, so the address alone can't tell.
+- **Fix:** other pages 10, products 5, blog posts 0. A page from a sitemap list of posts counts as a blog post, in `discover.ts`. Careful: WordPress calls its lists `wp-sitemap-posts-page-1` and `wp-sitemap-posts-product-1`, so "posts" in the name isn't enough.
+- "contacts" joins the important words, and "feeds" the places we skip.
+- **Check:** Vitest with the lists of WordPress, WooCommerce and Shopify.
+
+## Steps
+
+| Pull request | Holds | Files |
+| --- | --- | --- |
+| **1.** `fix/honest-reading` | Fixes 1, 3 and 4 | `schemas/bots.ts`, `page.ts`, `addresses.ts`, `discover.ts`, `learning-words.ts` |
+| **2.** `feat/contact-details` | Fix 2, after its check | `packages/ai`, `page.ts`, `chunks.ts`, `evals/` |
+
+After each merge: "Learn again" on `www.bkads.in` on dev, and compare what it knows.
+
+## What you do
+
+- [ ] Say yes or no to the decisions
+- [ ] Say yes before I press the "Search score" button for fix 2. It uses a little of the day's free AI
+
+## Risks
+
+| Risk | What we do |
+| --- | --- |
+| The converter's option doesn't work as its page says | We find out first. Then we take the footer out ourselves, or leave it |
+| The bottom of the home page brings menus and rubbish into the search | `pageText` already drops lines that are only menu links. The search score must not fall |
+| A short but useful page is called empty | 40 letters is about one line. The owner can add an answer (part E) |
+| Learning everything again uses the free AI | Only when an owner presses "Learn again", and 50 pages cost under 1% of a day |
+
+## Not in this plan
+
+- **Packed sitemaps (`.xml.gz`).** Ours can't read them, but none of the 13 websites had one.
+- **Websites that need JavaScript** (2 of 13). They need a real browser; Cloudflare's free one has 10 minutes a day. Look again when owners ask.
+- **A website that checks for bots** (1 of 13): we don't get around it. **A hacked home page** (1 of 13): no small, safe fix.
+- **Leftover pages of a website's theme:** the owner can remove them already.
+
+## Review notes (Claude, 23 Dec 2026)
+
+- I first planned to read addresses with a path, because the test called it the most serious problem. Then I checked whether our button can be put there at all. It can't.
+- 13 websites show which problems exist, not how common they are. No Squarespace website, no Wix website with its own domain and no website fully in Tamil was tried.
+- **Not proven:** the converter's option, the number 40, and the time our real worker needs on heavy pages.
+
+**Sources:** the experiment of 23 Dec 2026; Cloudflare on [how pages become text](https://developers.cloudflare.com/workers-ai/features/markdown-conversion/how-it-works/) and [its options](https://developers.cloudflare.com/workers-ai/features/markdown-conversion/conversion-options/); Wix on [extra code](https://support.wix.com/en/article/embedding-custom-code-on-your-site) and [plans](https://support.wix.com/en/article/wix-premium-plans); [code on Google Sites](https://steegle.com/google-sites/how-to/insert-custom-code) (not Google's own page).

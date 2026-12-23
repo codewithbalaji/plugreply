@@ -155,10 +155,44 @@ export async function setSourceStatus(
   });
 }
 
-/** True when this page was the last one and closed the run. */
+/** The run's round and the seconds it still has to wait (null: it isn't waiting). Undefined when it has ended. */
+export async function getRound(
+  db: Db,
+  { jobId }: { jobId: string },
+): Promise<{ round: number; secondsLeft: number | null } | undefined> {
+  const [row] = await call(db, "get_round", { p_job_id: jobId });
+  return row && { round: row.round, secondsLeft: row.seconds_left };
+}
+
+/**
+ * The website asked us to wait. Gives the seconds the whole run waits, or null when this round's wait
+ * has already started or the run ends here.
+ */
+export function pauseJob(
+  db: Db,
+  /** `sourceId` is the page that was refused, when it was one. */
+  pause: { jobId: string; round: number; seconds: number; sourceId?: string },
+): Promise<number | null> {
+  return call(db, "pause_job", {
+    p_job_id: pause.jobId,
+    p_round: pause.round,
+    p_seconds: pause.seconds,
+    p_source_id: pause.sourceId, // left out when undefined
+  });
+}
+
+/** Ends the wait. True only for the first message that asks. */
+export function resumeJob(
+  db: Db,
+  { jobId, round }: { jobId: string; round: number },
+): Promise<boolean> {
+  return call(db, "resume_job", { p_job_id: jobId, p_round: round });
+}
+
+/** True when this page closed the run. "refused": the website said no to this page (403). */
 export function finishJobStep(
   db: Db,
-  step: { jobId: string; sourceId: string; outcome: "done" | "skipped" | "failed" },
+  step: { jobId: string; sourceId: string; outcome: "done" | "skipped" | "failed" | "refused" },
 ): Promise<boolean> {
   return call(db, "finish_job_step", {
     p_job_id: step.jobId,

@@ -2,24 +2,29 @@ import type { JobError, LearnMessage } from "@plugreply/shared/schemas/learning"
 import { websiteHost } from "@plugreply/shared/website";
 import { pageAddress, pageKey, priority, sitemapAddresses } from "./addresses";
 import { type Deps, TryAgain } from "./deps";
-import { createVisitor } from "./fetch-page";
+import { createVisitor, type Opened } from "./fetch-page";
 import { businessName, readHtml } from "./read-html";
 import { rulesFrom } from "./robots";
 
-// Cloudflare's free plan allows 50 requests a run. 26 for the website and DNS, 4 for the
+// Cloudflare's free plan allows 50 requests a run. 25 for the website and DNS, 5 for the
 // database, and 20 batches of 100 messages for the biggest plan's 2,000 pages.
-const visitorRequests = 26;
+const visitorRequests = 25;
 const maxPages = 2000;
 const maxBlocked = 50;
 const maxSitemaps = 10;
 const maxFollowed = 20;
 const maxFollowedBytes = 4 * 1024 * 1024; // reading links in more than this could use up the CPU time
 const batchSize = 100;
+const maxRefusals = 4; // in a row, the same as in the database
 
 const shopifyPolicies = ["shipping-policy", "refund-policy", "privacy-policy", "terms-of-service"];
 
 /** Finds the pages of a website and queues one message for each. Safe to run twice. */
-export async function discover(jobId: string, last: boolean, deps: Deps): Promise<string> {
+export async function discover(
+  { jobId, round = 0 }: { jobId: string; round?: number },
+  last: boolean,
+  deps: Deps,
+): Promise<string> {
   const { store } = deps;
   const job = await store.getJob({ jobId });
   if (!job || !["queued", "running"].includes(job.status)) return "ignored";
@@ -30,13 +35,52 @@ export async function discover(jobId: string, last: boolean, deps: Deps): Promis
   };
   const closed = () => {
     if (!last) throw new TryAgain();
-    return fail("website_closed");
+    // After a refusal the address is right: the website still keeps us out.
+    return fail(round > 0 ? "refused" : "website_closed");
   };
 
   const site = websiteHost(job.websiteUrl);
   if (!site) return fail("website_closed");
-  const visitor = createVisitor({ ...deps.visits, site, requests: visitorRequests });
+  const hasPages = job.status === "running";
+  const visitor = createVisitor({ ...deps.visits, site, requests: visitorRequests, hasPages });
   const openRobots = (from: URL) => visitor.open(new URL("/robots.txt", from).href, "robots");
+
+  type Found = Awaited<ReturnType<typeof store.addSources>>;
+  type Rules = NonNullable<ReturnType<typeof rulesFrom>>;
+  /** One message for each page. The rules of `from` are checked here, once for all of them. */
+  const send = async (sources: Found, from: URL, { allows }: Rules) => {
+    const messages = sources.map(({ sourceId, url }, index) => {
+      const page = new URL(url);
+      const robots =
+        page.origin !== from.origin ? "ask" : allows(page) ? undefined : ("closed" as const);
+      return {
+        body: { type: "page", jobId, sourceId, round, robots } satisfies LearnMessage,
+        // After a wait we go slowly.
+        delaySeconds: round > 0 ? index * 10 : index,
+      };
+    });
+    try {
+      for (let i = 0; i < messages.length; i += batchSize) {
+        await deps.queue.sendBatch(messages.slice(i, i + batchSize));
+      }
+    } catch (error) {
+      if (!last) throw error;
+      // Four refusals in a row: the day's free queue limit is used up.
+      return fail("daily_limit");
+    }
+    return "queued";
+  };
+
+  if (hasPages) {
+    // The pages are known already. One careful knock, and on with the ones that still wait.
+    const waiting = await store.addSources({ jobId, pages: [] });
+    // Unread pages come first, and they have the address the website really uses.
+    const first = waiting[0];
+    if (!first) return "ignored";
+    const from = new URL(first.url);
+    const rules = rulesFrom(await openRobots(from));
+    return rules ? send(waiting, from, rules) : closed();
+  }
 
   let start = new URL("/", job.websiteUrl);
   let robots = await openRobots(start);
@@ -70,6 +114,7 @@ export async function discover(jobId: string, last: boolean, deps: Deps): Promis
         homePage = await readHtml(opened.body);
       }
     } else if (opened.reason === "other_site") return fail("other_site", opened.host);
+    else if (opened.no) return fail("refused");
     else if (opened.retry) return closed();
     // A home page that is too big doesn't stop us from reading the others.
     else if (opened.reason !== "too_big") return fail("website_closed");
@@ -84,6 +129,13 @@ export async function discover(jobId: string, last: boolean, deps: Deps): Promis
   };
   add("/");
 
+  let refusals = 0;
+  /** True at the 4th plain "no" in a row. */
+  const isRefused = (answer: Opened) => {
+    refusals = !answer.ok && answer.no ? refusals + 1 : 0;
+    return refusals === maxRefusals;
+  };
+
   // The list grows while we walk it: a sitemap can point to other sitemaps.
   const sitemaps = new Set(rules.sitemaps);
   const usual = new URL("/sitemap.xml", home);
@@ -92,6 +144,7 @@ export async function discover(jobId: string, last: boolean, deps: Deps): Promis
   for (const address of sitemaps) {
     if (opened++ === maxSitemaps) break;
     const sitemap = await visitor.open(address, "sitemap");
+    if (isRefused(sitemap)) return fail("refused");
     if (!sitemap.ok) {
       // Without the list we could learn one page and call it done. No requests left isn't its fault.
       if (sitemap.retry && !last && visitor.left > 0) throw new TryAgain();
@@ -119,6 +172,7 @@ export async function discover(jobId: string, last: boolean, deps: Deps): Promis
     for (const url of follow) {
       if (visitor.left === 0 || bytes > maxFollowedBytes) break;
       const page = await visitor.open(url.href, "page");
+      if (isRefused(page)) return fail("refused");
       if (!page.ok) continue;
       bytes += page.body.byteLength;
       addLinks(await readHtml(page.body), page.url);
@@ -142,18 +196,5 @@ export async function discover(jobId: string, last: boolean, deps: Deps): Promis
 
   const blocked = ranked.filter((page) => page.blocked).slice(0, maxBlocked);
   const sources = await store.addSources({ jobId, pages: [...open, ...blocked] });
-  const messages = sources.map(({ sourceId }, index) => ({
-    body: { type: "page", jobId, sourceId } satisfies LearnMessage,
-    delaySeconds: index, // a learned page takes 2 visits: the rules and the page
-  }));
-  try {
-    for (let i = 0; i < messages.length; i += batchSize) {
-      await deps.queue.sendBatch(messages.slice(i, i + batchSize));
-    }
-  } catch (error) {
-    if (!last) throw error;
-    // Four refusals in a row: the day's free queue limit is used up.
-    return fail("daily_limit");
-  }
-  return "queued";
+  return send(sources, home, rules);
 }

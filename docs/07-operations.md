@@ -182,6 +182,7 @@ An operator view at `/app/ops`, visible only to accounts listed in the `settings
 | --- | --- |
 | Workers AI daily allowance used up | Chat answers fall back to contact options automatically. If it happens twice in a week, that’s the signal to move to Workers Paid ($5 a month) |
 | Supabase paused (dev) | Restore from the Supabase dashboard; check `keepalive.yml` ran |
+| An owner’s website keeps refusing us (`refused` in `jobs.error`) | Look for `visit_refused` in the Worker’s logs. `x-request-id` and `Retry-After`: the website’s own limit. `cf-mitigated`: Cloudflare stopped us. Never try to get around it; see `plans/shopify-websites.md` |
 | Queue messages in a dead-letter queue | Open the operator view, read the error, fix, then re-queue with `pnpm ops:requeue <jobId>` |
 | A business reports wrong answers | Read the chat, add an FAQ for them or fix their pages; if it’s the model, add the question to the golden set |
 | A webhook didn’t update a plan | Check `webhook_events`; replay from Dodo’s dashboard; never change `plan_id` by hand without a matching Dodo record |

@@ -15,8 +15,13 @@ const pollMs = 3000;
 // The same as in create_job, which then lets a new run start.
 // shortcut: trusts the phone's clock, let the database decide if owners see "stopped early" too soon
 const deadMs = 15 * 60_000;
+// After a website refused us, create_job lets it rest this long.
+const restMs = 60 * 60_000;
 
 const count = (n: number) => (n === 1 ? "1 page" : `${n} pages`);
+/** "4:30 PM", in the phone's own time. */
+const clock = (time: number) =>
+  new Date(time).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
 
 /** The bot's newest run and how many pages it knows. Asks again every 3 seconds while a run is going. */
 export function useLearning() {
@@ -37,6 +42,7 @@ export function useLearning() {
       setFailed(!found);
       // Without internet for a moment, it keeps asking.
       if (!found || found.running) timer = setTimeout(load, pollMs);
+      else if (found.restsUntil) timer = setTimeout(load, found.restsUntil - Date.now()); // Try again comes back
     }
     load();
     return () => {
@@ -76,7 +82,9 @@ async function read(botId: string) {
   const [jobs, pages] = await Promise.all([
     db
       .from("jobs")
-      .select("status, total, done, skipped, failed, left_out, error, error_detail, updated_at")
+      .select(
+        "status, total, done, skipped, failed, left_out, error, error_detail, updated_at, paused_until, finished_at",
+      )
       .eq("bot_id", botId)
       .order("created_at", { ascending: false })
       .limit(1),
@@ -90,17 +98,28 @@ async function read(botId: string) {
   if (jobs.error || pages.error) throw jobs.error ?? pages.error;
   let job = jobs.data[0];
   let running = job?.status === "queued" || job?.status === "running";
-  if (job && running && Date.now() - Date.parse(job.updated_at) > deadMs) {
-    job = { ...job, status: "failed", error: "timed_out" };
-    running = false;
+  if (job && running) {
+    // A run that waits for the website is alive.
+    const alive = Math.max(Date.parse(job.updated_at), Date.parse(job.paused_until ?? "") || 0);
+    if (Date.now() - alive > deadMs) {
+      job = { ...job, status: "failed", error: "timed_out" };
+      running = false;
+    }
   }
-  return { job, running, known: pages.count ?? 0 };
+  const rested = job?.error === "refused" ? Date.parse(job.finished_at ?? "") + restMs : 0;
+  return {
+    job,
+    running,
+    known: pages.count ?? 0,
+    /** Until then a new run is refused, because the website limits visits. */
+    restsUntil: rested > Date.now() ? rested : undefined,
+  };
 }
 
 /** What the bot is learning, has learned, or couldn't. `action` is the button once it is done. */
 export function LearningCard({ learning, action }: { learning: Learning; action?: ReactNode }) {
   const { bot } = useOwner();
-  const { job, running, known = 0, start } = learning;
+  const { job, running, known = 0, restsUntil, start } = learning;
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
   const [changing, setChanging] = useState(false);
@@ -152,6 +171,12 @@ export function LearningCard({ learning, action }: { learning: Learning; action?
           value={job.total ? read : undefined}
           max={job.total || undefined}
         />
+        {job.paused_until && (
+          <p>
+            Your website asked us to slow down. We'll go on{" "}
+            {Date.parse(job.paused_until) > Date.now() ? "in a few minutes" : "in a moment"}.
+          </p>
+        )}
         <p className="text-ink-muted">You can close this page. We'll keep reading.</p>
       </Card>
     );
@@ -175,7 +200,7 @@ export function LearningCard({ learning, action }: { learning: Learning; action?
       <WebsiteForm start={other} save={begin} />
     ) : (
       <div className="flex flex-wrap gap-3">
-        {startButton(words)}
+        {!restsUntil && startButton(words)}
         {/* Pages of two websites must never mix, so only while it knows none. */}
         {known === 0 && (
           <Button variant="secondary" onClick={() => setChanging(true)}>
@@ -199,16 +224,30 @@ export function LearningCard({ learning, action }: { learning: Learning; action?
 
   if (job.status !== "done") {
     const { title, help } = runWords(job.error);
+    const refused = job.error === "refused";
+    const halfway = refused && job.done > 0;
     return (
       <Card className="flex flex-col gap-4 break-words">
-        <h2 className="font-heading text-h3">{title}</h2>
+        <h2 className="font-heading text-h3">
+          {halfway ? "Your website didn't let us finish" : title}
+        </h2>
         <p>
           {other ? `${bot?.website_url} opens ${other}. ` : ""}
           {other && known > 0 ? "We can't move your bot to a new address yet." : help}
+          {refused &&
+            (restsUntil
+              ? ` You can try again after ${clock(restsUntil)}.`
+              : " You can try again now.")}
         </p>
-        {known > 0 && <p>Your bot still knows the {count(known)} it learned before.</p>}
+        {known > 0 && (
+          <p>
+            {halfway
+              ? `Your bot knows the ${count(known)} it has read. Next time we start with the others.`
+              : `Your bot still knows the ${count(known)} it learned before.`}
+          </p>
+        )}
         {problem}
-        {nextSteps("Try again")}
+        {(!restsUntil || known === 0) && nextSteps("Try again")}
       </Card>
     );
   }

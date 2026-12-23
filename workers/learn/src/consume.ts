@@ -1,7 +1,9 @@
 import { type LearnMessage, learnMessage } from "@plugreply/shared/schemas/learning";
 import type { Deps } from "./deps";
 import { discover } from "./discover";
+import { AskedToWait } from "./fetch-page";
 import { page } from "./page";
+import { mayVisit, pause } from "./rounds";
 
 const maxRetries = 3; // the same as in wrangler.jsonc
 
@@ -20,7 +22,9 @@ export async function consume(batch: MessageBatch, deps: Deps): Promise<void> {
     const log = { event: isDead ? "learn_dead" : "learn", type, jobId, attempt: message.attempts };
     try {
       const last = message.attempts > maxRetries;
-      const result = isDead ? await giveUp(parsed.data, deps) : await run(parsed.data, last, deps);
+      const result = isDead
+        ? await giveUp(parsed.data, deps)
+        : await run(parsed.data, message.attempts > 1, last, deps);
       console.log({ ...log, result, ms: Date.now() - started });
       message.ack();
     } catch (error) {
@@ -32,15 +36,24 @@ export async function consume(batch: MessageBatch, deps: Deps): Promise<void> {
   }
 }
 
-function run(message: LearnMessage, last: boolean, deps: Deps) {
-  return message.type === "discover"
-    ? discover(message.jobId, last, deps)
-    : page(message, last, deps);
+async function run(message: LearnMessage, again: boolean, last: boolean, deps: Deps) {
+  if (!(await mayVisit(message, { again, last }, deps))) return "ignored";
+  try {
+    return message.type === "discover"
+      ? await discover(message, last, deps)
+      : await page(message, last, deps);
+  } catch (error) {
+    if (error instanceof AskedToWait) return pause(message, error.seconds, last, deps);
+    throw error;
+  }
 }
 
 /** The Worker was stopped every time, so the run must not wait for this message any longer. */
-async function giveUp(message: LearnMessage, { store }: Deps): Promise<string> {
+async function giveUp(message: LearnMessage, deps: Deps): Promise<string> {
+  const { store } = deps;
   const { jobId } = message;
+  // The run has gone on without it.
+  if (!(await mayVisit(message, { again: true, last: true }, deps))) return "ignored";
   if (message.type === "discover") {
     await store.failJob({ jobId, error: "stopped" });
     return "stopped";

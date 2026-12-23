@@ -20,6 +20,8 @@ type Refused = {
   host?: string;
   /** Nobody answered, as when a website has no working https. */
   silent?: true;
+  /** A plain "no" (403). */
+  no?: true;
 };
 /** The body of a page is always UTF-8. */
 export type Opened = { ok: true; url: URL; body: ArrayBuffer } | Refused;
@@ -27,6 +29,21 @@ export type Opened = { ok: true; url: URL; body: ArrayBuffer } | Refused;
 const refused = (reason: SourceReason): Refused => ({ ok: false, reason, retry: false });
 export const tryLater: Refused = { ok: false, reason: "could_not_open", retry: true };
 const noAnswer: Refused = { ...tryLater, silent: true };
+
+/** The website asks us to slow down. This isn't about one page: the whole run has to wait. */
+export class AskedToWait extends Error {
+  constructor(readonly seconds: number) {
+    super();
+    this.name = "AskedToWait";
+  }
+}
+
+/** Seconds from now. 0 when the header is missing, in the past or makes no sense: then our own waits count. */
+export function retryAfter(header: string | null): number {
+  const value = header?.trim() ?? "";
+  const seconds = /^\d+$/.test(value) ? Number(value) : (Date.parse(value) - Date.now()) / 1000;
+  return Math.min(Math.max(Math.ceil(seconds) || 0, 0), 86_400);
+}
 
 export type VisitorOptions = {
   fetch: typeof fetch;
@@ -36,6 +53,8 @@ export type VisitorOptions = {
   appUrl: string;
   /** Outside requests allowed in this run: visits, redirects and DNS lookups. */
   requests: number;
+  /** The run has its pages, so the website was open: a 503 now means "too many", also without a time. */
+  hasPages?: boolean;
   /** Where the made-up shop really is. env.ts allows it only on a computer or in CI. */
   testOrigin?: string;
   timeoutMs?: number;
@@ -50,6 +69,7 @@ export function createVisitor({
   site,
   appUrl,
   requests,
+  hasPages = false,
   testOrigin,
   timeoutMs = 10_000,
   wait = (ms) => new Promise((done) => setTimeout(done, ms)),
@@ -121,14 +141,28 @@ export function createVisitor({
         continue;
       }
       if (!response.ok) {
-        // The number says why a website keeps us out: 429 is "too many visits", 403 is "no".
-        console.warn({ event: "visit_refused", kind, status });
+        // Says who refused: with a request id it was the website, with "mitigated" it was Cloudflare
+        // before the website saw us. The end of the ray is the city we came from.
+        const header = (name: string) => response.headers.get(name)?.slice(0, 100);
+        const wait = header("retry-after");
+        console.warn({
+          event: "visit_refused",
+          kind,
+          status,
+          requestId: header("x-request-id"),
+          retryAfter: wait,
+          mitigated: header("cf-mitigated"),
+          city: header("cf-ray")?.split("-")[1],
+        });
         await response.body?.cancel();
         if (status === 404 || status === 410) return refused("gone");
+        // 430 is Shopify's own "too many". A 503 can be a website that is down, or a server's own limit.
+        if (status === 429 || status === 430 || (status === 503 && (wait || hasPages))) {
+          throw new AskedToWait(retryAfter(wait ?? null));
+        }
+        if (status === 403) return { ...refused("could_not_open"), no: true as const };
         if (status >= 520) return noAnswer; // Cloudflare's own codes: it couldn't reach the website
-        return status >= 500 || status === 429 || status === 408
-          ? tryLater
-          : refused("could_not_open");
+        return status >= 500 || status === 408 ? tryLater : refused("could_not_open");
       }
       const contentType = response.headers.get("content-type") ?? "";
       const type = contentType.split(";")[0]?.trim().toLowerCase() ?? "";
@@ -148,7 +182,7 @@ export function createVisitor({
     get left() {
       return left;
     },
-    /** One time limit covers the lookups, the redirects and the whole body. */
+    /** One time limit covers the lookups, the redirects and the whole body. Throws AskedToWait. */
     open(address: string, kind: keyof typeof allowedTypes): Promise<Opened> {
       const signal = AbortSignal.timeout(timeoutMs);
       const late = new Promise<Opened>((resolve) => {
@@ -156,6 +190,7 @@ export function createVisitor({
       });
       return Promise.race([
         visit(address, kind, signal).catch((error: unknown) => {
+          if (error instanceof AskedToWait) throw error;
           // Only the kind of error: its text can hold the address.
           console.warn({ event: "visit_failed", kind, name: (error as Error).name });
           return noAnswer;

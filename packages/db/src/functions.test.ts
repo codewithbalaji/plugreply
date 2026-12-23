@@ -4,8 +4,10 @@ import {
   addSources,
   changeWebsite,
   createJob,
+  getRound,
   getSource,
   matchChunks,
+  pauseJob,
   replaceSourceChunks,
 } from "./functions";
 
@@ -31,6 +33,15 @@ test("rows come back in our own names", async () => {
 test("a source that doesn't exist is undefined", async () => {
   const { db } = answering(200, []);
   expect(await getSource(db, { sourceId: "s1" })).toBeUndefined();
+});
+
+test("a run's round, a run that has ended, and a refusal", async () => {
+  const waiting = answering(200, [{ round: 1, seconds_left: 60 }]);
+  expect(await getRound(waiting.db, { jobId: "j1" })).toEqual({ round: 1, secondsLeft: 60 });
+  expect(await getRound(answering(200, []).db, { jobId: "j1" })).toBeUndefined();
+  const { db, sent } = answering(200, 120);
+  expect(await pauseJob(db, { jobId: "j1", round: 1, seconds: 45, sourceId: "s1" })).toBe(120);
+  expect(sent()).toEqual({ p_job_id: "j1", p_round: 1, p_seconds: 45, p_source_id: "s1" });
 });
 
 test("pieces are sent the way the database reads them, with an empty title as null", async () => {

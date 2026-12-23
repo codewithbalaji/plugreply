@@ -24,7 +24,7 @@ export function POST(request: Request, { params }: { params: Promise<{ botId: st
       if (!website || !(error instanceof DbError) || error.code !== "TOO_SOON") throw error;
       throw new AppError(
         "TOO_SOON",
-        "Your new address is saved, but your bot has already tried 10 times today. Please start learning tomorrow.",
+        "Your address is saved. Please start learning later: your bot can learn once an hour, and 10 times a day.",
       );
     });
     return { jobId };

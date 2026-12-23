@@ -22,7 +22,10 @@ const run = {
   error: null as string | null,
   error_detail: null as string | null,
   updated_at: now.toISOString(),
+  paused_until: null as string | null,
+  finished_at: null as string | null,
 };
+const inMinutes = (minutes: number) => new Date(now.getTime() + minutes * 60_000).toISOString();
 const jobs = vi.fn<(query: Query) => { data?: unknown; error?: unknown }>();
 const sources = vi.fn<(query: Query) => { count: number }>();
 const bots = vi.fn();
@@ -160,6 +163,68 @@ test("a run that was quiet for more than 15 minutes counts as stopped", async ()
   expect(title()).toBe("Learning stopped early");
 });
 
+test("a run that waits for the website says so, keeps its count and goes on by itself", async () => {
+  newest({ status: "running", done: 12, paused_until: inMinutes(4) });
+  await open();
+  expect(title()).toBe("Reading your website: 12 of 50 pages");
+  const waiting = /asked us to slow down. We'll go on in a few minutes./;
+  expect(screen.getByText(waiting)).toBeDefined();
+  await pass(4 * 60_000);
+  expect(screen.getByText(/asked us to slow down. We'll go on in a moment./)).toBeDefined();
+  newest({ status: "running", done: 13 });
+  await pass(3000);
+  expect(title()).toBe("Reading your website: 13 of 50 pages");
+  expect(screen.queryByText(/slow down/)).toBeNull();
+});
+
+test("a wait before the pages are found says so too, and isn't called stopped", async () => {
+  const quiet = { updated_at: inMinutes(-16), paused_until: inMinutes(1) };
+  newest({ status: "queued", total: 0, done: 0, ...quiet });
+  await open();
+  expect(title()).toBe("Looking for the pages of your website");
+  expect(screen.getByText(/asked us to slow down/)).toBeDefined();
+  await pass(17 * 60_000); // but a run that never comes back does stop
+  expect(title()).toBe("Learning stopped early");
+});
+
+test("a website that refused us isn't called wrong, and Try again comes back after an hour", async () => {
+  newest({ status: "failed", error: "refused", total: 0, done: 0, finished_at: inMinutes(-30) });
+  await open();
+  expect(title()).toBe("Your website didn't let us in");
+  const from = new Date(inMinutes(30)).toLocaleTimeString("en-US", {
+    hour: "numeric",
+    minute: "2-digit",
+  });
+  expect(from).toMatch(/^\d+:\d\d\s[AP]M$/);
+  expect(document.body.textContent).toContain(`You can try again after ${from}.`);
+  expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+  expect(screen.getByRole("button", { name: "Change the address" })).toBeDefined();
+  await pass(30 * 60_000);
+  expect(document.body.textContent).toMatch(/You can try again now./);
+  await press("Try again");
+  expect(post).toHaveBeenCalledOnce();
+});
+
+test("a website that refused us halfway says what the bot knows, and what comes next", async () => {
+  known = 12;
+  newest({ status: "failed", error: "refused", done: 12, finished_at: inMinutes(-1) });
+  await open();
+  expect(title()).toBe("Your website didn't let us finish");
+  const words = "Your bot knows the 12 pages it has read. Next time we start with the others.";
+  expect(screen.getByText(words)).toBeDefined();
+  expect(screen.queryByRole("button")).toBeNull(); // nothing would work yet
+  await pass(60 * 60_000);
+  expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["Try again"]);
+});
+
+test("refused before the first page, a bot keeps what it learned in an earlier run", async () => {
+  known = 12;
+  newest({ status: "failed", error: "refused", total: 0, done: 0, finished_at: inMinutes(-1) });
+  await open();
+  expect(title()).toBe("Your website didn't let us in");
+  expect(screen.getByText("Your bot still knows the 12 pages it learned before.")).toBeDefined();
+});
+
 test("the address can change only while the bot knows no page", async () => {
   known = 12;
   newest({ status: "failed", error: "website_closed" });
@@ -218,7 +283,7 @@ test("an address that was saved shows everywhere, also when its run is refused",
   newest({ status: "failed", error: "other_site", error_detail: "b.in" });
   await open();
   await press("Change the address");
-  const error = { code: "TOO_SOON", message: "Your new address is saved, but" };
+  const error = { code: "TOO_SOON", message: "Your address is saved." };
   post.mockResolvedValueOnce(Response.json({ error }, { status: 429 }));
   const moved = { id: "bot-1", name: "B Help", store_name: "b.in", website_url: "https://b.in" };
   bots.mockReturnValue({ data: [moved] });
