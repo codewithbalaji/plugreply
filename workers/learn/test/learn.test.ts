@@ -135,6 +135,14 @@ test("a website that doesn't open is tried 4 times", async () => {
   }
 });
 
+test("the log says which answer kept us out", async () => {
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+  const world = setUp({ [`${host}/robots.txt`]: { status: 429 } });
+  await world.deliver(discoverMessage);
+  expect(warn).toHaveBeenCalledWith({ event: "visit_refused", kind: "robots", status: 429 });
+  warn.mockRestore();
+});
+
 test("a website that refuses us isn't tried again", async () => {
   const world = setUp({ [`${host}/`]: { status: 403, body: "" } });
   expect(await world.deliver(discoverMessage)).toBe("closed");

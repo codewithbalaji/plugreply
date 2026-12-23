@@ -74,7 +74,8 @@ export function createVisitor({
       Answer?: { type: number; data: string }[];
     }>();
     // 3: there is no such name. Anything else is a failed lookup.
-    if (!response.ok || ![0, 3].includes(answer.Status)) throw new Error("DNS lookup failed");
+    if (!response.ok || ![0, 3].includes(answer.Status))
+      throw Object.assign(new Error("DNS lookup failed"), { name: "DnsError" });
     const records = answer.Answer ?? [];
     return records.filter((r) => r.type === 1 || r.type === 28).map((r) => r.data);
   }
@@ -120,6 +121,8 @@ export function createVisitor({
         continue;
       }
       if (!response.ok) {
+        // The number says why a website keeps us out: 429 is "too many visits", 403 is "no".
+        console.warn({ event: "visit_refused", kind, status });
         await response.body?.cancel();
         if (status === 404 || status === 410) return refused("gone");
         if (status >= 520) return noAnswer; // Cloudflare's own codes: it couldn't reach the website
@@ -151,7 +154,14 @@ export function createVisitor({
       const late = new Promise<Opened>((resolve) => {
         signal.addEventListener("abort", () => resolve(noAnswer));
       });
-      return Promise.race([visit(address, kind, signal).catch(() => noAnswer), late]);
+      return Promise.race([
+        visit(address, kind, signal).catch((error: unknown) => {
+          // Only the kind of error: its text can hold the address.
+          console.warn({ event: "visit_failed", kind, name: (error as Error).name });
+          return noAnswer;
+        }),
+        late,
+      ]);
     },
   };
 }

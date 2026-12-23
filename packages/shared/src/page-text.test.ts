@@ -155,6 +155,21 @@ test("a phone number or email behind a button stays", () => {
   expect(pageText("[90000 00001](tel:+919000000001)")).toBe("90000 00001");
 });
 
+test("several blocks of hidden data on one line, however they are joined", () => {
+  const shop = '{"@context":"https://schema.org","@type":"Store","name":"Lamps } \\" ["}';
+  const faq =
+    '{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Open on Sunday?","acceptedAnswer":{"@type":"Answer","text":"No."}}]}';
+  for (const between of [" ", "", "\n"]) {
+    const text = pageText(`Hello\n${shop}${between}${faq}`);
+    expect(text).toContain('name: Lamps } " [');
+    expect(text).toContain("Open on Sunday?");
+    expect(text).toContain("No.");
+    expect(text).not.toMatch(/@type|schema\.org|\{"/);
+  }
+  // Something else on the line: nothing gets lost.
+  expect(pageText(`${shop} Call us`)).toContain("Call us");
+});
+
 test("text made to be slow is still quick", () => {
   for (const text of [
     "[",
