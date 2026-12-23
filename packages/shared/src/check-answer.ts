@@ -142,20 +142,21 @@ const priceWords = wordSet(
 const listWords = wordSet("- to and or & x by / , से और या முதல் மற்றும் அல்லது se aur ya muthal");
 const rangeWords = wordSet("- to से முதல் se muthal");
 
-/** Before "days", "rupees" or "percent", these say that no number is meant. */
+// An amount in words that we can't read stops an answer. Before "rupees" and "percent" that is every
+// word but these.
 const noNumber = wordSet(
-  `a the these those few some many several all other same next not on in of per by for and or
-  is are to with festival public indian your our
-  कुछ कई हर इस उस इन उन सभी अगले उसी के का की में भारतीय और या
-  kuch kai har is us agle ke ka ki mein sabhi
-  சில பல எல்லா இந்த அந்த அடுத்த இந்திய மற்றும் அல்லது sila pala intha antha`,
+  `a the these few some many several all other not on in of per by for and or is are to what how
+  indian extra only कुछ कई कितने सभी के में भारतीय और या kuch kai kitne ke mein bhartiya aur ya
+  சில பல எத்தனை இந்திய மற்றும் அல்லது sila pala ethana indhiya`,
 );
+const isMoneyWord = /^(?:rupees|rupay.*|rubai.*|रुप.*|ரூபா.*|percent|प्रतिशत.*|சதவீத.*)$/;
+// Before "days" it is only a word that looks like a number: "पन्द्रह", but not "रविवार के दिन".
+const isDayWord = /^(?:din|dino|dinon|naal.*|natk.*|naatk.*|दिन.*|நாள.*|நாட்க.*)$/;
+const likeNumber =
+  /(?:रह|दह|लह|ीस|ईस|चास|वन|पन|सठ|त्तर|स्सी|ासी|ब्बे|नवे|सौ)$|(?:rah|dah|lah|nn?is|ikk?is|tt?is|lis|ees|chaas|sath|hattar|assi|asi|abbe|nave|sau)$|^(?:பதி|இருபத்|முப்பத்|நாற்பத்|ஐம்பத்|அறுபத்|எழுபத்|எண்பத்|தொண்ணூ)|நூறு$|நூற்று|^(?:pa(?:th|dh)i|irupath|muppath|naarpath|aimbath)|nooru$/;
 const isEarlier = /^(?:before|ahead|earlier|pehle|munnadi|पहले|முன்.*)$/;
 /** "ढाई सौ" is 250, not 100. */
 const isFraction = /^(?:dedh|dhai|sadhe|saadhe|sava|savaa|डेढ़|ढाई|साढ़े|सवा|पौने|half|அரை)$/;
-const wantsNumber =
-  /^(?:din|dinon|natk.*|naatk.*|दिन.*|நாட்க.*|rupees|rupay.*|rubai.*|रुप.*|ரூபா.*|percent|प्रतिशत.*|சதவீத.*)$/;
-
 const email = /(?<![\w.+-])[\w.+-]*@[a-z][\w-]*(?:\.[\w-]+)*/gi;
 // "t.me/shop" is one, "r.s.puram" isn't. Tamil and Hindi endings behind it aren't part of it.
 const link =
@@ -415,11 +416,14 @@ function readFacts(original: string, isAnswer = false): Facts {
     (isLong ||
       isPart ||
       parts.some((word, i) => {
-        if (!wantsNumber.test(word) || covered(i)) return false;
+        const isMoney = isMoneyWord.test(word);
+        if ((!isMoney && !isDayWord.test(word)) || covered(i)) return false;
         let before = i;
         do before = skip(before - 1, -1);
         while (between.has(at(before)) || at(before) === "-");
-        return isWord(before) && !noNumber.has(at(before));
+        return (
+          isWord(before) && (isMoney ? !noNumber.has(at(before)) : likeNumber.test(at(before)))
+        );
       }));
   return { exact, shorter, unclear, quantities: found.filter((q) => !q.fromWord || !isOpen(q)) };
 }
