@@ -73,7 +73,7 @@ Optional tag attributes: `data-position='left|right'` (overrides the bot setting
 
 ### GET /w/:publicKey
 
-Returns the chat window HTML. Headers: `Content-Security-Policy: frame-ancestors https://<each allowed domain> https://www.<each allowed domain>; default-src 'self'; script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; img-src 'self' https://files.plugreply.com data:; connect-src 'self'`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin`. Unknown or paused bot: 404 with an empty page. The dashboard preview uses `/w/:publicKey?preview=1`, which also allows `https://plugreply.com` as a frame ancestor and never counts messages (preview questions go through the same API with `preview: true` on the session, see below).
+Returns the chat window HTML. Headers: `Content-Security-Policy: frame-ancestors https://<each allowed domain> https://www.<each allowed domain>; default-src 'none'; script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin`. The address of the logos joins `img-src` in phase 4. No inline script or style runs. The page holds only the bot’s key, the Turnstile site key and whether it is a preview, in `<div id="app" data-key data-turnstile data-preview>`; `/window/window.js` and `/window/window.css` do the rest. Unknown or paused bot: 404 with an empty page. When something fails it is a line of plain text, because the visitor would read it. The dashboard preview uses `/w/:publicKey?preview=1`, which only `https://plugreply.com` may show, and never counts messages (preview questions go through the same API with `preview: true` on the session, see below).
 
 ### GET /api/v1/config/:publicKey
 
@@ -99,7 +99,7 @@ type BotConfig = {
 
 The shapes are in `packages/shared/src/schemas/chat.ts`. `leadForm` joins in phase 4.
 
-`Access-Control-Allow-Origin` is set to the request Origin only when that Origin is allowed; otherwise 403 `DOMAIN_NOT_ALLOWED`. Cached at the edge for 60 seconds per `publicKey` and Origin. Side effect: if the bot has no `first_seen_at`, call `mark_bot_seen` (this is how “Your bot is live” appears in the dashboard). Contact details themselves (phone, email) are not in the config; the window only learns them with a `fallback`, so scrapers can’t harvest them from a public GET.
+`Access-Control-Allow-Origin` is set to the request Origin only when that Origin is allowed; otherwise 403 `DOMAIN_NOT_ALLOWED`. The Origin must be exactly `https://` and one of the bot’s websites or its `www.` form, without a port. Saved at the edge per `publicKey` and Origin with Cloudflare’s Cache API (not “Workers Cache”, which would make our free files count as requests). A saved answer counts for 60 seconds, and the browser keeps it only for the seconds that are left. Refusals are saved only at the edge, so a website the owner just added waits a minute at most. A look stays at the edge for an hour: when the database is down, or somebody asks too often, we send the old one, because the button must not disappear (`saved_old` in the log). The Cache API does nothing on `*.workers.dev`. Side effect, after the answer is sent: `mark_bot_seen`, only for an allowed website and only when the answer wasn’t a saved one (this is how “Your bot is live” appears in the dashboard). Contact details themselves (phone, email) are not in the config; the window only learns them with a `fallback`, so scrapers can’t harvest them from a public GET.
 
 ### POST /api/v1/session
 
@@ -130,7 +130,7 @@ type ChatMessage = {
 };
 ```
 
-Steps: verify Turnstile with the secret and the client IP; `resolve_bot(publicKey)`; check `origin` against `allowed_domains` (exact host or `www.` form; `localhost` only when `APP_ENV` is `local`, for tests); resume the conversation only if it belongs to this bot and visitor; otherwise insert a new one. Token claims: `{ bid, aid, cid, vid, org, prv, exp }` (bot, account, conversation, visitor, origin, preview flag, expiry). Preview sessions need the owner’s Supabase access token in `Authorization`, checked against the bot’s account, and are stored with `is_preview = true` so they never count toward usage or show in Chats.
+Steps: the speed limit for new chats, counted before anything is read; the body (at most 32 KB); `resolve_bot(publicKey)` and at the same time Turnstile, with the secret, the client IP and an idempotency key; check `origin` against `allowed_domains` (exactly `https://` and the host or its `www.` form; `http://localhost` and `http://127.0.0.1` only when `APP_ENV` is `local`, for tests); Turnstile must say yes and name our own host (on `local` any host, because Cloudflare’s test keys name `example.com`). If Turnstile doesn’t reply or says `internal-error`, we ask once more with the same key and then refuse. Then resume the conversation only if it belongs to this bot and visitor; otherwise insert a new one. Token claims: `{ bid, aid, cid, vid, org, prv, exp }` (bot, account, conversation, visitor, origin, preview flag, expiry). Preview sessions need the owner’s Supabase access token in `Authorization: Bearer ...`, and `origin` must be `APP_URL`. We ask Supabase whether the sign-in still counts (`/auth/v1/user`) and, as that owner, for their account (`my_account_id`), which must be the bot’s: 401 `UNAUTHORIZED` without a good sign-in, 403 `FORBIDDEN` for somebody else’s bot. When Supabase itself has trouble it is 500, “Chat is busy, please try again in a minute.” They are stored with `is_preview = true` so they never count toward usage or show in Chats.
 
 ### POST /api/v1/messages
 
@@ -197,12 +197,13 @@ The summary is built without AI from the last 6 messages, under 500 characters, 
 | Limit | Value | Key | Over the limit |
 | --- | --- | --- | --- |
 | Messages per chat | 20 a minute | conversation | 429 `RATE_LIMITED` |
-| Requests per visitor IP | 60 a minute | IP | 429 |
+| Looks of a bot per IP | 60 a minute | IP | An older saved look, otherwise 429 |
+| Chat windows per IP | 60 a minute | IP | 429, as a line of text |
 | Messages per bot | 30 a minute | bot | 429 |
 | Sessions per IP | 30 a minute | IP | 429 |
 | Leads and handovers per chat | 5 an hour | conversation | 429 |
 
-The per-minute limits use the Workers rate limiting binding where available, otherwise a per-minute counter row in Postgres (see Open in PlugReply architecture). The binding only counts over 10 or 60 seconds, so `save_lead` and `save_handover` check the hourly limit by counting rows. All values live in `packages/shared/src/limits.ts`.
+The per-minute limits use the Workers rate limiting binding. It counts roughly, and in each Cloudflare place for itself. When it is missing or fails, people get through, and the log says so once (`no_speed_limit`): a chat that works matters more, and the month and the day are counted exactly in the database. IPv6 visitors count by the first half of their address (`/64`), because one phone has the whole half. Many phones in India share one IPv4 address, so each kind has its own count, and one person can’t use up the others: false bot keys and looks from a saved answer aren’t counted, and messages count only per chat and per bot. `RATE_LIMITED` always says `retryAfter: 60`. The binding only counts over 10 or 60 seconds, so `save_lead` and `save_handover` check the hourly limit by counting rows. All values live in `packages/shared/src/limits.ts`.
 
 ## Dashboard server routes (plugreply.com/api)
 

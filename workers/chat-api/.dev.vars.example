@@ -1,12 +1,7 @@
 # Copy to .dev.vars and fill in. Fake values only; never commit the real file.
-# Phase 0 needs nothing here: APP_ENV and VERSION are in wrangler.jsonc.
-SUPABASE_URL=http://127.0.0.1:54621
+# Everything else is in wrangler.jsonc. The Worker doesn't start when one of these is missing.
 SUPABASE_SECRET_KEY=fake
-SESSION_SIGNING_KEY=fake
-TURNSTILE_SITE_KEY=fake
-TURNSTILE_SECRET_KEY=fake
-PUBLIC_FILES_URL=http://localhost:8787/files
-APP_URL=http://localhost:3000
-CHAT_URL=http://localhost:8787
-AI_ANSWER_MODEL=fake
-AI_EMBED_MODEL=fake
+# 32 bytes in base64. This made-up one works on your computer; `openssl rand -base64 32` makes a real one.
+SESSION_SIGNING_KEY=fakefakefakefakefakefakefakefakefakefakefak=
+# Cloudflare's public test key, which always passes. It belongs to the site key in wrangler.jsonc.
+TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA

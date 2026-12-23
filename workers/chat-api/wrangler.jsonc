@@ -4,8 +4,73 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
-  "observability": { "enabled": true },
-  "vars": { "APP_ENV": "local", "VERSION": "local" },
-  // Deployed as plugreply-chat-dev. The deploy sets VERSION to the commit. Prod is set up in phase 6.
-  "env": { "dev": { "vars": { "APP_ENV": "dev", "VERSION": "unknown" } } }
+  // invocation_logs: Cloudflare's own line for each request can hold the visitor's full internet address.
+  // We write our own (src/app.ts).
+  "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": false } },
+  // SUPABASE_SECRET_KEY, SESSION_SIGNING_KEY and TURNSTILE_SECRET_KEY are secrets: .dev.vars here,
+  // `wrangler secret put` on dev. The Worker doesn't start without them.
+  "vars": {
+    "APP_ENV": "local",
+    "VERSION": "local",
+    "APP_URL": "http://localhost:3000",
+    "CHAT_URL": "http://localhost:8787",
+    "SUPABASE_URL": "http://127.0.0.1:54621",
+    "TURNSTILE_SITE_KEY": "1x00000000000000000000AA" // Cloudflare's public test key, which always passes
+  },
+  // The numbers are those of packages/shared/src/limits.ts. A test compares them. Each namespace_id must be the
+  // only one in the whole Cloudflare account: two Workers with the same one count together.
+  "ratelimits": [
+    { "name": "REQUESTS_PER_IP", "namespace_id": "7301", "simple": { "limit": 60, "period": 60 } },
+    { "name": "WINDOWS_PER_IP", "namespace_id": "7305", "simple": { "limit": 60, "period": 60 } },
+    { "name": "NEW_CHATS_PER_IP", "namespace_id": "7302", "simple": { "limit": 30, "period": 60 } },
+    {
+      "name": "MESSAGES_PER_CHAT",
+      "namespace_id": "7303",
+      "simple": { "limit": 20, "period": 60 }
+    },
+    { "name": "MESSAGES_PER_BOT", "namespace_id": "7304", "simple": { "limit": 30, "period": 60 } }
+  ],
+  "env": {
+    // Deployed as plugreply-chat-dev. The deploy sets VERSION to the commit, and adds SUPABASE_URL and
+    // TURNSTILE_SITE_KEY. Prod is set up in phase 6.
+    "dev": {
+      "routes": [{ "pattern": "chat.plugreply.bkads.in", "custom_domain": true }],
+      "workers_dev": true, // until scripts/check-live.sh has seen the address above
+      "preview_urls": false,
+      "vars": {
+        "APP_ENV": "dev",
+        "VERSION": "unknown",
+        "APP_URL": "https://plugreply.bkads.in",
+        "CHAT_URL": "https://chat.plugreply.bkads.in"
+      },
+      "ai": { "binding": "AI" },
+      "ratelimits": [
+        {
+          "name": "REQUESTS_PER_IP",
+          "namespace_id": "7311",
+          "simple": { "limit": 60, "period": 60 }
+        },
+        {
+          "name": "WINDOWS_PER_IP",
+          "namespace_id": "7315",
+          "simple": { "limit": 60, "period": 60 }
+        },
+        {
+          "name": "NEW_CHATS_PER_IP",
+          "namespace_id": "7312",
+          "simple": { "limit": 30, "period": 60 }
+        },
+        {
+          "name": "MESSAGES_PER_CHAT",
+          "namespace_id": "7313",
+          "simple": { "limit": 20, "period": 60 }
+        },
+        {
+          "name": "MESSAGES_PER_BOT",
+          "namespace_id": "7314",
+          "simple": { "limit": 30, "period": 60 }
+        }
+      ]
+    }
+  }
 }

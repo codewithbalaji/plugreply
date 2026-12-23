@@ -6,7 +6,7 @@ PlugReply is one Next.js app for owners, two Cloudflare Workers (chat and learni
 
 ## Web addresses
 
-The domain isn’t bought yet, so these assume `plugreply.com`. Until it is, every part runs on its free `*.workers.dev` address, which is enough for local work, dev and the free beta.
+The domain isn’t bought yet, so these assume `plugreply.com`. Until it is, dev runs on Balaji’s own domain: `plugreply.bkads.in` and `chat.plugreply.bkads.in`.
 
 | Address | Serves | Code |
 | --- | --- | --- |
@@ -101,7 +101,7 @@ One page per queue message keeps each run inside the free plan’s 50 subrequest
 ### 3. The widget loads on a website page
 
 1. The website page includes `<script src='https://chat.plugreply.com/v1/loader.js' data-bot='pk_...' async>`.
-2. The loader fetches `GET /api/v1/config/:publicKey` (cached 60 s at Cloudflare’s edge). The browser sets the `Origin` header, so the chat API can call `mark_bot_seen` when that origin is an allowed domain: that’s how the dashboard knows the bot is live.
+2. The loader fetches `GET /api/v1/config/:publicKey` (saved for 60 s, at Cloudflare’s edge and in the browser together). The browser sets the `Origin` header, so the chat API can call `mark_bot_seen` when that origin is an allowed domain: that’s how the dashboard knows the bot is live.
 3. The loader draws the round button inside a shadow DOM. Nothing else loads until the visitor taps it.
 4. On tap, the loader adds an iframe pointing at `/w/:publicKey`. That page is served with `Content-Security-Policy: frame-ancestors` set to the bot’s allowed domains, so browsers refuse to show the chat window on any other site.
 5. The window and the loader shake hands with `postMessage`; the window takes the website’s origin from the message event, which the browser fills in and a page can’t fake.
@@ -109,7 +109,7 @@ One page per queue message keeps each run inside the free plan’s 50 subrequest
 
 ### 4. A visitor message is answered
 
-1. `POST /api/v1/messages` with the session token. The API checks the token, the rate limits (20 a minute per chat, 60 per IP, 30 per bot), message length (500 characters) and the 30-turn cap.
+1. `POST /api/v1/messages` with the session token. The API checks the token, the rate limits (20 a minute per chat, 30 per bot), message length (500 characters) and the 30-turn cap.
 2. `peek_usage`: if the month’s messages are used up, reply with the `limit_reached` fallback (contact options) without calling the AI.
 3. Embed the question (with the previous visitor message for follow-ups) and call `match_chunks` for this bot.
 4. If the best similarity is under the threshold and nothing matched by keyword, send the `not_found` fallback: the bot’s “doesn’t know” reply plus contact options. This doesn’t use a message.
@@ -144,7 +144,7 @@ The nightly database backup and the dev project’s keep-alive ping run as GitHu
 
 ### 8. Settings reach the website
 
-Owner edits in the dashboard write straight to `bots` through RLS. The config endpoint is cached for 60 seconds, so a saved change shows on the website within a minute; the preview in the dashboard renders the same chat window with unsaved settings, so it changes at once.
+Owner edits in the dashboard write straight to `bots` through RLS. The config endpoint is cached for 60 seconds, the visitor’s browser included, so a saved change shows on the website within a minute; the preview in the dashboard renders the same chat window with unsaved settings, so it changes at once.
 
 ## Key decisions
 
@@ -183,7 +183,7 @@ Limits checked on 21 to 22 December 2026 unless marked.
 | --- | --- | --- |
 | Workers AI down or slow | Contact options (`ai_unavailable`), never an error | Nothing; the message isn’t counted |
 | Monthly messages used up | Welcome text and contact options | Home banner and 100% email |
-| Supabase unreachable | “Chat is busy, please try again in a minute” plus the business’s contact options from the cached config | Dashboard error page in plain words |
+| Supabase unreachable | “Chat is busy, please try again in a minute” (no contact options: we can’t read them) | Dashboard error page in plain words |
 | A website refuses us | n/a | “Your website asked us to slow down. Next try at 4:13 PM.” If it goes on: “Your website didn’t let us in”, and from what time to try again |
 | A page can’t be read | n/a | The reason, with “Add an answer” |
 | An answer can’t be learned | Nothing; an older text of it still answers | “Something went wrong. Please try again. If it still doesn’t work, try again tomorrow.” (also when the queue’s free amount for the day is used up: it doesn’t say so), or “Your bot can’t learn more today. Please try again tomorrow.” |
@@ -200,5 +200,5 @@ Not built at launch, but the shapes leave room: `packages/ai` gains tool calling
 - Domain: `plugreply.com` assumed; nothing bought. workers.dev addresses work until launch.
 - Answer model: Gemma 4 26B-A4B is the R&D pick, and its model id was confirmed on 22 Dec 2026; test Hindi and Tamil before phase 7.
 - Dashboard rendering: Next.js server rendering on the free plan’s 10 ms CPU may fail under real pages. Keep owner pages client-rendered (data loaded in the browser through Supabase with RLS) and only landing pages static; if that still isn’t enough, the first spend is Workers Paid at $5 a month.
-- Rate limiting: Cloudflare’s rate limiting binding counts per location and roughly, which is fine for abuse control. Its free-plan availability isn’t confirmed; the fallback is a per-minute counter in Postgres.
+- Rate limiting: Cloudflare’s rate limiting binding counts per location and roughly, which is fine for abuse control. Cloudflare doesn’t say that the free plan has it. Without it people get through and the log says `no_speed_limit`: look for that line after the first deploy.
 - Email provider: Resend suggested; final choice open. It only sends from a domain you own, so real owners can’t get email until the domain is bought (docs/00, open questions).

@@ -1,0 +1,35 @@
+import { parseEnv } from "@plugreply/shared/env";
+import { expect, test } from "vitest";
+import dashboard from "../../../apps/dashboard/wrangler.jsonc?raw";
+import { settings } from "../src/env";
+import config from "../wrangler.jsonc?raw";
+import { dev } from "./fakes";
+
+test("the Worker refuses to start without each setting, and names it without its value", () => {
+  expect(parseEnv(settings, dev)).toEqual(dev);
+  for (const name of Object.keys(dev)) {
+    expect(() => parseEnv(settings, { ...dev, [name]: undefined })).toThrow(name);
+    expect(() => parseEnv(settings, { ...dev, [name]: "" })).toThrow(name); // an empty GitHub secret
+  }
+  for (const wrong of ["not base64!!", "a", btoa("too short"), btoa("x".repeat(33))]) {
+    const key = { ...dev, SESSION_SIGNING_KEY: wrong };
+    expect(() => parseEnv(settings, key)).toThrow(
+      /^Missing or invalid settings: SESSION_SIGNING_KEY$/,
+    );
+  }
+});
+
+test("a slash at the end of an address doesn't matter", () => {
+  const typed = { ...dev, APP_URL: "https://app.example/" };
+  expect(parseEnv(settings, typed).APP_URL).toBe("https://app.example");
+});
+
+test("dev's own settings have no address of a computer and no test key", () => {
+  const own = config.slice(config.indexOf('"env": {'));
+  expect(own).toContain('"APP_ENV": "dev"');
+  expect(own).not.toMatch(/localhost|127\.0\.0\.1|1x0000/);
+});
+
+test("Cloudflare's own line for each request is off, here and in the dashboard", () => {
+  for (const file of [config, dashboard]) expect(file).toContain('"invocation_logs": false');
+});
