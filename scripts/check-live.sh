@@ -1,15 +1,21 @@
 #!/bin/sh
-# Usage: check-live.sh <dashboard address> <chat address> <version>
-# Waits up to a minute for both to answer with this version.
-dashboard=$1 chat=$2 version=$3
+# Usage: check-live.sh <version> <dashboard address> <chat address>...
+# Waits up to 3 minutes for all of them to answer with this version. A new address needs a while the first time.
+version=$1 dashboard=$2
+shift 2
 
-for _ in 1 2 3 4 5 6 7 8 9 10 11 12; do
+try=0
+while [ "$try" -lt 36 ]; do
   page=$(curl -fsS -m 10 "$dashboard/")
-  health=$(curl -fsS -m 10 "$chat/api/v1/health")
-  case "$page" in *"content=\"$version\""*) page_ok=yes ;; *) page_ok=no ;; esac
-  case "$health" in *"\"ok\":true"*"\"version\":\"$version\""*) chat_ok=yes ;; *) chat_ok=no ;; esac
-  echo "dashboard: $page_ok, chat: $chat_ok"
-  [ "$page_ok$chat_ok" = yesyes ] && exit 0
+  case "$page" in *"content=\"$version\""*) all=yes ;; *) all=no ;; esac
+  echo "$dashboard: $all"
+  for chat in "$@"; do
+    health=$(curl -fsS -m 10 "$chat/api/v1/health")
+    case "$health" in *"\"ok\":true"*"\"version\":\"$version\""*) ok=yes ;; *) ok=no all=no ;; esac
+    echo "$chat: $ok"
+  done
+  [ "$all" = yes ] && exit 0
+  try=$((try + 1))
   sleep "${WAIT:-5}"
 done
 echo "Version $version is not live."

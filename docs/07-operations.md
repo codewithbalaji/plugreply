@@ -9,7 +9,7 @@ How PlugReply is set up, configured, deployed, watched and recovered, on free ti
 | Environment | Purpose | Supabase | Cloudflare | Address |
 | --- | --- | --- | --- | --- |
 | Local | Building and tests | `supabase start` (Docker) | `wrangler dev` with Miniflare | `localhost:3000` dashboard, `localhost:8787` chat API, `localhost:8788` learning worker |
-| Dev | Shared testing, nightly evaluation, beta before launch | Project `plugreply-dev` (free) | Workers named `*-dev` | `plugreply.bkads.in` dashboard, `plugreply-chat-dev.*.workers.dev` chat API until phase 3 |
+| Dev | Shared testing, nightly evaluation, beta before launch | Project `plugreply-dev` (free) | Workers named `*-dev` | `plugreply.bkads.in` dashboard, `chat.plugreply.bkads.in` chat API (its `workers.dev` address goes once the new one has worked) |
 | Prod (from phase 6) | Real businesses | Project `plugreply-prod` (free until the first spend) | Workers named without suffix | `plugreply.com`, `chat.plugreply.com` once the domain is bought; `*.workers.dev` before |
 
 The free Supabase plan allows two active projects, which is exactly dev and prod. The limit counts every active project you own, including ones for other work. Each environment has its own keys for everything; nothing is shared between dev and prod.
@@ -34,7 +34,7 @@ PDFs go in Supabase Storage (1 GB free), because R2 needs a checkout to switch o
 
 ## Configuration
 
-Every value is read through a zod-checked `env` object in each app; a missing value stops the app at start with the variable’s name. `.env.example` (dashboard) and `.dev.vars.example` (each Worker) list every name with a fake value. On your computer the dashboard’s `SUPABASE_SECRET_KEY` is in `.env.local` and the learning worker’s in `.dev.vars`; CI does the same. Don’t give the dashboard a `.dev.vars`: Wrangler would then ignore its `.env.local`.
+Every value is read through a zod-checked `env` object in each app; a missing value stops the app at start with the variable’s name. `.env.example` (dashboard) and `.dev.vars.example` (each Worker) list every name with a fake value. On your computer the dashboard’s `SUPABASE_SECRET_KEY` is in `.env.local` and the Workers’ secrets are in each one’s `.dev.vars`: copy `.dev.vars.example`. Without it the chat Worker doesn’t start, so `pnpm dev` needs it too. CI does the same. Don’t give the dashboard a `.dev.vars`: Wrangler would then ignore its `.env.local`.
 
 | Name | Dashboard | Chat API | Learning | Secret? |
 | --- | --- | --- | --- | --- |
@@ -49,7 +49,7 @@ Every value is read through a zod-checked `env` object in each app; a missing va
 | `DODO_ENV` (`test_mode` or `live_mode`) | ✓ |  |  | No |
 | `RESEND_API_KEY` |  |  | ✓ | Yes |
 | `EMAIL_FROM` |  |  | ✓ | No |
-| `PUBLIC_FILES_URL` | ✓ | ✓ |  | No |
+| `PUBLIC_FILES_URL` (from phase 4) | ✓ | ✓ |  | No |
 | `APP_URL`, `CHAT_URL` | ✓ | ✓ | ✓ | No |
 | `APP_ENV` (`local`, `dev` or `prod`) | ✓ | ✓ | ✓ | No |
 | `VERSION` (the commit, set by the deploy) |  | ✓ |  | No |
@@ -57,7 +57,7 @@ Every value is read through a zod-checked `env` object in each app; a missing va
 
 Supabase’s older `anon` and `service_role` keys are being phased out, so only the new publishable (`sb_publishable_...`) and secret (`sb_secret_...`) keys are used. `NEXT_PUBLIC_*` values are built into the browser code, so the deploy workflow needs them at build time, from GitHub. The dashboard refuses a publishable key that doesn’t start with `sb_publishable_`, so the secret key can’t be pasted there by mistake. Never put a `NEXT_PUBLIC_*` name in the dashboard’s `wrangler.jsonc`: OpenNext prefers that file over the real value.
 
-Bindings (in `wrangler.jsonc`, not env vars): `AI` (Workers AI), `LEARN_QUEUE` and `ALERTS_QUEUE` producers, `RATE_LIMITER` (if available on the free plan). Secrets are set with `wrangler secret put` for Workers and the Cloudflare dashboard for the Next.js Worker; GitHub Actions gets `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD_DEV`, `SUPABASE_DB_PASSWORD_PROD`, `SUPABASE_PROJECT_REF_DEV`, `SUPABASE_PROJECT_REF_PROD`, `BACKUP_ENCRYPTION_KEY`, `R2_BACKUP_ACCESS_KEY_ID`, `R2_BACKUP_SECRET`, plus `SUPABASE_URL_DEV` and `SUPABASE_PUBLISHABLE_KEY_DEV` (public values, but kept with the secrets), `TURNSTILE_SITE_KEY_DEV` (also public; until it is set, dev uses Cloudflare’s test key) and the variable `WORKERS_SUBDOMAIN`. Phase 0 needs only the Cloudflare ones, `SUPABASE_ACCESS_TOKEN` and the two dev ones; the rest come in phase 6.
+Bindings (in `wrangler.jsonc`, not env vars): `AI` (Workers AI), `LEARN_QUEUE` and `ALERTS_QUEUE` producers, and in the chat Worker four `ratelimits`: `REQUESTS_PER_IP`, `NEW_CHATS_PER_IP`, `MESSAGES_PER_CHAT`, `MESSAGES_PER_BOT`. Their numbers must be those of `limits.ts` (a test compares them). A `namespace_id` belongs to the whole Cloudflare account, so prod needs its own, and no other website there may use the same. Secrets are set with `wrangler secret put` for Workers and the Cloudflare dashboard for the Next.js Worker; GitHub Actions gets `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD_DEV`, `SUPABASE_DB_PASSWORD_PROD`, `SUPABASE_PROJECT_REF_DEV`, `SUPABASE_PROJECT_REF_PROD`, `BACKUP_ENCRYPTION_KEY`, `R2_BACKUP_ACCESS_KEY_ID`, `R2_BACKUP_SECRET`, plus `SUPABASE_URL_DEV` and `SUPABASE_PUBLISHABLE_KEY_DEV` (public values, but kept with the secrets), `TURNSTILE_SITE_KEY_DEV` (also public; until it is set, dev uses Cloudflare’s test key), `TURNSTILE_CHAT_SITE_KEY_DEV` (public too; without it the chat Worker’s deploy fails) and the variable `WORKERS_SUBDOMAIN`. Phase 0 needs only the Cloudflare ones, `SUPABASE_ACCESS_TOKEN` and the two dev ones; the rest come in phase 6.
 
 Google sign-in and custom SMTP are set in each Supabase project’s Auth settings, with redirect URLs for that environment only. The sign-in email is `packages/db/supabase/templates/sign-in.html`: when it changes, paste it into both Supabase projects. The settings themselves are listed in `docs/sign-in-setup.md`.
 
@@ -69,6 +69,16 @@ The deploy fails until these exist, once per environment:
 2. The secret `SUPABASE_SECRET_KEY` on the Worker `plugreply-learn-dev` (its own Supabase secret key, named `workers`). The Worker refuses to start without it.
 
 It also needs `SUPABASE_URL`, which the deploy workflow passes in. `TEST_SITE_ORIGIN` and `AI_EMBED_MODEL=fake` are for your computer and CI only.
+
+### The chat Worker before its first deploy
+
+The deploy fails until these exist, once per environment, and the old version stays online:
+
+1. Three secrets on the Worker `plugreply-chat-dev`: `SUPABASE_SECRET_KEY` (its own Supabase secret key, named `chat`), `SESSION_SIGNING_KEY` (`openssl rand -base64 32`) and `TURNSTILE_SECRET_KEY`.
+2. A Turnstile widget for the hostname `chat.plugreply.bkads.in`. Its site key is the GitHub secret `TURNSTILE_CHAT_SITE_KEY_DEV`.
+3. No DNS record for `chat.plugreply.bkads.in`: the deploy makes it, as for the dashboard.
+
+The deploy passes in `VERSION`, `SUPABASE_URL` and `TURNSTILE_SITE_KEY`. `APP_URL` and `CHAT_URL` are in `wrangler.jsonc`.
 
 ### The place for PDFs
 
@@ -108,7 +118,7 @@ Worker names: `plugreply-dashboard`, `plugreply-chat`, `plugreply-learn`, each w
 }
 ```
 
-The chat API’s config adds `assets` for the widget build (`apps/widget/dist`), the `routes` for `chat.plugreply.com/*` once the domain exists, and producers only. This Cloudflare account also runs Balaji’s other websites, which share its free limits; check whether they use cron triggers before phase 2 adds any. The Free plan’s 5 cron triggers are per account, so dev and prod together use 6 if both run crons: dev’s learning worker runs only `*/5` and `30 21` (no daily summary), keeping the total at 5.
+The chat API’s config adds `assets` for the widget build (`apps/widget/dist`), the address `chat.plugreply.com` once the domain exists, and producers only. This Cloudflare account also runs Balaji’s other websites, which share its free limits; check whether they use cron triggers before phase 2 adds any. The Free plan’s 5 cron triggers are per account, so dev and prod together use 6 if both run crons: dev’s learning worker runs only `*/5` and `30 21` (no daily summary), keeping the total at 5.
 
 The dashboard serves pages made at build time from its static files (OpenNext’s static assets cache), so they use almost none of the 10 ms CPU limit. Those pages change only with a deploy; a page that must refresh by itself needs the R2 cache.
 
@@ -191,8 +201,8 @@ An operator view at `/app/ops`, visible only to accounts listed in the `settings
 | Queue messages in a dead-letter queue | Open the operator view, read the error, fix, then re-queue with `pnpm ops:requeue <jobId>` |
 | A business reports wrong answers | Read the chat, add an FAQ for them or fix their pages; if it’s the model, add the question to the golden set |
 | A webhook didn’t update a plan | Check `webhook_events`; replay from Dodo’s dashboard; never change `plan_id` by hand without a matching Dodo record |
-| Abuse on one bot | Set `bots.status = 'paused'` and email the owner |
-| Something is badly wrong | Set `settings.chat_enabled` to false (every widget shows contact options), then follow incident response in PlugReply security |
+| Abuse on one bot | Set `bots.status = 'paused'` and email the owner. The button is gone from new page views within two minutes |
+| Something is badly wrong | In Cloudflare, Workers & Pages, the chat Worker, Settings, Domains & Routes: switch off its addresses. No website shows the button then. After that, follow incident response in PlugReply security |
 | Restore a backup | Download the newest dump from R2, decrypt, restore into a new Supabase project, check it, then switch the Workers’ Supabase secrets; practise once before the paid launch |
 
 ## Free tiers and the first spends
