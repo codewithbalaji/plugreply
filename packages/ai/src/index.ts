@@ -176,10 +176,15 @@ function withoutThinking(): (text: string) => string {
 
 type Read = { done: boolean; value?: Uint8Array };
 type Reader = { read(): Promise<Read>; cancel(): Promise<void> };
+/** Cloudflare's own addition. The evals use Node's types, which don't know it. */
+type BatchReader = {
+  readAtLeast(bytes: number, buffer: Uint8Array): Promise<Read>;
+  cancel(): Promise<void>;
+};
 
 function openReader(stream: ReadableStream<Uint8Array>, atLeast?: () => number): Reader {
   if (!atLeast) return stream.getReader();
-  const reader = stream.getReader({ mode: "byob" });
+  const reader = stream.getReader({ mode: "byob" }) as unknown as BatchReader;
   let buffer: ArrayBufferLike = new ArrayBuffer(bufferBytes);
   return {
     async read() {
