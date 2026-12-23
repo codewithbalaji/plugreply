@@ -29,24 +29,24 @@ function dictionary(lists: Record<string, string>): (word: string) => string {
 const wordSet = (words: string) => new Set(words.normalize("NFC").split(/\s+/));
 
 const unitOf = dictionary({
-  money: "₹ rupee rupees rs inr mrp rupay* rubai* रु* रू* ரூ*",
+  money: "₹ rupee rupees rs inr mrp rupay* rupya ruba* रु रू रुप* रूप* ரூ ரூபா*",
   $: "$ € £ usd dollar dollars",
   percent: "% percent प्रतिशत* फीसदी சதவீத* சதவிகித*",
   hour: "hour hours hr hrs ghant* घंट* घण्ट*",
   am: "am a.m",
   pm: "pm p.m",
-  oclock: "o'clock baje बजे",
-  mani: "mani மணி*",
-  minute: "min mins minute minutes nimida* मिनट* நிமிட*",
-  day: "day days din dino dinon naal* natk* naatk* दिन* दिवस* कार्यदिवस* நாள* நாட்க*",
-  week: "week weeks hafte hafta hafton vaaram* varam* हफ्त* हफ़्त* सप्ताह* வார*",
-  month: "month months mahin* maasam* masam* maadham* madham* महीन* माह மாத*",
-  year: "year years yr yrs saal varusha* साल* वर्ष* ஆண்டு* வருட* வருஷ*",
+  oclock: "o'clock baje bje बजे",
+  mani: "mani manik* மணி*",
+  minute: "min mins minute minutes nimida* nimish* मिनट* நிமிட*",
+  day: "day days din dino dinon dinam dhinam roz रोज़ naal* natk* naatk* दिन* दिवस* कार्यदिवस* நாள* நாட்க*",
+  week: "week weeks hafte hafta hafto hafton vaaram* varam* vaarath* हफ्त* हफ़्त* सप्ताह* வார*",
+  month: "month months mahin* maasam* masam* maasath* maadham* madham* maadhath* महीन* माह மாத*",
+  year: "year years yr yrs saal saalon varusha* साल* वर्ष* ஆண்டு* வருட* வருஷ*",
+  km: "km kms kilometre kilometres kilometer kilometers किमी कि.मी किलोमीटर* கிமீ கி.மீ கிலோமீட்ட*",
   kg: "kg kgs kilo kilos kilogram kilograms किलो* கிலோ*",
   gram: "g gm gms gram grams ग्राम* கிராம*",
   ml: "ml",
   litre: "l litre litres liter liters लीटर* லிட்டர*",
-  km: "km kms kilometre kilometres kilometer kilometers",
   cm: "cm cms centimetre centimetres centimeter centimeters सेमी செமீ*",
   mm: "mm",
   metre: "m mtr mtrs metre metres meter meters मीटर* மீட்டர*",
@@ -66,8 +66,6 @@ const sameAs: Record<string, [string, number]> = {
   metre: ["mm", 1000],
   foot: ["inch", 12],
 };
-/** A page that has only the number doesn't say that it is one of these. */
-const mustBeSaid = wordSet("money $ percent minute month");
 
 const monthNames = "jan feb mar apr may jun jul aug sep oct nov dec".split(" ");
 const monthOf = dictionary({
@@ -137,7 +135,7 @@ const between = wordSet("of working business calendar full more velai कार�
 /** Before "a day" and "an hour", these make it a promise. "Once a day" isn't one. */
 const promises = wordSet("within in take takes after about");
 const priceWords = wordSet(
-  "price prices fee fees cost costs rate rates charge charges amount rent कीमत दाम शुल्क விலை கட்டணம்",
+  "price prices fee fees cost costs rate rates charge charges amount rent tariff offer starting कीमत दाम शुल्क விலை கட்டணம்",
 );
 const listWords = wordSet("- to and or & x by / , से और या முதல் மற்றும் அல்லது se aur ya muthal");
 const rangeWords = wordSet("- to से முதல் se muthal");
@@ -149,7 +147,7 @@ const noNumber = wordSet(
   indian extra only कुछ कई कितने सभी के में भारतीय और या kuch kai kitne ke mein bhartiya aur ya
   சில பல எத்தனை இந்திய மற்றும் அல்லது sila pala ethana indhiya`,
 );
-const isMoneyWord = /^(?:rupees|rupay.*|rubai.*|रुप.*|ரூபா.*|percent|प्रतिशत.*|சதவீத.*)$/;
+const isMoneyWord = /^(?:rupees|rupay.*|rupya|ruba.*|रुप.*|रूप.*|ரூபா.*|percent|प्रतिशत.*|சதவீத.*)$/;
 // Before "days" it is only a word that looks like a number: "पन्द्रह", but not "रविवार के दिन".
 const isDayWord = /^(?:din|dino|dinon|naal.*|natk.*|naatk.*|दिन.*|நாள.*|நாட்க.*)$/;
 const likeNumber =
@@ -164,11 +162,12 @@ const link =
 const date = /(?<!\d)(?:(\d{4})-(\d\d?)-(\d\d?)|(\d\d?)([/.-])(\d\d?)\5(\d{4}|[23]\d))(?!\d)/g;
 // A mobile, a free number, one with an area code, and one from another country.
 const phone =
-  /(?<![\d.,₹]|₹ )(?:(?:(?:\+|00)?91[ -]?|0)?[6-9](?:\d{9}|\d{4}[ -]{1,2}\d{5})|1[89]00[ -]?\d(?:[ -]?\d){5,6}|\(?0\d{2,4}[ )-]{1,2}\d(?:[ -]?\d){5,7}|\+\d(?:[ -]?\d){7,13})(?!\d)/g;
-/** 1,299 and 1,25,000. And the PIN code 641 002. */
+  /(?<![\d,₹]|\d\.|₹ )(?:(?:(?:\+|00)?91[ -]?|0)?[6-9](?:\d{9}|\d{4}[ -]{1,2}\d{5})|1[89]00[ -]?\d(?:[ -]?\d){5,6}|\(?0\d{2,4}[ )-]{1,2}\d(?:[ -]?\d){5,7}|\+\d(?:[ -]?\d){7,13})(?!\d)/g;
+/** 1,299 and 1,25,000, also in "Rs.1,299". And the PIN code 641 002. */
 const splitNumber =
-  /(?<![\d,.₹]|[₹\d] )[1-9]\d\d \d{3}(?![\d,]| \d)|(?<![\d,.])\d{1,3}(?:,\d{2,3})*,\d{3}(?!\d)/g;
-const part = /\d+(?::\d\d|\.\d+)?|[ap]\.m(?![a-z])|o'clock|[a-z]+|[\u0900-\u0d7f]+| +|[\s\S]/g;
+  /(?<![\d,.₹]|[₹\d] )[1-9]\d\d \d{3}(?![\d,]| \d)|(?<![\d,]|\d\.)\d{1,3}(?:,\d{2,3})*,\d{3}(?!\d)/g;
+const part =
+  /\d+(?::\d\d|\.\d+)?|[ap]\.m(?![a-z])|o'clock|कि\.मी|கி\.மீ|[a-z]+|[\u0900-\u0963\u0966-\u0d7f]+| +|[\s\S]/g;
 
 const plainLink = (text: string) =>
   text
@@ -181,7 +180,7 @@ const plainLink = (text: string) =>
 function isLink(found: string): boolean {
   if (/^(?:https?:|www\.)/i.test(found)) return true;
   const [end = "", name = ""] = (found.split("/", 1)[0] ?? "").split(".").reverse();
-  if (/^\d+$/.test(name)) return false;
+  if (/^(?:\d+|sq)$/i.test(name)) return false; // "600 sq.ft"
   return (
     !/^[A-Z][a-z]/.test(end) || (/^(?:Com|In|Org|Net|Shop)$/.test(end) && !/^[a-z]/.test(name))
   );
@@ -197,8 +196,10 @@ export function plainDigits(text: string): string {
     return `${code >= 0x900 ? (code & 0x7f) - 0x66 : code & 0xf}`;
   });
 }
+/** "５００", "𝟓𝟎𝟎" and "₨". Only these: "5½" must not become 51/2. */
+const fancyDigits = /[\uff10-\uff19₨]|\ud835[\udfce-\udfff]/g;
 const plainText = (text: string) =>
-  plainDigits(text.normalize("NFC"))
+  plainDigits(text.normalize("NFC").replace(fancyDigits, (one) => one.normalize("NFKC")))
     .replace(/[\u200b-\u200d\u2060\ufeff*`\\]/g, "")
     .replace(/[‐-―−]/g, "-")
     .replace(/[\t\u00a0\u2000-\u200a\u202f]/g, " ");
@@ -207,7 +208,14 @@ const plainText = (text: string) =>
  * A number and what it counts. "cell": it stands alone in a table, whose top may say what it is.
  * "": the text doesn't say. A time is in hours: "clock" of 24, "clock?" when it may be am or pm.
  */
-type Quantity = { value: number; kind: string; written: number; mani?: boolean };
+type Quantity = {
+  value: number;
+  kind: string;
+  written: number;
+  mani?: boolean;
+  /** "10 to 7" with nothing behind it: these may be the opening hours. */
+  isRange?: boolean;
+};
 type FoundNumber = Quantity & { text: string; fromWord: boolean; start: number; end: number };
 type Facts = {
   /** Links, emails, phone numbers and codes. */
@@ -260,6 +268,8 @@ function readFacts(original: string, isAnswer = false): Facts {
   const isWord = (i: number) => /^[a-z\u0900-\u0d7f]/.test(at(i));
 
   const found: FoundNumber[] = [];
+  const ones: Quantity[] = [];
+  const hasTable = text.includes("|");
   let priceLine = false;
   let end = 0; // of the last number and its unit
 
@@ -268,7 +278,7 @@ function readFacts(original: string, isAnswer = false): Facts {
     let i = from;
     let times = 1;
     let last = from;
-    if (/^(?:st|nd|rd|th)$/.test(at(i))) i++;
+    if (/^(?:st|nd|rd|th)$/.test(at(i))) last = ++i;
     for (;;) {
       while (/^(?: +|[-+])$/.test(at(i))) i++;
       const word = at(i);
@@ -331,7 +341,7 @@ function readFacts(original: string, isAnswer = false): Facts {
       // The 12 of "SAVE12". But "13x72" is a size.
       if (/^[a-z]+$/.test(at(start - 1)) && !(at(start - 1) === "x" && isNumber(start - 2))) {
         let [from, to] = [start - 1, start + 1];
-        while (/^(?:[a-z\d.]+|-)$/.test(at(from - 1))) from--;
+        while (from > end && /^(?:[a-z\d.]+|-)$/.test(at(from - 1))) from--;
         while (/^(?:[a-z\d.]+|-)$/.test(at(to))) to++;
         exact.push(
           parts
@@ -340,11 +350,12 @@ function readFacts(original: string, isAnswer = false): Facts {
             .replace(/[.-]+$/, ""),
         );
         one.kind = "code";
+        one.end = to;
       } else if (priceLine) one.kind = "price?";
-      else if (isAlone(start)) one.kind = "cell";
+      else if (hasTable && isAlone(start)) one.kind = "cell";
     }
     found.push(one);
-    end = unit.end;
+    end = one.end;
   }
   /** Is it all there is in a table's cell, or part of a range that is? */
   function isAlone(start: number): boolean {
@@ -363,7 +374,11 @@ function readFacts(original: string, isAnswer = false): Facts {
       addNumber(i, i + 1, Number(word.replace(":", ".")), false);
       i = Math.max(i, end - 1);
     } else if (priceWords.has(word)) priceLine = true;
-    else {
+    else if (word === "/" || word === "per" || word === "प्रति") {
+      // "₹700 per day" is ₹700 for one day.
+      const kind = unitOf(at(skip(i + 1, 1)));
+      if (kind) ones.push({ value: 1, written: 1, kind });
+    } else {
       const isOne = (word === "a" || word === "an") && promises.has(at(skip(i - 1, -1)));
       let value = isOne ? 1 : (numberWords.get(word) ?? 0);
       if (!value) continue;
@@ -400,6 +415,7 @@ function readFacts(original: string, isAnswer = false): Facts {
       if (Number.parseInt(next.text, 10) > 12) one.kind = "clock";
     }
     if (!one || !next || !isOpen(next) || !rangeWords.has(gap(one, next))) continue;
+    if (isOpen(one) && !isWord(skip(next.end, 1))) one.isRange = next.isRange = true;
     if (one.kind === "money" || one.kind === "$" || monthNames.includes(one.kind))
       next.kind = one.kind;
   }
@@ -425,7 +441,8 @@ function readFacts(original: string, isAnswer = false): Facts {
           isWord(before) && (isMoney ? !noNumber.has(at(before)) : likeNumber.test(at(before)))
         );
       }));
-  return { exact, shorter, unclear, quantities: found.filter((q) => !q.fromWord || !isOpen(q)) };
+  const quantities: Quantity[] = found.filter((one) => !one.fromWord || !isOpen(one));
+  return { exact, shorter, unclear, quantities: isAnswer ? quantities : quantities.concat(ones) };
 }
 
 // ---- Checking a sentence ----
@@ -457,6 +474,7 @@ function readSources(sources: string[]): Set<string> {
     known.add(key(...inSmallUnits(quantity)));
     known.add(key(value, "any")).add(key(written, "any"));
     if (kind === "clock" || kind === "clock?") known.add(key(value % 12, "half"));
+    if (quantity.isRange) known.add(key(written, "range"));
     if (kind === "price?") known.add(key(value, "money")).add(key(value, ""));
   }
   return known;
@@ -486,7 +504,7 @@ function isKnown(quantity: Quantity, known: Set<string>): boolean {
       // In everyday Tamil "3 மணி" is also 3 hours.
       if (mani) said.push([written * 60, "minute"]);
       const bare = [written, written + 12, written - 12].flatMap((hour): [number, string][] => [
-        [hour, ""],
+        [hour, "range"],
         [hour, "cell"],
       ]);
       return has(...said, ...bare);
@@ -495,7 +513,8 @@ function isKnown(quantity: Quantity, known: Set<string>): boolean {
       const [amount, unit] = inSmallUnits(quantity);
       if (has([amount, unit])) return true;
       if (kind === "$" || monthNames.includes(kind)) return false;
-      return has([value, "cell"]) || (!mustBeSaid.has(unit) && has([value, ""]));
+      // A page that has only the number, as in "Shop No. 8", doesn't say that it is 8 km.
+      return has([value, "cell"]) || (kind === "piece" && has([value, ""]));
     }
   }
 }
@@ -518,14 +537,21 @@ export function factChecker(sources: string[]): (sentence: string) => boolean {
 
 const sentenceEnd = /\n+|।+["'”’)\]*]*\s*|[.?!…]+["'”’)\]*]*\s+/g;
 // "Rs. 500", "No. 12", "Jan. 14", "R.S. Puram", "7 p.m. today", "रु. 500", and the "1. " of a list.
-const notAnEnd =
-  /(?:^|[^a-z\u0900-\u0d7f])(?:rs|inr|nos?|dr|mrs?|ms|st|vs|approx|etc|ph|tel|mob|smt|jan|feb|mar|apr|aug|sept?|oct|nov|dec|mon|tues?|wed|thu|fri|sat|sun|[a-z]|रु|रू|ரூ)$|^\s*(?:[-*•] *)?\d{1,3}$/i;
+const endMarks = `.?!…।"'”’)]* \n\t`;
+const abbreviation =
+  /(?:^|[^a-z\u0900-\u0d7f])(?:rs|inr|nos?|dr|mrs?|ms|st|vs|approx|etc|ph|tel|mob|smt|jan|feb|mar|apr|aug|sept?|oct|nov|dec|mon|tues?|wed|thu|fri|sat|sun|[a-z]|रु|रू|ரூ)$/i;
+const listNumber = /^\s*(?:[-*•] *)?\d{1,3}$/;
 
-/** Where the first whole sentence ends, 0 when there is none yet. */
-function firstSentence(text: string): number {
-  for (const { 0: mark, index } of text.matchAll(sentenceEnd)) {
-    if (/^\.(?!\.)/.test(mark) && notAnEnd.test(text.slice(0, index))) continue;
-    return index + mark.length;
+/** Where the first whole sentence ends, 0 when there is none yet. Looks from `from` on. */
+function firstSentence(text: string, from = 0): number {
+  sentenceEnd.lastIndex = from;
+  for (let match = sentenceEnd.exec(text); match; match = sentenceEnd.exec(text)) {
+    const { 0: mark, index } = match;
+    const before = text.slice(Math.max(0, index - 12), index); // no abbreviation is longer
+    const isEnd = !/^\.(?!\.)/.test(mark) || !abbreviation.test(before);
+    if (isEnd && !(mark.startsWith(".") && index < 12 && listNumber.test(before))) {
+      return index + mark.length;
+    }
   }
   return 0;
 }
@@ -536,7 +562,7 @@ const saysNoAnswer = (text: string) =>
   /no[-_]*answer|^\W*(?:answer\W+)?no answer(?: available| found)?\W*(?:$|[:.,-])/i.test(text);
 /** What a model says to itself: marks around its thinking, or talk about "the user". */
 const isThinking =
-  /<\||\|>|<\/?think|^\W*(?:(?:okay|ok|so|hmm|well|now)\W+)?the (?:user|visitor)\b/i;
+  /<\||\|>|<\/?think|^\W*(?:(?:okay|ok|so|hmm|well|now)\W+)?the (?:user|visitor)(?:'s (?:question|message)| (?:is |has |just )*(?:ask|want|say|said|need|wrote|greet))/i;
 
 /** Says why a sentence may not be shown, or nothing when it may. Give it an answer's sentences in order. */
 function sentenceChecker(sources: string[]): (sentence: string) => AnswerEnd["because"] {
@@ -578,6 +604,8 @@ export async function* checkedAnswer(
 ): AsyncGenerator<string, AnswerEnd, undefined> {
   const problemWith = sentenceChecker(sources);
   let waiting = "";
+  let seen = 0; // no sentence ends before this place
+  let space = "";
   let shown = false;
 
   const stop = (because: AnswerEnd["because"], stopped?: string): AnswerEnd => ({
@@ -590,15 +618,22 @@ export async function* checkedAnswer(
     for await (const more of text) {
       waiting += more;
       if (!/[\s।]/.test(more)) continue;
-      for (let end = firstSentence(waiting); end > 0; end = firstSentence(waiting)) {
+      for (let end = firstSentence(waiting, seen); end > 0; end = firstSentence(waiting)) {
         const sentence = waiting.slice(0, end);
         waiting = waiting.slice(end);
-        if (!sentence.trim()) continue;
+        if (!sentence.trim()) {
+          space += sentence; // the line break that came after the "।"
+          continue;
+        }
         const because = problemWith(sentence);
         if (because) return stop(because, sentence);
+        yield shown ? space + sentence : sentence;
         shown = true;
-        yield sentence;
+        space = "";
       }
+      // The rest may end in a "." whose space is still to come.
+      seen = waiting.length;
+      while (seen > 0 && endMarks.includes(waiting.charAt(seen - 1))) seen--;
     }
   } catch (error) {
     if (!shown) throw error;
@@ -607,7 +642,7 @@ export async function* checkedAnswer(
   if (waiting.trim()) {
     const because = problemWith(waiting);
     if (because) return stop(because, waiting);
-    yield waiting;
+    yield shown ? space + waiting : waiting;
   } else if (!shown) return stop("empty");
   return { ended: "answered" };
 }

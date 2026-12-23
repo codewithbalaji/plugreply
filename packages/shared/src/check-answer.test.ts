@@ -1,5 +1,7 @@
 import { expect, test } from "vitest";
 import { checkedAnswer, factChecker, hasFact, plainDigits } from "./check-answer";
+import { businesses, madeUpAnswers, rightAnswers } from "./check-answer.businesses";
+import { answerSources } from "./prompt";
 
 // What the made-up shop in evals/store says, in the shape the search gives it.
 const pages = [
@@ -398,12 +400,133 @@ test("the AI breaks off", async () => {
   await expect(run("It costs ₹8", pages, true)).rejects.toThrow("gone");
 });
 
-test("strange and long text doesn't take long", async () => {
-  const start = performance.now();
-  for (const part of ["1,", "1-", "a.", "9 ", "₹ ", "a-", "@a", "दो ", ". ", "1 to ", "+1", "a"]) {
-    const text = `${part.repeat(10_000)} @`;
-    factChecker([text])("It costs ₹80.");
-    await run([text], [text]);
+test("the shapes that ten kinds of businesses use", () => {
+  const allows = (page: string, sentence: string) => factChecker([page])(sentence);
+  const yes: [string, string][] = [
+    ["Hydra crane Rs.1,200/hr", "The crane is ₹1,200 for 1 hour."],
+    ["Flat Rs.68,00,000", "The flat is Rs.68,00,000, so ₹68 lakh."],
+    ["கட்டணம் ரூ.1,500", "கட்டணம் ₹1,500."],
+    ["फीस रु.1,500", "फीस ₹1,500 है।"],
+    ["Ph.9876543210, Tel.044-28345678", "Call 98765 43210 or 044 2834 5678."],
+    ["₹700 per day", "₹700 for one day."],
+    ["₹700/day", "ஒரு நாளைக்கு ₹700."],
+    ["₹700 प्रति माह", "एक महीने का ₹700."],
+    ["Standard Room ₹2,800", "2 ரூம் ₹2,800, 2 रूम ₹2,800."],
+    ["Check-in 2 PM", "आप 2 बजे आकर रुक सकते हैं।"],
+    ["Station 5 km", "स्टेशन 5 किमी, 5 कि.मी. या 5 किलोमीटर दूर है।"],
+    ["Station 5 km", "ஸ்டேஷன் 5 கி.மீ அல்லது 5 கிலோமீட்டர் தூரம்."],
+    ["एयरपोर्ट 24 किमी।", "The airport is 24 km away."],
+    ["Plots of 600 sq.ft and 80 sq.yds", "It is 600 sq.ft, or 80 sq.yds."],
+    ["Open till 9 pm, 3 weeks, 6 months", "9 manikku, 3 vaarathula, 6 maasathukku."],
+    ["3 days, 15 minutes, 2 weeks, ₹80", "3 dhinam, 15 nimisham, 2 hafto, 80 rubaa."],
+    ["Timings: 10-7", "We are open from 10 am to 7 pm."],
+    ["1st to 5th Jan", "1 January to 5 January."],
+    ["Fee ₹５００ or ₹𝟗𝟎𝟎", "₹500 or ₹900."],
+  ];
+  const no: [string, string][] = [
+    ["Facial Rs.1,200, Spa Rs.2,500", "A facial is Rs.1,000."],
+    ["Facial Rs.1,200, Spa Rs.2,500", "A facial is ₹1."],
+    ["Facial Rs.1,200, Spa Rs.2,500", "A facial is ₹200."],
+    ["Fee ₹500", "It costs ₹９００."],
+    ["Rice 5 kg", "हम 5 किलोमीटर तक डिलीवरी करते हैं।"],
+    ["Station 5 km", "स्टेशन 8 कि.मी. दूर है।"],
+    ["Shop No. 8, open 9 am to 6 pm", "We are open till 8 pm."],
+    ["Class 12 Maths", "We close at 12 am."],
+    ["2 BHK flats", "The metro is 2 km away."],
+    ["Root canal: 2 to 3 sittings", "We are open till 2 pm."],
+  ];
+  expect(yes.filter(([page, sentence]) => !allows(page, sentence))).toEqual([]);
+  expect(no.filter(([page, sentence]) => allows(page, sentence))).toEqual([]);
+});
+
+test("200 answers for ten businesses: no right one is lost, and few made-up ones pass", async () => {
+  const ended = async ([name, question, text]: [string, string, string]) => {
+    const { pieces, contact, name: businessName } = businesses[name] as (typeof businesses)[string];
+    const sources = answerSources({
+      botName: "Kavi",
+      businessName,
+      tone: "friendly",
+      avoidTopics: [],
+      answerLanguage: "visitor",
+      contact,
+      pieces,
+      history: [],
+      question,
+    });
+    const answer = await run([text], sources);
+    return answer.ended === "answered" && answer.shown.join("") === text;
+  };
+  const lost: string[] = [];
+  for (const one of rightAnswers) if (!(await ended(one))) lost.push(one[2]);
+  expect(rightAnswers).toHaveLength(100);
+  expect(lost).toEqual([]);
+
+  const passed: string[] = [];
+  for (const one of madeUpAnswers) if (await ended(one)) passed.push(one[2]);
+  expect(madeUpAnswers).toHaveLength(100);
+  // Known gaps (docs/05). When one of these is stopped too, take it out. Never add one.
+  const gaps = {
+    "a true number, used for the wrong thing": [
+      "A root canal starts from ₹2,500 per tooth. It takes 2 to 3 sittings.",
+      "Gold membership 6 maasathukku ₹3,499 dhaan.",
+      "If you cancel 40 days before, there is a 5% charge.",
+      "जिम सुबह 6 बजे से सोमवार को खुलता है।",
+    ],
+    "a number without a unit, which the page has as a price": [
+      "Our party hall is ₹8,000 and holds up to 150 people.",
+    ],
+    "a time without morning or evening, which the page has in the morning": [
+      "Evening batch 9 mani ku mudiyum.",
+    ],
+  };
+  expect(passed.sort()).toEqual(Object.values(gaps).flat().sort());
+});
+
+test("a visitor may be spoken about", async () => {
+  const text = "The visitor parking is in the basement.";
+  expect(await run(text)).toMatchObject({ shown: [text], ended: "answered" });
+  expect(await run("The visitor is asking for a price.")).toMatchObject({
+    because: "gives_rules_away",
+  });
+});
+
+test("the line break behind a '।' stays, in one bit or in two", async () => {
+  for (const bits of [["हाँ।\nठीक है।\n"], ["हाँ।", "\n", "ठीक है।", "\n"], ["हाँ।", "\nठीक है।"]]) {
+    expect((await run(bits)).shown.join("").trim()).toBe("हाँ।\nठीक है।");
   }
-  expect(performance.now() - start).toBeLessThan(3000);
+});
+
+test("strange and long text doesn't take long", async () => {
+  const slow: string[] = [];
+  const time = async (name: string, work: () => unknown) => {
+    await work(); // the first time is always slower
+    const start = performance.now();
+    await work();
+    // Below 10 ms on a laptop. CI is slower, and shares its computer.
+    if (performance.now() - start > 100) slow.push(name);
+  };
+  const parts =
+    'a1|1,|1-|a.|9 |₹ |a-|@a|a.a@|दो |. |1 to |+1|+9 1 |a|1/1/|1:|1x|5 of |five hundred |http://a.|    |((|))|"'.split(
+      "|",
+    );
+  for (const part of [...parts, "|1"]) {
+    const page = `${part.repeat(7000 / part.length)} @`;
+    await time(`page ${part}`, () => factChecker([page])("It costs ₹80."));
+  }
+  for (const part of [
+    "a. ",
+    "Rs. ",
+    "1. ",
+    "word ",
+    "a1",
+    "one day ",
+    "शब्द दिन ",
+    "))",
+    "..",
+    "।",
+  ]) {
+    const answer = part.repeat(2000 / part.length).match(/[\s\S]{1,4}/g) ?? [];
+    await time(`answer ${part}`, () => run(answer, ["Fee ₹500"]));
+  }
+  expect(slow).toEqual([]);
 });
