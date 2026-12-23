@@ -59,4 +59,8 @@ test("learns the made-up shop", async () => {
   const learned = [...world.sources.values()].filter((source) => source.status === "learned");
   expect(learned).toHaveLength(Object.keys(pages).length - 1);
   expect(world.job).toMatchObject({ status: "done", skipped: 1, failed: 0 });
+  // This number is only at the bottom of the home page, among a long menu.
+  const home = learned.find((source) => new URL(source.url).pathname === "/");
+  expect(home?.chunks[0]?.content).toContain("90000 00007");
+  expect(home?.chunks[0]?.content).not.toContain("Gift wrapping");
 });

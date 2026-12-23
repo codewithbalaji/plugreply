@@ -542,7 +542,7 @@ test.each([
 
 test("a learned page that is nearly empty now keeps its old text, also when nothing changed", async () => {
   const chunk = { heading: null, content: "old", tokenCount: 1, embedding: [] };
-  const saved = new TextEncoder().encode(`${embedModel}\n${chunkVersion}\n# App\nLoading`);
+  const saved = new TextEncoder().encode(`${embedModel}\n${chunkVersion}\n# App\nLoading\n`);
   const same = Buffer.from(await crypto.subtle.digest("SHA-256", saved)).toString("hex");
   for (const contentHash of ["another text", same]) {
     const world = pageWorld("<head><title>App</title></head><p>Loading</p>");
@@ -551,4 +551,149 @@ test("a learned page that is nearly empty now keeps its old text, also when noth
     expect(world.job).toMatchObject({ failed: 1, skipped: 0 });
     expect(world.source).toMatchObject({ status: "learned", reason: "no_text", chunks: [chunk] });
   }
+});
+
+// The top and bottom of the home page
+
+const withFooter = (
+  main: string,
+  footer = "<p>12 Car Street, Salem 636001. Phone 90000 00002</p>",
+) =>
+  `<title>Priya Tailors</title><header><nav><a href="/">Home</a></nav></header><main>${main}</main><footer>${footer}</footer>`;
+
+/** Reads one page with a header and footer. */
+async function readAt(path: string, body: string) {
+  const world = setUp({ [host + path]: body });
+  const source = world.addSource(`https://${host}${path}`);
+  Object.assign(world.job, { status: "running", total: 1 });
+  const toMarkdown = vi.spyOn(world.deps.ai, "toMarkdown");
+  await world.deliver({ type: "page", jobId, sourceId: source.sourceId });
+  return { source, toMarkdown };
+}
+
+test("the home page's phone and address get a piece of their own", async () => {
+  const main = "<h1>Tailors</h1><p>We stitch blouses and school uniforms in five days.</p>";
+  const { source } = await readAt("/", withFooter(main));
+  expect(source.chunks.map(({ heading, content }) => [heading, content])).toEqual([
+    ["Contact, phone number, address", "12 Car Street, Salem 636001. Phone 90000 00002"],
+    [expect.any(String), expect.stringContaining("We stitch blouses")],
+  ]);
+});
+
+test("a new phone number at the bottom is saved by Learn again", async () => {
+  let phone = "90000 00002";
+  const main = "<p>We stitch blouses and school uniforms in five days.</p>";
+  const headers = { "content-type": "text/html" };
+  const world = setUp({
+    [`${host}/`]: () => new Response(withFooter(main, `Phone ${phone}`), { headers }),
+  });
+  const source = world.addSource(`https://${host}/`);
+  const learn = () => {
+    source.jobId = jobId;
+    Object.assign(world.job, { status: "running", total: 1 });
+    return world.deliver({ type: "page", jobId, sourceId: source.sourceId });
+  };
+  await learn();
+  await learn();
+  expect(world.deps.store.replaceSourceChunks).toHaveBeenCalledTimes(1);
+  phone = "90000 00009";
+  await learn();
+  expect(source.chunks[0]?.content).toBe("Phone 90000 00009");
+});
+
+test("the home page is still the home page when it sends us to its English version", async () => {
+  const world = setUp({
+    [`${host}/`]: to("/en/"),
+    [`${host}/en/`]: withFooter("<p>We stitch blouses and school uniforms in five days.</p>"),
+  });
+  const source = world.addSource(`https://${host}/`);
+  Object.assign(world.job, { status: "running", total: 1 });
+  const toMarkdown = vi.spyOn(world.deps.ai, "toMarkdown");
+  await world.deliver({ type: "page", jobId, sourceId: source.sourceId });
+  expect(source.chunks[0]?.content).toContain("90000 00002");
+  expect(toMarkdown).toHaveBeenLastCalledWith(expect.objectContaining({ only: "header, footer" }));
+});
+
+test("a learned home page isn't swapped for its bottom alone", async () => {
+  let main = "<p>We stitch blouses and school uniforms in five days.</p>";
+  const headers = { "content-type": "text/html" };
+  const world = setUp({ [`${host}/`]: () => new Response(withFooter(main), { headers }) });
+  const source = world.addSource(`https://${host}/`);
+  const learn = () => {
+    source.jobId = jobId;
+    Object.assign(world.job, { status: "running", total: 1 });
+    return world.deliver({ type: "page", jobId, sourceId: source.sourceId });
+  };
+  await learn();
+  main = "<div id='root'></div>";
+  await learn();
+  expect(source).toMatchObject({ status: "learned", reason: "no_text" });
+  expect(JSON.stringify(source.chunks)).toContain("We stitch blouses");
+});
+
+test("a home page of pictures that didn't change stays learned without a complaint", async () => {
+  const world = setUp({ [`${host}/`]: withFooter("<img src='/a.jpg'>") });
+  const source = world.addSource(`https://${host}/`);
+  for (let i = 0; i < 2; i++) {
+    source.jobId = jobId;
+    Object.assign(world.job, { status: "running", total: 1 });
+    await world.deliver({ type: "page", jobId, sourceId: source.sourceId });
+  }
+  expect(source).toMatchObject({ status: "learned", reason: null });
+});
+
+test("a new home page is learned without its bottom when only that can't be read", async () => {
+  const world = setUp({
+    [`${host}/`]: withFooter("<p>We stitch blouses and school uniforms in five days.</p>"),
+  });
+  const source = world.addSource(`https://${host}/`);
+  Object.assign(world.job, { status: "running", total: 1 });
+  const { toMarkdown } = world.deps.ai;
+  world.deps.ai.toMarkdown = async (file) => {
+    if (file.only) throw new Error("Workers AI failed (5000)");
+    return toMarkdown(file);
+  };
+  const message = { type: "page", jobId, sourceId: source.sourceId };
+  await world.deliver(message);
+  expect(source.status).toBe("pending"); // first it is tried again
+  await world.deliver(message, 4);
+  expect(source.status).toBe("learned");
+  expect(JSON.stringify(source.chunks)).toContain("We stitch blouses");
+  // A learned page keeps the phone number it has: this one is tried again, and then left as it is.
+  Object.assign(source, { jobId, contentHash: "older" });
+  Object.assign(world.job, { status: "running", total: 1 });
+  vi.mocked(world.deps.store.replaceSourceChunks).mockClear();
+  await world.deliver(message, 4);
+  expect(world.deps.store.replaceSourceChunks).not.toHaveBeenCalled();
+});
+
+test("the day's free AI running out ends the run, also at the bottom of the page", async () => {
+  const world = setUp({
+    [`${host}/`]: withFooter("<p>We stitch blouses and school uniforms in five days.</p>"),
+  });
+  const source = world.addSource(`https://${host}/`);
+  Object.assign(world.job, { status: "running", total: 1 });
+  const { toMarkdown } = world.deps.ai;
+  world.deps.ai.toMarkdown = async (file) => {
+    if (file.only) throw new DailyLimitError();
+    return toMarkdown(file);
+  };
+  await world.deliver({ type: "page", jobId, sourceId: source.sourceId }, 4);
+  expect(world.job).toMatchObject({ status: "failed", error: "daily_limit" });
+});
+
+test("other pages stay without them, and cost one call to the AI", async () => {
+  const main = "<h1>Prices</h1><p>A blouse costs 450 rupees, a kurta 700 rupees.</p>";
+  const { source, toMarkdown } = await readAt("/prices", withFooter(main));
+  expect(JSON.stringify(source.chunks)).not.toContain("636001");
+  expect(toMarkdown).toHaveBeenCalledTimes(1);
+});
+
+test("a home page of pictures is learned from its address, but not from a copyright line", async () => {
+  expect((await readAt("/", withFooter("<img src='/a.jpg'>"))).source.status).toBe("learned");
+  const { source } = await readAt(
+    "/",
+    withFooter("", "© 2026 Priya Tailors. All rights reserved."),
+  );
+  expect(source).toMatchObject({ status: "failed", reason: "no_text" });
 });

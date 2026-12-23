@@ -306,5 +306,12 @@
       "fact": "Measure the bust",
       "language": "hinglish"
     }
+  ],
+  "footer": [
+    {
+      "question": "what is your phone number?",
+      "page": "/",
+      "fact": "90000 00007"
+    }
   ]
 }

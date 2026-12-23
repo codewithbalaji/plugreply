@@ -12,7 +12,7 @@ import {
   replaceSourceChunks,
 } from "@plugreply/db/functions";
 import { chunkText, textToEmbed } from "@plugreply/shared/chunks";
-import { pageText } from "@plugreply/shared/page-text";
+import { contactText, nameContact, pageText } from "@plugreply/shared/page-text";
 import { searchWords } from "@plugreply/shared/search-words";
 import { expect, test } from "vitest";
 import questions from "./questions.json";
@@ -77,9 +77,12 @@ async function teach(): Promise<string> {
       const name = files.get(source.url);
       if (!name) continue;
       const bytes = new Uint8Array(read(`store/pages/${name}`)).buffer;
-      const chunks = chunkText(
-        pageText(await ai.toMarkdown({ name: "page.html", type: "text/html", bytes })),
-      );
+      const file = { name: "page.html", type: "text/html", bytes };
+      const chunks = chunkText(pageText(await ai.toMarkdown(file)));
+      if (name === "index.html") {
+        const contact = contactText(await ai.toMarkdown({ ...file, only: "header, footer" }));
+        chunks.unshift(...chunkText(nameContact(contact)));
+      }
       const embeddings = await ai.embed(chunks.map(textToEmbed));
       await replaceSourceChunks(db, {
         sourceId: source.sourceId,
@@ -130,6 +133,7 @@ test("search finds the right page", async () => {
   const known = await ask(questions.known);
   const unknown = await ask(questions.unknown);
   const languages = await ask(questions.languages);
+  const footer = await ask(questions.footer);
 
   const found = known.filter(rightPage).length;
   console.log(`\nRight page in the top 3: ${found} of ${known.length} (needs ${passMark})`);
@@ -138,6 +142,10 @@ test("search finds the right page", async () => {
     const got = top(answer).map((row) => row.url?.replace(site, ""));
     console.log(`  missed: "${answer.question}" wants ${answer.page}, got ${got.join(", ")}`);
   }
+
+  console.log(
+    `Only at the bottom of the home page: ${footer.filter(rightFact).length} of ${footer.length}`,
+  );
 
   console.log("\nOther languages, only for information:");
   for (const language of new Set(languages.map((a) => a.language))) {
@@ -167,5 +175,8 @@ test("search finds the right page", async () => {
     })),
   );
 
-  if (!fake) expect(found).toBeGreaterThanOrEqual(passMark);
+  if (!fake) {
+    expect(found).toBeGreaterThanOrEqual(passMark);
+    expect(footer.filter(rightFact)).toHaveLength(footer.length);
+  }
 });

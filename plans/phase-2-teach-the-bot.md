@@ -1,6 +1,6 @@
 # Phase 2: Teach the bot
 
-Status: **approved by Balaji on 22 Dec 2026, with the suggested decisions** · Written 22 Dec 2026 · Pull requests A to D and a fix are merged. Step 10 (real websites) is still open; E and F are not started
+Status: **approved by Balaji on 22 Dec 2026, with the suggested decisions** · Written 22 Dec 2026 · Pull requests A to E are merged, with Shopify's part A (#16) and the first fixes for ordinary websites (#17). F is being built
 
 **Goal:** the owner types a website address, and the bot reads the pages, PDFs and answers, and can find the right part for a question.
 
@@ -203,21 +203,23 @@ Branch `feat/learn-worker`. Needs your keys, below.
 **So far (23 Dec 2026)**
 
 - `www.bkads.in`: all 22 pages learned. 3 of 18 runs used more than 10 ms of CPU, and Cloudflare allowed it.
-- `thehookproject.in` (Shopify): no pages read. It answered 429 ("too many requests") to our first request and to all 4 tries, always on `robots.txt`. The same request from a laptop got a 200. The cause isn't proven.
+- `thehookproject.in` (Shopify): no pages read. It answered 429 ("too many requests") to our first request and to all 4 tries, always on `robots.txt`. The same request from a laptop got a 200.
+- The same shop after pull request A of the Shopify plan: 44 pages, and about 45 after "Try again". The last ones were refused. **Every refusal was Cloudflare's own check, not the shop's limit.** CPU: 14 ms in the middle, 45 ms at most, against the free 10 ms; Cloudflare allowed it.
 - `www.srisairamcraneservice.com`: learned, started from a phone with the screens of part D.
-- **Shopify experiment:** Shopify let Cloudflare in 64 of 65 times, that shop included. The one refusal was Shopify's own limit ("wait 60 seconds"). So we gave up too early; why the real worker was refused 4 times isn't explained. Plan: [shopify-websites.md](shopify-websites.md), approved. Many pages are read only from shops whose owner agreed. On 23 Dec 2026 Balaji said that 7 did; the test uses `thehookproject.in`, `hobbyindia.store` and `craftpriyaa.com`.
+- **Shopify experiment:** Shopify let Cloudflare in 64 of 65 times, that shop included. The one refusal was Shopify's own limit ("wait 60 seconds"). It ran from Chennai; the real worker runs from the USA and is treated worse. Plan: [shopify-websites.md](shopify-websites.md). Its part A is merged (#16), and **the rest is set aside by Balaji on 23 Dec 2026**, until before we invite real owners with a Shopify shop. Many pages are read only from shops whose owner agreed. On 23 Dec 2026 Balaji said that 7 did; the test uses `thehookproject.in`, `hobbyindia.store` and `craftpriyaa.com`.
 - **Experiment with 13 ordinary websites:** 8 read well, 2 partly, 3 not. Scrapy did no better, so we keep our reader. Plan: [reading-ordinary-websites.md](reading-ordinary-websites.md), approved.
-- Still to do on dev: those three Shopify shops, after Shopify A is merged, and a WordPress website. CPU on heavy websites isn't measured yet.
+- Still to do on dev: a WordPress website. Before launch: the CPU time on heavy pages.
 
-**Suggested order for the rest of phase 2, approved by Balaji on 23 Dec 2026.** "Side by side" means that they touch different files.
+**Order for the rest of phase 2, approved by Balaji on 23 Dec 2026, and changed the same day when he set Shopify aside.** "Side by side" means that they touch different files.
 
-| Round | Work | Side by side? |
+| Round | Work | State |
 | --- | --- | --- |
-| 1 | Shopify, pull request A | Alone: it changes the same worker files and the runs in the database |
-| 2 | Part E, answers · Ordinary websites, pull request 1 | Yes. E: answer screens, its route, `consume.ts`. The other: `schemas/bots.ts`, `discover.ts`, `addresses.ts`, `page.ts` |
-| 3 | Try the three shops that agreed · Shopify B, the tick box · Ordinary websites, pull request 2 | Yes. B: database, setup form and routes. The other: `packages/ai`, `page.ts`, `chunks.ts` |
-| 4 | Part F, PDFs · Shopify C, signing, only if the test asks for it | Yes. F: files, `consume.ts`, screens. C: `fetch-page.ts` and the public key |
+| 1 | Shopify, pull request A | Merged (#16) |
+| 2 | Part E, answers · Ordinary websites, pull request 1 | Both merged (#17, #18) |
+| 3 | The permission tick box (pull request B of the Shopify plan) · Ordinary websites, pull request 2 | Both built, in review. The tick box: database, setup form and routes. The other: `packages/ai`, `page.ts`, `chunks.ts`, `evals/` |
+| 4 | Part F, PDFs | Being built |
 | 5 | Close the phase | Alone |
+| Later | Shopify pages from another place, or signed visits | Set aside, see [shopify-websites.md](shopify-websites.md) |
 
 ### Pull request D: start learning, and see it ✅ merged (#15), and tried on a phone on dev
 
@@ -251,7 +253,7 @@ Branch `feat/what-it-knows`. The biggest one: if it grows past about 10 real fil
 - A fresh agent tried to break D and found 10 problems, now fixed with tests, except for three small ones we know about: a phone clock that is 15 minutes wrong shows "Learning stopped early"; "Your bot" can show the old name until the page is loaded again; and the two gaps in docs/03.
 - Open, for Balaji: how can a business that moved to a new address take its bot along? Today it can't, and the screen says so.
 
-### Pull request E: answers
+### Pull request E: answers ✅ merged (#18)
 
 Branch `feat/answers`.
 
@@ -390,5 +392,5 @@ Checked against docs 00 to 07, the build plan, `planning.md`, `screens.md`, the 
 | CPU time of reading a real page | Step 10 |
 | How clean the text of a real page is, and whether prices come through | Steps 7 and 10 |
 | Both Workers started with one command, with OpenNext | Step 9 |
-| How many websites block a reader that runs on Cloudflare. I opened the 3 shops from this laptop, which is not the same | Step 10 |
+| How many websites block a reader that runs on Cloudflare. I opened the 3 shops from this laptop, which is not the same | Shopify shops do, some of the time. See [shopify-websites.md](shopify-websites.md) |
 | Whether R2's checkout asks for a card. Its page says only "complete the checkout flow" | Only matters if you say no to decision 1 |

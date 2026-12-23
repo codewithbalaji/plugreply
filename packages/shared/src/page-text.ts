@@ -1,7 +1,5 @@
 // "[text](address)", where the address may hold one pair of brackets.
-const link = /\[([^[\]]*)\]\([^()]*(?:\([^()]*\)[^()]*)*\)/g;
-// "[Call us](tel:+919000000001)": the number is what visitors ask for.
-const contact = /\[([^[\]]*)\]\((?:tel|mailto):([^()?]*)[^()]*\)/gi;
+const link = /\[([^[\]]*)\]\(([^()]*(?:\([^()]*\)[^()]*)*)\)/g;
 const picture = new RegExp(`!${link.source}`, "g");
 
 // A service or a product can be a link too, so only links that are never one of those are a menu.
@@ -25,6 +23,61 @@ function isMenu(line: string): boolean {
   });
   return !hasName && !/[\p{L}\p{N}₹$€£]/u.test(rest);
 }
+
+/** The number or email behind a call, email or WhatsApp link: what visitors ask for. */
+function reachedBy(address: string): string | undefined {
+  // Cloudflare hides emails on its customers' websites, with a new key on every visit.
+  const hidden = /\/cdn-cgi\/l\/email-protection#((?:[\da-f]{2}){2,100})/i.exec(address)?.[1];
+  if (hidden) {
+    const [key = 0, ...codes] = (hidden.match(/../g) ?? []).map((code) =>
+      Number.parseInt(code, 16),
+    );
+    return emailIn(String.fromCharCode(...codes.map((code) => code ^ key)));
+  }
+  if (!/^(?:tel|callto|mailto|whatsapp):|wa\.me\/|whatsapp\.com\/send/i.test(address)) return;
+  let to = address;
+  try {
+    to = decodeURIComponent(address);
+  } catch {} // a stray "%": as it stands
+  if (/^mailto:/i.test(to)) return emailIn(to.slice(7));
+  const phone = /^(?:tel|callto):([^;?]{1,40})/i.exec(to)?.[1];
+  if (phone) return /\d/.test(phone) ? phone.trim() : undefined;
+  // Not "wa.me/message/...", which has no number.
+  const digits = /(?:wa\.me\/|[?&]phone=)([+\d\s()-]{8,25})/i.exec(to)?.[1]?.replace(/\D/g, "");
+  return digits && digits.length >= 8 && digits.length <= 15 ? digits : undefined;
+}
+
+const emailIn = (text: string) => /[^\s@,;?&]{1,64}@[^\s@,;?&]{1,190}/.exec(text)?.[0];
+
+// "[\[email protected\]](...)": the inner brackets would hide the link around them.
+const hiddenEmail = /\[\\?\[(email.protected)\\?\]\]/gi;
+
+/** No pictures, and the number or email of every call, email and WhatsApp link in plain sight. */
+function openLinks(markdown: string): string {
+  return markdown
+    .replace(/\r\n?/g, "\n")
+    .normalize("NFC")
+    .replace(hiddenEmail, "[$1]")
+    .replace(picture, "")
+    .replace(link, (whole, text: string, address: string, at: number, all: string) => {
+      const isHidden = address.includes("/cdn-cgi/l/email-protection");
+      const to = reachedBy(address);
+      if (!to) return isHidden ? "" : whole;
+      const words = isHidden ? text.replace(/email.protected/i, "").trim() : text.trim();
+      const known = to.includes("@")
+        ? words.includes(to)
+        : westernDigits(words).replace(/\D/g, "").includes(to.replace(/\D/g, "").slice(-8));
+      const name = words || (/whatsapp|wa\.me/i.test(address) ? "WhatsApp" : "");
+      const next = all[at + whole.length] === "[" ? " " : "";
+      return `${known ? words : `${name} ${to}`.trim()}${next}`;
+    });
+}
+
+/** "९८७" as "987". In every Indian script a zero's code ends in 6. */
+const westernDigits = (text: string) =>
+  text.replace(/[\u0900-\u0d7f]/g, (letter) =>
+    /\p{Nd}/u.test(letter) ? `${(letter.charCodeAt(0) - 6) & 15}` : letter,
+  );
 
 function plain(line: string): string {
   if (!/[\\*_[\t\u00a0]| {2}/.test(line)) return line; // most lines, and reading a page has to be quick
@@ -129,13 +182,7 @@ function topLines(lines: string[]): string[] {
  * no link addresses, no links to "Cart" or "Log in". Names and prices always stay.
  */
 export function pageText(markdown: string): string {
-  let lines = markdown
-    .replace(/\r\n?/g, "\n")
-    .normalize("NFC")
-    .replace(picture, "")
-    .replace(contact, (_, text: string, to: string) =>
-      /\d{4}|@/.test(text) ? text : `${text} ${to}`,
-    )
+  let lines = openLinks(markdown)
     .split("\n")
     .map((line) => line.trim());
   const text: string[] = [];
@@ -176,4 +223,78 @@ export function pageText(markdown: string): string {
       .replaceAll("\0", "")
       .replace(/\p{Cs}/gu, "")
   );
+}
+
+const map = /\/\/maps\.|\/maps[/?]|\/\/g\.page\//i;
+const time = /\d\s*(?:(?:am|pm)\b|[ap]\.m|बजे|மணி)|\d:\d\d|\b24\s*(?:hours|hrs|x\s*7|\/\s*7)/i;
+
+/** Does it hold what a visitor asks for: a number to call, a pincode, an email, opening hours, a place? */
+function isUseful(words: string, address = ""): boolean {
+  if (/[^\s@]@[^\s@]/.test(words)) return true;
+  if (map.test(address) && /[,\p{N}]/u.test(words)) return true; // not only "Find us"
+  const line = westernDigits(words);
+  if (time.test(line)) return true;
+  // Years don't count.
+  return line.replace(/(?<!\d)(?:19|20)\d\d(?!\d)/g, "").replace(/\D/g, "").length >= 6;
+}
+
+/**
+ * What the top and bottom of a page say about the business: phone, address, opening hours. Of a
+ * line of links only the useful ones stay, because shops repeat their whole menu there; other
+ * lines stay, or an address on three lines would lose two. Empty when nothing at all is useful.
+ */
+export function contactText(markdown: string): string {
+  const kept: string[] = [];
+  let useful = false;
+  let heading = "";
+  let isData = false; // hidden data comes with every part of a page, and pageText has it already
+  // So does the description at the very top. A "---" further down is only a line across the page.
+  const top = /^---\n(?=(?:title|description|image):)[\s\S]*?\n---(?:\n|$)/;
+  const text = markdown.replace(/\r\n?/g, "\n").replace(top, "");
+  for (const raw of text.split("\n")) {
+    if (raw.startsWith("```")) isData = !isData;
+    if (isData || raw.startsWith("```")) continue;
+    const line = raw.replace(picture, "").replace(hiddenEmail, "[$1]").trim();
+    const isLinks = line.includes("](") && !/[\p{L}\p{N}]/u.test(line.replace(link, ""));
+    const words = isLinks
+      ? [...line.matchAll(link)]
+          .map(([whole, , address]) => ({ words: openLinks(whole), address }))
+          .filter((one) => isUseful(one.words.replace(link, "$1"), one.address))
+          .map((one) => one.words)
+          .join(" ")
+      : openLinks(line);
+    if (!/[\p{L}\p{N}]/u.test(words)) continue;
+    const isWanted = isLinks || isUseful(words.replace(link, "$1"));
+    if (!isWanted) {
+      if (/^#{1,6}\s/.test(line)) {
+        heading = line; // stays only when something below it stays
+        continue;
+      }
+      // "© 2026 Priya Sarees" says nothing. With a phone number in it, it does.
+      if (/©|copyright|all rights reserved|powered by/i.test(line)) continue;
+    }
+    useful ||= isWanted;
+    if (heading) kept.push(heading);
+    heading = "";
+    kept.push(words);
+  }
+  return useful ? pageText(kept.join("\n")) : "";
+}
+
+/**
+ * The same text under a heading that says what it holds. A bare phone number says too little for
+ * the search: measured with `pnpm evals`, it came 13th for "what is your phone number?" under the
+ * page's title, and 3rd under this one.
+ */
+export function nameContact(contact: string): string {
+  const line = westernDigits(contact).replace(/(?<!\d)(?:19|20)\d\d(?!\d)/g, "");
+  const phone = /\d(?:[ .()+/-]*\d){7,}/g;
+  const holds = [
+    line.search(phone) >= 0 && "phone number",
+    /[^\s@]@[^\s@]/.test(line) && "email",
+    /(?<!\d)\d{3} ?\d{3}(?!\d)/.test(line.replace(phone, "")) && "address", // a pincode
+    time.test(line) && "opening hours",
+  ];
+  // Its own headings go one step down, or the first one would take this one's place.
+  return `# ${["Contact", ...holds.filter(Boolean)].join(", ")}\n${contact.replace(/^# /gm, "## ")}`;
 }

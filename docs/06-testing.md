@@ -114,7 +114,7 @@ The fake AI proves the plumbing; the evaluation proves the answers. It runs agai
 
 Retrieval scores (top-3 hit rate) are checked separately from answers, so a bad score shows whether search or the model is at fault. A release can’t lower any set’s score by more than 5 points.
 
-Phase 2 has the search part: `pnpm evals` teaches a local bot the made-up shop in `evals/store/` with real embeddings, and prints how often the right page is in the top 3 and how well questions the shop can’t answer are told apart. It runs by hand, with the “Search score” button in GitHub Actions, because the result changes only when the search changes. The other sets join in phase 3.
+Phase 2 has the search part: `pnpm evals` teaches a local bot the made-up shop in `evals/store/` with real embeddings, and prints how often the right page is in the top 3 and how well questions the shop can’t answer are told apart. One more question, not counted in the 50, is “what is your phone number?”, for a number that is only at the bottom of the home page. The contact page has another one, so both must be near the top. It runs by hand, with the “Search score” button in GitHub Actions, because the result changes only when the search changes. The other sets join in phase 3.
 
 The same sets pick the answer model at the start of phase 3: run them for each candidate model named in the planning doc and keep the scores.
 
