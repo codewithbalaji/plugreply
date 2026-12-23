@@ -4,11 +4,13 @@ import type { BotConfig } from "@plugreply/shared/schemas/chat";
 export type FromWindow =
   /** The window is ready. */
   | { type: "pr:hello"; v: 1 }
+  /** The chat is on screen. Also the answer to pr:ping: the window still lives. */
+  | { type: "pr:ready"; v: 1 }
   /** The visitor closed the chat. */
   | { type: "pr:resize"; v: 1; state: "closed" };
 
 /** What the page tells the window: after pr:hello, and each time the chat opens again. */
-export type ToWindow = {
+export type Init = {
   type: "pr:init";
   v: 1;
   /** The website's page, without what comes after ? or #. */
@@ -19,3 +21,6 @@ export type ToWindow = {
   /** Only in a try-out inside the dashboard: the owner's sign-in. */
   accessToken?: string;
 };
+
+/** While the chat is open: are you there? The answer is pr:ready. */
+export type ToWindow = Init | { type: "pr:ping"; v: 1 };

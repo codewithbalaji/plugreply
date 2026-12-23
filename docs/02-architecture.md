@@ -104,7 +104,7 @@ One page per queue message keeps each run inside the free plan’s 50 subrequest
 2. The loader fetches `GET /api/v1/config/:publicKey` (cached 60 s at Cloudflare’s edge). The browser sets the `Origin` header, so the chat API can call `mark_bot_seen` when that origin is an allowed domain: that’s how the dashboard knows the bot is live.
 3. The loader draws the round button inside a shadow DOM. Nothing else loads until the visitor taps it.
 4. On tap, the loader adds an iframe pointing at `/w/:publicKey`. That page is served with `Content-Security-Policy: frame-ancestors` set to the bot’s allowed domains, so browsers refuse to show the chat window on any other site.
-5. The window and the loader shake hands with `postMessage`; the window takes the website’s origin from the message event, which the browser fills in and a page can’t fake.
+5. The window and the loader shake hands with `postMessage`, and the loader shows the window only when it is drawn; the window takes the website’s origin from the message event, which the browser fills in and a page can’t fake.
 6. The window runs Turnstile, then calls `POST /api/v1/session` with the public key, the origin, the page URL, the Turnstile token and its `visitor_id`. The API checks the bot, the origin against `allowed_domains` and the Turnstile token, creates the conversation, and returns a session token signed with HMAC (30 minutes).
 
 ### 4. A visitor message is answered
@@ -113,11 +113,11 @@ One page per queue message keeps each run inside the free plan’s 50 subrequest
 2. `peek_usage`: if the month’s messages are used up, reply with the `limit_reached` fallback (contact options) without calling the AI.
 3. Embed the question (with the previous visitor message for follow-ups) and call `match_chunks` for this bot.
 4. If the best similarity is under the threshold and nothing matched by keyword, send the `not_found` fallback: the bot’s “doesn’t know” reply plus contact options. This doesn’t use a message.
-5. Otherwise `use_message`. If it says no, send `limit_reached`. If yes, build the prompt (bot rules + top 5 chunks + the last 6 turns) and stream the answer from `generateAnswer` as server-sent events.
+5. Otherwise `use_message`. If it says no, send `limit_reached`. If yes, build the prompt (bot rules + top 5 chunks + the last 6 turns) and send the answer from `generateAnswer` sentence by sentence as server-sent events.
 6. If the AI call fails or takes over 15 s for the first word, call `release_message` and send the `ai_unavailable` fallback.
 7. Save the answer with sources, outcome, token counts and latency, and bump the conversation counters (`save_answer`). The question itself was saved before the answer, together with step 2 (`begin_message`), so a resend isn’t counted twice. Queue `usage_80` or `usage_100` alerts when a threshold is crossed.
 
-The target is the first word on screen in under 2 seconds.
+The target is the first sentence on screen in under 2 seconds.
 
 ### 5. Leads and talking to the business
 
@@ -183,7 +183,7 @@ Limits checked on 21 to 22 December 2026 unless marked.
 | --- | --- | --- |
 | Workers AI down or slow | Contact options (`ai_unavailable`), never an error | Nothing; the message isn’t counted |
 | Monthly messages used up | Welcome text and contact options | Home banner and 100% email |
-| Supabase unreachable | “Chat is busy, please try again in a minute” plus the business’s contact options from the cached config | Dashboard error page in plain words |
+| Supabase unreachable | “Chat is busy, please try again in a minute” without contact buttons, because we can’t read them. When the chat can’t even open, the button says it | Dashboard error page in plain words |
 | A website refuses us | n/a | “Your website asked us to slow down. Next try at 4:13 PM.” If it goes on: “Your website didn’t let us in”, and from what time to try again |
 | A page can’t be read | n/a | The reason, with “Add an answer” |
 | An answer can’t be learned | Nothing; an older text of it still answers | “Something went wrong. Please try again. If it still doesn’t work, try again tomorrow.” (also when the queue’s free amount for the day is used up: it doesn’t say so), or “Your bot can’t learn more today. Please try again tomorrow.” |

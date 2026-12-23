@@ -408,10 +408,10 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Route: widget iframe
 - Phase: 1 · Build plan phase 3
 - Features: #5 Bot rules, #6 Chats
-- Shows: Answer streams word by word, with "From: page name" under it.
+- Shows: The answer comes sentence by sentence, with "From: page name" under it.
 - Main action: Ask another question
 - Data: POST message → chat API streams answer; saves messages with source_ids.
-- Rules: First word in under 2 seconds. Max 500 characters per message, 30 turns per chat.
+- Rules: First sentence in under 2 seconds. Max 500 characters per message, 30 turns per chat.
 
 ### Chat: the bot doesn’t know
 - Route: widget iframe

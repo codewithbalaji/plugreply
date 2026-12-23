@@ -9,9 +9,11 @@ svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 div{position:fixed;bottom:20px;width:376px;height:min(640px,calc(100vh - 40px));border-radius:24px;overflow:hidden;box-shadow:0 12px 32px rgba(11,31,30,.18);visibility:hidden}
 div.open{visibility:visible}
 div.full{top:0;bottom:auto;width:100%;height:100%;border-radius:0}
+p{position:fixed;bottom:calc(92px + env(safe-area-inset-bottom,0px));max-width:260px;margin:0;padding:12px 16px;border-radius:12px;background:#fff;color:#0b1f1e;font:16px/24px system-ui,sans-serif;box-shadow:0 0 0 1px rgba(11,31,30,.12),0 12px 32px rgba(11,31,30,.18)}
+p:empty{display:none}
 .right{right:20px}
 .left{left:20px}
 div.full{left:0;right:0}
 iframe{display:block;width:100%;height:100%;border:0}
-@media print{button,div{display:none}}
+@media print{button,div,p{display:none}}
 `;

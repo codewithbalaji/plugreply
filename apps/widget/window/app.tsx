@@ -2,13 +2,16 @@ import { words } from "@plugreply/shared/i18n/en";
 import { limits } from "@plugreply/shared/limits";
 import type { AnswerSource, ContactLinks } from "@plugreply/shared/schemas/chat";
 import type { Ref } from "preact";
-import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import type { Chat, Message } from "./chat";
 import type { Look } from "./config";
 import { Link, RichText, safeUrl } from "./rich-text";
 
-/** The counter shows when so many letters are left. */
-const nearEnd = 100;
+/** The counter shows from the first one. A screen reader says it only when the visitor passes one of them. */
+const steps = [100, 50, 10];
+
+/** While a Hindi or Tamil keyboard puts a letter together, Enter and Escape belong to it. Safari says 229. */
+export const composing = (event: KeyboardEvent) => event.isComposing || event.keyCode === 229;
 
 function Icon({ path }: { path: string }) {
   return (
@@ -96,10 +99,19 @@ export function App({ look, chat, ownHost, offline, opens, close, humanBox }: Pr
   const title = useRef<HTMLHeadingElement>(null);
   const log = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
-  const { messages, busy, problem } = chat;
+  const { messages, busy, waiting, problem } = chat;
   const full = problem?.next === "newChat";
   const text = draft.trim();
   const left = limits.message - text.length;
+  const step = left < 0 ? -1 : steps.filter((letters) => left <= letters).length;
+  const count =
+    left < 0
+      ? words.tooLong.replace("{n}", String(-left))
+      : step
+        ? words.lettersLeft.replace("{n}", String(left))
+        : "";
+  // Said once for each step, not at every key.
+  const spoken = useMemo(() => count, [step]);
 
   /** On a phone the cursor would bring up the keyboard, over the welcome words. */
   function focus() {
@@ -111,7 +123,7 @@ export function App({ look, chat, ownHost, offline, opens, close, humanBox }: Pr
 
   useLayoutEffect(() => {
     if (log.current) log.current.scrollTop = log.current.scrollHeight;
-  }, [messages, busy, problem, offline]);
+  }, [messages, waiting, problem, offline]);
 
   function send() {
     if (!text || left < 0 || busy || full) return;
@@ -120,7 +132,6 @@ export function App({ look, chat, ownHost, offline, opens, close, humanBox }: Pr
     input.current?.focus();
   }
 
-  const answering = messages.at(-1)?.role === "bot";
   return (
     <main>
       <header>
@@ -164,8 +175,8 @@ export function App({ look, chat, ownHost, offline, opens, close, humanBox }: Pr
         {messages.map((message) => (
           <Bubble key={message.id} message={message} ownHost={ownHost} />
         ))}
-        {busy && !answering && !offline && <Dots />}
-        {offline && <p class="problem">{words.offline}</p>}
+        {waiting && !offline && <Dots />}
+        {offline && <p class="problem">{waiting ? words.offlineWaiting : words.offline}</p>}
         {problem && (
           <div class="problem">
             <p>{problem.text}</p>
@@ -175,7 +186,7 @@ export function App({ look, chat, ownHost, offline, opens, close, humanBox }: Pr
                 class="pill"
                 onClick={() => {
                   if (full) setDraft(chat.newChat());
-                  else chat.askAgain();
+                  else chat.tryAgain();
                   focus();
                 }}
               >
@@ -206,8 +217,7 @@ export function App({ look, chat, ownHost, offline, opens, close, humanBox }: Pr
           value={draft}
           onInput={(event) => setDraft(event.currentTarget.value)}
           onKeyDown={(event) => {
-            // While a Hindi or Tamil keyboard puts a letter together, Enter belongs to it.
-            if (event.key !== "Enter" || event.shiftKey || event.isComposing) return;
+            if (event.key !== "Enter" || event.shiftKey || composing(event)) return;
             event.preventDefault();
             send();
           }}
@@ -221,10 +231,11 @@ export function App({ look, chat, ownHost, offline, opens, close, humanBox }: Pr
           <Icon path="M4 12 20 4l-6 16-3-7zM11 13l9-9" />
         </button>
       </form>
-      <p id="count" class={left < 0 ? "count over" : "count"} role="status">
-        {left < 0
-          ? words.tooLong.replace("{n}", String(-left))
-          : left <= nearEnd && words.lettersLeft.replace("{n}", String(left))}
+      <p id="count" class={left < 0 ? "count over" : "count"}>
+        {count}
+      </p>
+      <p class="spoken" role="status">
+        {spoken}
       </p>
       <footer>
         <p>{words.aiNote}</p>

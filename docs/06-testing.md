@@ -38,6 +38,7 @@ One Vitest setup at the root with a project for each part (shared, dashboard, wi
 - Text from visitors and owners stays text: a message with `<img onerror>` shows as letters.
 - Words on screen: none of the banned words in the plain-words table. The chat’s words are in `packages/shared/src/i18n/en.json`, and a test reads them all.
 - To look at the chat button and window without our server: `pnpm --filter @plugreply/widget demo`, then http://localhost:4170. It is a made-up website with every state to try, also on websites that are hard to live in. It is not in `pnpm dev`.
+- The chat must work on phones from about 2020 (Chrome 80, iOS 14). `apps/widget/old-phones.test.ts` runs the built files without the functions that came later.
 - Vitest can’t test pages that load data on the server (async Server Components). Playwright covers those, and layout, dark mode and real browsers.
 
 ## Database tests (pgTAP)

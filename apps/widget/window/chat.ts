@@ -1,21 +1,15 @@
 import { words } from "@plugreply/shared/i18n/en";
 import type {
-  AnswerSource,
-  ContactLinks,
+  ChatMessage,
   MessageRequest,
   SessionRequest,
   SessionResponse,
 } from "@plugreply/shared/schemas/chat";
 import { readEvents } from "./events";
 import { Failure } from "./failure";
-import { type Memory, recall, remember } from "./memory";
+import { type Memory, newId, recall, remember } from "./memory";
 
-export type Message = {
-  id: string;
-  role: "visitor" | "bot";
-  text: string;
-  sources?: AnswerSource[];
-  contact?: ContactLinks;
+export type Message = Omit<ChatMessage, "createdAt"> & {
   /** The answer broke off after a sentence was shown. */
   unsure?: boolean;
 };
@@ -34,6 +28,8 @@ type Options = {
 const patience = 50_000;
 /** So long after a break the server may still be writing the answer. */
 const stillWriting = 60_000;
+/** A longer wait than this isn't about an answer that is nearly there. In seconds. */
+const shortWait = 10;
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
 async function post(path: string, body: unknown, bearer?: string): Promise<Response> {
@@ -57,6 +53,8 @@ async function post(path: string, body: unknown, bearer?: string): Promise<Respo
 export class Chat {
   messages: Message[] = [];
   busy = false;
+  /** Nothing of the answer is there yet, or it is asked for again. */
+  waiting = false;
   problem: Problem | null = null;
   /** These two can change while the window is open. */
   pageUrl = "";
@@ -67,7 +65,8 @@ export class Chat {
   #memory: Memory;
   #pass: Promise<string> | null = null;
   #resumed = false;
-  #brokeAt = 0;
+  /** The question whose answer broke off last, and when. */
+  #broken = { id: "", at: 0 };
 
   constructor(options: Options) {
     this.#options = options;
@@ -89,19 +88,27 @@ export class Chat {
   }
 
   ask(text: string) {
-    const question: Message = { id: crypto.randomUUID(), role: "visitor", text };
+    const question: Message = { id: newId(), role: "visitor", text };
     this.messages = [...this.messages, question];
     return this.#deliver(question);
   }
 
-  askAgain() {
-    const question = this.messages.findLast(({ role }) => role === "visitor");
+  /** The last question, or the start of the chat when nothing was asked yet. */
+  tryAgain() {
+    const question = this.#lastQuestion();
     if (question) return this.#deliver(question);
+    this.problem = null;
+    this.#options.changed();
+    return this.begin();
+  }
+
+  #lastQuestion() {
+    return this.messages.filter(({ role }) => role === "visitor").pop();
   }
 
   /** Gives back the question that the full chat didn't take. */
   newChat(): string {
-    const question = this.messages.findLast(({ role }) => role === "visitor");
+    const question = this.#lastQuestion();
     this.messages = [];
     this.problem = null;
     this.#pass = null;
@@ -135,7 +142,12 @@ export class Chat {
       ...(tryOut ? { preview: true } : { turnstileToken: await humanCheck() }),
     };
     // On a website, a sign-in that the page sent is never used.
-    const response = await post("/api/v1/session", body, tryOut ? this.accessToken : undefined);
+    const bearer = tryOut ? this.accessToken : undefined;
+    const response = await post("/api/v1/session", body, bearer).catch((thrown) => {
+      // Too many new chats from one address. This visitor did nothing too fast.
+      const crowded = thrown instanceof Failure && thrown.code === "RATE_LIMITED";
+      throw crowded ? new Failure("INTERNAL", words.busy) : thrown;
+    });
     const session: SessionResponse = await response.json();
     this.#remember(session.conversationId);
     if (!this.#resumed) {
@@ -150,9 +162,10 @@ export class Chat {
   async #deliver(question: Message) {
     this.busy = true;
     this.problem = null;
-    this.#options.changed();
     const tried = new Set<string>();
     for (;;) {
+      this.waiting = true;
+      this.#options.changed();
       if (!navigator.onLine) {
         await new Promise((back) => window.addEventListener("online", back, { once: true }));
       }
@@ -161,17 +174,24 @@ export class Chat {
         break;
       } catch (thrown) {
         // The same question goes again once, with the same id, so it is never answered or counted twice.
-        const failure = thrown instanceof Failure ? thrown : null;
+        let failure = thrown instanceof Failure ? thrown : null;
         const why = failure?.code ?? "BROKEN";
-        if (why === "RATE_LIMITED" && Date.now() - this.#brokeAt < stillWriting) {
-          await wait((failure?.retryAfter ?? 5) * 1000);
-          continue;
+        const pause = failure?.retryAfter ?? 5;
+        if (why === "RATE_LIMITED" && this.#broken.id === question.id && pause <= shortWait) {
+          // Not too fast: the server still writes the answer that broke off.
+          if (Date.now() - this.#broken.at < stillWriting) {
+            await wait(Math.max(pause, 1) * 1000);
+            continue;
+          }
+          failure = null;
         }
         if (why === "SESSION_EXPIRED") this.#pass = null;
         if ((why === "SESSION_EXPIRED" || why === "BROKEN") && !tried.has(why)) {
           tried.add(why);
           if (why === "BROKEN") {
-            this.#brokeAt = Date.now();
+            this.#broken = { id: question.id, at: Date.now() };
+            this.waiting = true;
+            this.#options.changed();
             await wait(1000);
           }
           continue;
@@ -181,6 +201,7 @@ export class Chat {
       }
     }
     this.busy = false;
+    this.waiting = false;
     this.#options.changed();
   }
 
@@ -194,6 +215,7 @@ export class Chat {
     // The first piece takes the place of what an earlier try showed.
     const show = (more: Partial<Message>) => {
       answer = { ...answer, ...more };
+      this.waiting = false;
       this.messages = [...this.messages.filter(({ id }) => id !== answer.id), answer];
       this.#options.changed();
     };
@@ -224,7 +246,7 @@ function problem(failure: Failure | null): Problem {
     case "RATE_LIMITED":
       return { text: words.tooFast, next: "again" };
     case "TURNSTILE_FAILED":
-      return { text: words.notStarted };
+      return { text: words.notStarted, next: "again" };
     case "BOT_NOT_FOUND":
     case "DOMAIN_NOT_ALLOWED":
       return { text: words.notOpen };

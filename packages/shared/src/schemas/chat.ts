@@ -58,6 +58,8 @@ export type ChatMessage = {
   role: "visitor" | "bot";
   text: string;
   sources?: AnswerSource[];
+  /** The buttons that came with a fallback. */
+  contact?: ContactLinks;
   createdAt: string;
 };
 

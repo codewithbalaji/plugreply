@@ -9,6 +9,7 @@ const config = {
 
 let root: ShadowRoot | undefined;
 let phone = false;
+let rotated: () => void;
 const listeners: Parameters<typeof window.removeEventListener>[] = [];
 const observers: MutationObserver[] = [];
 const get = vi.fn<(url: string) => Promise<Response>>();
@@ -21,7 +22,14 @@ beforeEach(() => {
   vi.useFakeTimers();
   get.mockReset().mockImplementation(async () => Response.json(config));
   vi.stubGlobal("fetch", get);
-  vi.stubGlobal("matchMedia", () => ({ matches: phone, addEventListener: () => {} }));
+  vi.stubGlobal("matchMedia", () => ({
+    get matches() {
+      return phone;
+    },
+    addEventListener: (_name: string, changed: () => void) => {
+      rotated = changed;
+    },
+  }));
   vi.stubGlobal("scrollTo", scrollTo);
   vi.stubGlobal("VERSION", "test");
   const Observer = MutationObserver;
@@ -48,17 +56,24 @@ beforeEach(() => {
   });
 });
 
-afterEach(() => {
+/** The visitor leaves the page. */
+function leave() {
   for (const observer of observers.splice(0)) observer.disconnect();
   for (const args of listeners.splice(0)) window.removeEventListener(...args);
+  for (const host of hosts()) host.remove();
+  document.head.innerHTML = document.body.innerHTML = "";
+  delete window.PlugReply;
+}
+
+afterEach(() => {
+  leave();
   vi.useRealTimers();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   vi.clearAllMocks();
-  for (const host of hosts()) host.remove();
   document.documentElement.removeAttribute("style");
-  document.head.innerHTML = document.body.innerHTML = "";
-  delete window.PlugReply;
+  document.body.inert = false;
+  sessionStorage.clear();
 });
 
 const hosts = () => [...document.querySelectorAll("plugreply-chat")];
@@ -76,6 +91,15 @@ function say(data: unknown, origin = chat, source: Window | null = frame().conte
   window.dispatchEvent(new MessageEvent("message", { data, origin, source }));
 }
 const hello = { type: "pr:hello", v: 1 };
+const ready = { type: "pr:ready", v: 1 };
+const note = () => root?.querySelector("p")?.textContent;
+const isOpen = () => panel().classList.contains("open");
+/** The visitor taps, and the window comes up. */
+function open() {
+  button().click();
+  say(hello);
+  say(ready);
+}
 const closed = { type: "pr:resize", v: 1, state: "closed" };
 
 test("one button, with a label and colours that can be read, and nothing else until the first tap", async () => {
@@ -157,7 +181,9 @@ test("the chat opens when its window is ready, gets the bot's look, and gives th
 
   const post = vi.spyOn(frame().contentWindow as Window, "postMessage");
   say(hello);
-  expect(panel().classList.contains("open")).toBe(true);
+  expect(isOpen()).toBe(false);
+  say(ready);
+  expect(isOpen()).toBe(true);
   expect(button().hidden).toBe(true);
   expect(root?.activeElement).toBe(frame());
   const pageUrl = `${location.origin}/shipping`;
@@ -165,12 +191,14 @@ test("the chat opens when its window is ready, gets the bot's look, and gives th
   expect(post).toHaveBeenCalledExactlyOnceWith(init, chat);
 
   say(closed);
-  expect([panel().classList.contains("open"), button().hidden]).toEqual([false, false]);
+  expect([isOpen(), button().hidden]).toEqual([false, false]);
   expect(root?.activeElement).toBe(button());
 
   const same = frame();
   button().click();
-  expect(frame()).toBe(same);
+  expect(isOpen()).toBe(false);
+  say(ready);
+  expect([isOpen(), frame()]).toEqual([true, same]);
   expect(post).toHaveBeenCalledTimes(2);
 });
 
@@ -179,21 +207,86 @@ test("only our own window is heard", async () => {
   button().click();
   say(hello, "https://evil.example");
   say(hello, chat, window);
+  say(ready, "https://evil.example");
+  say(ready, chat, window);
   for (const data of [null, "pr:hello", { type: "pr:close" }]) say(data);
   expect(panel().classList.contains("open")).toBe(false);
 });
 
-test("a window that never comes gives the button back, and the next tap tries again", async () => {
+const busy = "The chat is busy. Please try again in a minute.";
+test("a window that never comes gives the button back with a word, and the next tap tries again", async () => {
   await load();
   button().click();
   button().click();
-  await vi.advanceTimersByTimeAsync(15_000);
-  expect(frame()).toBeNull();
-  expect(button().getAttribute("aria-busy")).toBe("false");
+  await vi.advanceTimersByTimeAsync(14_999);
+  expect([button().getAttribute("aria-busy"), note()]).toEqual(["true", ""]);
+  await vi.advanceTimersByTimeAsync(1);
+  expect([frame(), button().getAttribute("aria-busy"), note()]).toEqual([null, "false", busy]);
   expect(warn).toHaveBeenCalledOnce();
+  open();
+  expect([isOpen(), note()]).toEqual([true, ""]);
+});
+
+test("a page without our script, when our server is in trouble, doesn't take the whole time", async () => {
+  await load();
   button().click();
+  frame().dispatchEvent(new Event("load"));
+  await vi.advanceTimersByTimeAsync(3000);
+  expect([frame(), note()]).toEqual([null, busy]);
+  await vi.advanceTimersByTimeAsync(10_000);
+  expect(note()).toBe("");
+});
+
+test("a window that says hello but can't draw never covers the website", async () => {
+  phone = true;
+  await load();
+  button().click();
+  frame().dispatchEvent(new Event("load"));
   say(hello);
-  expect(panel().classList.contains("open")).toBe(true);
+  frame().dispatchEvent(new Event("load")); // either can come first
+  await vi.advanceTimersByTimeAsync(14_000);
+  expect(frame()).not.toBeNull();
+  expect([isOpen(), document.documentElement.style.overflow, document.body.inert]).toEqual([
+    false,
+    "",
+    false,
+  ]);
+  await vi.advanceTimersByTimeAsync(1000);
+  expect([frame(), note()]).toEqual([null, busy]);
+});
+
+test("an open window that dies lets the website go, one that answers stays", async () => {
+  phone = true;
+  await load();
+  open();
+  const post = vi.spyOn(frame().contentWindow as Window, "postMessage");
+  for (let i = 0; i < 10; i++) {
+    await vi.advanceTimersByTimeAsync(5000);
+    say(ready);
+  }
+  expect(post).toHaveBeenCalledWith({ type: "pr:ping", v: 1 }, chat);
+  expect(isOpen()).toBe(true);
+  // Nobody looks at the page: timers are slow there, so silence means nothing.
+  const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
+  await vi.advanceTimersByTimeAsync(60_000);
+  expect(isOpen()).toBe(true);
+  hidden.mockReturnValue(false);
+  await vi.advanceTimersByTimeAsync(20_000);
+  expect([isOpen(), frame(), note()]).toEqual([false, null, busy]);
+  expect([document.documentElement.style.overflow, document.body.inert]).toEqual(["", false]);
+});
+
+test("a window that died while it was closed is loaded anew", async () => {
+  await load();
+  open();
+  say(closed);
+  const old = frame();
+  button().click();
+  await vi.advanceTimersByTimeAsync(3000);
+  expect(frame()).not.toBe(old);
+  say(hello);
+  say(ready);
+  expect(isOpen()).toBe(true);
 });
 
 test("on a phone the page behind stands still, and is as before after closing", async () => {
@@ -202,22 +295,97 @@ test("on a phone the page behind stands still, and is as before after closing", 
   page.style.setProperty("overflow-y", "scroll", "important");
   vi.stubGlobal("scrollY", 700);
   await load();
-  button().click();
-  say(hello);
+  open();
   expect(panel().classList.contains("full")).toBe(true);
   expect(panel().getAttribute("aria-modal")).toBe("true");
+  // Tab can't get behind the chat.
+  expect(document.body.inert).toBe(true);
   expect(page.style.overflowY).toBe("hidden");
   say(closed);
   expect(page.style.overflowY).toBe("scroll");
   expect(page.style.overflowX).toBe("");
+  expect(document.body.inert).toBe(false);
   expect(scrollTo).toHaveBeenCalledExactlyOnceWith({ left: 0, top: 700, behavior: "instant" });
+});
+
+test("turning the phone, or making the window smaller, changes between panel and full screen", async () => {
+  await load();
+  const state = () => [
+    panel().classList.contains("full"),
+    document.documentElement.style.overflow,
+    document.body.inert,
+  ];
+  phone = true;
+  rotated();
+  expect(state()).toEqual([false, "", false]); // closed: nothing to do
+  phone = false;
+  open();
+  expect(state()).toEqual([false, "", false]);
+  phone = true;
+  rotated();
+  expect(state()).toEqual([true, "hidden", true]);
+  phone = false;
+  rotated();
+  expect(state()).toEqual([false, "", false]);
+});
+
+test("a script in the head waits until the page is there, but not for ever", async () => {
+  const state = vi.spyOn(document, "readyState", "get").mockReturnValue("loading");
+  await load();
+  document.dispatchEvent(new Event("DOMContentLoaded"));
+  await vi.advanceTimersByTimeAsync(100);
+  expect(hosts()).toHaveLength(0);
+  window.dispatchEvent(new Event("load"));
+  await vi.advanceTimersByTimeAsync(0);
+  expect(hosts()).toHaveLength(1);
+
+  leave();
+  state.mockReturnValue("interactive");
+  await load();
+  await vi.advanceTimersByTimeAsync(9999);
+  expect(hosts()).toHaveLength(0);
+  await vi.advanceTimersByTimeAsync(1);
+  expect(hosts()).toHaveLength(1);
+});
+
+test("the button has its styles, also in browsers that can't share a style sheet", async () => {
+  await load();
+  const [sheet] = root?.adoptedStyleSheets ?? [];
+  const rule = [...(sheet?.cssRules ?? [])].find(({ cssText }) => cssText.startsWith("button {"));
+  expect(rule?.cssText).toContain("position: fixed");
+  expect(root?.querySelector("style")).toBeNull();
+
+  leave();
+  vi.stubGlobal("CSSStyleSheet", undefined);
+  await load();
+  expect(root?.querySelector("style")?.textContent).toContain("button{position:fixed;");
+});
+
+test("data-open never covers a phone, and doesn't come again after the visitor closed it", async () => {
+  phone = true;
+  await load('data-open="true"');
+  expect(frame()).toBeNull();
+
+  phone = false;
+  leave();
+  await load('data-open="true"');
+  say(hello);
+  say(ready);
+  expect(isOpen()).toBe(true);
+  say(closed);
+  leave();
+  await load('data-open="true"');
+  expect(frame()).toBeNull();
+  open();
+  expect(isOpen()).toBe(true);
 });
 
 test("data-open opens it without taking the cursor", async () => {
   await load('data-open="true"');
   const post = vi.spyOn(frame().contentWindow as Window, "postMessage");
   say(hello);
-  expect(panel().classList.contains("open")).toBe(true);
+  say(ready);
+  expect(isOpen()).toBe(true);
   expect(root?.activeElement).toBeNull();
   expect(post.mock.calls[0]?.[0]).toMatchObject({ open: false });
 });

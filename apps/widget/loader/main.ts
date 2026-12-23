@@ -1,7 +1,7 @@
 import { words } from "@plugreply/shared/i18n/en";
 import type { BotConfig } from "@plugreply/shared/schemas/chat";
 import { safeColor, textOn } from "../color";
-import type { FromWindow, ToWindow } from "../messages";
+import type { FromWindow, Init, ToWindow } from "../messages";
 import { style } from "./style";
 
 declare const VERSION: string;
@@ -11,8 +11,16 @@ declare global {
   }
 }
 
-/** After this many milliseconds without a sign of life, the chat window isn't coming. */
+/** So many milliseconds the chat window gets to come up. */
 const patience = 15_000;
+/** And so many when its page is there but hasn't said a word, or when it was open before. */
+const shortPatience = 3000;
+/** How often an open window must say that it lives. After three times without an answer it is gone. */
+const heartbeat = 5000;
+/** A picture that never comes doesn't keep the button away for ever. */
+const slowPage = 10_000;
+/** In the website's own storage, for data-open: the visitor closed the chat during this visit. */
+const closedMark = "plugreply-closed";
 
 let warned = false;
 function warn(why: unknown) {
@@ -62,8 +70,15 @@ function addButton(chat: string, key: string, tag: DOMStringMap, config: BotConf
   panel.setAttribute("role", "dialog");
   panel.setAttribute("aria-label", config.name);
 
+  const note = root.appendChild(document.createElement("p"));
+  note.className = button.className;
+  note.setAttribute("role", "alert");
+
   let frame: HTMLIFrameElement | null = null;
   let timer = 0;
+  let pulse = 0;
+  let silent = 0;
+  let greeted = false;
   let loading = false;
   let opened = false;
   let byVisitor = false;
@@ -71,9 +86,15 @@ function addButton(chat: string, key: string, tag: DOMStringMap, config: BotConf
   const small = matchMedia("(max-width:600px),(max-height:480px)");
   const view = window.visualViewport;
 
+  function limit(ms: number, late: () => void) {
+    clearTimeout(timer);
+    timer = window.setTimeout(late, ms);
+  }
+
   function waiting(yes: boolean) {
     clearTimeout(timer);
     loading = yes;
+    note.textContent = "";
     button.setAttribute("aria-busy", String(yes));
     button.setAttribute("aria-label", yes ? words.openingChat : label);
   }
@@ -82,12 +103,17 @@ function addButton(chat: string, key: string, tag: DOMStringMap, config: BotConf
   function lock() {
     const { scrollX: left, scrollY: top } = window;
     const { href } = location;
+    // Tab stays in the chat. Old browsers don't know inert, and ignore it.
+    const { body } = document;
+    const wasInert = body.inert;
+    body.inert = true;
     const before = ["overflow-x", "overflow-y"].map(
       (name) =>
         [name, page.style.getPropertyValue(name), page.style.getPropertyPriority(name)] as const,
     );
     page.style.setProperty("overflow", "hidden", "important");
     return () => {
+      body.inert = wasInert;
       for (const [name, value, priority] of before) {
         page.style.removeProperty(name);
         if (value) page.style.setProperty(name, value, priority);
@@ -110,6 +136,39 @@ function addButton(chat: string, key: string, tag: DOMStringMap, config: BotConf
     }
   }
 
+  const tell = (message: ToWindow) => frame?.contentWindow?.postMessage(message, chat);
+  function init() {
+    // What comes after ? or # can hold a name or an email.
+    const pageUrl = location.origin + location.pathname;
+    tell({ type: "pr:init", v: 1, pageUrl, open: byVisitor, config } satisfies Init);
+  }
+
+  function open(visitor: boolean) {
+    if (loading || opened) return;
+    byVisitor = visitor;
+    waiting(true);
+    if (!frame) return load();
+    init();
+    // A phone can throw away a window that nobody looks at. Then a new one takes its place.
+    limit(shortPatience, load);
+  }
+
+  function load() {
+    frame?.remove();
+    const mine = document.createElement("iframe");
+    frame = mine;
+    frame.title = config.name;
+    frame.src = `${chat}/w/${key}`;
+    limit(patience, gone);
+    // Our script says hello before this. A page without it is only a line of text: our server is in trouble.
+    frame.addEventListener("load", () => {
+      if (frame === mine && loading && !greeted) limit(shortPatience, gone);
+    });
+    greeted = false;
+    panel.append(frame);
+  }
+
+  /** Only when the window has drawn itself: nobody looks at an empty box, or is locked in one. */
   function show() {
     waiting(false);
     opened = true;
@@ -117,38 +176,34 @@ function addButton(chat: string, key: string, tag: DOMStringMap, config: BotConf
     panel.classList.add("open");
     resize();
     if (byVisitor) frame?.focus();
-    // What comes after ? or # can hold a name or an email.
-    const pageUrl = location.origin + location.pathname;
-    const init: ToWindow = { type: "pr:init", v: 1, pageUrl, open: byVisitor, config };
-    frame?.contentWindow?.postMessage(init, chat);
-  }
-
-  function open(visitor: boolean) {
-    byVisitor = visitor;
-    if (frame) {
-      if (!loading) show();
-      return;
-    }
-    // The panel appears when the window says hello, so nobody looks at an empty box.
-    waiting(true);
-    frame = document.createElement("iframe");
-    frame.title = config.name;
-    frame.src = `${chat}/w/${key}`;
-    panel.append(frame);
-    timer = window.setTimeout(() => {
-      waiting(false);
-      frame?.remove();
-      frame = null;
-      warn("The chat window didn't load.");
-    }, patience);
+    silent = 0;
+    pulse = window.setInterval(() => {
+      if (document.hidden) silent = 0;
+      else if (silent++ < 3) tell({ type: "pr:ping", v: 1 });
+      else gone();
+    }, heartbeat);
   }
 
   function close() {
+    clearInterval(pulse);
     opened = false;
     panel.classList.remove("open");
     resize();
     button.hidden = false;
     button.focus({ preventScroll: true });
+  }
+
+  /** The window didn't come, or it died. The website is free again, and the next tap starts a new one. */
+  function gone() {
+    if (opened) close();
+    waiting(false);
+    frame?.remove();
+    frame = null;
+    note.textContent = words.busy;
+    limit(10_000, () => {
+      note.textContent = "";
+    });
+    warn("The chat window doesn't answer.");
   }
 
   button.addEventListener("click", () => open(true));
@@ -159,8 +214,19 @@ function addButton(chat: string, key: string, tag: DOMStringMap, config: BotConf
     if (!frame || event.source !== frame.contentWindow || event.origin !== chat) return;
     const message = event.data as FromWindow | null;
     // hello can come again: the browser loads the window anew when a website moves our element.
-    if (message?.type === "pr:hello" && (opened || loading)) show();
-    if (message?.type === "pr:resize" && message.state === "closed" && opened) close();
+    if (message?.type === "pr:hello" && (opened || loading)) {
+      greeted = true;
+      if (loading) limit(patience, gone);
+      init();
+    }
+    if (message?.type === "pr:ready") {
+      silent = 0;
+      if (loading) show();
+    }
+    if (message?.type === "pr:resize" && message.state === "closed" && opened) {
+      close();
+      if (tag.open) remember();
+    }
   });
 
   // Next to <body>, not in it: websites that change pages by swapping the body keep the button and the chat.
@@ -170,8 +236,32 @@ function addButton(chat: string, key: string, tag: DOMStringMap, config: BotConf
     if (!host.isConnected && again-- > 0) page.append(host);
   }).observe(page, { childList: true });
 
-  if (tag.open === "true") open(false);
+  // Never over a phone's whole screen, and not again after the visitor closed it.
+  if (tag.open === "true" && !small.matches && !wasClosed()) open(false);
 }
+
+function remember() {
+  try {
+    sessionStorage.setItem(closedMark, "1");
+  } catch {}
+}
+function wasClosed() {
+  try {
+    return sessionStorage.getItem(closedMark) !== null;
+  } catch {
+    return false;
+  }
+}
+
+/** Frameworks that draw the whole page do it before this, so our element isn't in their way. */
+const pageReady = () =>
+  new Promise<void>((ready) => {
+    if (document.readyState === "complete") return ready();
+    window.addEventListener("load", () => ready(), { once: true });
+    const late = () => setTimeout(ready, slowPage);
+    if (document.readyState === "interactive") late();
+    else document.addEventListener("DOMContentLoaded", late);
+  });
 
 async function start() {
   const script =
@@ -184,9 +274,7 @@ async function start() {
   const response = await fetch(`${chat}/api/v1/config/${key}`, { credentials: "omit" });
   if (!response.ok) throw new Error("This website isn't in the owner's list, or the bot is off.");
   const config: BotConfig = await response.json();
-  if (document.readyState === "loading") {
-    await new Promise((ready) => document.addEventListener("DOMContentLoaded", ready));
-  }
+  await pageReady();
   addButton(chat, key, script.dataset, config);
 }
 

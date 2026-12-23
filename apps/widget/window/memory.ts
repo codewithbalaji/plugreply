@@ -4,6 +4,14 @@ export type Memory = { visitorId: string; conversationId?: string; at?: number }
 const uuid = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const day = 24 * 60 * 60 * 1000;
 
+/** A random number like crypto.randomUUID, which phones before iOS 15.4 don't have. */
+export function newId(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+  const variant = "89ab"[Number.parseInt(hex.charAt(16), 16) % 4];
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20)}`;
+}
+
 /** A private window can refuse to remember. Then every visit is a new chat. */
 export function recall(place: string): Memory {
   try {
@@ -13,7 +21,7 @@ export function recall(place: string): Memory {
       return fresh ? (saved as Memory) : { visitorId: String(saved.visitorId) };
     }
   } catch {}
-  return { visitorId: crypto.randomUUID() };
+  return { visitorId: newId() };
 }
 
 export function remember(place: string, memory: Memory) {

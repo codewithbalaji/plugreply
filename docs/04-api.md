@@ -67,9 +67,9 @@ Served by `workers/chat-api` with Hono. The chat window page and the API share o
 
 ### GET /v1/loader.js
 
-Static file, under 10 KB gzipped, `Cache-Control: public, max-age=300`. Older versions stay at `/v1/loader.<hash>.js` with a one-year cache so a bad release can be rolled back by repointing `/v1/loader.js`. The script reads `data-bot` from its own tag; missing or malformed means it does nothing and logs one console warning.
+Static file, under 10 KB gzipped, `Cache-Control: public, max-age=300`. A bad release is rolled back by deploying the earlier version of the chat Worker (docs/07); browsers have it within 5 minutes. The script reads `data-bot` from its own tag; missing or malformed means it does nothing and logs one console warning.
 
-Optional tag attributes: `data-position='left|right'` (overrides the bot setting), `data-open='true'` (opens on load, for a contact page, without taking the cursor). Nothing else is configurable from the tag, so owners don’t need to edit code after install.
+Optional tag attributes: `data-position='left|right'` (overrides the bot setting), `data-open='true'` (opens on load, for a contact page, without taking the cursor; not on a small screen, where it would cover the page, and not again in the same visit after the visitor closed it). Nothing else is configurable from the tag, so owners don’t need to edit code after install.
 
 ### GET /w/:publicKey
 
@@ -126,6 +126,7 @@ type ChatMessage = {
   role: 'visitor' | 'bot';
   text: string;
   sources?: { title: string; url: string | null }[];
+  contact?: { whatsapp: string | null; email: string | null }; // with a fallback, so its buttons are still there after a reload
   createdAt: string;
 };
 ```
@@ -154,7 +155,7 @@ Response: `text/event-stream`. Events, in order:
 | `done` | `{ counted: boolean }` | Always last on success |
 | `error` | `ApiError` | Only for rate limit, length, chat full or internal errors |
 
-A repeat `clientMessageId` within the conversation returns the saved answer as one `delta` + `done` without searching or counting again. While that answer is still being written (`begin_message` says `writing`), it returns `RATE_LIMITED` with `retryAfter`; for a minute after a broken answer the window waits that long and asks again, without a word to the visitor. The worker ends every try within 40 seconds, saving included: after 60 a resend may answer. The flow (rate limit, `peek_usage`, search, threshold, `use_message`, AI, `release_message`) is in PlugReply architecture, flow 4; keep the order exactly, because it is what keeps not-found and failed answers from being counted.
+A repeat `clientMessageId` within the conversation returns the saved answer as one `delta` + `done`, or a saved fallback as `fallback` + `done` with its contact links, without searching or counting again. While that answer is still being written (`begin_message` says `writing`), it returns `RATE_LIMITED` with a `retryAfter` of at most 10 seconds. The window then waits and asks for that same question again, for up to a minute after the break, without a word to the visitor. A longer `retryAfter` means really too fast, and the visitor reads it. The worker ends every try within 40 seconds, saving included: after 60 a resend may answer. The flow (rate limit, `peek_usage`, search, threshold, `use_message`, AI, `release_message`) is in PlugReply architecture, flow 4; keep the order exactly, because it is what keeps not-found and failed answers from being counted.
 
 ### POST /api/v1/leads
 
@@ -326,9 +327,12 @@ The subscription event names were checked against Dodo’s docs on 22 Dec 2026. 
 ```ts
 type FromWindow =
   | { type: 'pr:hello'; v: 1 }                      // on load
+  | { type: 'pr:ready'; v: 1 }                      // the chat is drawn, after each pr:init; also the answer to pr:ping
   | { type: 'pr:resize'; v: 1; state: 'closed' };   // the visitor closed the chat
 
-type ToWindow = {        // after pr:hello, and each time the chat opens again
+type ToWindow = Init | { type: 'pr:ping'; v: 1 };   // while the chat is open: are you there?
+
+type Init = {            // after pr:hello, and each time the chat opens again
   type: 'pr:init'; v: 1;
   pageUrl: string;       // without what comes after ? or #
   open: boolean;         // true: the visitor opened it, so the cursor goes there. false: data-open, or a try-out
@@ -336,6 +340,8 @@ type ToWindow = {        // after pr:hello, and each time the chat opens again
   accessToken?: string;  // try-out only: the owner’s sign-in. Send pr:init again with a fresh one before it ends
 };
 ```
+
+The loader shows the window, and holds the page behind it still, only after `pr:ready`. It gives up, takes the window away and says “The chat is busy. Please try again in a minute.” next to the button when the window isn’t ready 15 seconds after the tap, when its page has loaded but says nothing for 3 seconds (our server answered with a line of text), or when an open window doesn’t answer three `pr:ping` in a row (one every 5 seconds). The next tap starts a new window. The dashboard’s try-out can ignore `pr:ready` and needn’t send `pr:ping`.
 
 The config comes through the website’s page, so the window doesn’t trust it: a colour must be `#RRGGBB`, texts are cut at their limits, the logo’s address is ignored, and whatever is wrong becomes the ready-made value. The bot’s key, Turnstile’s site key and “this is a try-out” come only from the page that our own server made: `<div id="app" data-key data-turnstile data-preview>`. An `accessToken` counts only when `data-preview` is `"true"`. There the close button is hidden too. A number for new answers on a closed button (`pr:unread`) isn’t built.
 

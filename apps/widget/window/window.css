@@ -246,6 +246,13 @@ textarea::placeholder {
 .count.over {
   color: var(--error);
 }
+.spoken {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
 footer {
   padding: var(--space-2) var(--space-4) calc(var(--space-2) + env(safe-area-inset-bottom, 0px));
   font-size: 13px;

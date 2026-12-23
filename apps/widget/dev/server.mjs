@@ -14,6 +14,9 @@ const turnstile = {
   [key("a")]: "1x00000000000000000000BB", // passes unseen
   [key("b")]: "2x00000000000000000000AB", // always fails
   [key("c")]: "3x00000000000000000000FF", // the visitor has to do something
+  [key("e")]: "1x00000000000000000000BB",
+  [key("f")]: "1x00000000000000000000BB",
+  [key("0")]: "1x00000000000000000000BB",
 };
 
 const answers = {
@@ -53,6 +56,9 @@ const pages = {
     "contact",
     "fails",
     "check",
+    "busy",
+    "dead",
+    "crowd",
     "none",
     "tryout",
   ]
@@ -90,6 +96,9 @@ body{transform:translateX(0);filter:none}.top{z-index:2147483647}</style>`,
   "/contact": page(`<h1>Contact</h1>${lorem}${script("data-open=true")}`),
   "/fails": page(`<h1>The human check fails</h1>${script("", key("b"))}`),
   "/check": page(`<h1>The human check asks something</h1>${script("", key("c"))}`),
+  "/busy": page(`<h1>Our database is down</h1>${lorem}${script("", key("e"))}`),
+  "/dead": page(`<h1>The window says hello and then nothing</h1>${lorem}${script("", key("f"))}`),
+  "/crowd": page(`<h1>Too many new chats, twice</h1>${script("", key("0"))}`),
   "/none": page(`<h1>Not in the owner's list</h1>${script("", key("d"))}`),
   // How the dashboard will show it
   "/tryout": page(`<h1>Try your bot</h1>
@@ -122,15 +131,17 @@ function config(publicKey) {
 }
 
 const chats = new Map(); // conversation -> history
+let refusedStarts = 0;
 const seen = new Set(); // what happens only once
 const once = (name) => !seen.has(name) && Boolean(seen.add(name));
 
+const contact = {
+  whatsapp: "https://wa.me/919876543210?text=Hi",
+  email: "mailto:hello@kaveri-crafts.example",
+};
+
 async function answer(text, id, send) {
   const word = text.toLowerCase();
-  const contact = {
-    whatsapp: `https://wa.me/919876543210?text=${encodeURIComponent(text)}`,
-    email: "mailto:hello@kaveri-crafts.example",
-  };
   const unknown = "I'm not sure about that. You can ask us directly.";
   const say = async (...sentences) => {
     for (const sentence of sentences) {
@@ -193,6 +204,13 @@ async function chatServer(request, response) {
     const file = await readFile(new URL(`../dist${pathname}`, import.meta.url));
     return response.writeHead(200, { "content-type": `${type}; charset=utf-8` }).end(file);
   }
+  if (pathname === `/w/${key("e")}`) {
+    return response.writeHead(503, { "content-type": "text/plain" }).end("Chat is busy.");
+  }
+  if (pathname === `/w/${key("f")}`) {
+    const dead = `<script>parent.postMessage({ type: "pr:hello", v: 1 }, "*")</script>`;
+    return response.writeHead(200, { "content-type": "text/html" }).end(dead);
+  }
   if (pathname.startsWith("/w/") && turnstile[last]) {
     return response
       .writeHead(200, {
@@ -218,6 +236,9 @@ async function chatServer(request, response) {
   console.log(pathname, raw.slice(0, 400));
 
   if (pathname === "/api/v1/session") {
+    if (body.publicKey === key("0") && refusedStarts++ < 2) {
+      return refuse(429, "RATE_LIMITED", "Slow down.");
+    }
     const owner = body.preview && request.headers.authorization === "Bearer owner";
     if (!owner && !body.turnstileToken) return refuse(403, "TURNSTILE_FAILED", "No.");
     const id = chats.has(body.conversationId) ? body.conversationId : randomUUID();
@@ -243,7 +264,8 @@ async function chatServer(request, response) {
   if (said === null) return response.destroy();
   const createdAt = new Date().toISOString();
   history.push({ id: clientMessageId, role: "visitor", text, createdAt });
-  history.push({ id: randomUUID(), role: "bot", text: said, createdAt });
+  const buttons = ["unknown", "limit", "partial"].includes(text) ? { contact } : {};
+  history.push({ id: randomUUID(), role: "bot", text: said, ...buttons, createdAt });
   send("done", { counted: true });
   response.end();
 }

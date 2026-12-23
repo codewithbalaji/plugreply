@@ -188,7 +188,7 @@ Shows when the owner’s rule says, once per chat, and can be skipped unless the
 | The answer stops after a sentence was shown | The sentence stays, then “Please check this with us.” and the contact buttons |
 | Messages used up | Welcome text and contact buttons; typing is still allowed and goes to Leave a message |
 | AI not working | “I can’t answer right now.” + contact buttons |
-| Offline | “You’re offline. We’ll send your message when you’re back.” The question goes by itself when the internet is back |
+| Offline | “You’re offline. Please check your internet.” With a question waiting: “You’re offline. We’ll send your message when you’re back.”, and it goes by itself |
 | The connection breaks | The window asks again by itself, once. Then “Something went wrong. Please try again.” with Try again |
 | Sends too fast | “You’re sending messages quickly. Please wait a moment.” with Try again |
 | The chat is full (30 questions) | “This chat is full. Start a new chat to keep going.” with Start a new chat. The last question stays in the box |
@@ -196,10 +196,12 @@ Shows when the owner’s rule says, once per chat, and can be skipped unless the
 | Visitor language | Hindi or Tamil in, same language out (Starter and Growth); Hinglish and Tanglish answered in the same mix |
 | Reopened within 24 hours | The same chat continues on that browser |
 | Phone screen | Opens full screen with a close button; the website page behind doesn’t scroll. The keyboard comes up only when the visitor taps the box |
-| A slow phone or network | The button pulses until the window is ready, so nobody sees an empty box. After 15 seconds the button is back as before |
+| A slow phone or network | The button pulses until the window is ready, so nobody sees an empty box. After 15 seconds the button is back as before, with “The chat is busy. Please try again in a minute.” The same when our server is in trouble, or when an open window stops working |
+| The chat can’t start | “We couldn’t start the chat. Please refresh the page.” with Try again, when the safety check fails or takes longer than 15 seconds (2 minutes when it asks the visitor something). “The chat is busy. Please try again in a minute.” with Try again, when many people start a chat at once |
+| The phone’s Back button | Closes the chat, in Chrome on Android from version 126 on. Other browsers leave the page: closing the chat there would mean changing the website’s own history, and that breaks some websites |
 | Dark mode | Follows the visitor’s phone or computer, not the website |
 
-Keyboard: Tab reaches every control, Enter sends, Escape closes. Screen readers hear new answers through a polite live region.
+Keyboard: Tab reaches every control, and stays in the chat when it fills the screen. Enter sends, Escape closes; both belong to the keyboard while it puts a Hindi or Tamil letter together. Screen readers hear new answers through a polite live region, and the letters left only at 100, 50, 10 and when it is too long.
 
 ## Emails
 

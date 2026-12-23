@@ -21,6 +21,8 @@ type Answer = (body: Body, headers: Record<string, string>) => Response | Promis
 const session = vi.fn<Answer>();
 const messages = vi.fn<Answer>();
 const human = vi.fn<(options: Record<string, (value?: string) => void>) => void>();
+/** What happens when the window loads Cloudflare's script. */
+const cloudflare = vi.fn<(script: HTMLScriptElement) => void>();
 const told = vi.fn();
 let listeners: [string, EventListener][] = [];
 let online = true;
@@ -47,17 +49,19 @@ beforeEach(() => {
   messages.mockReset().mockImplementation(() => answer("In 3 days."));
   human.mockReset().mockImplementation(({ callback }) => callback?.("human-token"));
   told.mockReset();
-  vi.stubGlobal(
-    "fetch",
-    (path: string, init: { body: string; headers: Record<string, string> }) => {
-      const door = { "/api/v1/session": session, "/api/v1/messages": messages }[path];
-      return Promise.resolve(door?.(JSON.parse(init.body), init.headers));
-    },
-  );
+  type Init = { body: string; headers: Record<string, string>; signal: AbortSignal };
+  vi.stubGlobal("fetch", (path: string, init: Init) => {
+    const door = { "/api/v1/session": session, "/api/v1/messages": messages }[path];
+    return new Promise((answered, fail) => {
+      init.signal.addEventListener("abort", () => fail(init.signal.reason));
+      Promise.resolve(door?.(JSON.parse(init.body), init.headers)).then(answered, fail);
+    });
+  });
   vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener: () => {} }));
   vi.spyOn(navigator, "onLine", "get").mockImplementation(() => online);
   vi.spyOn(window, "postMessage").mockImplementation(told as never);
-  vi.spyOn(document.head, "append").mockImplementation((script) => {
+  delete window.turnstile;
+  cloudflare.mockReset().mockImplementation((script) => {
     window.turnstile = {
       render: (_box, options) => {
         human(options as never);
@@ -65,17 +69,22 @@ beforeEach(() => {
       },
       remove: () => {},
     };
-    (script as HTMLScriptElement).onload?.(new Event("load"));
+    script.onload?.(new Event("load"));
   });
+  vi.spyOn(document.head, "append").mockImplementation(cloudflare as never);
   const add = window.addEventListener.bind(window);
   vi.spyOn(window, "addEventListener").mockImplementation((name: string, listener: unknown) => {
     listeners.push([name, listener as EventListener]);
     add(name, listener as EventListener);
   });
 });
-afterEach(() => {
+/** The window before this one is gone. */
+function leave() {
   for (const [name, listener] of listeners) window.removeEventListener(name, listener);
   listeners = [];
+}
+afterEach(() => {
+  leave();
   vi.useRealTimers();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
@@ -95,6 +104,7 @@ const init = (more = {}) => ({
   ...more,
 });
 async function load(preview = "false") {
+  leave();
   document.body.innerHTML = `<div id="app" data-key="${key}" data-turnstile="site-key" data-preview="${preview}"></div>`;
   vi.resetModules();
   await import("./main");
@@ -122,6 +132,8 @@ test("says hello, then shows the welcome, the questions and our own lines", asyn
   expect(told).toHaveBeenCalledExactlyOnceWith({ type: "pr:hello", v: 1 }, "*");
   expect(document.body.textContent).toBe("");
   await say(init());
+  // The page shows the window only after this.
+  expect(told).toHaveBeenLastCalledWith({ type: "pr:ready", v: 1 }, site);
   screen.getByRole("heading", { name: "Kaveri Help" });
   screen.getByText(welcome);
   screen.getByText("AI answers. Check important details with us.");
@@ -251,6 +263,10 @@ test("Enter sends, but not with Shift, and not while a letter is being put toget
   await open();
   type("வணக்கம்");
   fireEvent.keyDown(box(), { key: "Enter", isComposing: true });
+  fireEvent.keyDown(box(), { key: "Enter", keyCode: 229 }); // Safari
+  fireEvent.keyDown(box(), { key: "Escape", isComposing: true });
+  fireEvent.keyDown(box(), { key: "Escape", keyCode: 229 });
+  expect(told).not.toHaveBeenCalledWith(expect.objectContaining({ type: "pr:resize" }), site);
   fireEvent.keyDown(box(), { key: "Enter", shiftKey: true });
   expect(box().value).toBe("வணக்கம்");
   fireEvent.keyDown(box(), { key: "Enter" });
@@ -261,11 +277,25 @@ test("Enter sends, but not with Shift, and not while a letter is being put toget
 test("the counter shows near the end, and a text that is too long can't be sent", async () => {
   await open();
   type("a".repeat(399));
-  expect(screen.getByRole("status").textContent).toBe("");
-  type(`  ${"a".repeat(480)}  `);
-  screen.getByText("Letters left: 20");
+  const seen = () => document.getElementById("count")?.textContent;
+  const said = () => screen.getByRole("status").textContent;
+  expect([seen(), said()]).toEqual(["", ""]);
+  // A screen reader says it at a few steps, not at every key.
+  const heard: (string | null)[] = [];
+  for (let letters = 400; letters <= 503; letters++) {
+    type(`  ${"a".repeat(letters)}  `);
+    if (said() !== heard[heard.length - 1]) heard.push(said());
+  }
+  expect(heard).toEqual([
+    "Letters left: 100",
+    "Letters left: 50",
+    "Letters left: 10",
+    "Too long. Letters to remove: 1",
+  ]);
+  expect(seen()).toBe("Too long. Letters to remove: 3");
+  type("a".repeat(480));
+  expect(seen()).toBe("Letters left: 20");
   type("a".repeat(503));
-  screen.getByText("Too long. Letters to remove: 3");
   expect(sendButton().disabled).toBe(true);
   fireEvent.keyDown(box(), { key: "Enter" });
   expect(messages).not.toHaveBeenCalled();
@@ -278,7 +308,7 @@ test("Escape and the button close the chat, and opening it again brings the curs
   fireEvent.keyDown(document.body, { key: "Escape" });
   fireEvent.click(screen.getByRole("button", { name: "Close chat" }));
   const closed = [{ type: "pr:resize", v: 1, state: "closed" }, site];
-  expect(told.mock.calls.slice(1)).toEqual([closed, closed]);
+  expect(told.mock.calls.slice(2)).toEqual([closed, closed]);
   box().blur();
   await say(init());
   await waitFor(() => expect(document.activeElement).toBe(box()));
@@ -340,6 +370,99 @@ test("after two breaks the visitor decides, with the same question", async () =>
   expect(screen.getAllByText("Delivery?")).toHaveLength(1);
 });
 
+const tooFast = "You’re sending messages quickly. Please wait a moment.";
+const failed = "Something went wrong. Please try again.";
+const dots = () => screen.queryByRole("img", { name: "Writing an answer" });
+
+test("a server that never answers: we stop after 50 seconds, and ask once more", async () => {
+  messages.mockImplementation(() => new Promise(() => {}));
+  await open();
+  await ask("Delivery?");
+  await waitFor(() => expect(sent()).toHaveLength(1));
+  await pass(49_000);
+  expect(sent()).toHaveLength(1);
+  await pass(2500);
+  expect(sent()).toHaveLength(2);
+  await pass(51_000);
+  await screen.findByText(failed);
+  expect(sent()).toHaveLength(2);
+});
+
+test("the dots come back while half an answer is asked for again", async () => {
+  messages.mockResolvedValueOnce(events(meta, ["delta", { text: "In 3" }]));
+  let give: (response: Response) => void = () => {};
+  messages.mockImplementationOnce(
+    () =>
+      new Promise((done) => {
+        give = done;
+      }),
+  );
+  await open();
+  await ask("Delivery?");
+  await pass(1500);
+  screen.getByText("In 3");
+  expect(dots()).not.toBeNull();
+  give(answer("In 3 days."));
+  await screen.findByText("In 3 days.");
+  expect(dots()).toBeNull();
+});
+
+test("waiting for a broken answer ends after a minute, never without a pause, and blames nobody", async () => {
+  messages.mockResolvedValueOnce(events(meta));
+  messages.mockImplementation(() => refuse(429, "RATE_LIMITED", "", 0));
+  await open();
+  await ask("Delivery?");
+  await pass(1100);
+  await pass(10_000);
+  expect(sent().length).toBeGreaterThan(5);
+  expect(sent().length).toBeLessThan(14);
+  await pass(52_000);
+  await screen.findByText(failed);
+  expect(screen.queryByText(tooFast)).toBeNull();
+  const { length } = sent();
+  await pass(20_000);
+  expect(sent()).toHaveLength(length);
+});
+
+test("really too fast is said at once, also soon after a broken answer", async () => {
+  messages.mockResolvedValueOnce(events(meta));
+  messages.mockImplementation(() => refuse(429, "RATE_LIMITED", "", 60));
+  await open();
+  await ask("Delivery?");
+  await pass(1100);
+  await screen.findByText(tooFast);
+  messages.mockImplementation(() => refuse(429, "RATE_LIMITED", "", 3));
+  await ask("Another?");
+  await screen.findByText(tooFast);
+  expect(sent()).toHaveLength(3);
+});
+
+test("the start of the chat is refused: we don't blame the visitor, and Try again starts it", async () => {
+  const busy = "The chat is busy. Please try again in a minute.";
+  session.mockImplementationOnce(() => refuse(429, "RATE_LIMITED", "", 60));
+  await open();
+  await screen.findByText(busy);
+  session.mockImplementationOnce(() => refuse(500, "INTERNAL", "Our server's words."));
+  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+  await screen.findByText("Our server's words.");
+  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+  await waitFor(() => expect(session).toHaveBeenCalledTimes(3));
+  expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+  await ask("Delivery?");
+  await screen.findByText("In 3 days.");
+  expect(session).toHaveBeenCalledTimes(3);
+});
+
+test("too many new chats, and a question is waiting: busy, not too fast", async () => {
+  session.mockImplementation(() => refuse(429, "RATE_LIMITED", "", 5));
+  await open();
+  await screen.findByText(/chat is busy/);
+  await ask("Delivery?");
+  await screen.findByText(/chat is busy/);
+  expect(screen.queryByText(tooFast)).toBeNull();
+  expect(messages).not.toHaveBeenCalled();
+});
+
 test("too fast, and trouble at our server, in plain words", async () => {
   messages.mockResolvedValueOnce(refuse(429, "RATE_LIMITED", "internal words"));
   await open();
@@ -373,6 +496,7 @@ test("offline, the question waits and goes when the internet is back", async () 
   await waitFor(() => expect(session).toHaveBeenCalled());
   online = false;
   fireEvent(window, new Event("offline"));
+  await screen.findByText("You’re offline. Please check your internet.");
   await ask("Delivery?");
   await screen.findByText("You’re offline. We’ll send your message when you’re back.");
   expect(messages).not.toHaveBeenCalled();
@@ -391,6 +515,44 @@ test("the human check fails: we say so at once, and the next question tries agai
   await screen.findByText("In 3 days.");
 });
 
+const notStarted = "We couldn’t start the chat. Please refresh the page.";
+
+test.each([
+  ["Cloudflare's script never comes", () => cloudflare.mockImplementationOnce(() => {}), 15],
+  ["the check never answers", () => human.mockImplementationOnce(() => {}), 15],
+  [
+    "the visitor doesn't do what the check asks",
+    () => human.mockImplementationOnce((options) => options["before-interactive-callback"]?.()),
+    120,
+  ],
+])("%s: words and a way on, not dots for ever", async (_name, setUp, seconds) => {
+  setUp();
+  await open();
+  await ask("Delivery?");
+  await pass(seconds * 1000 - 1000);
+  expect(screen.queryByText(notStarted)).toBeNull();
+  await pass(1100);
+  await screen.findByText(notStarted);
+  expect(dots()).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+  await screen.findByText("In 3 days.");
+  expect(sent()).toHaveLength(1);
+});
+
+test.each(["onload", "onerror"] as const)(
+  "a blocker takes Cloudflare's script away: %s",
+  async (how) => {
+    cloudflare.mockImplementationOnce((script) => {
+      queueMicrotask(() => (script[how] as (event: Event) => void)(new Event("x")));
+    });
+    await open();
+    await screen.findByText(notStarted);
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(session).toHaveBeenCalledOnce());
+    expect(cloudflare).toHaveBeenCalledTimes(2);
+  },
+);
+
 test("a bot that was switched off", async () => {
   session.mockImplementation(() => refuse(404, "BOT_NOT_FOUND"));
   await open();
@@ -403,6 +565,77 @@ const old = [
 ];
 const resumed = () =>
   Response.json({ token: "pass-1", expiresAt: "", conversationId: chatId, history: old });
+
+test("an old answer still has its buttons", async () => {
+  const [question, reply] = old;
+  const history = [question, { ...reply, contact }];
+  session.mockImplementation(() =>
+    Response.json({ token: "pass-1", expiresAt: "", conversationId: chatId, history }),
+  );
+  await open();
+  await screen.findByRole("link", { name: "Chat on WhatsApp" });
+});
+
+test("a renewed pass doesn't show the old messages twice", async () => {
+  session.mockImplementation(resumed);
+  await open();
+  await screen.findByText("Old answer");
+  messages.mockResolvedValueOnce(refuse(401, "SESSION_EXPIRED"));
+  await ask("Delivery?");
+  await screen.findByText("In 3 days.");
+  expect(session).toHaveBeenCalledTimes(2);
+  expect(screen.getAllByText("Old answer")).toHaveLength(1);
+});
+
+test("a try-out and a real chat in the same browser know nothing of each other", async () => {
+  await open();
+  await waitFor(() => expect(localStorage.length).toBe(1));
+  await load("true");
+  await say(init({ accessToken: "owner" }));
+  await waitFor(() => expect(localStorage.length).toBe(2));
+  const [real, tryOut] = session.mock.calls.map(([body]) => body);
+  expect(tryOut).not.toHaveProperty("conversationId");
+  expect(tryOut?.visitorId).not.toBe(real?.visitorId);
+});
+
+test("the page can ask if the window lives", async () => {
+  const ping = { type: "pr:ping", v: 1 };
+  await load();
+  await say(ping);
+  expect(told).toHaveBeenCalledOnce(); // only hello: nothing is drawn yet
+  await say(init());
+  told.mockClear();
+  await say(ping, "https://evil.example");
+  expect(told).not.toHaveBeenCalled();
+  await say(ping);
+  expect(told).toHaveBeenCalledExactlyOnceWith({ type: "pr:ready", v: 1 }, site);
+});
+
+test("the phone's Back button closes the chat, once for each time it is open", async () => {
+  const watchers: { onclose?: () => void; destroy: () => void }[] = [];
+  vi.stubGlobal(
+    "CloseWatcher",
+    class {
+      destroy = vi.fn();
+      constructor() {
+        watchers.push(this);
+      }
+    },
+  );
+  await open();
+  await say(init());
+  expect(watchers).toHaveLength(1);
+  watchers[0]?.onclose?.();
+  expect(told).toHaveBeenLastCalledWith({ type: "pr:resize", v: 1, state: "closed" }, site);
+  await say(init());
+  expect(watchers).toHaveLength(2);
+  fireEvent.click(screen.getByRole("button", { name: "Close chat" }));
+  expect(watchers[1]?.destroy).toHaveBeenCalled();
+
+  await load("true");
+  await say(init());
+  expect(watchers).toHaveLength(2);
+});
 
 test("the same chat goes on for 24 hours, not longer", async () => {
   await open();

@@ -1,7 +1,7 @@
 import { render } from "preact";
 import { textOn } from "../color";
 import type { FromWindow } from "../messages";
-import { App } from "./app";
+import { App, composing } from "./app";
 import { Chat } from "./chat";
 import { type Look, readInit } from "./config";
 import { humanCheck } from "./turnstile";
@@ -24,7 +24,18 @@ function start(root: HTMLElement) {
   dark.addEventListener("change", paint);
 
   const say = (message: FromWindow, to: string) => window.parent.postMessage(message, to);
-  const close = () => say({ type: "pr:resize", v: 1, state: "closed" }, origin);
+  // Android's Back button closes the chat, where the browser has a way that leaves the website's history alone.
+  let back: CloseWatcher | null = null;
+  const close = () => {
+    back?.destroy();
+    back = null;
+    say({ type: "pr:resize", v: 1, state: "closed" }, origin);
+  };
+  function watchBack() {
+    if (tryOut || back || !("CloseWatcher" in window)) return;
+    back = new CloseWatcher();
+    back.onclose = close;
+  }
 
   function draw() {
     if (!chat) return;
@@ -36,6 +47,7 @@ function start(root: HTMLElement) {
     // Only the page around us, and never another one later. An advert on that page isn't its parent.
     if (event.source !== window.parent || !/^https?:\/\//.test(event.origin)) return;
     if (origin && event.origin !== origin) return;
+    if (chat && event.data?.type === "pr:ping") say({ type: "pr:ready", v: 1 }, origin);
     const init = readInit(event.data, event.origin);
     if (!init) return;
     origin = event.origin;
@@ -54,12 +66,17 @@ function start(root: HTMLElement) {
     chat.pageUrl = init.pageUrl;
     chat.accessToken = init.accessToken;
     draw();
+    // Only now may the page show us: if anything above fails, nobody is stuck in an empty window.
+    say({ type: "pr:ready", v: 1 }, origin);
+    watchBack();
     if (first) chat.begin();
   });
   window.addEventListener("online", draw);
   window.addEventListener("offline", draw);
   window.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && !event.isComposing && origin) close();
+    if (event.key !== "Escape" || composing(event) || !origin) return;
+    event.preventDefault();
+    close();
   });
 
   say({ type: "pr:hello", v: 1 }, "*");

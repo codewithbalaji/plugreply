@@ -140,9 +140,9 @@ Order for every release, done by `deploy-prod.yml`:
    Before real owners use PlugReply, a change that starts to refuse something goes out in two releases: first the new columns and the screen that fills them, then the refusal.
    With both in one release, as for the tick box on dev, owners can’t start learning until the new dashboard is live, or at all if its deploy fails.
 3. Learning worker, then chat API, then dashboard.
-4. Widget files: the new loader is uploaded under its hash name first; `/v1/loader.js` is switched last.
+4. The button and the chat window are files of the chat API’s Worker, so they go out together with it.
 5. Smoke test: health endpoints, config for the demo bot, one preview chat with the demo bot.
-6. If the smoke test fails: `wrangler rollback` for each Worker (Cloudflare keeps earlier versions) and repoint the loader. Migrations aren’t rolled back; the expand-only rule makes that safe.
+6. If the smoke test fails: `wrangler rollback` for each Worker (Cloudflare keeps earlier versions, with their button and chat window). Migrations aren’t rolled back; the expand-only rule makes that safe.
 
 Commands in the root `package.json`. The ones for tests in a browser, the widget, AI evaluation and volume data come with their features:
 

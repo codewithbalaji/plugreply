@@ -52,7 +52,7 @@ export function RichText({ text, ownHost }: { text: string; ownHost: string }) {
   for (const line of text.split("\n")) {
     const item = listItem.exec(line);
     const list = item ? (item[1] ? "ol" : "ul") : null;
-    const last = blocks.at(-1);
+    const last = blocks[blocks.length - 1];
     if (!line.trim()) open = false;
     else if (open && last?.list === list) last.lines.push(item?.[2] ?? line);
     else {
