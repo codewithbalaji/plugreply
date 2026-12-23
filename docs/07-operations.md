@@ -30,7 +30,7 @@ All free. Each signs up with the PlugReply business email, kept separate from an
 | Shopify Partners | A free development store for tests | Phase 6 |
 | Domain registrar | `plugreply.com` (costs money: open) | Before the beta (phase 6), because email to real owners needs it |
 
-R2 may ask for a payment method even on the free tier (Cloudflare’s own pages don’t settle it; confirm when phase 2 first needs it). If he doesn’t want to add one yet, logos and PDFs can go in Supabase Storage (1 GB free) until then; the code reaches files only through `packages/shared/src/files.ts`, so switching is one file.
+PDFs go in Supabase Storage (1 GB free), because R2 needs a checkout to switch on. The code reaches files only through `packages/shared/src/files.ts`, so switching is one file.
 
 ## Configuration
 
@@ -60,6 +60,15 @@ Supabase’s older `anon` and `service_role` keys are being phased out, so only 
 Bindings (in `wrangler.jsonc`, not env vars): `AI` (Workers AI), `LEARN_QUEUE` and `ALERTS_QUEUE` producers, `FILES_PUBLIC` and `FILES_PRIVATE` R2 buckets, `RATE_LIMITER` (if available on the free plan). Secrets are set with `wrangler secret put` for Workers and the Cloudflare dashboard for the Next.js Worker; GitHub Actions gets `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD_DEV`, `SUPABASE_DB_PASSWORD_PROD`, `SUPABASE_PROJECT_REF_DEV`, `SUPABASE_PROJECT_REF_PROD`, `BACKUP_ENCRYPTION_KEY`, `R2_BACKUP_ACCESS_KEY_ID`, `R2_BACKUP_SECRET`, plus `SUPABASE_URL_DEV` and `SUPABASE_PUBLISHABLE_KEY_DEV` (public values, but kept with the secrets), `TURNSTILE_SITE_KEY_DEV` (also public; until it is set, dev uses Cloudflare’s test key) and the variable `WORKERS_SUBDOMAIN`. Phase 0 needs only the Cloudflare ones, `SUPABASE_ACCESS_TOKEN` and the two dev ones; the rest come in phase 6.
 
 Google sign-in and custom SMTP are set in each Supabase project’s Auth settings, with redirect URLs for that environment only. The sign-in email is `packages/db/supabase/templates/sign-in.html`: when it changes, paste it into both Supabase projects. The settings themselves are listed in `docs/sign-in-setup.md`.
+
+### The learning worker before its first deploy
+
+The deploy fails until these exist, once per environment:
+
+1. Two queues: `learn-pages-dev` and `learn-dlq-dev`. The deploy token needs Account → Queues → Edit.
+2. The secret `SUPABASE_SECRET_KEY` on the Worker `plugreply-learn-dev` (its own Supabase secret key, named `workers`). The Worker refuses to start without it.
+
+It also needs `SUPABASE_URL`, which the deploy workflow passes in. `TEST_SITE_ORIGIN` and `AI_EMBED_MODEL=fake` are for your computer and CI only.
 
 ### Worker config sketch
 

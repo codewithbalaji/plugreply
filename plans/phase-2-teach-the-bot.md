@@ -1,6 +1,6 @@
 # Phase 2: Teach the bot
 
-Status: **approved by Balaji on 22 Dec 2026, with the suggested decisions** · Written 22 Dec 2026 · Pull requests A, B and C are built on the laptop, not pushed yet. Step 7 (the score) and step 10 (real websites) are still to do
+Status: **approved by Balaji on 22 Dec 2026, with the suggested decisions** · Written 22 Dec 2026 · Pull requests A and B are merged, C is built. Next is step 10 (real websites)
 
 **Goal:** the owner types a website address, and the bot reads the pages, PDFs and answers, and can find the right part for a question.
 
@@ -171,6 +171,7 @@ Branch `feat/search`. This comes before the worker, so we tune with a score and 
 - It prints: right page in the top 3, and how well "not in our information" is told apart from a real match.
 - Then I tune the size of pieces, the words we leave out of the word search, and the 0.5 threshold.
 - **Check:** at least 45 of 50. For the 20 others I show you the number, and we set the pass mark together, because phase 3 depends on it.
+- **Done on 22 Dec 2026:** 47 of 50, and 11 of the 20 others. Balaji keeps the search as it is. The pass mark for the 20 is set in phase 3, with the AI's answers.
 
 ### Pull request C: the learning worker
 
@@ -189,7 +190,7 @@ Branch `feat/learn-worker`. Needs your keys, below.
 - The business's name comes from the home page's title, if the owner hasn't changed it.
 - On your computer and in CI only, the made-up shop's address leads to a small local server. A test proves this switch does nothing on dev.
 - `deploy-dev.yml` gives the worker its Supabase address, as it does for the dashboard.
-- One command starts the dashboard and this worker together, for the browser tests. If Cloudflare's experimental support fails, the backup is: worker tests as planned, and browser tests that put the rows in the database themselves.
+- One command starts the dashboard and this worker together, for the browser tests. (Moved to step 12: until the dashboard sends a message, there is nothing to try.) If Cloudflare's experimental support fails, the backup is: worker tests as planned, and browser tests that put the rows in the database themselves.
 - **Check:** Vitest in the real Workers runtime, with the fake AI, against the made-up shop.
 
 **10. Prove it on dev**

@@ -5,6 +5,7 @@ export default defineConfig({
   test: {
     projects: [
       "workers/chat-api",
+      "workers/learn",
       "apps/dashboard/worker",
       { test: { name: "shared", include: ["packages/shared/src/**/*.test.ts"] } },
       { test: { name: "db", include: ["packages/db/src/**/*.test.ts"] } },

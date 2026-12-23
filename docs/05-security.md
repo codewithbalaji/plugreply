@@ -99,16 +99,17 @@ Workers AI runs on Cloudflare; prompts contain business info and the last 6 turn
 
 The crawler fetches addresses an owner typed, so it must not become a way to reach things it shouldn’t.
 
-- Only `https` and `http` on ports 80 and 443. No IP addresses typed as hosts, no `localhost`, no internal names, no hosts that resolve to private, loopback or link-local ranges (Workers can’t reach private networks anyway, but check before fetching).
-- Stay on the bot’s allowed sites and their `www.` form; redirects to other sites are not followed (at most 3 redirects within the site).
-- Respect `robots.txt` for the user agent `PlugReplyBot` (“PlugReplyBot/1.0 (+https://plugreply.com/bot)”). The `/bot` page explains what it is and how to block it.
-- 10-second timeout, 2 MB per page, HTML and PDF only, one page per queue message, at most 2 pages a second per site.
+- Only `https` and `http` on ports 80 and 443. `http` is tried once, only when `https` gives no answer. No IP addresses typed as hosts, no `localhost`, no internal names, no hosts that resolve to private, loopback or link-local ranges (Workers can’t reach private networks anyway, but check before fetching).
+- Stay on the bot’s website, with or without `www.`; redirects to other sites are not followed (at most 3 redirects within the site, each checked again).
+- Respect `robots.txt` for the user agent `PlugReplyBot` (“PlugReplyBot/1.0 (+https://plugreply.com/bot)”). The `/bot` page explains what it is and how to block it. The file is read on the host where the home page ends (`www.` or not), again for pages learned earlier, and again when a page leads to another page. When it can’t be read or is too big, we stay out.
+- 10-second timeout, 2 MB per page, counted while reading, web pages only (plus `robots.txt` and the sitemap), one page per queue message, at most 2 pages a second per site.
 - Ownership: anyone can type any website. At launch the crawl limit (50 pages on Free) and the robots rule are the guard; the bot only goes live where its script is actually installed, which needs site access. Owner verification (a meta tag) is a later option if abuse appears.
+- All of this is in one file, `workers/learn/src/fetch-page.ts`, the only code that opens an address somebody typed. The made-up test website works only when `APP_ENV` is `local`; on dev and prod the Worker refuses to start with it.
 - Extracted text is stored as text; scripts and styles are dropped. Nothing fetched is ever executed or rendered as HTML.
 
 ## Files
 
-- PDFs: private R2 bucket, random names, 10 MB, magic-byte check (`%PDF-`), read only by the learning worker. Owners download them through a server route that checks ownership; no public links.
+- PDFs: private Supabase Storage bucket, random names, 10 MB, magic-byte check (`%PDF-`), read only by the learning worker. Owners download them through a server route that checks ownership; no public links.
 - Logos: public bucket, PNG, JPEG or WebP only, 1 MB, re-encoded or at least checked by magic bytes; SVG refused. Served with `Content-Type` from the checked type and `X-Content-Type-Options: nosniff`.
 - Deleting a source deletes its file and chunks.
 
