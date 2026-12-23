@@ -1,6 +1,7 @@
 import { env as bindings } from "cloudflare:workers";
 import type { ChatEvent } from "@plugreply/shared/schemas/chat";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { createApp } from "../src/app";
 import { type Pass, sessionPasses } from "../src/session-pass";
 import type { SpeedLimits } from "../src/speed-limits";
 import {
@@ -763,6 +764,33 @@ test.each(["match_chunks", "use_message", "save_answer"])(
     expect(lines.at(-1)).toMatchObject({ outcome: "answered" });
   },
 );
+
+test("the visitor leaves while the question is saved: Cloudflare already knows that we go on", async () => {
+  const { come, go, wait } = gate();
+  const edge = fakeEdge({
+    begin_message: async () => {
+      await wait();
+      return Response.json([begunRow]);
+    },
+  });
+  const waitUntil = vi.fn();
+  const { headers, body } = await request({});
+  const asked = createApp(dev).fetch(
+    new Request(`https://chat.example${where}`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify(body),
+    }),
+    place({}),
+    { waitUntil } as unknown as ExecutionContext,
+  );
+  await come;
+  expect(waitUntil).toHaveBeenCalledTimes(1);
+  go();
+  await waitUntil.mock.calls[0]?.[0];
+  expect(edge.to("save_answer")).toHaveLength(1);
+  await (await asked).body?.cancel();
+});
 
 test("the visitor leaves in the middle of the answer: we read it to its end", async () => {
   const edge = fakeEdge();
