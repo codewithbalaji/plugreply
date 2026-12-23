@@ -27,3 +27,8 @@ Tools, structure, addresses and sign-in.
 | 23 Dec 2026 | Shopify is set aside after its pull request A, to finish phase 2: the bot learned about 45 of 50 pages of a real shop, then Cloudflare’s own check kept us out. We come back before real owners with a Shopify shop are invited, and first test opening the pages from Supabase | Balaji |
 | 23 Dec 2026 | A shop’s products are read page by page for now, not from Shopify’s product list (`/products.json`). It is the first thing to try if mostly product pages are refused | Balaji, with the plan for Shopify websites |
 | 23 Dec 2026 | The top and bottom of a page, where contact details often are, are kept for the home page only. On every page they made one shop’s text 64% longer | Balaji, with the plan for ordinary websites |
+| 23 Dec 2026 | The answer model is picked by a score, not by feeling: Gemma 4, GLM-4.7-Flash, gpt-oss-20b and SEA-LION v4 are compared with the rules in the phase 3 plan. Balaji says which one after the score | Balaji, with the phase 3 plan |
+| 23 Dec 2026 | The computing time of one answer is measured on dev before we build on it. If it is too much, three free ways are tried first; only then Balaji decides about Workers Paid | Balaji, with the phase 3 plan |
+| 23 Dec 2026 | Answers appear sentence by sentence, not word by word. Each sentence is checked before the visitor sees it, and it needs less computing time | Balaji, with the phase 3 plan |
+| 23 Dec 2026 | The chat worker gets its own Supabase secret key, named `chat`, so it can be changed without stopping the learning | Balaji, with the phase 3 plan |
+| 23 Dec 2026 | Supabase Realtime moves from phase 3 to phase 4, with the Chats screen. “Live” asks every few seconds | Balaji, with the phase 3 plan |

@@ -1,6 +1,6 @@
 # Phase 3: Answer visitors
 
-Status: **waiting for Balaji** · Written 23 Dec 2026 · Nothing here is built yet
+Status: **approved by Balaji on 23 Dec 2026, with the suggested decisions** · Written 23 Dec 2026 · Round 1 has started
 
 **Goal:** the owner pastes one line into their website and gets a chat button that answers visitors, only from what the bot has learned.
 
