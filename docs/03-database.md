@@ -23,7 +23,7 @@ PlugReply keeps all its data in one Supabase Postgres database with pgvector, an
 | `sources` | A page, PDF or FAQ the bot knows | Learning worker, server | Read (delete through the server, so files go too) |
 | `chunks` | A searchable piece of a source with its embedding | Learning worker | Nothing |
 | `jobs` | One learning run and its progress | Server, learning worker | Read |
-| `conversations` | One visitor chat | Chat API | Read, delete (messages go with it) |
+| `conversations` | One visitor chat | Chat API | Read. Delete comes with the Chats screen (phase 4); messages go with it |
 | `messages` | One visitor or bot message | Chat API | Read |
 | `leads` | A visitor’s name and phone or email | Chat API | Read, delete |
 | `handovers` | A visitor asking for the business | Chat API | Read |
@@ -76,13 +76,14 @@ create table public.plans (
   auto_relearn text not null check (auto_relearn in ('none','weekly','daily')),
   has_insights boolean not null,
   has_alerts boolean not null,                 -- lead, handover and daily summary emails
-  is_active boolean not null default true
+  is_active boolean not null default true,
+  max_ai_a_day integer not null default 50     -- AI answers in 24 hours, counted for the month or not: 50, 150, 300
 );
 
 insert into public.plans values
- ('free',    'Free',    0,      100,  1, 50,   2,   50,   14,  '{en}',       true,  'none',   false, false, true),
- ('starter', 'Starter', 99900,  2000, 1, 500,  20,  500,  90,  '{en,hi,ta}', false, 'weekly', true,  true,  true),
- ('growth',  'Growth',  249900, 6000, 3, 2000, 100, 2000, 365, '{en,hi,ta}', false, 'daily',  true,  true,  true);
+ ('free',    'Free',    0,      100,  1, 50,   2,   50,   14,  '{en}',       true,  'none',   false, false, true, 50),
+ ('starter', 'Starter', 99900,  2000, 1, 500,  20,  500,  90,  '{en,hi,ta}', false, 'weekly', true,  true,  true, 150),
+ ('growth',  'Growth',  249900, 6000, 3, 2000, 100, 2000, 365, '{en,hi,ta}', false, 'daily',  true,  true,  true, 300);
 
 create table public.accounts (
   id uuid primary key default gen_random_uuid(),
@@ -158,21 +159,21 @@ create table public.bots (
 create index bots_account_id on public.bots (account_id);
 ```
 
-The JSON shapes live as zod schemas in `packages/shared/src/schemas/bot-settings.ts`, and the dashboard and Workers both validate with them. Owners save these straight from the browser, so the Workers must check them again when reading and use the default for anything invalid (for example a `logoUrl` that isn’t on our files address):
+The JSON shapes live as zod schemas in `packages/shared/src/schemas/bot-settings.ts`, and the dashboard and Workers both validate with them. `botLook` and `botRules` check them before they are saved. Owners save them straight from the browser, so the Workers read them with `readLook` and `readRules`, which use the default for each field that is missing or invalid:
 
 | Field | Type | Default |
 | --- | --- | --- |
 | `look.color` | hex colour | Colour from the business’s logo if found, else `#0F766E` |
-| `look.logoUrl` | URL on the public files bucket, or null | null (shows the PlugReply bubble icon) |
+| `look.logoUrl` | null until phase 4, then a URL on the public files bucket or null | null (shows the PlugReply bubble icon) |
 | `look.welcome` | text, max 200 | “Hi! How can I help you?” |
-| `look.suggestions` | 0 to 3 texts, max 60 each | What do you offer, prices, how to contact |
+| `look.suggestions` | 0 to 3 texts, max 60 each | “What do you offer?”, “What are your prices?”, “How can I contact you?” |
 | `look.position` | `right` or `left` | `right` |
 | `look.buttonText` | text, max 20, or null | null (icon only) |
 | `rules.tone` | `friendly` or `formal` | `friendly` |
 | `rules.avoidTopics` | up to 10 texts, max 60 each | empty |
 | `rules.unknownReply` | text, max 300 | “I’m not sure about that. You can ask us directly.” |
 | `rules.whatsappNumber` | E.164, India `+91` and 10 digits from 6 to 9 | null |
-| `rules.contactEmail` | email | the owner’s sign-in email |
+| `rules.contactEmail` | email | null. Never the sign-in email by itself, because visitors see it |
 | `rules.leaveMessage` | boolean | true |
 | `rules.leadMode` | `off`, `start`, `after_3`, `when_stuck` | `when_stuck` |
 | `rules.leadRequired` | boolean | false |
@@ -271,7 +272,7 @@ A job is one run over a website. A PDF or an answer has no job, because its own 
 
 `confirm_website(p_account_id, p_bot_id)` keeps the owner’s word that we may use the website (the tick box): for which address, who and when. `create_job` refuses with `NOT_CONFIRMED` while `confirmed_url` isn’t the bot’s `website_url`, so a new address asks again, and a bot made before we asked is asked at its next start. A run that is already going isn’t stopped, and what the bot knows stays. The first yes for an address stays: a second one, from an old tab for example, doesn’t move its date. `create_job` copies the word onto the run, so when the bot moves to another address we can still show who said yes, when, and for which website we read. The owner can read these columns, as in `bots`, and never write them. They go when the bot or the account is deleted.
 
-`change_website(p_account_id, p_bot_id, p_host)` points a bot at another website. `POST /api/bots/:botId/learn` calls it before `create_job`. It refuses with `NOT_FOUND` for another account’s bot, `JOB_RUNNING` while a live run is going, and `HAS_PAGES` once a page is learned. It deletes the pages the bot couldn’t read, swaps the old address in `allowed_domains`, and sets both names back to the address, because they came from the old website. The bot’s earlier runs become `cancelled`: a run that died is closed, so its late worker can’t bring back old pages, and the new website doesn’t wait an hour for the old one. When the same address is typed again, with or without `www.`, runs that had ended stay as they are, so the hour’s rest stays too. All of them still count for the 10 runs a day. In phase 4, when owners can type their own names in Look, that reset must keep a name the owner typed.
+`change_website(p_account_id, p_bot_id, p_host)` points a bot at another website. `POST /api/bots/:botId/learn` calls it before `create_job`. It refuses with `NOT_FOUND` for another account’s bot, `JOB_RUNNING` while a live run is going, and `HAS_PAGES` once a page is learned. It deletes the pages the bot couldn’t read, swaps the old address in `allowed_domains`, and sets both names back to the address, because they came from the old website. The bot’s earlier runs become `cancelled`: a run that died is closed, so its late worker can’t bring back old pages, and the new website doesn’t wait an hour for the old one. When the same address is typed again, with or without `www.`, runs that had ended stay as they are, so the hour’s rest stays too. All of them still count for the 10 runs a day. In phase 4, when owners can type their own names in Look, that reset must keep a name the owner typed. It also empties `first_seen_at` and `last_seen_at`, so the bot isn’t “Live” on a website where nobody put the button.
 
 One known gap, only inside the owner’s own bot: `name_business` doesn’t check which run calls it, so a worker that was quiet for over 15 minutes could still put the old website’s name on a bot whose address just changed.
 
@@ -289,13 +290,10 @@ create table public.conversations (
   account_id uuid not null references public.accounts(id) on delete cascade,
   bot_id uuid not null references public.bots(id) on delete cascade,
   visitor_id text not null,                    -- random id kept in the chat window’s storage
-  page_url text,
-  language text,                               -- en, hi, ta, hinglish (phase 2)
-  is_preview boolean not null default false,   -- dashboard preview: never counted, never in Chats
+  page_url text check (page_url !~ '[?#]'),    -- what comes after ? can hold a name or an email
+  is_preview boolean not null default false,   -- the owner’s try-out: not counted for the month, never in Chats
   visitor_message_count integer not null default 0,
-  unanswered_count integer not null default 0,
-  has_lead boolean not null default false,
-  handed_over boolean not null default false,
+  unanswered_count integer not null default 0, -- questions the bot didn’t know (not_found)
   started_at timestamptz not null default now(),
   last_message_at timestamptz not null default now()
 );
@@ -307,22 +305,24 @@ create table public.messages (
   account_id uuid not null references public.accounts(id) on delete cascade,
   bot_id uuid not null references public.bots(id) on delete cascade,
   conversation_id uuid not null references public.conversations(id) on delete cascade,
-  client_message_id uuid,                      -- visitor rows: makes resends safe
+  client_message_id uuid,                      -- questions: makes a resend safe
+  question_id bigint unique,                   -- answers: the question’s id, so a question has one answer
   role text not null check (role in ('visitor','bot')),
   content text not null check (char_length(content) <= 4000),
   source_ids uuid[] not null default '{}',
-  outcome text check (outcome in ('answered','not_found','limit_reached','ai_unavailable')), -- bot rows
-  counted boolean not null default false,      -- true if it used one of the month’s messages
-  model text,
+  outcome text check (outcome in ('answered','not_found','limit_reached','ai_unavailable')), -- answers
+  counted boolean not null default false,      -- it used one of the month’s messages: the question and its answer
+  model text,                                  -- the AI that was asked, also when it didn’t know. Null: no AI
   tokens_in integer,
   tokens_out integer,
   latency_ms integer,
-  content_fts tsvector generated always as (to_tsvector('simple', content)) stored,
+  answering_since timestamptz,                 -- questions: an answer is being written. Null again once it is saved
   created_at timestamptz not null default now()
 );
-create index messages_conversation on public.messages (conversation_id, created_at);
+create index messages_conversation on public.messages (conversation_id, id);
 create index messages_bot_created on public.messages (bot_id, created_at);
-create index messages_fts on public.messages using gin (content_fts);
+create index messages_account_created on public.messages (account_id, created_at);
+create index messages_answering on public.messages (account_id, answering_since) where answering_since is not null;
 create unique index messages_client_id on public.messages (conversation_id, client_message_id)
   where client_message_id is not null;
 
@@ -357,7 +357,7 @@ create table public.handovers (
 create index handovers_bot_created on public.handovers (bot_id, created_at desc);
 ```
 
-Triggers set `conversations.has_lead` when a lead is inserted and `handed_over` when a handover is inserted, so the Chats filters stay correct without extra code. Learning progress is read from `jobs` every 3 seconds. In phase 3, with chats, turn on Supabase Realtime for `conversations`, `messages`, `jobs`, `bots` (goes live) and `accounts` (plan changes after payment); Realtime applies RLS, so owners only receive their own rows.
+`leads` and `handovers` aren’t built yet. These columns come with the screens that need them: `conversations.has_lead` and `messages.content_fts` (the search, with its index) in phase 4, `conversations.handed_over` and `conversations.language` in phase 7. Triggers then set `has_lead` when a lead is inserted and `handed_over` when a handover is inserted, so the Chats filters stay correct without extra code. Learning progress is read from `jobs` every 3 seconds. In phase 4, with the Chats screen, turn on Supabase Realtime for `conversations`, `messages`, `jobs`, `bots` (goes live) and `accounts` (plan changes after payment); Realtime applies RLS, so owners only receive their own rows.
 
 ## Usage, billing and outbox
 
@@ -399,7 +399,7 @@ create table public.alerts (
   account_id uuid references public.accounts(id) on delete cascade, -- null only for operator alerts
   kind text not null check (kind in
     ('lead','handover','daily_summary','usage_80','usage_100','payment_failed','payment_method',
-     'learn_done','bot_live','bot_busy','install_steps','account_deleted','operator')),
+     'learn_done','bot_live','install_steps','account_deleted','operator')),
   dedupe_key text not null unique,             -- lead:<id>, usage_80:<account>:<period>, daily:<account>:<date>
   payload jsonb not null default '{}',         -- ids only (plus the address for install_steps); the sender reads fresh data
   status text not null default 'pending' check (status in ('pending','sent','failed','skipped')),
@@ -432,7 +432,7 @@ In the same schema file as each table, right after it: turn RLS on, `revoke all`
 | `accounts` | `owner_user_id = auth.uid()` | No (trigger) | Columns `name`, `alert_settings` | No (server route) |
 | `bots` | Own account | Own account, limit trigger | Columns `name`, `store_name`, `allowed_domains`, `look`, `rules`, `languages` | No (server route) |
 | `sources`, `jobs`, `messages`, `handovers`, `usage`, `subscriptions` | Own account | No | No | No (sources: server route) |
-| `conversations`, `leads` | Own account | No | No | Own account |
+| `conversations`, `leads` | Own account | No | No | Own account (`conversations`: from phase 4. Deleting chats also lowers the count of the day’s AI answers, so decide then how the limit stays) |
 | `chunks`, `webhook_events`, `alerts`, `product_events`, `settings` | No | No | No | No |
 
 ```sql
@@ -467,15 +467,19 @@ Write the other tables’ policies and grants in the same pattern; a table with 
 
 ## Database functions
 
-All functions below are `security definer` with `set search_path = public, extensions`. After each function, write `revoke all on function public.<name>(<argument types>) from public, anon, authenticated;` so only `service_role` (Workers and server routes) can call it. The one exception is `my_account_id`, which owners need for the policies. Trigger functions get the `revoke` too.
+All functions below are `security definer` with a fixed `search_path`. After each function, write `revoke all on function public.<name>(<argument types>) from public, anon, authenticated;` so only `service_role` (Workers and server routes) can call it. The one exception is `my_account_id`, which owners need for the policies. Trigger functions get the `revoke` too.
 
 | Function | Called by | Does |
 | --- | --- | --- |
-| `resolve_bot(p_public_key)` | Chat API, session start | Returns bot id, account id, allowed domains, look, rules, languages, status and plan flags, or nothing if the bot, account or plan is not active |
+| `resolve_bot(p_public_key)` | Chat API, session start | Returns bot id, account id, names, allowed domains, look, rules, languages, status and `show_powered_by`, or nothing if the bot, account or plan is not active. `languages` are the plan’s: `bots.languages` is `{en}` for everybody until a screen lets the owner choose |
 | `current_period_start(p_account_id)` | Usage functions | The latest monthly anniversary of `period_anchor` (UTC), for every plan. The billing webhook moves `period_anchor` when a plan starts, so yearly plans still get their messages monthly |
-| `peek_usage(p_account_id)` | Chat API, before searching | Returns used and limit, no change (cheap early exit) |
-| `use_message(p_account_id)` | Chat API, before calling the AI | Adds one message if under the limit, in one atomic step; returns allowed, used, limit |
-| `release_message(p_account_id)` | Chat API, when the AI call fails | Gives the message back (minus one, never below zero) |
+| `peek_usage(p_account_id)` | `begin_message` | Returns used and limit, no change (cheap early exit) |
+| `use_message(p_account_id, p_question_id)` | Chat API, before calling the AI. Not for a try-out | Adds one message if under the limit, in one atomic step; returns allowed, used, limit. With the question’s id a question uses one only once, also when its first try died and it is sent again, and none when it has its answer already. A deleted chat: not allowed |
+| `release_message(p_account_id, p_question_id)` | Chat API, when the AI fails or doesn’t know, and `save_answer` | Gives the message back (minus one, never below zero). With the question’s id only once, and not after its answer is saved. When the month has just changed, the message comes off the new month: rare, and good for the owner, so we accept it |
+| `start_conversation(p_account_id, p_bot_id, p_visitor_id, p_page_url, p_is_preview, p_conversation_id)` | Chat API, session | A new chat. Or the one with this id and its last 30 messages, when it is of the same visitor and bot and its last message is under 24 hours old. A try-out goes on only as a try-out. Cuts what comes after `?` or `#` from the page’s address |
+| `begin_message(p_account_id, p_bot_id, p_conversation_id, p_client_message_id, p_text)` | Chat API, right after the speed limits | Saves the question once and says what to do: see below |
+| `save_answer(p_account_id, p_bot_id, p_conversation_id, p_question_id, p_text, p_outcome, p_source_ids, p_model, p_tokens_in, p_tokens_out, p_latency_ms)` | Chat API | Saves how a question ended, once. Any outcome other than `answered` gives the question’s message back, also one that a dead first try used. So an answer that was cut short halfway is saved as `answered`, and counts. Returns saved, counted, and up to 3 sources with title and address. A second call changes nothing. No row when the chat was deleted meanwhile |
+| `answer_sources(p_bot_id, p_source_ids)` | Only inside the three above | Title and address of up to 3 sources of this bot. An answer’s title is its question |
 | `match_chunks(p_bot_id, p_embedding, p_query, p_match_count, p_candidates)` | Chat API | Hybrid search inside one bot; returns chunk, source, url, heading, content, similarity, whether a keyword matched, score |
 | `replace_source_chunks(p_source_id, p_title, p_content_hash, p_embedding_model, p_chunks jsonb)` | Learning worker | Deletes and re-inserts a source’s chunks in one transaction, sets status learned. Raises `REMOVED` when the page is no longer wanted |
 | `save_faq(p_account_id, p_bot_id, p_source_id, p_question, p_answer)` | Server route | Changes the answer with this id, or adds it when there is none, and leaves it `pending`. The browser picks the id of a new one, so a lost reply doesn’t make two. `NOT_FOUND` when the id is another owner’s, another bot’s, a page’s or a PDF’s. `LIMIT_REACHED` over the plan’s number across the account. Null, and no change, when the same text is learned already. `TOO_SOON` over the day’s number |
@@ -504,14 +508,32 @@ The rule that server code touches data only through functions means each phase a
 | Phase | Functions to add |
 | --- | --- |
 | 2 | `create_job`, `get_job`, `add_sources`, `get_source`, `set_source_status`, `finish_job_step`, `fail_job`, `get_round`, `pause_job`, `resume_job`, `name_business`, `confirm_website`, `change_website`, `save_faq`, `retry_faq`, `fail_faq`, `get_faq`, `learn_faq`, `add_pdf`, `retry_pdf`, `get_pdf`, `learn_pdf`, `fail_pdf`, `delete_source`, `files_to_remove`, `forget_files`, and six used only inside these: `lock_account`, `refresh_bot`, `count_use`, `use_answer`, `use_pdf`, `release_file` |
-| 3 | `enqueue_alert`, `claim_alerts`, `finish_alert`, `start_conversation`, `get_history`, `save_exchange`, `save_lead`, `save_handover` |
-| 4 | `list_expired_files` for the file cleanup, `request_account_deletion`, `delete_bot` (returns the file keys to remove; deleting a bot deletes its runs, so it must not give the account 10 new ones), with their screens |
+| 3 | `start_conversation`, `begin_message`, `save_answer`, `answer_sources`, and with the emails `enqueue_alert`, `claim_alerts`, `finish_alert` |
+| 4 | `save_lead`, `list_expired_files` for the file cleanup, `request_account_deletion`, `delete_bot` (returns the file keys to remove; deleting a bot deletes its runs, so it must not give the account 10 new ones), with their screens |
 | 5 | `apply_billing_event` (one transaction per webhook), `end_expired_plans` |
 | 6 | `db_ping` for the deep health check |
+| 7 | `save_handover` |
 
-Every phase 2 function that writes locks the account’s row first and only then reads what it decides on, so two at the same moment take turns. Later functions that touch bots, sources or jobs must do the same, `delete_bot` too.
+Every phase 2 function that writes locks the account’s row first and only then reads what it decides on, so two at the same moment take turns. Later functions that touch bots, sources, jobs or chats must do the same, `delete_bot` too.
 
-The three that must be exactly right. All of them were run against Supabase Postgres 17 on 22 Dec 2026, including 50 calls at once to `use_message` at 99 of 100 (one got through):
+**`begin_message`** gives one of these states, with the question’s id, the bot’s and business’s names, rules, languages, the 6 messages before, and the month’s used and limit:
+
+| State | Means |
+| --- | --- |
+| `new` | Search, and answer. The question is marked as being answered (`answering_since`) |
+| `writing` | It is being answered now: please wait |
+| `saved` | `answer` holds the text, outcome, counted and sources from before |
+| `month_limit` | The month’s messages are used up. Not looked at for a try-out |
+| `day_limit` | The account’s AI answers of the last 24 hours reached `plans.max_ai_a_day` |
+
+It raises `NOT_FOUND` (the ids don’t belong together, or the chat or account was deleted), `BOT_NOT_FOUND` (paused) and `CHAT_TOO_LONG` (the 31st question).
+
+- **60 seconds** after a try started it counts as dead, and a resend may answer. **The chat worker must end every try within 40 seconds**, saving included, so two never write at once. If it happens all the same, the first answer saved wins, and the question counts once at most.
+- **The day’s limit** counts saved answers with a `model`, try-outs too, plus every question marked as being answered in the last 60 seconds. So many questions at once can’t pass it. `model` must be saved whenever the AI was asked, also for `not_found`.
+- No call holds a lock while the AI writes: each one is short, and a chat deleted between two of them is simply not there any more.
+- It waits for the account’s row, so also while the same account’s learning saves the pieces of a page. How long that is, is measured when the chat worker answers (pull request F of phase 3).
+
+The three that must be exactly right. All of them were run against Supabase Postgres 17 on 22 Dec 2026, including 50 calls at once to `use_message` at 99 of 100 (one got through). `use_message` got its second argument on 23 Dec 2026; the counting itself is the same, and `packages/db/scripts/at-once.mjs` repeats that test in CI:
 
 ```sql
 create or replace function public.current_period_start(p_account_id uuid) returns date
@@ -522,11 +544,24 @@ language sql stable security definer set search_path = public as $$
         from accounts where id = p_account_id) d
 $$;
 
-create or replace function public.use_message(p_account_id uuid)
+-- Uses one message, if there is one left. With the question's id, a question uses one only once, also when
+-- its first try died after this and the visitor sends it again. Nothing for a question that has its answer:
+-- a slow first try was faster than this one.
+create or replace function public.use_message(p_account_id uuid, p_question_id bigint default null)
 returns table (allowed boolean, used integer, msg_limit integer)
 language plpgsql security definer set search_path = public, extensions as $$
-declare v_limit integer; v_period date; v_used integer;
+declare v_limit integer; v_period date; v_used integer; v_done boolean;
 begin
+  if p_question_id is not null then
+    perform from accounts where id = p_account_id for no key update;
+    select m.counted or exists (select from messages a where a.question_id = m.id) into v_done from messages m
+    where m.id = p_question_id and m.account_id = p_account_id and m.role = 'visitor';
+    if v_done is null then return query select false, 0, 0; return; end if; -- the chat was deleted
+    if v_done then
+      return query select true, p.used, p.msg_limit from peek_usage(p_account_id) p; return;
+    end if;
+  end if;
+
   select p.messages_per_month into v_limit
   from accounts a join plans p on p.id = a.plan_id
   where a.id = p_account_id and a.deleted_at is null;
@@ -546,6 +581,7 @@ begin
     where u.account_id = p_account_id and u.period_start = v_period;
     return query select false, v_used, v_limit; return;
   end if;
+  update messages m set counted = true where m.id = p_question_id;
   return query select true, v_used, v_limit;
 end $$;
 
@@ -654,9 +690,9 @@ Each migration is written in the phase that first needs it:
 | 2 | `plans_accounts`, `plans_rows` | Plans and their rows, accounts, `my_account_id`, sign-up trigger, RLS | 1 |
 | 3 | `bots` | Bots, triggers, RLS, column grants | 1 |
 | 4 | `knowledge` | Sources, chunks, jobs, indexes, `replace_source_chunks`, `match_chunks`, `account_page_count` | 2 |
-| 5 | `outbox` | Alerts, product events | 3 |
-| 6 | `chats` | Conversations, messages, leads, handovers, triggers, Realtime | 3 |
-| 7 | `usage` | Usage and its functions, `resolve_bot`, `mark_bot_seen`, `settings` | 3 |
+| 5 | `chats` | Conversations, messages, usage and their functions, `resolve_bot`, `mark_bot_seen`, `plans.max_ai_a_day` | 3 |
+| 6 | `outbox` | Alerts, product events | 3 |
+| 7 | | Leads in phase 4, handovers in phase 7. `settings` when it is needed: Cloudflare’s own switch is enough for now | 4, 7 |
 | 8 | `cleanup` | Purge functions | 4 |
 | 9 | `billing` | Subscriptions, webhook events | 5 |
 | 10 | `operator` | `grant_beta` | 6 |
@@ -669,7 +705,7 @@ After each migration, run `supabase gen types typescript --local > packages/db/s
 
 ## Operator tools
 
-Two small pieces for you as the operator: `settings` comes with the `usage` migration, `grant_beta` with `operator`. Neither has an endpoint; run them from the Supabase SQL editor.
+Two small pieces for you as the operator: `settings` isn’t built yet, `grant_beta` comes with `operator`. Neither has an endpoint; run them from the Supabase SQL editor.
 
 ```sql
 -- Global switches, read by the chat API with the cached config.

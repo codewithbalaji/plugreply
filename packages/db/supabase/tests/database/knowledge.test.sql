@@ -1,6 +1,6 @@
 -- Learning a website: runs, pages, limits, and everything that can arrive twice or too late.
 begin;
-select plan(92);
+select plan(93);
 
 -- Runs one statement and gives its first value, or the error.
 create function pg_temp.try(statement text) returns text language plpgsql as $$
@@ -260,7 +260,9 @@ alter table public.jobs disable trigger set_updated_at;
 update public.jobs set updated_at = now() - interval '16 minutes' where id = :'job';
 alter table public.jobs enable trigger set_updated_at;
 select is(pg_temp.try(format('select public.change_website(%L, %L, %L)', :'b', :'bot_c', 'new.example')), 'NOT_FOUND', 'an account can''t change another account''s bot');
+update public.bots set first_seen_at = now(), last_seen_at = now() where id = :'bot_c';
 select public.change_website(:'a', :'bot_c', 'www.new.example');
+select is((select num_nulls(first_seen_at, last_seen_at) from public.bots where id = :'bot_c'), 2, 'the bot isn''t live on the new website yet');
 select is((select concat_ws(' / ', website_url, allowed_domains, store_name, name) from public.bots where id = :'bot_c'), 'https://www.new.example / {new.example,extra.example} / new.example / new.example Help', 'the new address replaces the old one and its names');
 select is((select count(*)::int from public.sources where bot_id = :'bot_c'), 0, 'the old website''s pages are gone');
 select is(pg_temp.progress(:'job'), 'cancelled 0+0+0 of 0, 0 left out', 'a run that died is closed');

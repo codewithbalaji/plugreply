@@ -17,3 +17,4 @@ Plans, order of work, GitHub and testing.
 | 22 Dec 2026 | The search test (`pnpm evals`) runs by hand from GitHub until phase 3, not every night | Balaji, with the phase 2 plan |
 | 22 Dec 2026 | `AGENTS.md` corrected: Node 26, every kind of business, plan first, change `schemas/` first | Balaji, with the phase 2 plan |
 | 23 Dec 2026 | Rest of phase 2: Shopify pull request A first, then part E side by side with the first fixes for ordinary websites. The full order is in the phase 2 plan. Shopify was set aside the same day, after its pull request A | Balaji |
+| 23 Dec 2026 | WooCommerce is tested in phase 3, on GitHub’s computer, with a WordPress that exists only for the test | Balaji, with the phase 3 plan |

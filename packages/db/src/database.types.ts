@@ -77,6 +77,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"conversations": {
+                  Row: {
+                    "account_id": string,"bot_id": string,"id": string,"is_preview": boolean,"last_message_at": string,"page_url": string | null,"started_at": string,"unanswered_count": number,"visitor_id": string,"visitor_message_count": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "account_id": string,"bot_id": string,"id"?: string,"is_preview"?: boolean,"last_message_at"?: string,"page_url"?: string | null,"started_at"?: string,"unanswered_count"?: number,"visitor_id": string,"visitor_message_count"?: number
+                  }
+                  Update: {
+                    "account_id"?: string,"bot_id"?: string,"id"?: string,"is_preview"?: boolean,"last_message_at"?: string,"page_url"?: string | null,"started_at"?: string,"unanswered_count"?: number,"visitor_id"?: string,"visitor_message_count"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "conversations_account_id_fkey"
+      columns: ["account_id"]
+isOneToOne: false
+      referencedRelation: "accounts"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "conversations_bot_id_fkey"
+      columns: ["bot_id"]
+isOneToOne: false
+      referencedRelation: "bots"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"jobs": {
                   Row: {
                     "account_id": string,"bot_id": string,"confirmed_at": string | null,"confirmed_by": string | null,"confirmed_url": string | null,"created_at": string,"done": number,"error": string | null,"error_detail": string | null,"failed": number,"finished_at": string | null,"id": string,"left_out": number,"paused_until": string | null,"pauses": number,"refusals": number,"skipped": number,"started_at": string | null,"status": string,"total": number,"type": string,"updated_at": string
@@ -103,16 +129,48 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"plans": {
+                },"messages": {
                   Row: {
-                    "auto_relearn": string,"has_alerts": boolean,"has_insights": boolean,"history_days": number,"id": string,"is_active": boolean,"languages": (string)[],"max_bots": number,"max_faqs": number,"max_pages": number,"max_pdfs": number,"messages_per_month": number,"name": string,"price_inr_paise": number,"show_powered_by": boolean
+                    "account_id": string,"answering_since": string | null,"bot_id": string,"client_message_id": string | null,"content": string,"conversation_id": string,"counted": boolean,"created_at": string,"id": number,"latency_ms": number | null,"model": string | null,"outcome": string | null,"question_id": number | null,"role": string,"source_ids": (string)[],"tokens_in": number | null,"tokens_out": number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "auto_relearn": string,"has_alerts": boolean,"has_insights": boolean,"history_days": number,"id": string,"is_active"?: boolean,"languages": (string)[],"max_bots": number,"max_faqs": number,"max_pages": number,"max_pdfs": number,"messages_per_month": number,"name": string,"price_inr_paise": number,"show_powered_by": boolean
+                    "account_id": string,"answering_since"?: string | null,"bot_id": string,"client_message_id"?: string | null,"content": string,"conversation_id": string,"counted"?: boolean,"created_at"?: string,"id"?: never,"latency_ms"?: number | null,"model"?: string | null,"outcome"?: string | null,"question_id"?: number | null,"role": string,"source_ids"?: (string)[],"tokens_in"?: number | null,"tokens_out"?: number | null
                   }
                   Update: {
-                    "auto_relearn"?: string,"has_alerts"?: boolean,"has_insights"?: boolean,"history_days"?: number,"id"?: string,"is_active"?: boolean,"languages"?: (string)[],"max_bots"?: number,"max_faqs"?: number,"max_pages"?: number,"max_pdfs"?: number,"messages_per_month"?: number,"name"?: string,"price_inr_paise"?: number,"show_powered_by"?: boolean
+                    "account_id"?: string,"answering_since"?: string | null,"bot_id"?: string,"client_message_id"?: string | null,"content"?: string,"conversation_id"?: string,"counted"?: boolean,"created_at"?: string,"id"?: never,"latency_ms"?: number | null,"model"?: string | null,"outcome"?: string | null,"question_id"?: number | null,"role"?: string,"source_ids"?: (string)[],"tokens_in"?: number | null,"tokens_out"?: number | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "messages_account_id_fkey"
+      columns: ["account_id"]
+isOneToOne: false
+      referencedRelation: "accounts"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "messages_bot_id_fkey"
+      columns: ["bot_id"]
+isOneToOne: false
+      referencedRelation: "bots"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "messages_conversation_id_fkey"
+      columns: ["conversation_id"]
+isOneToOne: false
+      referencedRelation: "conversations"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"plans": {
+                  Row: {
+                    "auto_relearn": string,"has_alerts": boolean,"has_insights": boolean,"history_days": number,"id": string,"is_active": boolean,"languages": (string)[],"max_ai_a_day": number,"max_bots": number,"max_faqs": number,"max_pages": number,"max_pdfs": number,"messages_per_month": number,"name": string,"price_inr_paise": number,"show_powered_by": boolean
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "auto_relearn": string,"has_alerts": boolean,"has_insights": boolean,"history_days": number,"id": string,"is_active"?: boolean,"languages": (string)[],"max_ai_a_day"?: number,"max_bots": number,"max_faqs": number,"max_pages": number,"max_pdfs": number,"messages_per_month": number,"name": string,"price_inr_paise": number,"show_powered_by": boolean
+                  }
+                  Update: {
+                    "auto_relearn"?: string,"has_alerts"?: boolean,"has_insights"?: boolean,"history_days"?: number,"id"?: string,"is_active"?: boolean,"languages"?: (string)[],"max_ai_a_day"?: number,"max_bots"?: number,"max_faqs"?: number,"max_pages"?: number,"max_pdfs"?: number,"messages_per_month"?: number,"name"?: string,"price_inr_paise"?: number,"show_powered_by"?: boolean
                   }
                   Relationships: [
                     
@@ -169,6 +227,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"usage": {
+                  Row: {
+                    "account_id": string,"messages_used": number,"period_start": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "account_id": string,"messages_used"?: number,"period_start": string
+                  }
+                  Update: {
+                    "account_id"?: string,"messages_used"?: number,"period_start"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "usage_account_id_fkey"
+      columns: ["account_id"]
+isOneToOne: false
+      referencedRelation: "accounts"
+      referencedColumns: ["id"]
+    }
+                  ]
                 }
           }
           Views: {
@@ -186,6 +264,14 @@ isOneToOne: false
               "source_id": string,"url": string
             }[]
                            },
+"answer_sources":
+{ Args: { "p_bot_id": string,"p_source_ids": (string)[] }; Returns: Json
+                           },
+"begin_message":
+{ Args: { "p_account_id": string,"p_bot_id": string,"p_client_message_id": string,"p_conversation_id": string,"p_text": string }; Returns: {
+              "answer": Json,"languages": (string)[],"msg_limit": number,"name": string,"question_id": number,"recent": Json,"rules": Json,"state": string,"store_name": string,"used": number
+            }[]
+                           },
 "change_website":
 { Args: { "p_account_id": string,"p_bot_id": string,"p_host": string }; Returns: undefined
                            },
@@ -197,6 +283,9 @@ isOneToOne: false
                            },
 "create_job":
 { Args: { "p_account_id": string,"p_bot_id": string,"p_type": string }; Returns: string
+                           },
+"current_period_start":
+{ Args: { "p_account_id": string }; Returns: string
                            },
 "delete_source":
 { Args: { "p_account_id": string,"p_source_id": string }; Returns: string
@@ -253,6 +342,9 @@ isOneToOne: false
 "lock_account":
 { Args: { "p_account_id": string,"p_bot_id": string }; Returns: undefined
                            },
+"mark_bot_seen":
+{ Args: { "p_bot_id": string }; Returns: undefined
+                           },
 "match_chunks":
 { Args: { "p_bot_id": string,"p_candidates"?: number,"p_embedding": unknown,"p_match_count"?: number,"p_query": string }; Returns: {
               "chunk_id": number,"content": string,"heading": string,"keyword_match": boolean,"score": number,"similarity": number,"source_id": string,"url": string
@@ -267,14 +359,27 @@ isOneToOne: false
 "pause_job":
 { Args: { "p_job_id": string,"p_round": number,"p_seconds": number,"p_source_id"?: string }; Returns: number
                            },
+"peek_usage":
+{ Args: { "p_account_id": string }; Returns: {
+              "msg_limit": number,"used": number
+            }[]
+                           },
 "refresh_bot":
 { Args: { "p_bot_id": string }; Returns: undefined
                            },
 "release_file":
 { Args: { "p_source_id": string }; Returns: undefined
                            },
+"release_message":
+{ Args: { "p_account_id": string,"p_question_id"?: number }; Returns: undefined
+                           },
 "replace_source_chunks":
 { Args: { "p_chunks": Json,"p_content_hash": string,"p_embedding_model": string,"p_source_id": string,"p_title": string }; Returns: undefined
+                           },
+"resolve_bot":
+{ Args: { "p_public_key": string }; Returns: {
+              "account_id": string,"allowed_domains": (string)[],"bot_id": string,"languages": (string)[],"look": Json,"name": string,"rules": Json,"show_powered_by": boolean,"status": string,"store_name": string
+            }[]
                            },
 "resume_job":
 { Args: { "p_job_id": string,"p_round": number }; Returns: boolean
@@ -285,14 +390,29 @@ isOneToOne: false
 "retry_pdf":
 { Args: { "p_account_id": string,"p_source_id": string }; Returns: boolean
                            },
+"save_answer":
+{ Args: { "p_account_id": string,"p_bot_id": string,"p_conversation_id": string,"p_latency_ms"?: number,"p_model"?: string,"p_outcome": string,"p_question_id": number,"p_source_ids"?: (string)[],"p_text": string,"p_tokens_in"?: number,"p_tokens_out"?: number }; Returns: {
+              "counted": boolean,"saved": boolean,"sources": Json
+            }[]
+                           },
 "save_faq":
 { Args: { "p_account_id": string,"p_answer": string,"p_bot_id": string,"p_question": string,"p_source_id": string }; Returns: string
                            },
 "set_source_status":
 { Args: { "p_reason": string,"p_source_id": string,"p_status": string }; Returns: undefined
                            },
+"start_conversation":
+{ Args: { "p_account_id": string,"p_bot_id": string,"p_conversation_id"?: string,"p_is_preview"?: boolean,"p_page_url": string,"p_visitor_id": string }; Returns: {
+              "conversation_id": string,"history": Json
+            }[]
+                           },
 "use_answer":
 { Args: { "p_account_id": string }; Returns: undefined
+                           },
+"use_message":
+{ Args: { "p_account_id": string,"p_question_id"?: number }; Returns: {
+              "allowed": boolean,"msg_limit": number,"used": number
+            }[]
                            },
 "use_pdf":
 { Args: { "p_account_id": string }; Returns: undefined

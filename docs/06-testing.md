@@ -49,7 +49,7 @@ The most important tests in the project, because the database is the wall betwee
 4. As `anon`: can read only `plans` and call no functions.
    The rights of `anon` and `authenticated` are compared with one exact list of tables, columns and functions, so anything opened by mistake fails, even on a new table.
 5. `match_chunks` for Store A’s bot never returns Store B’s chunks, even when Store B has the exact same text.
-6. `use_message`: counts up to the limit and then says no; 50 parallel calls at 99 used give exactly one yes (a Vitest script with 50 connections, because pgTAP runs on one); a new period starts from zero; `release_message` gives one back and never goes below zero.
+6. `use_message`: counts up to the limit and then says no; 50 parallel calls at 99 used give exactly one yes (`packages/db/scripts/at-once.mjs` with 50 connections, because pgTAP runs on one. It also tries 50 questions at one below the day’s AI answers, and one question sent 50 times); a new period starts from zero; `release_message` gives one back and never goes below zero.
 7. `bots_enforce_limits`: a second bot on Free fails; a fourth website address fails.
 8. `replace_source_chunks` swaps chunks in one step (no moment with zero chunks).
 9. `purge_expired_history` deletes only chats older than the plan’s days and nothing from other accounts.
