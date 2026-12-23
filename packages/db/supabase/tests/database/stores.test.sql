@@ -76,7 +76,7 @@ select is(pg_temp.run(:A, format($$update public.bots set name = 'Bad' where acc
 select is(pg_temp.run(:A, format($$update public.accounts set name = 'Bad' where id = %L$$, (select b from t))), '0 rows', 'or change Store B''s account');
 
 -- The tick box "This is my website, or I'm allowed to use it for my bot" can't be skipped
-select is((select count(*)::int from public.bots where confirmed_url is not null), 0, 'a bot made in the browser isn''t confirmed');
+select is((select count(*)::int from public.bots where confirmed_url is not null and account_id in ((select a from t), (select b from t))), 0, 'a bot made in the browser isn''t confirmed');
 select is(pg_temp.run(:A, format($$insert into public.bots (account_id, name, store_name, website_url, confirmed_url)
   values (%L, 'Bad', 'Bad', 'https://a3.example', 'https://a3.example')$$, (select a from t))), 'refused', 'and can''t say that it is');
 select is(pg_temp.run(:A, 'update public.bots set confirmed_url = website_url'), 'refused', 'also not later');

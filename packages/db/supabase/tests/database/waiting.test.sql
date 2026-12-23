@@ -53,7 +53,7 @@ insert into public.plans select 'ten', 'Ten', 0, 1, 3, 10, 1, 2, 1, '{en}', true
 update public.accounts set plan_id = 'ten' where id = :'w';
 insert into public.bots (account_id, name, store_name, website_url) values (:'w', 'Wait', 'Wait', 'https://w.example') returning id as bot \gset
 insert into public.bots (account_id, name, store_name, website_url) values (:'w', 'Two', 'Two', 'https://two.example') returning id as bot_two \gset
-update public.bots set confirmed_url = website_url;
+update public.bots set confirmed_url = website_url where account_id = :'w';
 
 -- Refused before a page was found: 1, 2, then 4 minutes, and the 4th refusal ends the run
 select public.create_job(:'w', :'bot', 'learn_site') as job \gset
