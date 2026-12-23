@@ -3,6 +3,23 @@ name: Search score
 # Only by hand: it spends some of the day's free AI.
 on:
   workflow_dispatch:
+    inputs:
+      score:
+        description: What to score
+        type: choice
+        options: [search, answers]
+      model:
+        description: "Answers only: which AI"
+        type: choice
+        options:
+          - "@cf/google/gemma-4-26b-a4b-it"
+          - "@cf/zai-org/glm-4.7-flash"
+          - "@cf/openai/gpt-oss-20b"
+          - "@cf/aisingapore/gemma-sea-lion-v4-27b-it"
+      round:
+        description: "Answers only: short is 40 questions, full is all of them"
+        type: choice
+        options: [short, full]
 
 permissions:
   contents: read
@@ -11,9 +28,9 @@ env:
   SUPABASE_TELEMETRY_DISABLED: 1
 
 jobs:
-  search:
+  score:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 45
     steps:
       # GitHub's machine may give one of our ports to another program, and then Supabase can't start.
       - name: Keep our ports free
@@ -30,7 +47,10 @@ jobs:
           echo "::add-mask::$key"
           echo "SUPABASE_SECRET_KEY=$key" >> "$GITHUB_ENV"
           echo "SUPABASE_URL=http://127.0.0.1:54621" >> "$GITHUB_ENV"
-      - run: pnpm evals
+      - run: pnpm evals "$SCORE.eval"
         env:
+          SCORE: ${{ inputs.score }}
+          EVAL_MODEL: ${{ inputs.score == 'answers' && inputs.model || '' }}
+          EVAL_ROUND: ${{ inputs.round }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           WORKERS_AI_TOKEN: ${{ secrets.WORKERS_AI_TOKEN }}
