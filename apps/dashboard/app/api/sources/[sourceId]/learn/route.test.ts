@@ -55,6 +55,15 @@ test("a PDF is learned once its file has arrived, or again", async () => {
   expect(queueSend).toHaveBeenCalledOnce();
 });
 
+test("an answer can't be tried again without end", async () => {
+  functions.retry_faq = new Error("TOO_SOON");
+  expect(await problem(await retry())).toEqual([
+    429,
+    { code: "TOO_SOON", message: "You've saved many answers today. Please go on tomorrow." },
+  ]);
+  expect(queueSend).not.toHaveBeenCalled();
+});
+
 test("a PDF can't be tried again without end", async () => {
   answers.sources = () => ({ data: { type: "pdf" } });
   functions.retry_pdf = new Error("TOO_SOON");

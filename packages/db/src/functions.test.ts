@@ -104,7 +104,6 @@ test("a PDF's file, pieces and reason go the way the database reads them", async
     fileKey: "pdf/a1/1.pdf",
     title: "Prices",
     isLearned: false,
-    isWaiting: true,
   });
   expect(await getPdf(answering(200, []).db, { sourceId: "s1" })).toBeUndefined();
 

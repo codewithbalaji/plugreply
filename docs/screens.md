@@ -290,7 +290,7 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Shows: Question and answer boxes. Opened from Home, Reports or a chat with the question already filled in.
 - Main action: Save answer
 - Data: sources (type faq), one chunk, through the learning queue.
-- Rules: Answered correctly within 1 minute of saving. Also changes an answer. Says how much is left to type near the end, and never cuts what was typed. The box stays open with the text until saving worked. A new answer that wasn’t saved comes back when the box opens again (Not now, Escape, the phone’s back gesture), until the owner leaves the screen. On a full plan no Add an answer opens the box, and the reason is shown. From another screen: `/app/bot/knows#add-answer`.
+- Rules: Answered correctly within 1 minute of saving. Also changes an answer. Says how much is left to type near the end, and never cuts what was typed. The box stays open with the text until saving worked. A new answer that wasn’t saved comes back when the box opens again (Not now, Escape, the phone’s back gesture), until the owner leaves the screen. On a full plan no Add an answer opens the box, and the reason is shown. After 100 saves in a day: "You’ve saved many answers today. Please go on tomorrow." From another screen: `/app/bot/knows#add-answer`.
 
 ### Upload a PDF
 - Route: /app/bot/knows (the PDFs tab)
@@ -299,7 +299,7 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Shows: The PDFs with status, how many the plan allows, and how far an upload is.
 - Main action: Upload a PDF (the phone’s own file picker)
 - Data: Supabase Storage for the file, sources (type pdf), plans.
-- Rules: One upload at a time, up to 10 MB. It goes on while the owner looks at another tab or screen, but not when PlugReply is closed. A failed upload has Try again with the same file. It stops when the PDF is removed on another phone. Statuses: Uploading (on another screen), Not finished, Waiting, Learned (also when only the first part fitted), Couldn’t read, with the reason, and Try again where it can help. On a full plan the button is off: "Your plan is full. Remove a PDF to add a new one." Removing asks first and deletes the file; when that fails, the owner reads that we’ll try again.
+- Rules: One upload at a time, up to 10 MB. It goes on while the owner looks at another tab or screen, but not when PlugReply is closed. A failed upload has Try again with the same file. It stops when the PDF is removed on another phone. Statuses: Uploading (on another screen), Not finished, Waiting, Learned (also when only the first part fitted), Couldn’t read, with the reason, and Try again where it can help. On a full plan the button is off: "Your plan is full. Remove a PDF to add a new one." Always shown: "Once your bot has learned a PDF, we delete the file and keep only its text." Removing asks first. Only when the file is still there it says "We delete the file too."; when that fails, the owner reads that we’ll try again.
 
 ### Your bot: look
 - Route: /app/bot/look

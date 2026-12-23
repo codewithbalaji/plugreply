@@ -163,13 +163,13 @@ The last rule is part of every prompt and isn’t an owner setting; it is shown 
 | --- | --- | --- |
 | Pages | 50 / 500 / 2,000 | Counted across the account |
 | PDFs | 2 / 20 / 100, 10 MB each | Text PDFs only; scanned PDFs show “We couldn’t read text in this PDF”. Of a very long one, only the first part (about 50 full pages). Counted across the account |
-| Answers | 50 / 500 / 2,000 | Question up to 300 characters, answer up to 2,000. Counted across the account |
+| Answers | 50 / 500 / 2,000 | Question up to 300 characters, answer up to 2,000. Counted across the account. At most 100 saves in 24 hours for one account, Try again included |
 | Learn again | Manual, once an hour / weekly + manual / daily + manual | At most 10 runs in 24 hours for one account, the failed ones too. After a website refused us, an hour’s rest |
 | Website addresses | Up to 3 per bot | The address and its www form count as one |
 
-An answer is Waiting, Learned, Not learned, or Not updated: the bot still uses the old text of a changed answer. While it waits it says “Your bot will use this within a minute.”, and after a minute “This is taking a bit longer.” Anything that went wrong, or that takes longer than 2 minutes, gets Try again. A new answer that isn’t saved yet is kept while the owner stays on the screen, also when the box is closed.
+An answer is Waiting, Learned, Not learned, or Not updated: the bot still uses the old text of a changed answer. While it waits it says “Your bot will use this within a minute.”, and after a minute “This is taking a bit longer.” Anything that went wrong, or that takes longer than 2 minutes, gets Try again. A new answer that isn’t saved yet is kept while the owner stays on the screen, also when the box is closed. After 100 saves in a day: “You’ve saved many answers today. Please go on tomorrow.” What was typed stays in the box.
 
-A PDF goes from the phone straight to where files are kept, with the progress on screen: “Uploading: 41%. Keep PlugReply open until it’s done.” Then it is Waiting, Learned, Couldn’t read (with the reason) or Not finished (the upload stopped). An upload that stops gives its place in the plan back at once, or after 2 hours when the phone lost its internet. Removing a PDF deletes the file too. In 24 hours an account can start or try again 20 more PDFs than its plan holds (22 / 40 / 120): “You’ve uploaded or tried again many times today. Please go on tomorrow.”
+A PDF goes from the phone straight to where files are kept, with the progress on screen: “Uploading: 41%. Keep PlugReply open until it’s done.” Then it is Waiting, Learned, Couldn’t read (with the reason) or Not finished (the upload stopped). An upload that stops gives its place in the plan back at once, or after 2 hours when the phone lost its internet. Once the bot has learned a PDF, we delete the file and keep only its text; the screen says so. The file also goes when reading it again can’t help (not a PDF, only pictures, a password). One that Try again can still help stays, and goes when the owner removes the PDF. In 24 hours an account can start or try again 20 more PDFs than its plan holds (22 / 40 / 120): “You’ve uploaded or tried again many times today. Please go on tomorrow.”
 
 These limits other than messages are open, like prices; answer limits are new in this doc.
 

@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { OwnerGate } from "../../../../../components/Owner";
@@ -503,7 +503,7 @@ test("a PDF that waits too long can be tried again", async () => {
 });
 
 test("a PDF is removed with its file, after asking", async () => {
-  rows = [row("1", { title: "<b>Menu</b>" })];
+  rows = [row("1", { title: "<b>Menu</b>", file_key: "pdf/account-a/1.pdf" })];
   await open();
   await press("Remove <b>Menu</b>");
   expect(screen.getByText(/will forget “<b>Menu<\/b>”. We delete the file too./)).toBeDefined();
@@ -512,6 +512,21 @@ test("a PDF is removed with its file, after asking", async () => {
   expect(asked()).toEqual(["DELETE /api/sources/1"]);
   expect(screen.getByText("No PDFs yet")).toBeDefined();
   expect(screen.queryByRole("alert")).toBeNull();
+});
+
+test("of a learned PDF only the text is left, and the owner knows that", async () => {
+  await open();
+  const textOnly = /Once your bot has learned a PDF, we delete the file and keep only its text\./;
+  expect(screen.getByText(textOnly)).toBeDefined();
+  rows = [row("1", { file_key: null })];
+  await act(async () => cleanup());
+  await open();
+  expect(screen.getByText(textOnly)).toBeDefined();
+  await press("Remove PDF 1");
+  expect(screen.getByText(/will forget “PDF 1”\./)).toBeDefined();
+  expect(screen.queryByText(/We delete the file too/)).toBeNull();
+  const query = list.mock.lastCall?.[0] as Parameters<typeof step>[0];
+  expect(String(step(query, "select"))).toContain("file_key");
 });
 
 test("when the file couldn't be deleted yet, the owner is told", async () => {

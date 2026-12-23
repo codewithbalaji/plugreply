@@ -86,6 +86,8 @@ type Faq = {
 
 type Pdf = {
   title: string;
+  /** Nothing needs its file any more. */
+  isFinished?: boolean;
   status: string;
   reason: string | null;
   /** What the search finds. */
@@ -246,22 +248,22 @@ export function fakeDatabase(websiteUrl = "https://priya.example.in", maxPages =
       const { title, status } = pdf ?? {};
       if (!title) return;
       return {
-        fileKey: sourceId,
+        fileKey: pdf?.isFinished ? null : sourceId,
         title,
         isLearned: status === "learned",
-        isWaiting: status === "pending",
       };
     },
     learnPdf: vi.fn<Deps["store"]["learnPdf"]>(async ({ sourceId, reason, chunks }) => {
       const pdf = pdfs.get(sourceId);
       if (!pdf) return false;
-      Object.assign(pdf, { status: "learned", reason, chunks });
+      Object.assign(pdf, { status: "learned", reason, chunks, isFinished: true });
       return true;
     }),
     failPdf: vi.fn<Deps["store"]["failPdf"]>(async ({ sourceId, reason }) => {
       const pdf = pdfs.get(sourceId);
-      if (!pdf || pdf.status === "learned") return false;
-      Object.assign(pdf, { status: "failed", reason });
+      if (!pdf || pdf.status === "learned" || pdf.isFinished) return false;
+      const isFinished = ["not_a_pdf", "locked", "no_text"].includes(reason);
+      Object.assign(pdf, { status: "failed", reason, isFinished });
       return true;
     }),
     setSourceStatus: vi.fn<Deps["store"]["setSourceStatus"]>(async (input) => {

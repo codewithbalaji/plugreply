@@ -25,7 +25,7 @@ async function read(botId: string, from: number) {
   const [pdfs, used, account] = await Promise.all([
     db
       .from("sources")
-      .select("id, title, status, status_reason, updated_at", { count: "exact" })
+      .select("id, title, status, status_reason, updated_at, file_key", { count: "exact" })
       .eq("bot_id", botId)
       .eq("type", "pdf")
       .order("created_at", { ascending: false })
@@ -51,6 +51,8 @@ async function read(botId: string, from: number) {
   };
 }
 type Pdf = NonNullable<Awaited<ReturnType<typeof read>>>["rows"][number];
+
+const textOnly = "Once your bot has learned a PDF, we delete the file and keep only its text.";
 
 /** The PDFs the owner uploaded, and the one that is on its way. */
 export function Pdfs() {
@@ -110,6 +112,7 @@ export function Pdfs() {
             {list.used} of the {list.max} PDFs in your plan
           </p>
           {uploadButton}
+          <p className="w-full text-small text-ink-muted">{textOnly}</p>
         </div>
       )}
       {isFull && !upload.isBusy && <p>Your plan is full. Remove a PDF to add a new one.</p>}
@@ -130,7 +133,7 @@ export function Pdfs() {
               title="No PDFs yet"
               action={uploadButton}
             >
-              Upload a price list, a menu or a brochure of up to 10 MB. Your bot will learn it.
+              Upload a price list, a menu or a brochure of up to 10 MB. {textOnly}
             </EmptyState>
           )
         }
@@ -156,7 +159,7 @@ export function Pdfs() {
           what="PDF"
           sourceId={removing.id}
           name={removing.title ?? ""}
-          note="We delete the file too."
+          note={removing.file_key ? "We delete the file too." : undefined}
           close={(changed, isLeft = false) => {
             setRemoving(undefined);
             setFileLeft(isLeft);

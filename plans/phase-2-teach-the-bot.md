@@ -23,7 +23,7 @@ The one place for it. Nothing here stops phase 3.
 | --- | --- | --- |
 | Shopify | Cloudflare's own check keeps our worker out after some pages, or from the start. Next to try: open the pages from Supabase, [shopify-websites.md](shopify-websites.md) | Before we invite real owners with a Shopify shop |
 | Computing time (CPU) | Most of our runs use more than the free 10 ms, see below | Before real owners use it |
-| Shared space, 1 GB | Full with about 50 Free accounts that each keep two PDFs of 10 MB. A file that arrives after its PDF was removed can stay behind | Decision 1 below, and the nightly clean-up in phase 4 |
+| Shared space, 1 GB | A learned PDF keeps no file any more. One that failed and can be tried again does, and so does a file that arrives after its PDF was removed | The nightly clean-up in phase 4 |
 | Old Tamil fonts in PDFs | Can come out as nonsense letters, and we can't notice it. A new PDF in Tamil and Hindi was learned on dev, but nobody has read the saved text | With the first real Tamil PDF, at the latest in phase 7 |
 | A PDF we couldn't read | Keeps its place in the plan until the owner removes it | When owners ask |
 | A phone's clock that is 15 minutes fast | Says "Learning stopped early" about a run that is going on | When it is seen |
@@ -44,13 +44,11 @@ The one place for it. Nothing here stops phase 3.
 - **If they start to stop us:** the queue tries that message 3 more times, then its page says "This page didn't open", or its PDF "Something went wrong. Please try again". Big pages and PDFs go first. Nothing that was learned is lost, and our logs would show `exceededCpu`.
 - **Ways out:** first measure where the time goes, with Cloudflare's CPU profile. Then a cheap one: fewer pieces in one message, so a long page or PDF is spread over several. That uses more of the 10,000 queue operations a day, and doesn't help if the time goes into passing a big file on. The last one costs money, and only Balaji decides it: Workers Paid, $5 a month, where a run may take 30 seconds.
 
-**Decisions that wait for Balaji**
+**Decided by Balaji on 23 Dec 2026** (all three in `docs/decisions/product.md`)
 
-| # | Question | Suggestion |
-| --- | --- | --- |
-| 1 | Delete a PDF's file once the bot has learned it? | Yes. The bot keeps the text and the owner has the file. A better reader later can't read the old PDFs again |
-| 2 | At most 100 saved answers a day for one account? | Yes. About 3,300 saves would use up the day's free queue for every business |
-| 3 | After an account is deleted, keep the website's address and the date of the owner's yes for 12 months, without name or email? | Yes, and say so in the privacy policy. How long we may keep it is a legal question. Needed when deleting an account is built |
+- A PDF's file is deleted once the bot has learned it. Built on `feat/fair-limits`. PDFs learned before that keep their file until the owner removes them; only a few test ones did
+- At most 100 saved answers a day for one account. Built on `feat/fair-limits`
+- After an account is deleted, keep the website's address, the date and an account number of the owner's yes for 12 months. To build with deleting an account; check the length first with someone who knows the law
 
 **What phase 3 starts with**
 

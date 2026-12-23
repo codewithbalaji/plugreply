@@ -7,14 +7,14 @@ export type Database = {
           Tables: {
             "accounts": {
                   Row: {
-                    "alert_settings": NonNullable<Json>,"created_at": string,"deleted_at": string | null,"id": string,"name": string,"owner_user_id": string,"pdf_uses": (string)[],"period_anchor": string,"plan_expires_at": string | null,"plan_id": string,"plan_source": string,"updated_at": string
+                    "alert_settings": NonNullable<Json>,"answer_uses": (string)[],"created_at": string,"deleted_at": string | null,"id": string,"name": string,"owner_user_id": string,"pdf_uses": (string)[],"period_anchor": string,"plan_expires_at": string | null,"plan_id": string,"plan_source": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "alert_settings"?: NonNullable<Json>,"created_at"?: string,"deleted_at"?: string | null,"id"?: string,"name"?: string,"owner_user_id": string,"pdf_uses"?: (string)[],"period_anchor"?: string,"plan_expires_at"?: string | null,"plan_id"?: string,"plan_source"?: string,"updated_at"?: string
+                    "alert_settings"?: NonNullable<Json>,"answer_uses"?: (string)[],"created_at"?: string,"deleted_at"?: string | null,"id"?: string,"name"?: string,"owner_user_id": string,"pdf_uses"?: (string)[],"period_anchor"?: string,"plan_expires_at"?: string | null,"plan_id"?: string,"plan_source"?: string,"updated_at"?: string
                   }
                   Update: {
-                    "alert_settings"?: NonNullable<Json>,"created_at"?: string,"deleted_at"?: string | null,"id"?: string,"name"?: string,"owner_user_id"?: string,"pdf_uses"?: (string)[],"period_anchor"?: string,"plan_expires_at"?: string | null,"plan_id"?: string,"plan_source"?: string,"updated_at"?: string
+                    "alert_settings"?: NonNullable<Json>,"answer_uses"?: (string)[],"created_at"?: string,"deleted_at"?: string | null,"id"?: string,"name"?: string,"owner_user_id"?: string,"pdf_uses"?: (string)[],"period_anchor"?: string,"plan_expires_at"?: string | null,"plan_id"?: string,"plan_source"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -192,6 +192,9 @@ isOneToOne: false
 "confirm_website":
 { Args: { "p_account_id": string,"p_bot_id": string }; Returns: undefined
                            },
+"count_use":
+{ Args: { "p_max": number,"p_uses": (string)[] }; Returns: (string)[]
+                           },
 "create_job":
 { Args: { "p_account_id": string,"p_bot_id": string,"p_type": string }; Returns: string
                            },
@@ -267,6 +270,9 @@ isOneToOne: false
 "refresh_bot":
 { Args: { "p_bot_id": string }; Returns: undefined
                            },
+"release_file":
+{ Args: { "p_source_id": string }; Returns: undefined
+                           },
 "replace_source_chunks":
 { Args: { "p_chunks": Json,"p_content_hash": string,"p_embedding_model": string,"p_source_id": string,"p_title": string }; Returns: undefined
                            },
@@ -284,6 +290,9 @@ isOneToOne: false
                            },
 "set_source_status":
 { Args: { "p_reason": string,"p_source_id": string,"p_status": string }; Returns: undefined
+                           },
+"use_answer":
+{ Args: { "p_account_id": string }; Returns: undefined
                            },
 "use_pdf":
 { Args: { "p_account_id": string }; Returns: undefined

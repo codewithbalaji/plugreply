@@ -1,6 +1,14 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { serverClient } from "@plugreply/db/client";
-import { confirmWebsite, createJob, failFaq, failJob, failPdf } from "@plugreply/db/functions";
+import {
+  confirmWebsite,
+  createJob,
+  DbError,
+  failFaq,
+  failJob,
+  failPdf,
+} from "@plugreply/db/functions";
+import { AppError } from "@plugreply/shared/errors";
 import type { LearnMessage } from "@plugreply/shared/schemas/learning";
 import { env } from "../env";
 
@@ -49,6 +57,18 @@ export async function startLearning(bot: {
 export async function learnAnswer(sourceId: string): Promise<void> {
   if (await sendToWorker({ type: "faq", sourceId })) return;
   await failFaq(secretDb(), { sourceId, reason: "stopped" });
+}
+
+/** What the database says about an answer, in the owner's words. */
+export function inAnswerWords(error: unknown): never {
+  const code = error instanceof DbError && error.code;
+  if (code === "LIMIT_REACHED") {
+    throw new AppError(code, "Your plan is full. Remove an answer to add a new one.");
+  }
+  if (code === "TOO_SOON") {
+    throw new AppError(code, "You've saved many answers today. Please go on tomorrow.");
+  }
+  throw error;
 }
 
 /** The same for a PDF whose file has arrived. */

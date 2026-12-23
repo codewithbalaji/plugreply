@@ -110,7 +110,8 @@ The crawler fetches addresses an owner typed, so it must not become a way to rea
 ## Files
 
 - PDFs: private Supabase Storage bucket, random names in the owner’s own folder, 10 MB, magic-byte check (`%PDF-`), read only by the learning worker with the secret key. The bucket has no policies, so nobody’s own sign-in can open, write, list or delete a file, not even its owner’s. No download is built; if it comes, through a server route that checks ownership, never a public link.
-- The browser sends a PDF to a signed address for that one name. It works for 2 hours, takes one file and never replaces one. It can’t be taken back, so a removed PDF’s file is deleted at once and again later (`removed_files` in docs/03). One account can start or try again only so many PDFs a day (`use_pdf`), or it could fill the space that all businesses share. The security header already lets the browser talk to our Supabase project, and to nothing else.
+- We keep the text of a PDF, not the file: it is deleted as soon as the text is saved, or when we know that we can’t read it. A file stays only while the bot is reading it, or while Try again can help. The screen says so, and the privacy policy must say the same.
+- The browser sends a PDF to a signed address for that one name. It works for 2 hours, takes one file and never replaces one. It can’t be taken back, so a deleted file is deleted again later (`removed_files` in docs/03). One account can start or try again only so many PDFs a day (`use_pdf`), or it could fill the space that all businesses share. The security header already lets the browser talk to our Supabase project, and to nothing else.
 - Names of files and what is in them never go in a log or an error, only the `sourceId` and a code.
 - Logos: public bucket, PNG, JPEG or WebP only, 1 MB, re-encoded or at least checked by magic bytes; SVG refused. Served with `Content-Type` from the checked type and `X-Content-Type-Options: nosniff`.
 - Deleting a source deletes its file and chunks.
@@ -158,7 +159,7 @@ The Digital Personal Data Protection Act 2023 and its 2025 rules apply; the main
 | --- | --- |
 | Notice and consent | The lead form shows the consent line and stores it with the time; the chat window links to the business’s privacy page if the owner adds one, and to PlugReply’s. |
 | Purpose limits | Visitor data is used only to answer and to give the business its leads; never for ads, training or other businesses. |
-| Keep only as long as needed | Chats deleted after the plan’s history days; deleted accounts purged within 30 days; logs kept 7 days. |
+| Keep only as long as needed | Chats deleted after the plan’s history days; a PDF’s file deleted once it is learned; deleted accounts purged within 30 days, except the owner’s yes for a website (the address, the date and an account number, no name or email), kept for 12 months in case somebody complains. The privacy policy must say that, and the length must be checked with someone who knows the law before deleting an account is built; logs kept 7 days. |
 | Rights | Owners can delete any chat or lead, export everything, delete the account. A visitor’s request is passed to the business; a support email handles requests that reach us. |
 | Security | Everything in this doc. |
 | Breach notice | See incident response: tell affected owners and the Data Protection Board as the rules require. |
