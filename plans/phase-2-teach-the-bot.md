@@ -1,6 +1,6 @@
 # Phase 2: Teach the bot
 
-Status: **approved by Balaji on 22 Dec 2026, with the suggested decisions** · Written 22 Dec 2026 · Pull requests A, B and C and a fix are merged. Step 10 (real websites) is still open; part D is being built
+Status: **approved by Balaji on 22 Dec 2026, with the suggested decisions** · Written 22 Dec 2026 · Pull requests A to D and a fix are merged. Step 10 (real websites) is still open; E and F are not started
 
 **Goal:** the owner types a website address, and the bot reads the pages, PDFs and answers, and can find the right part for a question.
 
@@ -204,9 +204,22 @@ Branch `feat/learn-worker`. Needs your keys, below.
 
 - `www.bkads.in`: all 22 pages learned. 3 of 18 runs used more than 10 ms of CPU, and Cloudflare allowed it.
 - `thehookproject.in` (Shopify): no pages read. It answered 429 ("too many requests") to our first request and to all 4 tries, always on `robots.txt`. The same request from a laptop got a 200. The cause isn't proven.
-- Next: the other 3 shops and websites. Nothing is decided about Shopify.
+- `www.srisairamcraneservice.com`: learned, started from a phone with the screens of part D.
+- **Shopify experiment:** Shopify let Cloudflare in 64 of 65 times, that shop included. The one refusal was Shopify's own limit ("wait 60 seconds"). So we gave up too early; why the real worker was refused 4 times isn't explained. Plan: [shopify-websites.md](shopify-websites.md), approved. Many pages are read only from shops whose owner agreed. On 23 Dec 2026 Balaji said that 7 did; the test uses `thehookproject.in`, `hobbyindia.store` and `craftpriyaa.com`.
+- **Experiment with 13 ordinary websites:** 8 read well, 2 partly, 3 not. Scrapy did no better, so we keep our reader. Plan: [reading-ordinary-websites.md](reading-ordinary-websites.md), approved.
+- Still to do on dev: those three Shopify shops, after Shopify A is merged, and a WordPress website. CPU on heavy websites isn't measured yet.
 
-### Pull request D: start learning, and see it
+**Suggested order for the rest of phase 2, approved by Balaji on 23 Dec 2026.** "Side by side" means that they touch different files.
+
+| Round | Work | Side by side? |
+| --- | --- | --- |
+| 1 | Shopify, pull request A | Alone: it changes the same worker files and the runs in the database |
+| 2 | Part E, answers · Ordinary websites, pull request 1 | Yes. E: answer screens, its route, `consume.ts`. The other: `schemas/bots.ts`, `discover.ts`, `addresses.ts`, `page.ts` |
+| 3 | Try the three shops that agreed · Shopify B, the tick box · Ordinary websites, pull request 2 | Yes. B: database, setup form and routes. The other: `packages/ai`, `page.ts`, `chunks.ts` |
+| 4 | Part F, PDFs · Shopify C, signing, only if the test asks for it | Yes. F: files, `consume.ts`, screens. C: `fetch-page.ts` and the public key |
+| 5 | Close the phase | Alone |
+
+### Pull request D: start learning, and see it ✅ merged (#15), and tried on a phone on dev
 
 Branch `feat/what-it-knows`. The biggest one: if it grows past about 10 real files, I split it into routes and screens.
 

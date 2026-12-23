@@ -82,6 +82,7 @@ pnpm db:reset | pnpm db:types | pnpm build:widget | pnpm evals
 - The default Cloudflare and Supabase sign-ins here are work accounts without PlugReply. Use the wrangler profile `plugreply` (`--profile plugreply`), and never change anything in the default ones.
 - Python isn't installed. Use Node for scripts that edit files.
 - The docs use curly apostrophes (’) and the code uses straight ones ('). Search for both.
+- To test something from Cloudflare without deploying, run a tiny Worker with `wrangler dev --remote --profile plugreply` and stop it after. It ran from Chennai; the real worker may run elsewhere.
 
 ### Keep the context small
 
