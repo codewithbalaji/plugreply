@@ -162,9 +162,11 @@ The last rule is part of every prompt and isn’t an owner setting; it is shown 
 | --- | --- | --- |
 | Pages | 50 / 500 / 2,000 | Counted across the account |
 | PDFs | 2 / 20 / 100, 10 MB each | Text PDFs only; scanned PDFs show “We couldn’t read text in this PDF” |
-| Answers | 50 / 500 / 2,000 | Question up to 300 characters, answer up to 2,000 |
+| Answers | 50 / 500 / 2,000 | Question up to 300 characters, answer up to 2,000. Counted across the account |
 | Learn again | Manual, once an hour / weekly + manual / daily + manual | At most 10 runs in 24 hours for one account, the failed ones too. After a website refused us, an hour’s rest |
 | Website addresses | Up to 3 per bot | The address and its www form count as one |
+
+An answer is Waiting, Learned, Not learned, or Not updated: the bot still uses the old text of a changed answer. While it waits it says “Your bot will use this within a minute.”, and after a minute “This is taking a bit longer.” Anything that went wrong, or that takes longer than 2 minutes, gets Try again. A new answer that isn’t saved yet is kept while the owner stays on the screen, also when the box is closed.
 
 These limits other than messages are open, like prices; answer limits are new in this doc.
 

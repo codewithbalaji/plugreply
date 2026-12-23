@@ -2,4 +2,6 @@
 export const limits = {
   botName: 40,
   storeName: 60,
+  question: 300,
+  answer: 2000,
 };

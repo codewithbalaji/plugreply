@@ -1,5 +1,6 @@
 "use client";
 
+import { noButton } from "@plugreply/shared/website";
 import { Button, buttonClass } from "@plugreply/ui/button";
 import { Card } from "@plugreply/ui/card";
 import { Progress } from "@plugreply/ui/progress";
@@ -116,8 +117,19 @@ async function read(botId: string) {
   };
 }
 
-/** What the bot is learning, has learned, or couldn't. `action` is the button once it is done. */
-export function LearningCard({ learning, action }: { learning: Learning; action?: ReactNode }) {
+/**
+ * What the bot is learning, has learned, or couldn't. `action` is the button once it is done.
+ * `addAnswer` opens the box on the screen that has it. The others lead there.
+ */
+export function LearningCard({
+  learning,
+  action,
+  addAnswer,
+}: {
+  learning: Learning;
+  action?: ReactNode;
+  addAnswer?: () => void;
+}) {
   const { bot } = useOwner();
   const { job, running, known = 0, restsUntil, start } = learning;
   const [error, setError] = useState<string>();
@@ -195,6 +207,8 @@ export function LearningCard({ learning, action }: { learning: Learning; action?
   );
 
   const other = job?.error === "other_site" ? (job.error_detail ?? undefined) : undefined;
+  // Answers would be work for nothing where our chat button can't be put.
+  const canAnswer = !(job?.error && job.error in noButton);
   const nextSteps = (words: string) =>
     changing ? (
       <WebsiteForm start={other} save={begin} />
@@ -207,6 +221,19 @@ export function LearningCard({ learning, action }: { learning: Learning; action?
             Change the address
           </Button>
         )}
+        {canAnswer &&
+          (addAnswer ? (
+            <Button variant="secondary" onClick={addAnswer}>
+              Add an answer
+            </Button>
+          ) : (
+            <Link
+              href="/app/bot/knows#add-answer"
+              className={buttonClass({ variant: "secondary" })}
+            >
+              Add an answer
+            </Link>
+          ))}
       </div>
     );
 
@@ -247,7 +274,7 @@ export function LearningCard({ learning, action }: { learning: Learning; action?
           </p>
         )}
         {problem}
-        {(!restsUntil || known === 0) && nextSteps("Try again")}
+        {nextSteps("Try again")}
       </Card>
     );
   }

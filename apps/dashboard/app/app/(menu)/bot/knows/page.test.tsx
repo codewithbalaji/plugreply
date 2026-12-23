@@ -30,6 +30,7 @@ let rows: Row[];
 type Answer = { data?: unknown; error?: unknown; count?: number; status?: number };
 const list = vi.fn<(query: Query) => Answer>();
 const counted = vi.fn<(query: Query) => Answer>();
+const jobs = vi.fn();
 const send = vi.fn();
 
 beforeAll(() => {
@@ -47,7 +48,7 @@ beforeEach(() => {
   getSession.mockResolvedValue({ data: { session: { user: { email: "priya@example.com" } } } });
   const bot = { id: "bot-1", name: "A Help", store_name: "a.in", website_url: "https://a.in" };
   answers.bots = () => ({ data: [bot] });
-  answers.jobs = () => ({ data: [] });
+  answers.jobs = jobs.mockImplementation(() => ({ data: [] }));
   answers.accounts = () => ({ data: { plans: { max_pages: 50 } } });
   list.mockImplementation((query) => {
     const [from, to] = step(query, "range") as [number, number];
@@ -106,8 +107,8 @@ test("each page has its status and reason in plain words, and text of a website 
   expect(shown.map((item) => item.textContent)).toEqual([
     `${attack}https://a.in/1Learned`,
     "Page 2https://a.in/2LearnedNot updated last time. This page didn't open.",
-    "Page 3https://a.in/3SkippedYour website asks us not to read this page.",
-    "https://a.in/4Couldn't readWe found almost no words on this page.",
+    "Page 3https://a.in/3SkippedYour website asks us not to read this page.Add an answer",
+    "https://a.in/4Couldn't readWe found almost no words on this page.Add an answer",
     "Page 5https://a.in/5Waiting",
   ]);
   const steps = list.mock.calls[0]?.[0].steps;
@@ -125,6 +126,14 @@ test("each page has its status and reason in plain words, and text of a website 
     ["eq", "type", "page"],
     ["eq", "status", "learned"],
   ]);
+});
+
+test("a page we couldn't read leads to the box for an answer", async () => {
+  rows = [row("1", { status: "failed", status_reason: "could_not_open" })];
+  open();
+  fireEvent.click(await screen.findByRole("button", { name: "Add an answer for Page 1" }));
+  expect(await screen.findByRole("dialog", { name: "Add an answer" })).toBeDefined();
+  expect(screen.getByRole("tab", { selected: true }).textContent).toBe("Answers");
 });
 
 test("pages come 50 at a time", async () => {
@@ -164,7 +173,9 @@ test("a page is removed only after the owner agrees", async () => {
     return Response.json({});
   });
   fireEvent.click(screen.getByRole("button", { name: "Remove page" }));
+  const asked = jobs.mock.calls.length;
   await waitFor(() => expect(screen.queryByText("Page 1")).toBeNull());
+  await waitFor(() => expect(jobs.mock.calls.length).toBeGreaterThan(asked)); // the card counts it too
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(send.mock.calls[0]?.[0]).toBe("/api/sources/1");
   expect(send.mock.calls[0]?.[1].method).toBe("DELETE");

@@ -89,6 +89,7 @@ Against the local stack (`pnpm stack:start`) with the fake AI. Each test makes i
 | Doesn’t know | Ask something absent, see the doesn’t-know text and contact buttons, see it in Reports |
 | Lead | Answer 2 questions, fill the lead form, see it in Enquiries, download the file |
 | Talk to the business | Tap WhatsApp, check the opened URL; leave a message, see it in Chats |
+| An answer | A website that doesn’t open, Add an answer, see it Learned, and the search finds it; change it, remove it. Another owner can’t. The search is asked from the test with the secret key, never from the browser |
 | Teach from a chat | From the doesn’t-know chat, Add an answer, ask again, get that answer |
 | Message limit | Seed usage at 99 of 100, send 2 messages, second shows contact options, Home shows the red banner |
 | Wrong site | Load the widget on a second local origin not in the list: no button |

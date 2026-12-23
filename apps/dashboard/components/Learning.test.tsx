@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { answers, getSession, type Query } from "../test/fake-db";
 import { LearningCard, useLearning } from "./Learning";
@@ -154,6 +154,17 @@ test.each([
   expect(document.body.textContent).not.toMatch(/[a-z]_[a-z]/); // never the code itself
 });
 
+test.each([
+  ["google_site", "Your address opens a Google Sites website"],
+  ["free_wix", "Your address opens a free Wix website"],
+])("where our chat button can't be put (%s), only another address helps", async (error, words) => {
+  newest({ status: "failed", error });
+  await open();
+  expect(title()).toBe(words);
+  expect(screen.getByRole("button", { name: "Change the address" })).toBeDefined();
+  expect(screen.queryByRole("link", { name: "Add an answer" })).toBeNull();
+});
+
 test("a run that was quiet for more than 15 minutes counts as stopped", async () => {
   const ago = (minutes: number) => new Date(now.getTime() - minutes * 60_000).toISOString();
   newest({ status: "running", done: 1, updated_at: ago(14) });
@@ -215,6 +226,22 @@ test("a website that refused us halfway says what the bot knows, and what comes 
   expect(screen.queryByRole("button")).toBeNull(); // nothing would work yet
   await pass(60 * 60_000);
   expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["Try again"]);
+});
+
+test("when a website can't be read, the owner can add an answer, here or where the answers are", async () => {
+  const link = () => screen.queryByRole("link", { name: "Add an answer" });
+  newest({ status: "failed", error: "refused", total: 0, done: 0, finished_at: inMinutes(-1) });
+  await open();
+  expect(link()?.getAttribute("href")).toBe("/app/bot/knows#add-answer");
+  cleanup();
+  newest({ status: "failed", error: "website_closed" });
+  await open();
+  expect(link()).not.toBeNull();
+  cleanup();
+  known = 50;
+  newest({ status: "done" });
+  await open();
+  expect(link()).toBeNull();
 });
 
 test("refused before the first page, a bot keeps what it learned in an earlier run", async () => {

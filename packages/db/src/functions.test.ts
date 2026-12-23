@@ -4,11 +4,16 @@ import {
   addSources,
   changeWebsite,
   createJob,
+  failFaq,
+  getFaq,
   getRound,
   getSource,
+  learnFaq,
   matchChunks,
   pauseJob,
   replaceSourceChunks,
+  retryFaq,
+  saveFaq,
 } from "./functions";
 
 /** A client whose requests get this answer, and the body of the last request. */
@@ -57,6 +62,36 @@ test("pieces are sent the way the database reads them, with an empty title as nu
     p_title: null,
     p_chunks: [{ heading: null, content: "Hi", token_count: 1, embedding: [0.5, 1] }],
   });
+});
+
+test("an answer comes with whether it needs work, and is saved with the text it was learned from", async () => {
+  const row = { question: "Q", answer: "A", is_learned: false };
+  const found = await getFaq(answering(200, [row]).db, { sourceId: "s1" });
+  expect(found).toEqual({ question: "Q", answer: "A", isLearned: false });
+  expect(await getFaq(answering(200, []).db, { sourceId: "s1" })).toBeUndefined();
+  const { db, sent } = answering(200, false);
+  const faq = { sourceId: "s1", question: "Q", answer: "A" };
+  const learned = { ...faq, embeddingModel: "m", tokenCount: 1, embedding: [0.5, 1] };
+  expect(await learnFaq(db, learned)).toBe(false);
+  expect(sent()).toEqual({
+    p_source_id: "s1",
+    p_question: "Q",
+    p_answer: "A",
+    p_embedding_model: "m",
+    p_token_count: 1,
+    p_embedding: [0.5, 1],
+  });
+});
+
+test("saving, trying again and failing an answer say whether there is something to do", async () => {
+  const faq = { accountId: "a1", botId: "b1", sourceId: "s1", question: "Q", answer: "A" };
+  expect(await saveFaq(answering(200, null).db, faq)).toBeNull();
+  const retry = answering(200, false);
+  expect(await retryFaq(retry.db, { accountId: "a1", sourceId: "s1" })).toBe(false);
+  expect(retry.sent()).toEqual({ p_account_id: "a1", p_source_id: "s1" });
+  const fail = answering(200, true);
+  expect(await failFaq(fail.db, { sourceId: "s1", reason: "stopped" })).toBe(true);
+  expect(fail.sent()).toEqual({ p_source_id: "s1", p_reason: "stopped" });
 });
 
 test("a search sends its numbers as one text and leaves out what wasn't given", async () => {
