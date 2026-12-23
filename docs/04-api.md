@@ -41,7 +41,7 @@ type ApiError = {
 | `UNAUTHORIZED` | 401 | Dashboard route without a valid login | Redirect to sign-in |
 | `FORBIDDEN` | 403 | Signed in but not the owner, or the plan doesn’t allow it | “This needs the Starter plan” (with Upgrade) |
 | `NOT_FOUND` | 404 | Dashboard route: no such bot or page, or it belongs to another owner | “We couldn’t find that. Please open the page again.” (for a bot: “We couldn’t find your bot.”) |
-| `LIMIT_REACHED` | 409 | A plan limit on pages, PDFs, FAQs or bots | Plain limit message with Upgrade |
+| `LIMIT_REACHED` | 409 | A plan limit on pages, PDFs, FAQs or bots | Plain limit message, with Upgrade from phase 5. For answers: “Your plan is full. Remove an answer to add a new one.” |
 | `JOB_RUNNING` | 409 | The bot is learning now | “Your bot is still learning. Please wait until it’s done.” |
 | `HAS_PAGES` | 409 | Changing the address after a page was learned | “Your bot has already learned this website, so its address can’t change.” |
 | `TOO_SOON` | 429 | Learning again within an hour of a run that worked or that the website refused, or an 11th run in 24 hours | “Please try later. Your bot can learn once an hour, and 10 times a day.” |
@@ -215,7 +215,7 @@ These exist only for work the browser can’t do with RLS alone: anything needin
 | `POST /api/bots/:botId/faqs` | Add or edit an FAQ, queue it | FAQ count |
 | `POST /api/uploads/pdf` | Upload a PDF and queue it | PDF count, 10 MB each |
 | `POST /api/uploads/logo` | Upload a logo | 1 MB, PNG/JPEG/WebP only |
-| `DELETE /api/sources/:sourceId` | Forget a page (PDFs and FAQs from parts E and F of phase 2) | None |
+| `DELETE /api/sources/:sourceId` | Forget a page or an answer (PDFs from part F of phase 2) | None |
 | `GET /api/leads.csv?botId=` | Download leads | None |
 | `POST /api/billing/checkout` | Start a Dodo checkout | Not already on that plan |
 | `POST /api/billing/portal` | Open Dodo’s customer portal | Has a subscription |
@@ -247,7 +247,7 @@ The bot is found with the owner’s own login, so another owner’s bot is `NOT_
 
 ### DELETE /api/sources/:sourceId
 
-No body; answers `{}`. What the bot learned from the page is deleted. The page’s row stays, marked as removed, so “Learn again” doesn’t bring it back. A page of another account is `NOT_FOUND`.
+No body; answers `{}`. What the bot learned from the page is deleted. The page’s row stays, marked as removed, so “Learn again” doesn’t bring it back. An answer’s row is deleted. A page or answer of another account is `NOT_FOUND`.
 
 ### POST /api/bots/:botId/faqs
 
@@ -255,6 +255,8 @@ No body; answers `{}`. What the bot learned from the page is deleted. The page�
 type FaqRequest = { sourceId?: string; question: string; answer: string }; // 300 / 2,000 chars
 type FaqResponse = { sourceId: string };
 ```
+
+With a `sourceId` it changes that answer; one of another bot is `NOT_FOUND`. Spaces around both texts are dropped. The answer is saved with `save_faq`, then a `faq` message goes to the learning queue. The reply doesn’t wait for the learning: the screen reads the answer’s status every 3 seconds while it waits. If the queue refuses, the answer stays saved, marked failed (`stopped`), and the reply is still 200. Sending the same text again tries again. There is no limit on how often one owner saves; add one with the rate limits of phase 3.
 
 ### POST /api/uploads/pdf and /api/uploads/logo
 

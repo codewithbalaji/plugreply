@@ -466,6 +466,9 @@ All functions below are `security definer` with `set search_path = public, exten
 | `release_message(p_account_id)` | Chat API, when the AI call fails | Gives the message back (minus one, never below zero) |
 | `match_chunks(p_bot_id, p_embedding, p_query, p_match_count, p_candidates)` | Chat API | Hybrid search inside one bot; returns chunk, source, url, heading, content, similarity, whether a keyword matched, score |
 | `replace_source_chunks(p_source_id, p_title, p_content_hash, p_embedding_model, p_chunks jsonb)` | Learning worker | Deletes and re-inserts a source’s chunks in one transaction, sets status learned. Raises `REMOVED` when the page is no longer wanted |
+| `save_faq(p_account_id, p_bot_id, p_source_id, p_question, p_answer)` | Server route | Adds an answer, or changes one, and leaves it `pending`. `LIMIT_REACHED` over the plan’s number across the account. The same text sent again is the same answer, so a lost reply doesn’t make two |
+| `get_faq(p_source_id)` | Learning worker | The question, the answer, and whether this text is learned |
+| `learn_faq(p_source_id, p_question, p_answer, p_embedding_model, p_token_count, p_embedding)` | Learning worker | Saves the answer as one chunk. Returns false, and saves nothing, when the text changed or is gone |
 | `account_page_count(p_account_id)` | Learning worker | Learned pages across the account, for the plan’s page limit |
 | `mark_bot_seen(p_bot_id)` | Chat API, config request | Sets `first_seen_at` once and `last_seen_at` at most every 10 minutes |
 | `purge_expired_history()` | Daily cleanup | Deletes conversations older than each plan’s `history_days` (messages go with them) |
@@ -475,7 +478,7 @@ The rule that server code touches data only through functions means each phase a
 
 | Phase | Functions to add |
 | --- | --- |
-| 2 | `create_job`, `get_job`, `add_sources`, `get_source`, `set_source_status`, `finish_job_step`, `fail_job`, `get_round`, `pause_job`, `resume_job`, `name_business`, `change_website`, `save_faq`, `add_pdf`, `delete_source`, and two used only inside these: `lock_account`, `refresh_bot` |
+| 2 | `create_job`, `get_job`, `add_sources`, `get_source`, `set_source_status`, `finish_job_step`, `fail_job`, `get_round`, `pause_job`, `resume_job`, `name_business`, `change_website`, `save_faq`, `get_faq`, `learn_faq`, `add_pdf`, `delete_source`, and two used only inside these: `lock_account`, `refresh_bot` |
 | 3 | `enqueue_alert`, `claim_alerts`, `finish_alert`, `start_conversation`, `get_history`, `save_exchange`, `save_lead`, `save_handover` |
 | 4 | `list_expired_files` for the file cleanup, `request_account_deletion`, `delete_bot` (returns the file keys to remove; deleting a bot deletes its runs, so it must not give the account 10 new ones), with their screens |
 | 5 | `apply_billing_event` (one transaction per webhook), `end_expired_plans` |

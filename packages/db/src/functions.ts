@@ -239,6 +239,37 @@ export function saveFaq(
   });
 }
 
+/** `isLearned`: this text needs no more work. */
+export async function getFaq(
+  db: Db,
+  { sourceId }: { sourceId: string },
+): Promise<{ question: string; answer: string; isLearned: boolean } | undefined> {
+  const [row] = await call(db, "get_faq", { p_source_id: sourceId });
+  return row && { question: row.question, answer: row.answer, isLearned: row.is_learned };
+}
+
+/** False when the owner changed or removed the answer meanwhile. */
+export function learnFaq(
+  db: Db,
+  faq: {
+    sourceId: string;
+    question: string;
+    answer: string;
+    embeddingModel: string;
+    tokenCount: number;
+    embedding: number[];
+  },
+): Promise<boolean> {
+  return call(db, "learn_faq", {
+    p_source_id: faq.sourceId,
+    p_question: faq.question,
+    p_answer: faq.answer,
+    p_embedding_model: faq.embeddingModel,
+    p_token_count: faq.tokenCount,
+    p_embedding: faq.embedding,
+  });
+}
+
 export function addPdf(
   db: Db,
   pdf: { accountId: string; botId: string; title: string; fileKey: string; fileSize: number },

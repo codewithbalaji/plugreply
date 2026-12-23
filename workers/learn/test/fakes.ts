@@ -75,6 +75,15 @@ type Source = {
   chunks: { heading: string | null; content: string; tokenCount: number; embedding: number[] }[];
 };
 
+type Faq = {
+  question: string;
+  answer: string;
+  status: string;
+  reason: string | null;
+  /** What the search finds. */
+  learned: string | null;
+};
+
 /** The parts of the database functions' rules that the Worker depends on. */
 export function fakeDatabase(websiteUrl = "https://priya.example.in", maxPages = 50) {
   const job = {
@@ -95,6 +104,8 @@ export function fakeDatabase(websiteUrl = "https://priya.example.in", maxPages =
     Object.assign(job, { status, error, detail, pausedUntil: null });
   const sources = new Map<string, Source>();
   const names: string[] = [];
+  /** The answers the owner typed. */
+  const faqs = new Map<string, Faq>();
   let nextId = 1;
   const addSource = (url: string, more: Partial<Source> = {}) => {
     const sourceId = `44444444-4444-4444-8444-${String(nextId++).padStart(12, "0")}`;
@@ -202,7 +213,24 @@ export function fakeDatabase(websiteUrl = "https://priya.example.in", maxPages =
       const { title, contentHash, chunks } = input;
       Object.assign(source, { title, contentHash, chunks, status: "learned", reason: null });
     }),
+    getFaq: vi.fn<Deps["store"]["getFaq"]>(async ({ sourceId }) => {
+      const faq = faqs.get(sourceId);
+      if (!faq) return;
+      const { question, answer, status, reason } = faq;
+      return { question, answer, isLearned: status === "learned" && reason === null };
+    }),
+    learnFaq: vi.fn<Deps["store"]["learnFaq"]>(async ({ sourceId, question, answer }) => {
+      const faq = faqs.get(sourceId);
+      if (faq?.question !== question || faq.answer !== answer) return false;
+      Object.assign(faq, { status: "learned", reason: null, learned: answer });
+      return true;
+    }),
     setSourceStatus: vi.fn<Deps["store"]["setSourceStatus"]>(async (input) => {
+      const faq = faqs.get(input.sourceId);
+      if (faq) {
+        const status = faq.learned === null ? input.status : "learned";
+        return void Object.assign(faq, { status, reason: input.reason });
+      }
       const source = find(input.sourceId);
       if (source.reason === "removed") return;
       source.reason = input.reason ?? null;
@@ -242,7 +270,7 @@ export function fakeDatabase(websiteUrl = "https://priya.example.in", maxPages =
         pausedUntil: null,
       },
     );
-  const kit = { job, clock, sources, names, addSource, nextRun };
+  const kit = { job, clock, sources, faqs, names, addSource, nextRun };
   return { ...kit, store: store as unknown as Deps["store"] };
 }
 

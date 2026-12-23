@@ -1,6 +1,6 @@
 -- What a bot knows: answers, PDFs, their pieces and the search. Two businesses that must never mix.
 begin;
-select plan(49);
+select plan(57);
 
 -- Runs one statement as an owner (or signed out, for null) and says how many rows it touched, or the error.
 create function pg_temp.run(owner uuid, statement text) returns text language plpgsql as $$
@@ -73,6 +73,20 @@ select is(pg_temp.try(format('select public.save_faq(%L, %L, %L, %L, %L)', :'b',
 select isnt(pg_temp.try(format('select public.save_faq(%L, %L, null, %L, %L)', :'a', :'bot_a', 'Q2', 'A2')), 'LIMIT_REACHED', 'a second answer fits the plan');
 select is(pg_temp.try(format('select public.save_faq(%L, %L, null, %L, %L)', :'a', :'bot_a', 'Q3', 'A3')), 'LIMIT_REACHED', 'a third doesn''t');
 select is(pg_temp.try(format('select public.save_faq(%L, %L, %L, %L, %L)', :'a', :'bot_a', :'faq', 'Q', 'No.')), :'faq', 'a full plan can still change an answer');
+
+-- Learning an answer, with the other one
+select id as faq2 from public.sources where account_id = :'a' and faq_question = 'Q2' \gset
+select is(pg_temp.try(format('select public.save_faq(%L, %L, null, %L, %L)', :'a', :'bot_a', 'Q2', 'A2')), :'faq2', 'the same text again is the same answer, also when the plan is full');
+select results_eq(format('select * from public.get_faq(%L)', :'faq2'), $$ values ('Q2', 'A2', false) $$, 'the worker sees the text, and that it isn''t learned');
+select is(public.learn_faq(:'faq2', 'Q2', 'Old text', 'test', 1, pg_temp.numbers(9)), false, 'a text that has changed since isn''t saved');
+select is(public.learn_faq(:'faq2', 'Q2', 'A2', 'test', 1, pg_temp.numbers(9)), true, 'the text of now is');
+select is((select string_agg(concat_ws(' ', chunk_index, heading, content, token_count, embedding_model, url), ', ') from public.chunks where source_id = :'faq2'), '0 Q2 A2 1 test', 'as one piece, with the question above it');
+select results_eq(format('select is_learned from public.get_faq(%L)', :'faq2'), array[true], 'then it is learned');
+select public.set_source_status(:'faq2', 'failed', 'stopped');
+select results_eq(format('select is_learned from public.get_faq(%L)', :'faq2'), array[false], 'an old text that stays after a failure doesn''t count as learned');
+select public.delete_source(:'a', :'faq2');
+select is(public.learn_faq(:'faq2', 'Q2', 'A2', 'test', 1, pg_temp.numbers(9)), false, 'an answer that was removed doesn''t come back');
+select from public.save_faq(:'a', :'bot_a', null, 'Q3', 'A3'); -- there is room again
 
 -- PDFs
 select is(pg_temp.try(format('select public.add_pdf(%L, %L, %L, %L, 10)', :'a', :'bot_b', 'Prices', 'a/1.pdf')), 'NOT_FOUND', 'a PDF can''t go to another account''s bot');

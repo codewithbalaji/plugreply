@@ -1,6 +1,6 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { serverClient } from "@plugreply/db/client";
-import { createJob, failJob } from "@plugreply/db/functions";
+import { createJob, failJob, setSourceStatus } from "@plugreply/db/functions";
 import type { LearnMessage } from "@plugreply/shared/schemas/learning";
 import { env } from "../env";
 
@@ -17,6 +17,18 @@ export function secretDb() {
   return serverClient(env.NEXT_PUBLIC_SUPABASE_URL, key);
 }
 
+/** False when the queue refuses. */
+async function sendToWorker(message: LearnMessage): Promise<boolean> {
+  try {
+    await getCloudflareContext().env.LEARN_QUEUE.send(message);
+    return true;
+  } catch (error) {
+    const { name } = error as { name?: string };
+    console.error(JSON.stringify({ event: "queue_refused", ...message, name }));
+    return false;
+  }
+}
+
 /** Starts reading a bot's website. When the queue refuses, the run is marked failed, so the owner can try again. */
 export async function startLearning(bot: {
   accountId: string;
@@ -25,13 +37,14 @@ export async function startLearning(bot: {
 }): Promise<string> {
   const db = secretDb();
   const jobId = await createJob(db, bot);
-  try {
-    await getCloudflareContext().env.LEARN_QUEUE.send({ type: "discover", jobId });
-  } catch (error) {
-    console.error(
-      JSON.stringify({ event: "queue_refused", jobId, name: (error as { name?: string }).name }),
-    );
+  if (!(await sendToWorker({ type: "discover", jobId }))) {
     await failJob(db, { jobId, error: "not_started" });
   }
   return jobId;
+}
+
+/** Teaches the bot a saved answer. When the queue refuses, the answer says so, and the owner can try again. */
+export async function learnAnswer(sourceId: string): Promise<void> {
+  if (await sendToWorker({ type: "faq", sourceId })) return;
+  await setSourceStatus(secretDb(), { sourceId, status: "failed", reason: "stopped" });
 }

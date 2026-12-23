@@ -181,6 +181,11 @@ isOneToOne: false
 "finish_job_step":
 { Args: { "p_job_id": string,"p_outcome": string,"p_source_id": string }; Returns: boolean
                            },
+"get_faq":
+{ Args: { "p_source_id": string }; Returns: {
+              "answer": string,"is_learned": boolean,"question": string
+            }[]
+                           },
 "get_job":
 { Args: { "p_job_id": string }; Returns: {
               "account_id": string,"bot_id": string,"job_id": string,"status": string,"type": string,"updated_at": string,"website_url": string
@@ -195,6 +200,9 @@ isOneToOne: false
 { Args: { "p_source_id": string }; Returns: {
               "account_id": string,"bot_id": string,"content_hash": string,"job_id": string,"source_id": string,"status": string,"title": string,"type": string,"url": string,"website_url": string
             }[]
+                           },
+"learn_faq":
+{ Args: { "p_answer": string,"p_embedding": Json,"p_embedding_model": string,"p_question": string,"p_source_id": string,"p_token_count": number }; Returns: boolean
                            },
 "lock_account":
 { Args: { "p_account_id": string,"p_bot_id": string }; Returns: undefined

@@ -106,8 +106,8 @@ test("each page has its status and reason in plain words, and text of a website 
   expect(shown.map((item) => item.textContent)).toEqual([
     `${attack}https://a.in/1Learned`,
     "Page 2https://a.in/2LearnedNot updated last time. This page didn't open.",
-    "Page 3https://a.in/3SkippedYour website asks us not to read this page.",
-    "https://a.in/4Couldn't readWe found no words on this page.",
+    "Page 3https://a.in/3SkippedYour website asks us not to read this page.Add an answer",
+    "https://a.in/4Couldn't readWe found no words on this page.Add an answer",
     "Page 5https://a.in/5Waiting",
   ]);
   const steps = list.mock.calls[0]?.[0].steps;
@@ -125,6 +125,14 @@ test("each page has its status and reason in plain words, and text of a website 
     ["eq", "type", "page"],
     ["eq", "status", "learned"],
   ]);
+});
+
+test("a page we couldn't read leads to the box for an answer", async () => {
+  rows = [row("1", { status: "failed", status_reason: "could_not_open" })];
+  open();
+  fireEvent.click(await screen.findByRole("button", { name: "Add an answer for Page 1" }));
+  expect(screen.getByRole("dialog", { name: "Add an answer" })).toBeDefined();
+  expect(screen.getByRole("tab", { selected: true }).textContent).toBe("Answers");
 });
 
 test("pages come 50 at a time", async () => {

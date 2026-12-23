@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { answers, getSession, type Query } from "../test/fake-db";
 import { LearningCard, useLearning } from "./Learning";
@@ -215,6 +215,22 @@ test("a website that refused us halfway says what the bot knows, and what comes 
   expect(screen.queryByRole("button")).toBeNull(); // nothing would work yet
   await pass(60 * 60_000);
   expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["Try again"]);
+});
+
+test("when a website can't be read, the owner can add an answer, here or where the answers are", async () => {
+  const link = () => screen.queryByRole("link", { name: "Add an answer" });
+  newest({ status: "failed", error: "refused", total: 0, done: 0, finished_at: inMinutes(-1) });
+  await open();
+  expect(link()?.getAttribute("href")).toBe("/app/bot/knows#add-answer");
+  cleanup();
+  newest({ status: "failed", error: "website_closed" });
+  await open();
+  expect(link()).not.toBeNull();
+  cleanup();
+  known = 50;
+  newest({ status: "done" });
+  await open();
+  expect(link()).toBeNull();
 });
 
 test("refused before the first page, a bot keeps what it learned in an earlier run", async () => {

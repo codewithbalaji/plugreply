@@ -3,7 +3,7 @@ import { z } from "zod";
 /** How many times the run had waited when the message was sent. An older message is dropped. None means 0. */
 const round = z.int().min(0).optional();
 
-/** Messages in the learning queue. One page per message (docs/02). */
+/** Messages in the learning queue. One page or answer per message (docs/02). */
 export const learnMessage = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("discover"), jobId: z.uuid(), round }),
   z.strictObject({
@@ -14,8 +14,11 @@ export const learnMessage = z.discriminatedUnion("type", [
     /** Left out when robots.txt lets us in. "ask": the page has to look by itself. */
     robots: z.enum(["closed", "ask"]).optional(),
   }),
+  z.strictObject({ type: z.literal("faq"), sourceId: z.uuid() }),
 ]);
 export type LearnMessage = z.infer<typeof learnMessage>;
+/** The messages that belong to a run over a website. */
+export type RunMessage = Exclude<LearnMessage, { type: "faq" }>;
 
 /** Why a page was skipped or couldn't be read. The screens turn these codes into words. */
 export type SourceReason =

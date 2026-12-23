@@ -4,8 +4,10 @@ import {
   addSources,
   changeWebsite,
   createJob,
+  getFaq,
   getRound,
   getSource,
+  learnFaq,
   matchChunks,
   pauseJob,
   replaceSourceChunks,
@@ -56,6 +58,25 @@ test("pieces are sent the way the database reads them, with an empty title as nu
   expect(sent()).toMatchObject({
     p_title: null,
     p_chunks: [{ heading: null, content: "Hi", token_count: 1, embedding: [0.5, 1] }],
+  });
+});
+
+test("an answer comes with whether it needs work, and is saved with the text it was learned from", async () => {
+  const row = { question: "Q", answer: "A", is_learned: false };
+  const found = await getFaq(answering(200, [row]).db, { sourceId: "s1" });
+  expect(found).toEqual({ question: "Q", answer: "A", isLearned: false });
+  expect(await getFaq(answering(200, []).db, { sourceId: "s1" })).toBeUndefined();
+  const { db, sent } = answering(200, false);
+  const faq = { sourceId: "s1", question: "Q", answer: "A" };
+  const learned = { ...faq, embeddingModel: "m", tokenCount: 1, embedding: [0.5, 1] };
+  expect(await learnFaq(db, learned)).toBe(false);
+  expect(sent()).toEqual({
+    p_source_id: "s1",
+    p_question: "Q",
+    p_answer: "A",
+    p_embedding_model: "m",
+    p_token_count: 1,
+    p_embedding: [0.5, 1],
   });
 });
 

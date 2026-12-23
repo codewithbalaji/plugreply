@@ -1,4 +1,4 @@
-import type { LearnMessage } from "@plugreply/shared/schemas/learning";
+import type { RunMessage } from "@plugreply/shared/schemas/learning";
 import type { Deps } from "./deps";
 
 // A run waits as a whole. Every wait starts a new round, and a message belongs to one round. Messages
@@ -26,7 +26,7 @@ async function wakeUp(
 
 /** Whether this message may visit the website now. Also ends a wait that is over. */
 export async function mayVisit(
-  message: LearnMessage,
+  message: RunMessage,
   { again, last }: { again: boolean; last: boolean },
   deps: Deps,
 ): Promise<boolean> {
@@ -53,7 +53,7 @@ export async function mayVisit(
 
 /** The website asked us to wait: the whole run stops and is woken up later, or ends here. */
 export async function pause(
-  message: LearnMessage,
+  message: RunMessage,
   seconds: number,
   last: boolean,
   deps: Deps,

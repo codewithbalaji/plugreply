@@ -21,6 +21,18 @@ export function idFrom(value: string): string {
   return value;
 }
 
+/** The signed-in owner's own bot. Row-level security hides everybody else's. */
+export async function ownBot(supabase: SupabaseClient<Database>, id: string) {
+  const { data, error } = await supabase
+    .from("bots")
+    .select("id, account_id, status")
+    .eq("id", idFrom(id))
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) throw new AppError("NOT_FOUND", "We couldn't find your bot.");
+  return { botId: data.id, accountId: data.account_id, status: data.status };
+}
+
 /**
  * Runs a server route for a signed-in owner and turns errors into the shape in docs/04.
  * `supabase` acts as that owner, so row-level security applies. Never take ids from the request.

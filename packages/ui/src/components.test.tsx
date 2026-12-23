@@ -1,11 +1,13 @@
 import { fireEvent, render, screen } from "@testing-library/react";
+import { useState } from "react";
 import { expect, test, vi } from "vitest";
 import { Badge } from "./badge";
 import { Button } from "./button";
 import { EmptyState } from "./empty-state";
 import { Modal } from "./modal";
 import { Progress } from "./progress";
-import { TextInput } from "./text-input";
+import { Tabs } from "./tabs";
+import { TextArea, TextInput } from "./text-input";
 
 test("a button can be pressed, and never sends a form by accident", () => {
   const press = vi.fn();
@@ -30,6 +32,48 @@ test("an error replaces the hint and is read out", () => {
   expect(screen.getByRole("alert").textContent).toBe("Enter an email.");
   const field = screen.getByRole("textbox", { name: "Your email", description: "Enter an email." });
   expect(field.getAttribute("aria-invalid")).toBe("true");
+});
+
+test("a field for longer text works the same way", () => {
+  render(<TextArea label="Answer" hint="20 letters left" error="Type an answer." />);
+  const field = screen.getByRole("textbox", { name: "Answer", description: "Type an answer." });
+  expect(field.tagName).toBe("TEXTAREA");
+  expect(field.getAttribute("aria-invalid")).toBe("true");
+});
+
+const tabs = ["Pages", "PDFs", "Answers"].map((name) => ({ id: name, name }));
+function TabScreen() {
+  const [open, setOpen] = useState("Pages");
+  return (
+    <Tabs label="What it knows" tabs={tabs} open={open} onOpen={setOpen}>
+      This is {open}
+    </Tabs>
+  );
+}
+test("tabs open with a tap or the arrow keys, and say which part is open", () => {
+  render(<TabScreen />);
+  expect(screen.getByRole("tablist", { name: "What it knows" })).toBeDefined();
+  const tab = (name: string) => screen.getByRole("tab", { name });
+  const isOpen = (name: string) => {
+    expect(screen.getByRole("tab", { selected: true })).toBe(tab(name));
+    expect(screen.getByRole("tabpanel", { name }).textContent).toBe(`This is ${name}`);
+    expect(screen.getAllByRole("tab").filter((t) => t.tabIndex === 0)).toEqual([tab(name)]);
+  };
+  isOpen("Pages");
+  fireEvent.click(tab("PDFs"));
+  isOpen("PDFs");
+  for (const [key, name] of [
+    ["ArrowRight", "Answers"],
+    ["ArrowRight", "Pages"],
+    ["ArrowLeft", "Answers"],
+    ["Home", "Pages"],
+    ["End", "Answers"],
+    ["a", "Answers"],
+  ] as const) {
+    fireEvent.keyDown(screen.getByRole("tab", { selected: true }), { key });
+    isOpen(name);
+    if (key !== "a") expect(document.activeElement).toBe(tab(name));
+  }
 });
 
 test("an empty state says what will appear and what to do next", () => {
