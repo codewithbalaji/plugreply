@@ -48,7 +48,7 @@ select a.id, w.name, w.store, w.url from public.accounts a join (values
 select account_id as a, id as bot_a from public.bots where website_url = 'https://www.a.example' \gset
 select account_id as b, id as bot_b from public.bots where website_url = 'https://b.example' \gset
 -- A plan with small limits, so the tests stay small.
-insert into public.plans select 'tiny', 'Tiny', 0, 1, 2, 3, 1, 2, 1, '{en}', true, 'none', false, false, false;
+insert into public.plans select 'tiny', 'Tiny', 0, 1, 3, 3, 1, 2, 1, '{en}', true, 'none', false, false, false;
 update public.accounts set plan_id = 'tiny' where id = :'a';
 
 -- Starting a run
