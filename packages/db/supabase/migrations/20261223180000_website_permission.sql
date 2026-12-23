@@ -2,10 +2,16 @@ alter table public.bots
   add column confirmed_url text, -- the address for which the owner said that we may use it. Another website_url asks again
   add column confirmed_by uuid, -- the user in auth.users who said so
   add column confirmed_at timestamptz;
+-- The owner's word a run was started with. It stays when the bot gets another address.
+alter table public.jobs
+  add column confirmed_url text,
+  add column confirmed_by uuid,
+  add column confirmed_at timestamptz;
 -- Nothing in the app used it: the learn route changes the address, and asks first.
 revoke update (website_url) on public.bots from authenticated;
 
 -- The owner said "This is my website, or I'm allowed to use it for my bot". create_job needs it.
+-- The first yes for an address stays: a later one would look as if it came after we read the website.
 create or replace function public.confirm_website(p_account_id uuid, p_bot_id uuid) returns void
 language plpgsql security definer set search_path = public as $$
 begin
@@ -13,7 +19,7 @@ begin
   update public.bots
   set confirmed_url = website_url, confirmed_at = now(),
     confirmed_by = (select owner_user_id from public.accounts where id = p_account_id)
-  where id = p_bot_id;
+  where id = p_bot_id and confirmed_url is distinct from website_url;
 end $$;
 revoke all on function public.confirm_website(uuid, uuid) from public, anon, authenticated;
 
@@ -52,7 +58,9 @@ begin
     raise exception 'TOO_SOON';
   end if;
 
-  insert into public.jobs (account_id, bot_id, type) values (p_account_id, p_bot_id, p_type)
+  insert into public.jobs (account_id, bot_id, type, confirmed_url, confirmed_by, confirmed_at)
+  select p_account_id, p_bot_id, p_type, confirmed_url, confirmed_by, confirmed_at
+  from public.bots where id = p_bot_id
   returning id into v_id;
   return v_id;
 end $$;

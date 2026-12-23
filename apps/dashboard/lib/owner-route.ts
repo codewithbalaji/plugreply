@@ -27,12 +27,13 @@ export function idFrom(value: string): string {
 export async function ownBot(supabase: SupabaseClient<Database>, id: string) {
   const { data, error } = await supabase
     .from("bots")
-    .select("id, account_id, status")
+    .select("id, account_id, status, website_url")
     .eq("id", idFrom(id))
     .maybeSingle();
   if (error) throw error;
   if (!data) throw new AppError("NOT_FOUND", "We couldn't find your bot.");
-  return { botId: data.id, accountId: data.account_id, status: data.status };
+  const { id: botId, account_id: accountId, status, website_url: address } = data;
+  return { botId, accountId, status, address };
 }
 
 /** The signed-in owner's account. Row-level security hides everybody else's. */

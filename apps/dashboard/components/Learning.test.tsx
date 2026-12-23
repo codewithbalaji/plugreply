@@ -338,6 +338,9 @@ test("an address that was saved shows everywhere, also when its run is refused",
   expect(screen.getByText("Your bot will read the pages of https://b.in.")).toBeDefined();
   expect(screen.getByRole("alert").textContent).toBe(error.message);
   expect(document.body.textContent).not.toMatch(/opens/);
+  expect(screen.queryByRole("checkbox")).toBeNull(); // the form is done
+  await press("Change the address"); // mistyped again
+  expect((screen.getByLabelText("Website address") as HTMLInputElement).value).toBe("");
 });
 
 test.each([
@@ -351,6 +354,7 @@ test.each([
     newest(job);
     await open();
     const before = title();
+    expect(screen.getByText("Website: https://a.in")).toBeDefined(); // what the box is about
     await press(button);
     expect(screen.getByRole("alert").textContent).toMatch(/^Please tick the box first/);
     expect(title()).toBe(before);
@@ -363,13 +367,70 @@ test.each([
     const error = { code: "TOO_SOON", message: "Please try later." };
     post.mockResolvedValueOnce(Response.json({ error }, { status: 429 }));
     await press(button);
-    expect(post.mock.calls[0]?.[1].body).toBe('{"mayUse":true}');
+    expect(post.mock.calls[0]?.[1].body).toBe('{"mayUse":true,"address":"https://a.in"}');
     expect(screen.getByRole("alert").textContent).toBe("Please try later.");
     expect(screen.queryByRole("checkbox")).toBeNull();
     await press(button);
     expect(post.mock.lastCall?.[1].body).toBe("{}");
   },
 );
+
+test("a word for another address doesn't count: the bot is asked again before its first run", async () => {
+  bots.mockReturnValue({ data: [{ ...bot, confirmed_url: "https://old.in" }] });
+  await open();
+  expect(String(bots.mock.calls[0]?.[0].steps[0])).toContain("confirmed_url");
+  expect(title()).toBe("Learn your website");
+  tick();
+  bots.mockReturnValue({ data: [bot] });
+  await press("Start learning");
+  expect(post.mock.calls[0]?.[1].body).toBe('{"mayUse":true,"address":"https://a.in"}');
+});
+
+test("an owner who can't say yes for a mistyped address can change it before anything is read", async () => {
+  bots.mockReturnValue({ data: [{ ...bot, confirmed_url: null }] });
+  await open();
+  expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual([
+    "Start learning",
+    "Change the address",
+  ]);
+  tick();
+  await press("Change the address");
+  const box = screen.getByRole("checkbox") as HTMLInputElement;
+  expect(box.checked).toBe(false);
+});
+
+test("a tick for one address isn't kept when another tab moves the bot", async () => {
+  bots.mockReturnValue({ data: [{ ...bot, confirmed_url: null }] });
+  await open();
+  tick();
+  bots.mockReturnValue({ data: [{ ...bot, website_url: "https://b.in", confirmed_url: null }] });
+  const error = { code: "NOT_CONFIRMED", message: "Please open this page again." };
+  post.mockResolvedValueOnce(Response.json({ error }, { status: 403 }));
+  await press("Start learning");
+  expect(screen.getByText("Website: https://b.in")).toBeDefined();
+  expect((screen.getByRole("checkbox") as HTMLInputElement).checked).toBe(false);
+});
+
+test("after a save that failed, another address needs a new tick, and the same one doesn't", async () => {
+  newest({ status: "failed", error: "website_closed" });
+  await open();
+  await press("Change the address");
+  const field = screen.getByLabelText("Website address");
+  const type = (value: string) => fireEvent.change(field, { target: { value } });
+  const box = () => screen.getByRole("checkbox") as HTMLInputElement;
+  tick();
+  type("mine.i");
+  type("mine.in");
+  expect(box().checked).toBe(true); // ticked first, typed later
+  post.mockRejectedValueOnce(new TypeError("offline"));
+  await press("Start learning");
+  expect(box().checked).toBe(true);
+  type("other.i");
+  expect(box().checked).toBe(false);
+  tick();
+  type("other.in");
+  expect(box().checked).toBe(true);
+});
 
 test("the question shows only where learning can start", async () => {
   bots.mockReturnValue({ data: [{ ...bot, confirmed_url: "https://old.in" }] }); // for another address

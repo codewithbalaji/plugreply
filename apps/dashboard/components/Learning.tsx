@@ -73,7 +73,8 @@ export function useLearning() {
      * Gives back what went wrong.
      */
     start: async (website?: string, mayUse?: true) => {
-      const error = await send("POST", `/api/bots/${botId}/learn`, { website, mayUse });
+      const address = mayUse && !website ? bot?.website_url : undefined; // what the box stood beside
+      const error = await send("POST", `/api/bots/${botId}/learn`, { website, mayUse, address });
       if (mayUse) reload(); // the address and the tick can be saved even when the run is refused
       refresh();
       return error;
@@ -102,6 +103,7 @@ async function read(botId: string) {
   ]);
   if (jobs.error || pages.error) throw jobs.error ?? pages.error;
   let job = jobs.data[0];
+  if (job?.status === "cancelled") job = undefined; // it was for the address before this one
   let running = job?.status === "queued" || job?.status === "running";
   if (job && running) {
     // A run that waits for the website is alive.
@@ -150,6 +152,13 @@ export function LearningCard({
     setError(undefined);
     setChanging(false);
   }, [running]);
+
+  // The bot moved to another address: the form is done, and a tick was for the old one.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only when that changes
+  useEffect(() => {
+    setChanging(false);
+    setMayUse(false);
+  }, [bot?.website_url]);
 
   async function begin(website?: string) {
     setBusy(true);
@@ -204,12 +213,12 @@ export function LearningCard({
     );
   }
 
-  const alert = error && (
+  // The form shows its own.
+  const problem = !changing && error && (
     <p role="alert" className="text-small font-semibold text-error">
       {error}
     </p>
   );
-  const problem = !changing && alert; // the form shows its own
   const startButton = (words: string) => (
     <Button onClick={() => (asks && !mayUse ? setPressed(true) : begin())} disabled={busy}>
       {busy ? "One moment…" : words}
@@ -217,16 +226,19 @@ export function LearningCard({
   );
   /** Above the button that starts, for a bot that was never asked. */
   const question = asks && (
-    <MayUse
-      ticked={mayUse}
-      onTick={setMayUse}
-      error={pressed && !mayUse ? mayUseWords.tick : undefined}
-    />
+    <div className="w-full">
+      <p className="break-words">Website: {bot?.website_url}</p>
+      <MayUse
+        ticked={mayUse}
+        onTick={setMayUse}
+        error={pressed && !mayUse ? mayUseWords.tick : undefined}
+      />
+    </div>
   );
 
   const other = job?.error === "other_site" ? (job.error_detail ?? undefined) : undefined;
   // Answers would be work for nothing where our chat button can't be put.
-  const canAnswer = !(job?.error && job.error in noButton);
+  const canAnswer = job && !(job.error && job.error in noButton);
   const nextSteps = (words: string) =>
     changing ? (
       <WebsiteForm start={other} save={begin} />
@@ -258,15 +270,13 @@ export function LearningCard({
       </>
     );
 
-  // Cancelled: the run was for the address before this one.
-  if (!job || job.status === "cancelled") {
+  if (!job) {
     return (
-      <Card className="flex flex-col items-start gap-4">
+      <Card className="flex flex-col gap-4 break-words">
         <h2 className="font-heading text-h3">Learn your website</h2>
-        <p className="w-full break-words">Your bot will read the pages of {bot?.website_url}.</p>
-        {alert}
-        {question}
-        {startButton("Start learning")}
+        <p>Your bot will read the pages of {bot?.website_url}.</p>
+        {problem}
+        {nextSteps("Start learning")}
       </Card>
     );
   }

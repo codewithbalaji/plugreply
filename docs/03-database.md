@@ -252,6 +252,9 @@ create table public.jobs (
   paused_until timestamptz,                    -- the website asked us to wait until then; null when not waiting
   refusals integer not null default 0,         -- in a row; an ordinary answer sets it back
   pauses integer not null default 0,           -- waits in this run, at most 6; also the round’s number
+  confirmed_url text,                          -- the owner’s word this run was started with, copied from the bot
+  confirmed_by uuid,
+  confirmed_at timestamptz,
   updated_at timestamptz not null default now()
 );
 create index jobs_bot_created on public.jobs (bot_id, created_at desc);
@@ -262,7 +265,7 @@ A job is one run over a website. A PDF or an answer has no job, because its own 
 
 `pause_job` writes a refusal on the run and starts the wait, or ends the run as `refused`. A page that is refused again right after a wait goes behind the others: its `priority` drops below 0, as `add_sources` does for pages that couldn’t be used in an earlier run. `get_round` tells the worker which round the run is in and how long it still waits, and `resume_job` ends the wait, once. `paused_until` is null again when the run goes on or ends in any way. `finish_job_step` with `refused` counts a page that got a 403, and ends the run at the 4th refusal in a row. A page that was read, is gone, is too big, has no text, isn’t a page or leads to another website sets the count back; one that the owner removed or `robots.txt` closes doesn’t. A waiting run keeps its status, and starting the wait counts as a sign of life, so it isn’t dead: one wait is 5 minutes at most.
 
-`confirm_website(p_account_id, p_bot_id)` keeps the owner’s word that we may use the website (the tick box): for which address, who and when. `create_job` refuses with `NOT_CONFIRMED` while `confirmed_url` isn’t the bot’s `website_url`, so a new address asks again, and a bot made before we asked is asked at its next start. A run that is already going isn’t stopped, and what the bot knows stays. Only the last word is kept, not the ones for earlier addresses.
+`confirm_website(p_account_id, p_bot_id)` keeps the owner’s word that we may use the website (the tick box): for which address, who and when. `create_job` refuses with `NOT_CONFIRMED` while `confirmed_url` isn’t the bot’s `website_url`, so a new address asks again, and a bot made before we asked is asked at its next start. A run that is already going isn’t stopped, and what the bot knows stays. The first yes for an address stays: a second one, from an old tab for example, doesn’t move its date. `create_job` copies the word onto the run, so when the bot moves to another address we can still show who said yes, when, and for which website we read. The owner can read these columns, as in `bots`, and never write them. They go when the bot or the account is deleted.
 
 `change_website(p_account_id, p_bot_id, p_host)` points a bot at another website. `POST /api/bots/:botId/learn` calls it before `create_job`. It refuses with `NOT_FOUND` for another account’s bot, `JOB_RUNNING` while a live run is going, and `HAS_PAGES` once a page is learned. It deletes the pages the bot couldn’t read, swaps the old address in `allowed_domains`, and sets both names back to the address, because they came from the old website. The bot’s earlier runs become `cancelled`: a run that died is closed, so its late worker can’t bring back old pages, and the new website doesn’t wait an hour for the old one. When the same address is typed again, with or without `www.`, runs that had ended stay as they are, so the hour’s rest stays too. All of them still count for the 10 runs a day. In phase 4, when owners can type their own names in Look, that reset must keep a name the owner typed.
 

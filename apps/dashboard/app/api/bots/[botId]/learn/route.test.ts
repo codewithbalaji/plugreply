@@ -29,7 +29,9 @@ const learn = (body: unknown = {}, { id = botId, origin = "https://app.test" } =
     { params: Promise.resolve({ botId: id }) },
   );
 const bots = vi.fn<(query: Query) => { data?: unknown; error?: unknown }>();
-const own = (status: string) => ({ data: { id: botId, account_id: "account-a", status } });
+const own = (status: string) => ({
+  data: { id: botId, account_id: "account-a", status, website_url: "https://a.in" },
+});
 
 beforeEach(() => {
   startServer();
@@ -85,11 +87,19 @@ test.each([
 });
 
 test("a bot from before we asked keeps the owner's word, then learns", async () => {
-  expect((await learn({ mayUse: true })).status).toBe(200);
+  expect((await learn({ mayUse: true, address: "https://a.in" })).status).toBe(200);
   expect(called()).toEqual([
     ["confirm_website", { p_account_id: "account-a", p_bot_id: botId }],
     ["create_job", { p_account_id: "account-a", p_bot_id: botId, p_type: "relearn_site" }],
   ]);
+});
+
+test.each([
+  ["another address", { mayUse: true, address: "https://old.in" }],
+  ["no address", { mayUse: true }],
+])("a yes said beside %s isn't kept for this one", async (_, body) => {
+  expect(await problem(await learn(body))).toMatchObject([403, { code: "NOT_CONFIRMED" }]);
+  expect(called()).toEqual([]);
 });
 
 test("a new address is saved before the run starts", async () => {

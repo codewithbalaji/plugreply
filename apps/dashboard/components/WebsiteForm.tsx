@@ -36,6 +36,7 @@ export function WebsiteForm(props: {
   const [mayUse, setMayUse] = useState(false);
   const [boxError, setBoxError] = useState<string>();
   const [busy, setBusy] = useState(false);
+  const [refused, setRefused] = useState(false);
 
   async function save(event: FormEvent) {
     event.preventDefault();
@@ -48,6 +49,7 @@ export function WebsiteForm(props: {
     setBusy(true);
     const problem = await props.save(website);
     setError(problem);
+    setRefused(!!problem);
     if (problem) setBusy(false); // when it worked, the screen moves on
   }
 
@@ -62,7 +64,11 @@ export function WebsiteForm(props: {
         autoCapitalize="none"
         placeholder="yourbusiness.in"
         value={website}
-        onChange={(event) => setWebsite(event.target.value)}
+        onChange={(event) => {
+          setWebsite(event.target.value);
+          if (refused) setMayUse(false); // that tick was for the address before
+          setRefused(false);
+        }}
         error={error}
       />
       <MayUse

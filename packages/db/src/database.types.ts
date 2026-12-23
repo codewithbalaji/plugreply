@@ -79,14 +79,14 @@ isOneToOne: false
                   ]
                 },"jobs": {
                   Row: {
-                    "account_id": string,"bot_id": string,"created_at": string,"done": number,"error": string | null,"error_detail": string | null,"failed": number,"finished_at": string | null,"id": string,"left_out": number,"paused_until": string | null,"pauses": number,"refusals": number,"skipped": number,"started_at": string | null,"status": string,"total": number,"type": string,"updated_at": string
+                    "account_id": string,"bot_id": string,"confirmed_at": string | null,"confirmed_by": string | null,"confirmed_url": string | null,"created_at": string,"done": number,"error": string | null,"error_detail": string | null,"failed": number,"finished_at": string | null,"id": string,"left_out": number,"paused_until": string | null,"pauses": number,"refusals": number,"skipped": number,"started_at": string | null,"status": string,"total": number,"type": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "account_id": string,"bot_id": string,"created_at"?: string,"done"?: number,"error"?: string | null,"error_detail"?: string | null,"failed"?: number,"finished_at"?: string | null,"id"?: string,"left_out"?: number,"paused_until"?: string | null,"pauses"?: number,"refusals"?: number,"skipped"?: number,"started_at"?: string | null,"status"?: string,"total"?: number,"type": string,"updated_at"?: string
+                    "account_id": string,"bot_id": string,"confirmed_at"?: string | null,"confirmed_by"?: string | null,"confirmed_url"?: string | null,"created_at"?: string,"done"?: number,"error"?: string | null,"error_detail"?: string | null,"failed"?: number,"finished_at"?: string | null,"id"?: string,"left_out"?: number,"paused_until"?: string | null,"pauses"?: number,"refusals"?: number,"skipped"?: number,"started_at"?: string | null,"status"?: string,"total"?: number,"type": string,"updated_at"?: string
                   }
                   Update: {
-                    "account_id"?: string,"bot_id"?: string,"created_at"?: string,"done"?: number,"error"?: string | null,"error_detail"?: string | null,"failed"?: number,"finished_at"?: string | null,"id"?: string,"left_out"?: number,"paused_until"?: string | null,"pauses"?: number,"refusals"?: number,"skipped"?: number,"started_at"?: string | null,"status"?: string,"total"?: number,"type"?: string,"updated_at"?: string
+                    "account_id"?: string,"bot_id"?: string,"confirmed_at"?: string | null,"confirmed_by"?: string | null,"confirmed_url"?: string | null,"created_at"?: string,"done"?: number,"error"?: string | null,"error_detail"?: string | null,"failed"?: number,"finished_at"?: string | null,"id"?: string,"left_out"?: number,"paused_until"?: string | null,"pauses"?: number,"refusals"?: number,"skipped"?: number,"started_at"?: string | null,"status"?: string,"total"?: number,"type"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {

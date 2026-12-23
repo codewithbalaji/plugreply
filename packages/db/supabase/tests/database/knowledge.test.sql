@@ -1,6 +1,6 @@
 -- Learning a website: runs, pages, limits, and everything that can arrive twice or too late.
 begin;
-select plan(89);
+select plan(92);
 
 -- Runs one statement and gives its first value, or the error.
 create function pg_temp.try(statement text) returns text language plpgsql as $$
@@ -57,12 +57,16 @@ select is(pg_temp.try(format('select public.confirm_website(%L, %L)', :'a', :'bo
 select public.confirm_website(:'a', :'bot_a');
 select public.confirm_website(:'b', :'bot_b');
 select is((select concat_ws(' ', confirmed_url, confirmed_by, confirmed_at = now()) from public.bots where id = :'bot_a'), 'https://www.a.example aaaaaaaa-0000-0000-0000-000000000000 t', 'it is kept with the address, who and when');
+update public.bots set confirmed_at = now() - interval '1 day' where id = :'bot_a';
+select public.confirm_website(:'a', :'bot_a');
+select is((select confirmed_at from public.bots where id = :'bot_a'), now() - interval '1 day', 'a second yes for the same address doesn''t move the first one''s date');
 
 -- Starting a run
 select is(pg_temp.try(format('select public.create_job(%L, %L, %L)', :'a', :'bot_b', 'learn_site')), 'NOT_FOUND', 'an account can''t start a run for another account''s bot');
 select is(pg_temp.try(format('select public.create_job(%L, %L, %L)', :'a', :'bot_a', 'learn_pdf')), '23514', 'only websites have runs');
 select public.create_job(:'a', :'bot_a', 'learn_site') as job \gset
 select is((select concat_ws(' ', account_id = :'a', bot_id = :'bot_a', type, status, website_url) from public.get_job(:'job')), 't t learn_site queued https://www.a.example', 'the worker sees whose run it is');
+select is((select concat_ws(' ', confirmed_url, confirmed_by, confirmed_at = now() - interval '1 day') from public.jobs where id = :'job'), 'https://www.a.example aaaaaaaa-0000-0000-0000-000000000000 t', 'and the run keeps the word it was started with');
 select is(pg_temp.try(format('select public.create_job(%L, %L, %L)', :'a', :'bot_a', 'learn_site')), 'JOB_RUNNING', 'a second run at the same time is refused');
 select is(pg_temp.try(format('insert into public.jobs (account_id, bot_id, type) values (%L, %L, %L)', :'a', :'bot_a', 'learn_site')), '23505', 'and the table itself refuses it too');
 
@@ -270,9 +274,12 @@ select public.change_website(:'a', :'bot_c', 'www.newer.example');
 select public.confirm_website(:'a', :'bot_c');
 select matches(pg_temp.try(format('select public.create_job(%L, %L, %L)', :'a', :'bot_c', 'learn_site')), '^[0-9a-f-]{36}$', 'another website doesn''t');
 select public.fail_job(id, 'stopped') from public.jobs where bot_id = :'bot_c' and status = 'queued';
+select public.change_website(:'a', :'bot_c', 'www.last.example');
+select public.confirm_website(:'a', :'bot_c');
+select is((select count(*)::int from public.jobs where bot_id = :'bot_c' and confirmed_url = 'https://www.newer.example' and confirmed_by is not null and confirmed_at is not null), 1, 'the word for an earlier address stays with its run');
 insert into public.sources (account_id, bot_id, type, url, status) values (:'a', :'bot_c', 'page', 'https://www.new.example/', 'learned');
 select is(pg_temp.try(format('select public.change_website(%L, %L, %L)', :'a', :'bot_c', 'other.example')), 'HAS_PAGES', 'after a page is learned the address stays');
-select is((select website_url from public.bots where id = :'bot_c'), 'https://www.newer.example', 'and nothing changed');
+select is((select website_url from public.bots where id = :'bot_c'), 'https://www.last.example', 'and nothing changed');
 
 -- A deleted account
 update public.accounts set deleted_at = now() where id = :'b';

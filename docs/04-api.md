@@ -243,11 +243,15 @@ Once the bot is saved, a problem with learning isn’t an error. If the run can�
 ### POST /api/bots/:botId/learn
 
 ```ts
-type LearnRequest = { website?: string; mayUse?: true }; // moves the bot to this address first; {} learns the same website again
+type LearnRequest = {
+  website?: string;  // moves the bot to this address first; {} learns the same website again
+  mayUse?: true;
+  address?: string;  // with mayUse and no website: the address shown beside the box
+};
 type LearnResponse = { jobId: string };
 ```
 
-The bot is found with the owner’s own login, so another owner’s bot is `NOT_FOUND`. A `website` always needs `mayUse`. Without one, `mayUse` is only needed once, for a bot made before we asked; until then the answer is `NOT_CONFIRMED`. The other refusals are `JOB_RUNNING` and `TOO_SOON`, and with a `website` also `HAS_PAGES`: the address changes only while no page is learned, so pages of two websites never mix. The address changes before the run starts, so after a `TOO_SOON` the address is already saved, and the message says so: “Your address is saved. Please start learning later: your bot can learn once an hour, and 10 times a day.” A new address doesn’t wait an hour for the old one, only for the 10 runs a day. A queue that refuses is handled as in `POST /api/bots`. A full plan isn’t an error: the run reads what fits and counts the rest in `jobs.left_out`. Learning extra page addresses isn’t built, because no screen asks for it.
+The bot is found with the owner’s own login, so another owner’s bot is `NOT_FOUND`. A `website` always needs `mayUse`. Without one, `mayUse` is only needed once, for a bot made before we asked; until then the answer is `NOT_CONFIRMED`. It is also the answer when `address` isn’t the bot’s address, so a page that still shows the old website can’t say yes for the new one. The other refusals are `JOB_RUNNING` and `TOO_SOON`, and with a `website` also `HAS_PAGES`: the address changes only while no page is learned, so pages of two websites never mix. The address changes before the run starts, so after a `TOO_SOON` the address is already saved, and the message says so: “Your address is saved. Please start learning later: your bot can learn once an hour, and 10 times a day.” A new address doesn’t wait an hour for the old one, only for the 10 runs a day. A queue that refuses is handled as in `POST /api/bots`. A full plan isn’t an error: the run reads what fits and counts the rest in `jobs.left_out`. Learning extra page addresses isn’t built, because no screen asks for it.
 
 ### DELETE /api/sources/:sourceId
 

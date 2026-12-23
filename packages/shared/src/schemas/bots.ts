@@ -31,10 +31,15 @@ export type CreateBotResponse = { botId: string; publicKey: string; jobId: strin
 
 /**
  * POST /api/bots/:botId/learn. A website changes the address first, and always asks if we may use it.
- * Without one, only a bot that never said so needs `mayUse`: the database refuses it.
+ * Without one, only a bot that never said so needs `mayUse`: the database refuses it. `address` is then
+ * the website the owner saw beside the box, so an old page can't say yes for another one.
  */
 export const learnRequest = z
-  .strictObject({ website: website.optional(), mayUse: mayUse.optional() })
+  .strictObject({
+    website: website.optional(),
+    mayUse: mayUse.optional(),
+    address: z.string().optional(),
+  })
   .refine((body) => !body.website || body.mayUse, { path: ["mayUse"], error: mayUseWords.reload });
 
 export type LearnResponse = { jobId: string };
