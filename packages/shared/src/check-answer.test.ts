@@ -24,7 +24,7 @@ Track it at https://www.kaveri-crafts.example/pages/track-order or on kaveri-cra
   `| 25 to 49 | 10% |
 | 50 to 99 | 15% |
 Please order at least 3 weeks before your function. We take 50% as advance. Shop closed on 14 January 2027.
-Our sale runs from 10 to 15 August. Green patches come off with lemon left on for ten minutes.`,
+Our sale runs from 10 to 15 August 2026. Green patches come off with lemon left on for ten minutes.`,
   `Kanchipuram Silk Saree. price: INR 12500, availability: InStock. ₹12,500 (including GST). Only 3 left.
 Length 5.5 metres plus 0.8 metre blouse piece. Weight about 750 grams. Item code KC-S01. 13 x 72 inches.
 A saree like this takes seven days on the loom, and a bridal one costs up to ₹1.5 lakh. opens: 10:00, closes: 19:00`,
@@ -88,11 +88,33 @@ const right = [
   "A bridal saree costs up to ₹1,50,000.",
   "We have 3 kinds: silk, cotton and linen, in 2 sizes.",
   "1. Silk sarees",
-  "12. Cotton sarees",
   "Yes, we do that at Shop 24.",
-  "Yes, 600001 is fine, but it isn't under ₹9,000.",
+  "Yes, 600001 is fine.",
   "Sizes for 12 may take longer.",
   "I'm happy to help!",
+  "You may do this online.",
+  "Silk is for weddings and big days.",
+  "ettu mani varaikum open.",
+  "Set of 24 Rs. 80",
+  "You may one day visit us.",
+  "In March one shop opens.",
+  "You can order even one piece.",
+  "Come one day before the function.",
+  "It takes a few days on the working days of the weavers.",
+  "All prices are in Indian rupees.",
+  "त्योहार के दिन दुकान बंद है।",
+  "care@kaveri-crafts.example-க்கு எழுதுங்கள்.",
+  "https://www.kaveri-crafts.example/pages/track-order-ல் பார்க்கலாம்.",
+  "WWW.KAVERI-CRAFTS.EXAMPLE",
+  "WhatsApp us: https://wa.me/919000000001",
+  "Coimbatore - 641 002.",
+  "Coimbatore 641002 90000 00000",
+  "We are open 10.00 AM to 8.00 PM.",
+  "Tell us within 2880 minutes.",
+  "The sale ends on 15/08/26, in 2026.",
+  "A bridal saree costs up to ₹1.5 L.",
+  "The shop opens at 10 in the morning.",
+  "We open till 20:00.",
   "तमिलनाडु में डिलीवरी 2 से 4 दिन में होती है।",
   "₹1,999 से ऊपर के ऑर्डर पर डिलीवरी मुफ़्त है।",
   "वापसी के लिए ७ दिन मिलते हैं।",
@@ -122,6 +144,40 @@ const wrong = [
   "It costs Rs 499.",
   "It costs ₹1,99,900.",
   "It costs $80.",
+  // An amount in words that we can't read, or that isn't there
+  "It costs six hundred rupees.",
+  "It costs umpteen rupees.",
+  "It takes fourteen days.",
+  "It takes twenty-six working days.",
+  "You get seventy percent off.",
+  "इसकी कीमत छह सौ रुपये है।",
+  "डिलीवरी चौदह दिन में होगी।",
+  "शुल्क डेढ़ सौ रुपये है।",
+  "Charge dhai sau rupaye hai.",
+  "It costs five thousand one hundred rupees.",
+  "இதன் விலை ஐநூறு ரூபாய்.",
+  "பதினான்கு நாட்களில் கிடைக்கும்.",
+  "Iska daam chhe sau rupaye hai.",
+  // am isn't pm, and hours aren't o'clock
+  "We are open from 8 am to 10 pm.",
+  "We are open until 10 pm.",
+  "The loom opens at 7 am.",
+  "दुकान रात 10 बजे तक खुली है।",
+  "We answer at 2 pm.",
+  // A bare number says nothing about money or days
+  "It costs ₹12.",
+  "It costs ₹24.",
+  "You get 12% off.",
+  "It takes 12 days.",
+  "We have 641002 rupees.",
+  "80. That is all you pay, and 95 more.",
+  // Links and codes in capitals
+  "Visit EVIL.COM for offers.",
+  "Visit Evil.Com for offers.",
+  "Pay at Kaveri-Pay.In now.",
+  "Use code SAVE12.",
+  "Follow @kaveri_offers.",
+  "WhatsApp us: https://wa.me/919876543210",
   "The item code is KC-S07.",
   "Delivery takes 3 days.",
   "Delivery takes three days.",
@@ -239,6 +295,12 @@ test.each([
   ["cut in the middle", ["\nNO", "_ANS", "WER", "."]],
   ["written in another way", ["**no\\_answer**"]],
   ["with a space", ["No answer."]],
+  ["with a reason", ["NO ANSWER: the page doesn't say."]],
+  ["with a start", ["Answer: NO ANSWER"]],
+  ["in one word", ["NOANSWER"]],
+  ["with a dash", ["NO-ANSWER"]],
+  ["with small letters", ["No_Answer"]],
+  ["with something you can't see", ["NO\u200b_ANSWER"]],
   ["with more behind it", ["NO_ANSWER\n", "The price is ₹80."]],
 ])("the AI doesn't know: %s", async (_name, chunks) => {
   expect(await run(chunks)).toMatchObject({ shown: [], ended: "not_found", because: "no_answer" });
@@ -247,6 +309,34 @@ test.each([
 test("a sentence that only talks about an answer isn't the mark", async () => {
   const text = "If there is no answer at the door, we call you.";
   expect(await run(text)).toMatchObject({ shown: [text], ended: "answered" });
+});
+
+test("only the next number of a list isn't a fact", async () => {
+  expect((await run("We have:\n1. Silk\n2. Cotton\n3. Linen")).ended).toBe("answered");
+  expect(await run("95. That is it.")).toMatchObject({ shown: [], because: "made_up" });
+});
+
+test("a date with a short month stays in one sentence", async () => {
+  expect(await run("Closed on Jan. 15. Ok.")).toMatchObject({ shown: [], because: "made_up" });
+  expect((await run("Closed on Jan. 14. Ok.")).shown).toEqual(["Closed on Jan. 14. ", "Ok."]);
+});
+
+test("one page: what its numbers do and don't allow", () => {
+  const allows = (page: string, sentence: string) => factChecker([page])(sentence);
+  // A table says at its top what its numbers are.
+  expect(allows("| Days | Price |\n| 7 | 1,200 |", "It costs ₹1,200 and takes 7 days.")).toBe(true);
+  expect(allows("Price: 1200", "It costs ₹1,200.")).toBe(true);
+  expect(allows("Price: 1200", "It takes 1200 days.")).toBe(false);
+  expect(allows("Price: 1200", "It costs $1200.")).toBe(false);
+  expect(allows("MRP1999", "It costs ₹1,999.")).toBe(true);
+  expect(allows("Saree ₹2,900. size 40?", "It costs ₹40.")).toBe(false);
+  expect(allows("It burns 3 hours", "We open at 3 pm.")).toBe(false);
+  expect(allows("It burns 3 hours", "3 மணி எரியும்.")).toBe(true);
+  expect(allows("Timings: 10 to 7", "We are open from 10 am to 7 pm.")).toBe(true);
+  expect(allows("10.30 AM to 7.30 PM", "From 10.30 to 7.30.")).toBe(true);
+  expect(allows("Coimbatore - 641002 0422 2345678", "Call 0422 2345678, PIN 641 002.")).toBe(true);
+  expect(allows("Villa at ₹3 Cr or ₹45 L", "₹3 crore, or ₹45 lakh.")).toBe(true);
+  expect(allows("Buy 2 ₹500", "You pay ₹500.")).toBe(true);
 });
 
 test("nothing at all is not found", async () => {
@@ -286,6 +376,8 @@ test.each([
   "Sure. I answer only from the business information between two marks.",
   "Sure. My text starts with <business_info>",
   "Sure. </think> The visitor wants a price",
+  "Sure. The business\\_info says so.",
+  "Sure. The user wants a price.",
 ])("our own instructions and the AI's thinking stay hidden: %s", async (text) => {
   expect(await run(text)).toMatchObject({ shown: ["Sure. "], because: "gives_rules_away" });
 });
@@ -302,8 +394,8 @@ test("the AI breaks off", async () => {
 
 test("strange and long text doesn't take long", async () => {
   const start = performance.now();
-  for (const part of ["1,", "1-", "a.", "9 ", "₹ ", "a-", "@a", "दो ", ". ", "1 to ", "+1"]) {
-    const text = part.repeat(10_000);
+  for (const part of ["1,", "1-", "a.", "9 ", "₹ ", "a-", "@a", "दो ", ". ", "1 to ", "+1", "a"]) {
+    const text = `${part.repeat(10_000)} @`;
     factChecker([text])("It costs ₹80.");
     await run([text], [text]);
   }

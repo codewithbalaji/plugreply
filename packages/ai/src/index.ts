@@ -42,6 +42,8 @@ export type AnswerRequest = {
 export type AiAnswer = {
   text: AsyncIterable<string>;
   usage?: { tokensIn: number; tokensOut: number };
+  /** Tells the AI to stop, also while `text` waits for more. */
+  stop(): void;
 };
 export type AnswerAi = {
   /**
@@ -62,6 +64,7 @@ const vectorLength = 1024;
 // Three short sentences in Tamil are about 300.
 const answerTokens = 500;
 const longestWait = 15_000;
+const usageWait = 1_000;
 
 // Describing pictures uses the day's free AI, and says nothing a customer asks about.
 const noPictures = { images: { convert: false } };
@@ -113,6 +116,9 @@ type StreamPart = {
   usage?: { prompt_tokens?: number; completion_tokens?: number } | null;
   error?: { code?: number; message?: string } | string;
   errors?: { code?: number; message?: string }[];
+  // Straight in the part, when the whole event is an error.
+  code?: number;
+  message?: string;
 };
 
 function readPart(data: string): StreamPart {
@@ -121,7 +127,8 @@ function readPart(data: string): StreamPart {
     part = JSON.parse(data);
   } catch {} // its own error repeats the text
   if (typeof part !== "object" || part === null) throw new Error("Workers AI sent a broken stream");
-  const error = part.errors?.[0] ?? part.error;
+  const isError = part.message !== undefined && !part.choices && part.response === undefined;
+  const error = part.errors?.[0] ?? part.error ?? (isError ? part : undefined);
   if (error) {
     throw cleanError(typeof error === "string" ? error : `${error.code ?? ""}: ${error.message}`);
   }
@@ -158,38 +165,47 @@ function withoutThinking(): (text: string) => string {
 }
 
 async function* readAnswer(
-  stream: ReadableStream<Uint8Array>,
+  reader: ReadableStreamDefaultReader<Uint8Array>,
+  firstDeadline: number,
   maxTokens: number,
   onUsage: (usage: AiAnswer["usage"]) => void,
 ): AsyncGenerator<string, void, undefined> {
-  const reader = stream.getReader();
   const decoder = new TextDecoder(); // keeps the first half of a letter until the rest comes
   const answerOnly = withoutThinking();
-  let deadline = Date.now() + longestWait;
+  let deadline = firstDeadline;
   let line = "";
   let ended = false;
   let tooLong = false;
+  let refused = false;
   try {
     for (let done = false; !done; ) {
       const read = await before(
         deadline,
         call(() => reader.read()),
-      );
+      ).catch((error) => {
+        if (ended) return { done: true as const, value: undefined }; // only its tokens didn't come
+        throw error;
+      });
       done = read.done;
-      line += done ? `${decoder.decode()}\n` : decoder.decode(read.value, { stream: true });
+      line += read.done ? `${decoder.decode()}\n` : decoder.decode(read.value, { stream: true });
       const lines = line.split("\n");
       line = lines.pop() ?? "";
       let text = "";
       for (const one of lines) {
         if (!one.startsWith("data:")) continue;
         const data = one.slice(5).trim();
-        if (data === "[DONE]") ended = true;
-        if (!data || data === "[DONE]") continue;
+        if (!data) continue;
+        if (data === "[DONE]") {
+          ended = done = true; // the connection may stay open
+          break;
+        }
         const part = readPart(data);
         const choice = part.choices?.[0];
-        text += choice?.delta?.content ?? part.response ?? "";
+        const content = choice?.delta?.content ?? part.response;
+        if (typeof content === "string" || typeof content === "number") text += content;
         if (choice?.finish_reason) ended = true;
         if (choice?.finish_reason === "length") tooLong = true;
+        if (choice?.finish_reason === "content_filter") refused = true;
         if (part.usage) {
           const { prompt_tokens = 0, completion_tokens = 0 } = part.usage;
           onUsage({ tokensIn: prompt_tokens, tokensOut: completion_tokens });
@@ -201,9 +217,10 @@ async function* readAnswer(
         yield shown;
         deadline = Date.now() + longestWait;
       }
+      if (ended) deadline = Math.min(deadline, Date.now() + usageWait);
     }
     if (tooLong) throw new Error("Workers AI's answer was too long");
-    if (!ended) throw new Error("Workers AI broke off");
+    if (!ended || refused) throw new Error("Workers AI broke off");
   } finally {
     reader.cancel().catch(() => {}); // the reader may have left early
   }
@@ -257,16 +274,32 @@ export function workersAi(binding: AiBinding): LearnAi & AnswerAi {
         max_tokens: answerTokens,
         ...answerModels[model],
       };
-      const stream = await before(
-        Date.now() + longestWait,
-        call(() => binding.run(model, input)),
-      );
+      const deadline = Date.now() + longestWait;
+      const running = call(() => binding.run(model, input));
+      const stream = await before(deadline, running).catch((error) => {
+        // An answer that comes after all would go on using the day's free AI.
+        running
+          .then((late) => (late instanceof ReadableStream ? late.cancel() : undefined))
+          .catch(() => {});
+        throw error;
+      });
       if (!(stream instanceof ReadableStream)) throw new Error("Workers AI didn't send a stream");
-      const answer: AiAnswer = {
-        text: readAnswer(stream, input.max_tokens, (usage) => {
-          answer.usage = usage;
-        }),
+      const reader = stream.getReader();
+      const stop = () => {
+        reader.cancel().catch(() => {});
       };
+      const reading = readAnswer(reader, deadline, input.max_tokens, (usage) => {
+        answer.usage = usage;
+      });
+      // A generator that waits or never started doesn't hear "return", so we stop the AI ourselves.
+      const iterator: AsyncIterator<string> = {
+        next: () => reading.next(),
+        return: () => {
+          stop();
+          return reading.return();
+        },
+      };
+      const answer: AiAnswer = { text: { [Symbol.asyncIterator]: () => iterator }, stop };
       return answer;
     },
   };

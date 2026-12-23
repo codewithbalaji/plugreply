@@ -90,7 +90,7 @@ export function fakeAi(): LearnAi & AnswerAi {
         for (let at = 0; at < text.length; at += 7) yield text.slice(at, at + 7);
       }
       const usage = { tokensIn: Math.ceil(letters / 4), tokensOut: Math.ceil(text.length / 4) };
-      return { text: pieces(), usage };
+      return { text: pieces(), usage, stop() {} };
     },
   };
 }

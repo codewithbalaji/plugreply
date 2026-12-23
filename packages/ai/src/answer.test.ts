@@ -163,6 +163,63 @@ test("the daily limit is its own error, before and in the middle", async () => {
   await expect(read(body)).rejects.toBeInstanceOf(DailyLimitError);
 });
 
+test("a whole event that is an error, and an answer that was refused", async () => {
+  const event = 'event: error\ndata: {"message":"secret","code":3040}\n\n';
+  await expect(read(stream([openai("It is "), event, done]).body)).rejects.toThrow(
+    "Workers AI failed (3040)",
+  );
+  const refused = stream([openai("It is "), finish("content_filter"), done]);
+  await expect(read(refused.body)).rejects.toThrow("broke off");
+});
+
+test("[DONE] is the end, also when the connection stays open", async () => {
+  const { body, cancel } = stream([openai("Yes."), usage(), done], "open");
+  expect(await read(body)).toMatchObject({ text: "Yes.", usage: { tokensIn: 20, tokensOut: 5 } });
+  expect(cancel).toHaveBeenCalled();
+});
+
+test("after the last word, the tokens get one second more", async () => {
+  vi.useFakeTimers();
+  const answer = read(stream([openai("Yes."), finish("stop")], "open").body);
+  await vi.advanceTimersByTimeAsync(1_000);
+  expect((await answer).text).toBe("Yes.");
+});
+
+test("15 seconds for the start and the first word together, and a late AI is stopped", async () => {
+  vi.useFakeTimers();
+  const start = async (after: number) => {
+    const { body, cancel } = stream([], "open");
+    const run = () => new Promise((resolve) => setTimeout(() => resolve(body), after));
+    const ai = workersAi({ run, toMarkdown: vi.fn() } as never);
+    const answer = (async () => {
+      for await (const _ of (await ai.generateAnswer({ model: gemma, messages })).text);
+    })();
+    return { answer: expect(answer).rejects.toThrow("too slow"), cancel };
+  };
+  const slow = await start(10_000);
+  await vi.advanceTimersByTimeAsync(15_000);
+  await slow.answer;
+  const late = await start(20_000);
+  await vi.advanceTimersByTimeAsync(15_000);
+  await late.answer;
+  expect(late.cancel).not.toHaveBeenCalled();
+  await vi.advanceTimersByTimeAsync(5_000);
+  expect(late.cancel).toHaveBeenCalled();
+});
+
+test("the AI is stopped before anybody reads, and while somebody waits", async () => {
+  const early = stream([openai("One.")], "open");
+  await (await ask(early.body).answer).text[Symbol.asyncIterator]().return?.();
+  expect(early.cancel).toHaveBeenCalled();
+
+  const waiting = stream([], "open");
+  const answer = await ask(waiting.body).answer;
+  const next = answer.text[Symbol.asyncIterator]().next();
+  answer.stop();
+  await expect(next).rejects.toThrow("broke off");
+  expect(waiting.cancel).toHaveBeenCalled();
+});
+
 test("no stream is an error", async () => {
   await expect(ask({ response: "secret" }).answer).rejects.toThrow("didn't send a stream");
 });
