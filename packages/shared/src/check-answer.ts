@@ -47,6 +47,21 @@ const unitOf = dictionary({
   foot: "ft foot feet फुट फीट அடி",
   piece: "pc pcs piece pieces left पीस",
 });
+/** "12 months" is "1 year", and "3 weeks" is "21 days". */
+const sameAs: Record<string, [string, number]> = {
+  day: ["hour", 24],
+  week: ["hour", 168],
+  year: ["month", 12],
+  kg: ["gram", 1000],
+  litre: ["ml", 1000],
+  cm: ["mm", 10],
+  metre: ["mm", 1000],
+  foot: ["inch", 12],
+};
+const inSmallUnits = ({ value, kind }: Quantity) => {
+  const [unit, times] = sameAs[kind] ?? [kind, 1];
+  return `${Number((value * times).toFixed(4))} ${unit}`;
+};
 const monthNames = "jan feb mar apr may jun jul aug sep oct nov dec".split(" ");
 const monthOf = dictionary({
   jan: "jan january जनवरी ஜனவரி*",
@@ -113,9 +128,9 @@ const list = /^ *(?:-|to|and|or|&|x|by|\/|,|से|और|या|முதல்
 const range = /^ *(?:-|to|से|முதல்|se|muthal|mudhal) *$/u;
 
 const email = /[\w.+-]+@[\w-]+(?:\.[\w-]+)*/g;
-// Not "in 7 days.In case" or the "1.brass" of a list.
+// Not "in 7 days.In case", the "1.brass" of a list, or "r.s.puram". But "t.me/shop" is one.
 const link =
-  /(?:https?:\/\/|www\.)[^\s<>()[\]"'|]+|(?<![\w.@-])(?:[a-zA-Z0-9-]+\.)*(?=[0-9-]*[a-zA-Z])[a-zA-Z0-9-]+\.[a-z]{2,}(?![\w@])(?:\/[^\s<>()[\]"'|]*)?/g;
+  /(?:https?:\/\/|www\.)[^\s<>()[\]"'|]+|(?<![\w.@-])(?:[a-zA-Z0-9-]+\.)*(?=[0-9-]*[a-zA-Z])(?:[a-zA-Z0-9-]{2,}|[a-zA-Z](?=\.[a-z]+\/))\.[a-z]{2,}(?![\w@])(?:\/[^\s<>()[\]"'|]*)?/g;
 const phones = [
   /(?<![\d.,₹]|₹ )(?:(?:\+|00)?91[ -]?|0)?[6-9]\d{2}(?:[ -]{0,2}\d){7}(?!\d)/g, // a mobile
   /(?<![\d.,])1[89]00[ -]?\d(?:[ -]?\d){5,6}(?!\d)/g, // free to call
@@ -277,22 +292,25 @@ export function hasFact(text: string): boolean {
 
 /** Tells whether every fact in a sentence is in the sources. Reads the sources once, when needed. */
 export function factChecker(sources: string[]): (sentence: string) => boolean {
-  let known: { exact: Set<string>; kinds: Map<number, Set<string>> } | undefined;
+  let known: ReturnType<typeof read> | undefined;
 
   function read() {
     const exact = new Set<string>();
     const kinds = new Map<number, Set<string>>();
+    const amounts = new Set<string>();
     for (const source of sources) {
       const facts = readFacts(source);
       for (const text of facts.exact) exact.add(text);
       for (const host of facts.hosts) exact.add(host);
-      for (const { value, kind } of facts.quantities) {
+      for (const quantity of facts.quantities) {
+        const { value, kind } = quantity;
+        amounts.add(inSmallUnits(quantity));
         const all = kinds.get(value);
         if (all) all.add(kind);
         else kinds.set(value, new Set([kind]));
       }
     }
-    return { exact, kinds };
+    return { exact, kinds, amounts };
   }
 
   return (sentence) => {
@@ -300,20 +318,29 @@ export function factChecker(sources: string[]): (sentence: string) => boolean {
     const quantities = facts.quantities.filter(worthChecking);
     if (facts.exact.length === 0 && quantities.length === 0) return true;
     known ??= read();
-    const { exact, kinds } = known;
+    const { exact, kinds, amounts } = known;
     return (
       facts.exact.every((text) => exact.has(text)) &&
-      quantities.every(({ value, kind }) => {
+      quantities.every((quantity) => {
+        const { value, kind } = quantity;
         const there = kinds.get(value);
         if (kind === "") return there !== undefined;
-        if (there?.has(kind)) return true;
+        if (amounts.has(inSmallUnits(quantity))) return true;
         if (monthNames.includes(kind)) return false;
         // The page may keep the unit elsewhere, as in a table: "Days | 7". "7 kg" isn't 7 days.
-        return Boolean(there?.has("") || (kind === "clock" && kinds.get(value + 12)?.has("")));
+        if (there?.has("")) return true;
+        // "3 மணி" is 3 o'clock, and in everyday Tamil also 3 hours.
+        return kind === "clock" && Boolean(there?.has("hour") || kinds.get(value + 12)?.has(""));
       })
     );
   };
 }
+
+// The first use of these regexes is slow, about 10 ms on a laptop. This way a new Worker pays for it
+// while it starts, which has its own limit, and not in the first visitor's request.
+factChecker(["Rs. 2,000 in two days, on 1 May. a@b.co b.co 90000 00001"])(
+  "It costs ₹80 in 3 days.",
+);
 
 // ---- Cutting the stream into sentences ----
 
