@@ -1,6 +1,6 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { serverClient } from "@plugreply/db/client";
-import { confirmWebsite, createJob, failFaq, failJob } from "@plugreply/db/functions";
+import { confirmWebsite, createJob, failFaq, failJob, failPdf } from "@plugreply/db/functions";
 import type { LearnMessage } from "@plugreply/shared/schemas/learning";
 import { env } from "../env";
 
@@ -49,4 +49,10 @@ export async function startLearning(bot: {
 export async function learnAnswer(sourceId: string): Promise<void> {
   if (await sendToWorker({ type: "faq", sourceId })) return;
   await failFaq(secretDb(), { sourceId, reason: "stopped" });
+}
+
+/** The same for a PDF whose file has arrived. */
+export async function learnPdf(sourceId: string): Promise<void> {
+  if (await sendToWorker({ type: "pdf", sourceId })) return;
+  await failPdf(secretDb(), { sourceId, reason: "stopped" });
 }

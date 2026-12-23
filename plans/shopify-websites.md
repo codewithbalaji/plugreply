@@ -1,6 +1,6 @@
 # Reading Shopify websites
 
-Status: **approved by Balaji on 23 Dec 2026, with all suggestions** · Written 23 Dec 2026, changed the same day after the experiments · Pull request A is merged (#16). **The rest is set aside by Balaji on 23 Dec 2026**, to finish phase 2 first. When to come back: see "What the real tests showed"
+Status: **approved by Balaji on 23 Dec 2026, with all suggestions** · Written 23 Dec 2026, changed the same day after the experiments · Pull requests A (#16) and B (#19) are merged. **The rest is set aside by Balaji on 23 Dec 2026**, to finish phase 2 first. When to come back: see "What the real tests showed"
 
 **Goal:** a business whose website is made with Shopify can teach its bot like any other business. Where a website still keeps us out, the owner is told the truth and has another way.
 
@@ -182,7 +182,7 @@ Branch `feat/polite-reader`.
 
 ### Pull request B: permission
 
-Branch `feat/website-permission`. **Built on 23 Dec 2026, in review, not merged.** It also shows the time of the next try. Not needed for the test, but needed before real owners.
+Branch `feat/website-permission`. **Merged on 23 Dec 2026 (#19).** It also shows the time of the next try. Not needed for the test, but needed before real owners.
 
 **5. The tick box**
 

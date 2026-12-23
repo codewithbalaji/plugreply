@@ -1,4 +1,5 @@
 import type { LearnAi } from "@plugreply/ai/index";
+import type { Files } from "@plugreply/shared/files";
 import type { LearnMessage } from "@plugreply/shared/schemas/learning";
 import type { VisitorOptions } from "./fetch-page";
 import type { Store } from "./store";
@@ -7,6 +8,7 @@ import type { Store } from "./store";
 export type Deps = {
   store: Store;
   ai: LearnAi;
+  files: Pick<Files, "open" | "remove">;
   queue: Pick<Queue<LearnMessage>, "sendBatch">;
   visits: Omit<VisitorOptions, "site" | "requests">;
 };

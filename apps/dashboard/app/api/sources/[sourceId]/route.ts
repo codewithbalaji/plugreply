@@ -1,13 +1,16 @@
 import { deleteSource } from "@plugreply/db/functions";
+import type { RemoveResponse } from "@plugreply/shared/schemas/pdfs";
+import { clearFiles } from "../../../../lib/files";
 import { secretDb } from "../../../../lib/learning";
 import { idFrom, ownAccount, ownerRoute } from "../../../../lib/owner-route";
 
-/** Makes the bot forget a page or an answer. */
+/** Makes the bot forget a page, an answer or a PDF, whose file goes too. */
 export function DELETE(request: Request, { params }: { params: Promise<{ sourceId: string }> }) {
-  return ownerRoute(request, async (supabase) => {
+  return ownerRoute(request, async (supabase): Promise<RemoveResponse> => {
     const sourceId = idFrom((await params).sourceId);
+    const accountId = await ownAccount(supabase);
     // The database refuses one of another account.
-    await deleteSource(secretDb(), { accountId: await ownAccount(supabase), sourceId });
-    return {};
+    const file = await deleteSource(secretDb(), { accountId, sourceId });
+    return { fileLeft: file !== null && !(await clearFiles(accountId)) };
   });
 }

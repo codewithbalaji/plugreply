@@ -34,6 +34,16 @@
     }
   },
   "analytics": { "enabled": false, "port": 54627 },
-  // Files go to Cloudflare R2, not Supabase Storage.
-  "storage": { "enabled": false }
+  // Where PDFs are kept. Dev and prod have the same bucket, made by hand (docs/07). "pnpm stack:start" doesn't run
+  // this part, to keep a laptop light; "pnpm stack:start:files" does.
+  "storage": {
+    "enabled": true,
+    "buckets": {
+      "private-files": {
+        "public": false,
+        "file_size_limit": "10MiB",
+        "allowed_mime_types": ["application/pdf"]
+      }
+    }
+  }
 }

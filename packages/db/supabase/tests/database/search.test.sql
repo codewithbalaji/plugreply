@@ -1,6 +1,6 @@
 -- What a bot knows: answers, PDFs, their pieces and the search. Two businesses that must never mix.
 begin;
-select plan(69);
+select plan(123);
 
 -- Runs one statement as an owner (or signed out, for null) and says how many rows it touched, or the error.
 create function pg_temp.run(owner uuid, statement text) returns text language plpgsql as $$
@@ -101,16 +101,97 @@ select is(pg_temp.try(format('select public.save_faq(%L, %L, %L, %L, %L)', :'a',
 select is(pg_temp.try(format('select public.save_faq(%L, %L, %L, %L, %L)', :'a', :'bot_a', 'cccccccc-0000-0000-0000-000000000002', 'Q4', 'A4')), 'LIMIT_REACHED', 'which doesn''t get past the plan''s limit');
 
 -- PDFs
-select is(pg_temp.try(format('select public.add_pdf(%L, %L, %L, %L, 10)', :'a', :'bot_b', 'Prices', 'a/1.pdf')), 'NOT_FOUND', 'a PDF can''t go to another account''s bot');
-select is(pg_temp.try(format('select public.add_pdf(%L, %L, %L, %L, 10485761)', :'a', :'bot_a', 'Prices', 'a/1.pdf')), '23514', 'a PDF over 10 MB is refused');
-select public.add_pdf(:'a', :'bot_a', 'Prices', 'a/1.pdf', 10485760) as pdf \gset
-select is(pg_temp.try(format('select public.add_pdf(%L, %L, %L, %L, 10)', :'a', :'bot_a', 'More', 'a/2.pdf')), 'LIMIT_REACHED', 'a PDF over the plan''s limit is refused');
+\set pdf dddddddd-0000-0000-0000-000000000001
+select is(pg_temp.try(format('select public.add_pdf(%L, %L, %L, %L, %L, 10)', :'a', :'bot_b', :'pdf', 'Prices', 'a/1.pdf')), 'NOT_FOUND', 'a PDF can''t go to another account''s bot');
+select is(pg_temp.try(format('select public.add_pdf(%L, %L, %L, %L, %L, 10485761)', :'a', :'bot_a', :'pdf', 'Prices', 'a/1.pdf')), '23514', 'a PDF over 10 MB is refused');
+select is(pg_temp.try(format('select public.add_pdf(%L, %L, %L, %L, %L, 10485760)', :'a', :'bot_a', :'pdf', 'Prices', 'a/1.pdf')), 'a/1.pdf', 'a PDF of 10 MB gets the id the browser picked, and a key for its file');
+select is(pg_temp.try(format('select public.add_pdf(%L, %L, %L, %L, %L, 10)', :'a', :'bot_a', :'pdf', 'Prices', 'a/9.pdf')), 'a/1.pdf', 'asking again after a lost reply is the same PDF, with the same file');
+select is((select cardinality(pdf_uses) from public.accounts where id = :'a'), 1, 'and counts once');
+select is(pg_temp.try(format('select public.add_pdf(%L, %L, %L, %L, %L, 10)', :'b', :'bot_b', :'pdf', 'Bad', 'b/1.pdf')), 'NOT_FOUND', 'another account can''t use its id');
+select is(pg_temp.try(format('select public.add_pdf(%L, %L, %L, %L, %L, 10)', :'a', :'bot_a', :'faq', 'Bad', 'a/9.pdf')), 'NOT_FOUND', 'nor can a PDF take an answer''s');
+select is(pg_temp.try(format('select public.add_pdf(%L, %L, %L, %L, %L, 10)', :'a', :'bot_a', 'dddddddd-0000-0000-0000-000000000002', 'More', 'a/2.pdf')), 'LIMIT_REACHED', 'a PDF over the plan''s limit is refused');
 select is(pg_temp.try(format('select public.save_faq(%L, %L, %L, %L, %L)', :'a', :'bot_a', :'pdf', 'Q', 'A')), 'NOT_FOUND', 'a PDF can''t be changed into an answer');
 select is(pg_temp.try(format('select public.delete_source(%L, %L)', :'b', :'pdf')), 'NOT_FOUND', 'another account can''t remove it');
 select is(pg_temp.try(format('select public.delete_source(%L, %L)', :'a', :'pdf')), 'a/1.pdf', 'removing a PDF gives back its file');
 select is((select count(*)::int from public.sources where id = :'pdf'), 0, 'and its row is gone');
 select is(pg_temp.try(format('select public.replace_source_chunks(%L, null, %L, %L, %L)', :'pdf', 'h', 'test', '[]')), 'REMOVED', 'a PDF removed while it was read isn''t saved');
-select isnt(pg_temp.try(format('select public.add_pdf(%L, %L, %L, %L, 10)', :'a', :'bot_a', 'More', 'a/2.pdf')), 'LIMIT_REACHED', 'which makes room for another');
+select is(pg_temp.try(format('select public.add_pdf(%L, %L, %L, %L, %L, 10)', :'a', :'bot_a', 'dddddddd-0000-0000-0000-000000000002', 'More', 'a/2.pdf')), 'a/2.pdf', 'which makes room for another');
+
+-- A PDF waits for its file, then for the worker
+\set pdf dddddddd-0000-0000-0000-000000000002
+select is((select concat_ws(' ', status, status_reason) from public.sources where id = :'pdf'), 'pending uploading', 'a new PDF waits for its file');
+select is(pg_temp.try(format('select public.retry_pdf(%L, %L)', :'b', :'pdf')), 'NOT_FOUND', 'another account can''t have it read');
+select is(pg_temp.try(format('select public.retry_faq(%L, %L)', :'a', :'pdf')), 'NOT_FOUND', 'a PDF isn''t learned as an answer');
+select is(pg_temp.try(format('select public.retry_pdf(%L, %L)', :'a', :'faq')), 'NOT_FOUND', 'nor an answer as a PDF');
+select is(public.retry_pdf(:'a', :'pdf'), true, 'its owner says that the file is there');
+select is((select concat_ws(' ', status, status_reason) from public.sources where id = :'pdf'), 'pending', 'then it waits for the worker');
+select is(public.retry_pdf(:'a', :'pdf'), false, 'said twice, nothing more is to do: the first message is on its way');
+select is((select cardinality(pdf_uses) from public.accounts where id = :'a'), 2, 'and the first reading counts with the upload');
+select is(pg_temp.try(format('select public.add_pdf(%L, %L, %L, %L, %L, 10)', :'a', :'bot_a', :'pdf', 'More', 'a/9.pdf')), 'NOT_FOUND', 'a PDF whose file came gets no new address');
+select results_eq(format('select * from public.get_pdf(%L)', :'pdf'), $$ values ('a/2.pdf', 'More', false, true) $$, 'the worker sees the file and its name');
+select is_empty(format('select * from public.get_pdf(%L)', :'faq'), 'but no answer');
+select is(public.fail_pdf(:'pdf', 'no_text'), true, 'a PDF that can''t be read');
+select is((select concat_ws(' ', status, status_reason) from public.sources where id = :'pdf'), 'failed no_text', 'says why');
+select is((select is_waiting from public.get_pdf(:'pdf')), false, 'and the worker sees that it was said');
+select is(public.fail_pdf(:'faq', 'no_text'), false, 'an answer isn''t closed as a PDF');
+select is(public.learn_pdf(:'faq', null, 'test', '[]'), false, 'nor overwritten as one');
+select is(public.retry_pdf(:'a', :'pdf'), true, 'a PDF that failed can be tried again');
+select is((select cardinality(pdf_uses) from public.accounts where id = :'a'), 3, 'which counts');
+select is(public.learn_pdf(:'pdf', 'cut_short', 'test', jsonb_build_array(pg_temp.piece('Tyre 450', 3), pg_temp.piece('Bell 90', 4))), true, 'the first part of a long PDF is learned');
+select is((select concat_ws(' ', status, status_reason, title) from public.sources where id = :'pdf'), 'learned cut_short More', 'and the owner can see that');
+select is((select count(*)::int from public.chunks where source_id = :'pdf'), 2, 'its pieces are saved');
+select is(public.retry_pdf(:'a', :'pdf'), false, 'a learned PDF needs no more work');
+select is(public.fail_pdf(:'pdf', 'stopped'), false, 'and an older message can''t close it');
+select is((select is_learned from public.get_pdf(:'pdf')), true, 'the worker sees that too');
+
+-- The files of removed PDFs
+select is((select string_agg(file_key, ' ') from public.removed_files where account_id = :'a'), 'a/1.pdf', 'the removed PDF''s file is remembered');
+select is((select string_agg(k, ' ') from public.files_to_remove(:'a') k), 'a/1.pdf', 'to be deleted at once');
+select public.forget_files(:'a', '{a/1.pdf}');
+update public.removed_files set created_at = now() - interval '179 minutes';
+select public.forget_files(:'a', '{a/1.pdf}');
+select is((select string_agg(k, ' ') from public.files_to_remove(:'a') k), 'a/1.pdf', 'and again, for as long as an upload could bring it back');
+update public.removed_files set created_at = now() - interval '181 minutes';
+select is_empty(format('select public.files_to_remove(%L)', :'b'), 'by its own account only');
+select public.forget_files(:'b', '{a/1.pdf}');
+select is((select count(*)::int from public.removed_files), 1, 'another account can''t forget it');
+select public.forget_files(:'a', '{a/1.pdf}');
+select is((select count(*)::int from public.removed_files), 0, 'its own can, after 3 hours');
+select is(public.delete_source(:'a', :'pdf'), 'a/2.pdf', 'a learned PDF can be removed');
+select is((select count(*)::int from public.chunks where source_id = :'pdf'), 0, 'with its pieces');
+select is(public.learn_pdf(:'pdf', null, 'test', '[]'), false, 'and doesn''t come back');
+select is_empty(format('select * from public.get_pdf(%L)', :'pdf'), 'the worker doesn''t find it');
+
+-- An upload that never finished gives its place back after 2 hours
+\set pdf dddddddd-0000-0000-0000-000000000003
+select from public.add_pdf(:'a', :'bot_a', :'pdf', 'Stuck', 'a/3.pdf', 10);
+update public.sources set created_at = now() - interval '119 minutes' where id = :'pdf';
+select is(pg_temp.try(format('select public.add_pdf(%L, %L, %L, %L, %L, 10)', :'a', :'bot_a', 'dddddddd-0000-0000-0000-000000000004', 'Next', 'a/4.pdf')), 'LIMIT_REACHED', 'an upload that can still finish keeps its place');
+update public.sources set created_at = now() - interval '121 minutes' where id = :'pdf';
+select is(pg_temp.try(format('select public.add_pdf(%L, %L, %L, %L, %L, 10)', :'a', :'bot_a', 'dddddddd-0000-0000-0000-000000000004', 'Next', 'a/4.pdf')), 'a/4.pdf', 'after that it makes room');
+select is((select string_agg(title, ' ') from public.sources where account_id = :'a' and type = 'pdf'), 'Next', 'and is gone');
+select is((select string_agg(file_key, ' ' order by file_key) from public.removed_files), 'a/2.pdf a/3.pdf', 'its file is remembered, because it may have arrived');
+update public.sources set status_reason = null, created_at = now() - interval '3 hours' where account_id = :'a' and type = 'pdf';
+select is(pg_temp.try(format('select public.add_pdf(%L, %L, %L, %L, %L, 10)', :'a', :'bot_a', 'dddddddd-0000-0000-0000-000000000005', 'More', 'a/5.pdf')), 'LIMIT_REACHED', 'an older PDF whose file came keeps its place');
+
+-- How often in a day: 20 more than the plan holds, so 21 here
+\set pdf dddddddd-0000-0000-0000-000000000004
+update public.accounts set pdf_uses = array_fill(now() - interval '25 hours', array[30]) || array_fill(now() - interval '23 hours', array[20]) where id = :'a';
+alter table public.sources disable trigger set_updated_at;
+update public.sources set updated_at = now() - interval '119 seconds' where id = :'pdf';
+select is(public.retry_pdf(:'a', :'pdf'), false, 'for 2 minutes a PDF that waits isn''t sent again');
+update public.sources set updated_at = now() - interval '121 seconds' where id = :'pdf';
+alter table public.sources enable trigger set_updated_at;
+select is(public.retry_pdf(:'a', :'pdf'), true, 'then its message counts as lost');
+select is((select cardinality(pdf_uses) from public.accounts where id = :'a'), 21, 'what was more than 24 hours ago doesn''t count any more');
+select public.fail_pdf(:'pdf', 'stopped');
+select is(pg_temp.try(format('select public.retry_pdf(%L, %L)', :'a', :'pdf')), 'TOO_SOON', 'after 21 in a day trying again is refused');
+select is((select concat_ws(' ', status, status_reason) from public.sources where id = :'pdf'), 'failed stopped', 'and changes nothing');
+select public.delete_source(:'a', :'pdf');
+select is(pg_temp.try(format('select public.add_pdf(%L, %L, %L, %L, %L, 10)', :'a', :'bot_a', 'dddddddd-0000-0000-0000-000000000005', 'More', 'a/5.pdf')), 'TOO_SOON', 'a new PDF is refused too, though there is room: removed ones count');
+select is(pg_temp.try(format('select public.add_pdf(%L, %L, %L, %L, %L, 10)', :'b', :'bot_b', 'dddddddd-0000-0000-0000-000000000006', 'Menu', 'b/1.pdf')), 'b/1.pdf', 'another account can go on');
+update public.accounts set pdf_uses = array_fill(now() - interval '24 hours', array[21]) where id = :'a';
+select is(pg_temp.try(format('select public.add_pdf(%L, %L, %L, %L, %L, 10)', :'a', :'bot_a', 'dddddddd-0000-0000-0000-000000000005', 'More', 'a/5.pdf')), 'a/5.pdf', 'and this one can again, a day later');
 
 -- Search: both businesses have the same text, with the same numbers
 select public.save_faq(:'b', :'bot_b', null, 'Q', 'A') as faq_b \gset
@@ -135,6 +216,8 @@ select is(pg_temp.run(null, 'select * from public.sources'), 'refused', 'signed-
 select is(pg_temp.run(null, 'select * from public.jobs'), 'refused', 'or runs');
 select is(pg_temp.run(:A, 'select id from public.chunks'), 'refused', 'nobody reads the pieces from a browser');
 select is(pg_temp.run(null, 'select id from public.chunks'), 'refused', 'signed out neither');
+select is(pg_temp.run(:A, 'select * from public.removed_files'), 'refused', 'or the names of removed files');
+select is(pg_temp.run(:A, $$update public.accounts set pdf_uses = '{}'$$), 'refused', 'or starts their day''s count of PDFs again');
 select ok(not has_sequence_privilege('anon', 'public.chunks_id_seq', 'usage, select, update') and not has_sequence_privilege('authenticated', 'public.chunks_id_seq', 'usage, select, update'), 'or touches their numbering');
 select is(pg_temp.run(:A, format($$insert into public.sources (account_id, bot_id, type) values (%L, %L, 'faq')$$, :'a', :'bot_a')), 'refused', 'an owner can''t add a source past the limits');
 select is(pg_temp.run(:A, $$update public.sources set status = 'learned'$$), 'refused', 'or change one');

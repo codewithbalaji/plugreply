@@ -1,14 +1,14 @@
 import type { ApiError } from "@plugreply/shared/errors";
 
 /**
- * Sends a change to our own server. Gives back the words to show when it didn't work. Without an answer it
+ * Asks our own server for a change. `error` holds the words to show when it didn't work. Without an answer it
  * stops waiting after 20 seconds. The change can be made all the same, so load again what it changes.
  */
-export async function send(
+export async function ask<Answer>(
   method: "POST" | "DELETE",
   path: string,
   body?: unknown,
-): Promise<string | undefined> {
+): Promise<{ data: Answer; error?: undefined } | { data?: undefined; error: string }> {
   try {
     const response = await fetch(path, {
       method,
@@ -16,9 +16,13 @@ export async function send(
       body: JSON.stringify(body),
       signal: AbortSignal.timeout(20_000),
     });
-    if (response.ok) return;
-    return ((await response.json()) as ApiError).error.message;
+    const answer = await response.json();
+    return response.ok ? { data: answer as Answer } : { error: (answer as ApiError).error.message };
   } catch {
-    return "That didn't work. Check your internet and try again.";
+    return { error: "That didn't work. Check your internet and try again." };
   }
 }
+
+/** The same when the answer doesn't matter: only the words to show when it didn't work. */
+export const send = async (method: "POST" | "DELETE", path: string, body?: unknown) =>
+  (await ask(method, path, body)).error;

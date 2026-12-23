@@ -83,7 +83,7 @@ jobs:
       - uses: ./.github/actions/setup
       - name: Install the browsers
         run: pnpm exec playwright install --with-deps chromium webkit
-      - run: pnpm stack:start
+      - run: pnpm stack:start:files
       - name: Use the local Supabase's key
         run: |
           key=$(pnpm --silent --filter @plugreply/db exec supabase status -o env | sed -n 's/^PUBLISHABLE_KEY="\(.*\)"$/\1/p')

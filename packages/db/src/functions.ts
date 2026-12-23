@@ -128,6 +128,16 @@ export async function getSource(
   );
 }
 
+type Piece = { heading: string | null; content: string; tokenCount: number; embedding: number[] };
+/** The pieces the way the database reads them. */
+const pieces = (chunks: Piece[]) =>
+  chunks.map(({ heading, content, tokenCount, embedding }) => ({
+    heading,
+    content,
+    token_count: tokenCount,
+    embedding,
+  }));
+
 export async function replaceSourceChunks(
   db: Db,
   source: {
@@ -135,7 +145,7 @@ export async function replaceSourceChunks(
     title: string | null;
     contentHash: string;
     embeddingModel: string;
-    chunks: { heading: string | null; content: string; tokenCount: number; embedding: number[] }[];
+    chunks: Piece[];
   },
 ): Promise<void> {
   await call(db, "replace_source_chunks", {
@@ -143,12 +153,7 @@ export async function replaceSourceChunks(
     p_title: source.title,
     p_content_hash: source.contentHash,
     p_embedding_model: source.embeddingModel,
-    p_chunks: source.chunks.map(({ heading, content, tokenCount, embedding }) => ({
-      heading,
-      content,
-      token_count: tokenCount,
-      embedding,
-    })),
+    p_chunks: pieces(source.chunks),
   });
 }
 
@@ -294,17 +299,83 @@ export function learnFaq(
   });
 }
 
+/** The browser picks `sourceId`. Gives the key for the file: the first one, when that PDF was started before. */
 export function addPdf(
   db: Db,
-  pdf: { accountId: string; botId: string; title: string; fileKey: string; fileSize: number },
+  pdf: {
+    accountId: string;
+    botId: string;
+    sourceId: string;
+    title: string;
+    fileKey: string;
+    fileSize: number;
+  },
 ): Promise<string> {
   return call(db, "add_pdf", {
     p_account_id: pdf.accountId,
     p_bot_id: pdf.botId,
+    p_source_id: pdf.sourceId,
     p_title: pdf.title,
     p_file_key: pdf.fileKey,
     p_file_size: pdf.fileSize,
   });
+}
+
+/** The file came, or the owner tries again. False when it is learned already, or still waits. */
+export function retryPdf(
+  db: Db,
+  { accountId, sourceId }: { accountId: string; sourceId: string },
+): Promise<boolean> {
+  return call(db, "retry_pdf", { p_account_id: accountId, p_source_id: sourceId });
+}
+
+export async function getPdf(
+  db: Db,
+  { sourceId }: { sourceId: string },
+): Promise<{ fileKey: string; title: string; isLearned: boolean; isWaiting: boolean } | undefined> {
+  const [row] = await call(db, "get_pdf", { p_source_id: sourceId });
+  return (
+    row && {
+      fileKey: row.file_key,
+      title: row.title,
+      isLearned: row.is_learned,
+      isWaiting: row.is_waiting,
+    }
+  );
+}
+
+/** False when it is learned meanwhile, or gone. */
+export function failPdf(
+  db: Db,
+  { sourceId, reason }: { sourceId: string; reason: string },
+): Promise<boolean> {
+  return call(db, "fail_pdf", { p_source_id: sourceId, p_reason: reason });
+}
+
+/** False when the owner removed it meanwhile. */
+export function learnPdf(
+  db: Db,
+  pdf: { sourceId: string; reason: string | null; embeddingModel: string; chunks: Piece[] },
+): Promise<boolean> {
+  return call(db, "learn_pdf", {
+    p_source_id: pdf.sourceId,
+    p_reason: pdf.reason,
+    p_embedding_model: pdf.embeddingModel,
+    p_chunks: pieces(pdf.chunks),
+  });
+}
+
+/** Files of removed PDFs. One can arrive after it was deleted, so they stay on this list for 3 hours. */
+export function filesToRemove(db: Db, { accountId }: { accountId: string }): Promise<string[]> {
+  return call(db, "files_to_remove", { p_account_id: accountId });
+}
+
+/** Call it when these files are really gone. */
+export async function forgetFiles(
+  db: Db,
+  { accountId, keys }: { accountId: string; keys: string[] },
+): Promise<void> {
+  await call(db, "forget_files", { p_account_id: accountId, p_file_keys: keys });
 }
 
 /** Gives the key of the file to delete, or null when there is none. */

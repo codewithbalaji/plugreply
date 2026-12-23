@@ -4,4 +4,6 @@ export const limits = {
   storeName: 60,
   question: 300,
   answer: 2000,
+  pdfBytes: 10 * 1024 * 1024, // the bucket refuses more too
+  pdfName: 200,
 };

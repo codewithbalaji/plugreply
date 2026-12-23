@@ -1,27 +1,28 @@
+import type { RemoveResponse } from "@plugreply/shared/schemas/pdfs";
 import { Button } from "@plugreply/ui/button";
 import { Modal } from "@plugreply/ui/modal";
 import { useState } from "react";
-import { send } from "../../../../../lib/send";
+import { ask } from "../../../../../lib/send";
 
-/** Asks before the bot forgets a page or an answer, and removes it. */
+/** Asks before the bot forgets a page, an answer or a PDF, and removes it. */
 export function RemoveBox(props: {
-  what: "page" | "answer";
+  what: "page" | "answer" | "PDF";
   sourceId: string;
   name: string;
   /** What the owner should know before. */
   note?: string;
-  /** `changed`: it was removed, or we can't be sure. */
-  close: (changed: boolean) => void;
+  /** `changed`: it was removed, or we can't be sure. `fileLeft`: but its file couldn't be deleted yet. */
+  close: (changed: boolean, fileLeft?: boolean) => void;
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
 
   async function remove() {
     setBusy(true);
-    const problem = await send("DELETE", `/api/sources/${props.sourceId}`);
+    const { data, error } = await ask<RemoveResponse>("DELETE", `/api/sources/${props.sourceId}`);
     setBusy(false);
-    setError(problem);
-    if (!problem) props.close(true);
+    setError(error);
+    if (data) props.close(true, data.fileLeft);
   }
   // Once it is being removed, it's too late to keep it. The box stays until we know how it went.
   const keep = () => {

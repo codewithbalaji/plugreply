@@ -6,12 +6,15 @@ export const queueSend = vi.fn();
 /** What the database's functions answer: a value, or an Error with the code they raise. */
 export const functions: Record<string, unknown> = {};
 const fetched = vi.fn();
-/** Every call made with the secret key, in order. */
+/** Every call made with the secret key, in order: a function of the database, or "POST" or "DELETE" for files. */
 export const called = () =>
   fetched.mock.calls.map(([url, init]) => [
-    String(url).split("/rpc/")[1],
+    String(url).split("/rpc/")[1] ??
+      `${init.method} ${String(url).split("/storage/v1/object/")[1]}`,
     JSON.parse(String(init.body)),
   ]);
+/** How many of the next calls to the place for files fail. */
+export const storage: { broken?: number } = {};
 
 export const ssr = { createServerClient: () => ({ auth: { getUser }, from }) };
 export const nextHeaders = { cookies: async () => ({ getAll: () => [], set: () => {} }) };
@@ -28,8 +31,20 @@ export function startServer() {
   getUser.mockReset().mockResolvedValue({ data: { user: { id: "owner-a" } } });
   queueSend.mockReset().mockResolvedValue(undefined);
   for (const name of Object.keys(functions)) delete functions[name];
-  Object.assign(functions, { create_job: "job-1", fail_job: null, confirm_website: null });
+  Object.assign(functions, {
+    create_job: "job-1",
+    fail_job: null,
+    confirm_website: null,
+    files_to_remove: [],
+  });
+  storage.broken = 0;
   fetched.mockReset().mockImplementation(async (url: string) => {
+    const file = String(url).split("/storage/v1")[1];
+    if (file) {
+      if (storage.broken && storage.broken-- > 0)
+        return Response.json({ message: `${file} broke` }, { status: 500 });
+      return Response.json({ url: `${file}?token=t` });
+    }
     const answer = functions[String(url).split("/rpc/")[1] ?? ""];
     if (!(answer instanceof Error)) return Response.json(answer ?? null);
     return Response.json({ code: "P0001", message: answer.message }, { status: 400 });

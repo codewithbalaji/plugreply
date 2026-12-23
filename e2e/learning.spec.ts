@@ -1,13 +1,5 @@
-import { expect, type Page, test } from "@playwright/test";
-import { checkScreen, direct, mayUse, newOwner, search, watchForBlocked } from "./helpers";
-
-/** Asks our own server from inside this owner's page, as a changed browser could. */
-const ask = (page: Page, method: string, path: string, body = {}) =>
-  page.evaluate(
-    async ([method, path, body]) =>
-      (await fetch(path, { method, body: method === "POST" ? body : undefined })).status,
-    [method, path, JSON.stringify(body)] as const,
-  );
+import { expect, test } from "@playwright/test";
+import { ask, checkScreen, direct, mayUse, newOwner, search, watchForBlocked } from "./helpers";
 
 // The made-up business in evals/store: 40 pages, read by the real learning worker with a fake AI.
 test("an owner's website is learned, and only they can change what the bot knows", async ({
@@ -125,7 +117,9 @@ test("an owner's answer is learned within a minute, changed and removed, and onl
   // The tabs work with the keyboard.
   await page.getByRole("tab", { name: "Answers" }).focus();
   await page.keyboard.press("ArrowLeft");
-  await expect(page.getByRole("tab", { name: "Pages" })).toBeFocused();
+  await expect(page.getByRole("tab", { name: "PDFs" })).toBeFocused();
+  await expect(page.getByRole("heading", { name: "No PDFs yet" })).toBeVisible();
+  await page.keyboard.press("Home");
   await expect(page.getByRole("heading", { name: "No pages yet" })).toBeVisible();
   nothingBlocked();
 });

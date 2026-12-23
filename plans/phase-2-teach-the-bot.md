@@ -1,6 +1,6 @@
 # Phase 2: Teach the bot
 
-Status: **approved by Balaji on 22 Dec 2026, with the suggested decisions** · Written 22 Dec 2026 · Pull requests A to E are merged, with Shopify's part A (#16) and the first fixes for ordinary websites (#17). F is being built
+Status: **approved by Balaji on 22 Dec 2026, with the suggested decisions** · Written 22 Dec 2026 · Pull requests A to E are merged, with Shopify's part A (#16) and the fixes for ordinary websites (#17, #20) and the permission tick box (#19). F without step 16 is built, in pull request 21
 
 **Goal:** the owner types a website address, and the bot reads the pages, PDFs and answers, and can find the right part for a question.
 
@@ -216,8 +216,8 @@ Branch `feat/learn-worker`. Needs your keys, below.
 | --- | --- | --- |
 | 1 | Shopify, pull request A | Merged (#16) |
 | 2 | Part E, answers · Ordinary websites, pull request 1 | Both merged (#17, #18) |
-| 3 | The permission tick box (pull request B of the Shopify plan) · Ordinary websites, pull request 2 | Both built, in review. The tick box: database, setup form and routes. The other: `packages/ai`, `page.ts`, `chunks.ts`, `evals/` |
-| 4 | Part F, PDFs | Being built |
+| 3 | The permission tick box (pull request B of the Shopify plan) · Ordinary websites, pull request 2 | Both merged (#19, #20). Search score with the second one: 47 of 50, and the phone number at the bottom of the home page is found |
+| 4 | Part F, PDFs | Built, in pull request 21 |
 | 5 | Close the phase | Alone |
 | Later | Shopify pages from another place, or signed visits | Set aside, see [shopify-websites.md](shopify-websites.md) |
 
@@ -267,7 +267,7 @@ Branch `feat/answers`.
 
 Branch `feat/pdfs`.
 
-**15. Upload, read and remove a PDF**
+**15. Upload, read and remove a PDF.** Built on 23 Dec 2026, in pull request 21, not merged
 
 - `packages/shared/src/files.ts`: the only code that reaches files. A private bucket with random file names.
 - `POST /api/uploads/pdf` checks the owner and the plan's limit, and gives the browser an upload address that works once, for one file. The file goes straight from the phone to Supabase, because passing 10 MB through our dashboard could use too much CPU. The bucket itself refuses more than 10 MB.
@@ -275,6 +275,10 @@ Branch `feat/pdfs`.
 - An upload that never finishes shows "The upload didn't finish", with Remove.
 - A scanned PDF with no text says "We couldn't read text in this PDF."
 - **Check:** a real 10 MB PDF on dev; a picture renamed to `.pdf` is refused; removing a PDF removes the file too.
+- **Added after the review:** one account may start or try again as many PDFs in 24 hours as its plan holds, plus 20 (`use_pdf`), so it can't use up the space and the AI that everybody shares.
+- **For phase 4:** the nightly clean-up deletes the files that are still named in `removed_files`, and `delete_bot` puts the names of a bot's PDFs there. Until then a file that arrives late, from an owner who never adds or removes a PDF again, stays.
+- **Open, for Balaji:** Supabase's free 1 GB is full with about 50 Free accounts that each keep two PDFs of 10 MB. Deleting a file once it is learned would solve that; the bot keeps the text. Then a better reader later can't read the old PDFs again.
+- **Known:** many Tamil PDFs use old fonts and can come out as nonsense letters. We can't notice that. Try a real one on dev.
 
 **16. Close the phase**
 
@@ -328,7 +332,7 @@ All free. Step by step instructions with links come when we reach each one. Secr
 
 **Before pull request F**
 
-- [ ] **Supabase:** make a private bucket `private-files`, 10 MB per file, PDF only
+- [x] **Supabase:** make a private bucket `private-files`, 10 MB per file, PDF only
 - [ ] Have a PDF of about 10 MB and a scanned PDF ready
 
 **During the phase**

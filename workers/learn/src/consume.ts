@@ -4,11 +4,12 @@ import { discover } from "./discover";
 import { failFaq, faq } from "./faq";
 import { AskedToWait } from "./fetch-page";
 import { page } from "./page";
+import { failPdf, pdf } from "./pdf";
 import { mayVisit, pause } from "./rounds";
 
 const maxRetries = 3; // the same as in wrangler.jsonc
 
-/** Reads both queues: the pages and answers to learn, and the messages that failed every time. */
+/** Reads both queues: the pages, answers and PDFs to learn, and the messages that failed every time. */
 export async function consume(batch: MessageBatch, deps: Deps): Promise<void> {
   const isDead = batch.queue.startsWith("learn-dlq");
   for (const message of batch.messages) {
@@ -23,7 +24,7 @@ export async function consume(batch: MessageBatch, deps: Deps): Promise<void> {
     const log = {
       event: isDead ? "learn_dead" : "learn",
       type: data.type,
-      ...(data.type === "faq" ? { sourceId: data.sourceId } : { jobId: data.jobId }),
+      ...("jobId" in data ? { jobId: data.jobId } : { sourceId: data.sourceId }),
       attempt: message.attempts,
     };
     try {
@@ -32,6 +33,9 @@ export async function consume(batch: MessageBatch, deps: Deps): Promise<void> {
       if (data.type === "faq") {
         const { sourceId } = data;
         result = await (isDead ? failFaq(sourceId, "stopped", deps) : faq(sourceId, deps));
+      } else if (data.type === "pdf") {
+        const { sourceId } = data;
+        result = await (isDead ? failPdf(sourceId, "stopped", deps) : pdf(sourceId, last, deps));
       } else if (isDead) result = await giveUp(data, deps);
       else result = await run(data, message.attempts > 1, last, deps);
       console.log({ ...log, result, ms: Date.now() - started });

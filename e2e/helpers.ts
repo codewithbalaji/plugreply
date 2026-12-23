@@ -111,15 +111,19 @@ export async function search(botId: string, words: string): Promise<string[]> {
   return found.filter((piece) => piece.keyword_match).map((piece) => piece.content);
 }
 
+/** Asks our own server from inside this owner's page, as a changed browser could. */
+export const ask = (page: Page, method: string, path: string, body = {}) =>
+  page.evaluate(
+    async ([method, path, body]) =>
+      (await fetch(path, { method, body: method === "POST" ? body : undefined })).status,
+    [method, path, JSON.stringify(body)] as const,
+  );
+
 /** "This is my website, or I'm allowed to use it for my bot." */
 export const mayUse = (page: Page) => page.getByRole("checkbox", { name: /^This is my website/ });
 
-/** Calls the Supabase API directly, with the sign-in this owner's browser holds. No PlugReply code in between. */
-export async function direct(
-  page: Page,
-  path: string,
-  init: { method?: string; body?: unknown } = {},
-) {
+/** The headers with which this owner's browser calls Supabase. */
+async function signedIn(page: Page) {
   const cookies = (await page.context().cookies())
     .filter(({ name }) => /-auth-token(\.\d+)?$/.test(name))
     .sort((a, b) => a.name.localeCompare(b.name));
@@ -128,15 +132,33 @@ export async function direct(
     .join("")
     .replace("base64-", "");
   const { access_token } = JSON.parse(Buffer.from(session, "base64url").toString());
+  return { apikey, Authorization: `Bearer ${access_token}` };
+}
+
+/** Calls the Supabase API directly, with the sign-in this owner's browser holds. No PlugReply code in between. */
+export async function direct(
+  page: Page,
+  path: string,
+  init: { method?: string; body?: unknown } = {},
+) {
   const response = await fetch(`${supabase}/rest/v1/${path}`, {
     method: init.method,
     headers: {
-      apikey,
-      Authorization: `Bearer ${access_token}`,
+      ...(await signedIn(page)),
       "Content-Type": "application/json",
       Prefer: "return=representation",
     },
     body: init.body ? JSON.stringify(init.body) : undefined,
   });
   return { status: response.status, body: await response.json() };
+}
+
+/** Whether this owner's own sign-in is enough to open, write or delete a file. It never is. */
+export async function reachesFile(page: Page, method: string, key: string, body?: Buffer) {
+  const response = await fetch(`${supabase}/storage/v1/object/private-files/${key}`, {
+    method,
+    headers: { ...(await signedIn(page)), ...(body && { "Content-Type": "application/pdf" }) },
+    body: body && new Uint8Array(body),
+  });
+  return response.ok;
 }

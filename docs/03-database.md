@@ -97,7 +97,8 @@ create table public.accounts (
     default '{"lead":true,"handover":true,"daily_summary":false}',
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  deleted_at timestamptz                       -- set when the owner deletes the account
+  deleted_at timestamptz,                      -- set when the owner deletes the account
+  pdf_uses timestamptz[] not null default '{}' -- PDFs started or read again in the last 24 hours, see use_pdf
 );
 
 -- The signed-in owner’s account id. Used by every RLS policy.
@@ -192,7 +193,7 @@ create table public.sources (
   type text not null check (type in ('page','pdf','faq')),
   url text,                                    -- pages only
   title text,
-  file_key text,                               -- PDFs: key in the private Supabase Storage bucket
+  file_key text,                               -- PDFs: key in the private Supabase Storage bucket, pdf/<account>/<random>.pdf
   file_size integer check (file_size <= 10485760),
   faq_question text check (char_length(faq_question) <= 300),
   faq_answer text check (char_length(faq_answer) <= 2000),
@@ -200,7 +201,7 @@ create table public.sources (
   priority integer not null default 0,         -- higher = learn first (home, policies, other pages, products, posts, copies in other languages)
   status text not null default 'pending'
     check (status in ('pending','learned','skipped','failed')),
-  status_reason text,                          -- a code (SourceReason in packages/shared); the screens turn it into words
+  status_reason text,                          -- a code (SourceReason or PdfReason in packages/shared); the screens turn it into words
   last_learned_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
@@ -260,6 +261,8 @@ create table public.jobs (
 create index jobs_bot_created on public.jobs (bot_id, created_at desc);
 create unique index jobs_one_active on public.jobs (bot_id) where status in ('queued','running');
 ```
+
+`removed_files` (`file_key`, `account_id`, `created_at`) remembers the files of removed PDFs. Browsers have no rights on it. Supabase can’t take an upload address back, and it works for 2 hours, so a file could come after its PDF was removed. That is why the file is deleted at once, and again each time the same owner adds or removes a PDF, or says that a removed one has arrived. Its name goes 3 hours after the removal, once a deletion worked. If a deletion fails, the name is still there for the next time. An owner who never comes back leaves the name there: the nightly clean-up of phase 4 must take all old ones, and `delete_bot` must write its PDFs in this table.
 
 A job is one run over a website. A PDF or an answer has no job, because its own status is enough. `sources.job_id` says which run is waiting for a page and is cleared when the page is counted, so a repeated message is never counted twice. A run with no change for 15 minutes counts as dead. `create_job` refuses with `TOO_SOON` within an hour of a run that worked or that ended as `refused`, and after 10 runs in 24 hours for one account, because all businesses share the day’s free AI. A run that failed for any other reason can be tried again at once.
 
@@ -479,6 +482,14 @@ All functions below are `security definer` with `set search_path = public, exten
 | `fail_faq(p_source_id, p_reason)` | Learning worker, server route | Marks an answer failed; an older text stays in use. False when a newer message has learned it |
 | `get_faq(p_source_id)` | Learning worker | The question, the answer, and whether this text is learned |
 | `learn_faq(p_source_id, p_question, p_answer, p_embedding_model, p_token_count, p_embedding)` | Learning worker | Saves the answer as one chunk. Returns false, and saves nothing, when the text changed or is gone |
+| `add_pdf(p_account_id, p_bot_id, p_source_id, p_title, p_file_key, p_file_size)` | Server route | Makes the row of a PDF before its file is there: `pending`, `uploading`, with the id the browser picked. Returns the key for the file; asked again with the same id while it uploads, the first key. First removes this account’s uploads older than 2 hours. `LIMIT_REACHED` over the plan’s number across the account, `TOO_SOON` over the day’s |
+| `use_pdf(p_account_id)` | Only inside `add_pdf` and `retry_pdf` | Counts a PDF that is started or tried again in `accounts.pdf_uses`. `TOO_SOON` after `max_pdfs` + 20 in 24 hours, removed ones included, because all businesses share the space, the downloads and the free AI. This is the only place with that number |
+| `retry_pdf(p_account_id, p_source_id)` | Server route | The file came, or the owner tries again: `pending` without a reason. False when it is learned already, or has waited for less than 2 minutes. Trying again counts for the day (`TOO_SOON`) |
+| `get_pdf(p_source_id)` | Learning worker | The file’s key, the title, and whether it is learned or still waits |
+| `learn_pdf(p_source_id, p_reason, p_embedding_model, p_chunks)` | Learning worker | Saves the chunks. `p_reason` is `cut_short` or null. Returns false when the PDF is gone |
+| `fail_pdf(p_source_id, p_reason)` | Learning worker, server route | Marks a PDF failed. False when it is learned |
+| `delete_source(p_account_id, p_source_id)` | Server route | Forgets a page (its row stays), an answer or a PDF. Gives a PDF’s file key back and writes it in `removed_files` |
+| `files_to_remove(p_account_id)`, `forget_files(p_account_id, p_file_keys)` | Server route | The keys in `removed_files`, and taking those older than 3 hours off when the files are really gone |
 | `account_page_count(p_account_id)` | Learning worker | Learned pages across the account, for the plan’s page limit |
 | `mark_bot_seen(p_bot_id)` | Chat API, config request | Sets `first_seen_at` once and `last_seen_at` at most every 10 minutes |
 | `purge_expired_history()` | Daily cleanup | Deletes conversations older than each plan’s `history_days` (messages go with them) |
@@ -488,7 +499,7 @@ The rule that server code touches data only through functions means each phase a
 
 | Phase | Functions to add |
 | --- | --- |
-| 2 | `create_job`, `get_job`, `add_sources`, `get_source`, `set_source_status`, `finish_job_step`, `fail_job`, `get_round`, `pause_job`, `resume_job`, `name_business`, `confirm_website`, `change_website`, `save_faq`, `retry_faq`, `fail_faq`, `get_faq`, `learn_faq`, `add_pdf`, `delete_source`, and two used only inside these: `lock_account`, `refresh_bot` |
+| 2 | `create_job`, `get_job`, `add_sources`, `get_source`, `set_source_status`, `finish_job_step`, `fail_job`, `get_round`, `pause_job`, `resume_job`, `name_business`, `confirm_website`, `change_website`, `save_faq`, `retry_faq`, `fail_faq`, `get_faq`, `learn_faq`, `add_pdf`, `retry_pdf`, `get_pdf`, `learn_pdf`, `fail_pdf`, `delete_source`, `files_to_remove`, `forget_files`, and three used only inside these: `lock_account`, `refresh_bot`, `use_pdf` |
 | 3 | `enqueue_alert`, `claim_alerts`, `finish_alert`, `start_conversation`, `get_history`, `save_exchange`, `save_lead`, `save_handover` |
 | 4 | `list_expired_files` for the file cleanup, `request_account_deletion`, `delete_bot` (returns the file keys to remove; deleting a bot deletes its runs, so it must not give the account 10 new ones), with their screens |
 | 5 | `apply_billing_event` (one transaction per webhook), `end_expired_plans` |
@@ -596,12 +607,12 @@ Rough estimate, to check against real data in the beta: a 400-token chunk is abo
 | Conversations and messages | Plan’s `history_days` (14, 90 or 365) | `purge_expired_history()`, daily |
 | Leads | Until the owner deletes them or the account | Owner, or account purge |
 | Handovers | Same as conversations | Daily cleanup |
-| Sources, chunks, PDFs | Until the owner removes them or the bot | Owner; the learning worker deletes the R2 file |
+| Sources, chunks, PDFs | Until the owner removes them or the bot | Owner; the server route deletes the PDF’s file, see `removed_files` |
 | Jobs | 30 days | Daily cleanup |
 | Alerts | 30 days after sending | Daily cleanup |
 | Webhook events | 90 days | Daily cleanup |
 | Product events | 1 year | Daily cleanup |
-| A deleted account | 7 days grace, then everything (assumption; the promise is within 30 days) | `purge_deleted_accounts()` plus R2 cleanup |
+| A deleted account | 7 days grace, then everything (assumption; the promise is within 30 days) | `purge_deleted_accounts()`, after deleting the folder `pdf/<account>/` |
 
 Old chats are deleted, not archived to R2, at launch. That keeps the privacy story simple; the planning doc’s mention of old chats in R2 is dropped.
 

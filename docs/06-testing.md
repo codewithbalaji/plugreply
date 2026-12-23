@@ -70,6 +70,7 @@ The most important tests in the project, because the database is the wall betwee
 - Discover: sitemap present, sitemap index, no sitemap (link following), `robots.txt` disallow respected, page ranking order, page limit respected.
 - Page: timeout, oversize, non-HTML, redirect to another site refused, private IP refused, unchanged hash skipped, chunks of at most 500 tokens (only a very long table row may pass it; a short page is one short chunk).
 - A website that refuses us: at the first visit, halfway, for ever, and let in again after a wait. The visits are counted: 4 to a website that always refuses, not 200. Who refused is logged, without address or text.
+- PDF: not there, not a PDF (the file is deleted), only pictures, a password, damaged, very long, in Tamil, removed while it is read. Opening files is tested with the real Supabase client against made-up answers.
 - Job finishes when every page is done, skipped or failed; alert queued once.
 - Crons: each cron handler with a fixed clock (`vi.setSystemTime`).
 - Alerts: the same `dedupe_key` sends once; lead emails within 5 minutes are batched.
@@ -80,7 +81,7 @@ Good signature; bad signature (401); timestamp 6 minutes old (401); the same eve
 
 ## End-to-end tests (Playwright)
 
-Against the local stack (`pnpm stack:start`) with the fake AI. Each test makes its own new owner, who signs in with the link from the local test mailbox, so tests never share data. CI keeps a picture of every screen, light and dark, for 7 days under the run’s “screens” file. Built so far: signing in, two stores, two bots at the same moment, and every screen of phase 1. The rest of the table joins with its features.
+Against the local stack (`pnpm stack:start:files`, which also starts Supabase Storage) with the fake AI. Each test makes its own new owner, who signs in with the link from the local test mailbox, so tests never share data. CI keeps a picture of every screen, light and dark, for 7 days under the run’s “screens” file. Built so far: signing in, two stores, two bots at the same moment, and every screen of phase 1. The rest of the table joins with its features.
 
 | Test | Steps |
 | --- | --- |
@@ -90,6 +91,7 @@ Against the local stack (`pnpm stack:start`) with the fake AI. Each test makes i
 | Lead | Answer 2 questions, fill the lead form, see it in Enquiries, download the file |
 | Talk to the business | Tap WhatsApp, check the opened URL; leave a message, see it in Chats |
 | An answer | A website that doesn’t open, Add an answer, see it Learned, and the search finds it; change it, remove it. Another owner can’t. The search is asked from the test with the secret key, never from the browser |
+| A PDF | Upload a small PDF, see it Learned, and the search finds it; a picture called .pdf is refused; remove the PDF. Another owner can’t do any of it, and no sign-in opens the file. An upload address takes one PDF, once |
 | Teach from a chat | From the doesn’t-know chat, Add an answer, ask again, get that answer |
 | Message limit | Seed usage at 99 of 100, send 2 messages, second shows contact options, Home shows the red banner |
 | Wrong site | Load the widget on a second local origin not in the list: no button |
