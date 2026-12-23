@@ -16,6 +16,17 @@ const visitorRequests = 16;
 // inside the free CPU time. Split the page into two messages if real pages turn out longer.
 const maxChunks = 100;
 
+const letters = (count: number) =>
+  new RegExp(`(?:[\\p{L}\\p{M}\\p{N}][^\\p{L}\\p{M}\\p{N}]*){${count}}`, "u");
+const [letters40, letters20] = [letters(40), letters(20)];
+
+/**
+ * 40 letters, about one line. Vowel signs count, or Hindi and Tamil would need longer lines than
+ * English. Half is enough with a few digits: a phone number, a price or opening hours.
+ */
+export const hasEnoughWords = (text: string) =>
+  letters40.test(text) || (letters20.test(text) && /(?:\p{N}\P{N}*){3}/u.test(text));
+
 /** Reads one page and saves its pieces. Safe to run twice. */
 export async function page(
   message: Extract<LearnMessage, { type: "page" }>,
@@ -77,11 +88,12 @@ export async function page(
     const title = await readTitle(opened.body);
     const file = { name: "page.html", type: "text/html", bytes: opened.body };
     const markdown = await ai.toMarkdown(file);
-    // The title is always there, also on a page that is empty without JavaScript.
-    const belowTitle = markdown.replace(/^---\n[\s\S]*?\n---(\n|$)/, "");
-    if (!/[\p{L}\p{N}]/u.test(belowTitle)) return close("failed", "no_text");
     const text = pageText(markdown);
     const contentHash = await sha256(`${embedModel}\n${chunkVersion}\n${text}`);
+    // The title is always there, also on a page that is empty without JavaScript.
+    const top = pageText(/^---\n[\s\S]*?\n---(\n|$)/.exec(markdown)?.[0] ?? "");
+    // A learned page keeps its old text, whatever this rule thinks of the new one.
+    if (!hasEnoughWords(text.slice(top.length))) return close("failed", "no_text");
     if (source.status === "learned" && source.contentHash === contentHash) {
       await store.setSourceStatus({ sourceId, status: "learned", reason: null });
     } else {

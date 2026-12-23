@@ -1,6 +1,16 @@
 import type { JobError, LearnMessage } from "@plugreply/shared/schemas/learning";
-import { websiteHost } from "@plugreply/shared/website";
-import { pageAddress, pageKey, priority, sitemapAddresses } from "./addresses";
+import { noButtonPlace, websiteHost } from "@plugreply/shared/website";
+import {
+  group,
+  listRank,
+  ordinary,
+  originalKey,
+  pageAddress,
+  pageKey,
+  priority,
+  product,
+  sitemapAddresses,
+} from "./addresses";
 import { type Deps, TryAgain } from "./deps";
 import { createVisitor, type Opened } from "./fetch-page";
 import { businessName, readHtml } from "./read-html";
@@ -12,6 +22,7 @@ const visitorRequests = 25;
 const maxPages = 2000;
 const maxBlocked = 50;
 const maxSitemaps = 10;
+const maxGroups = 10; // collections and categories that come before the products
 const maxFollowed = 20;
 const maxFollowedBytes = 4 * 1024 * 1024; // reading links in more than this could use up the CPU time
 const batchSize = 100;
@@ -39,8 +50,11 @@ export async function discover(
     return fail(round > 0 ? "refused" : "website_closed");
   };
 
+  const elsewhere = (host = "") => fail(noButtonPlace(host) ?? "other_site", host);
+
   const site = websiteHost(job.websiteUrl);
   if (!site) return fail("website_closed");
+  if (noButtonPlace(site)) return elsewhere(site); // from before the form refused it
   const hasPages = job.status === "running";
   const visitor = createVisitor({ ...deps.visits, site, requests: visitorRequests, hasPages });
   const openRobots = (from: URL) => visitor.open(new URL("/robots.txt", from).href, "robots");
@@ -93,7 +107,7 @@ export async function discover(
       robots = answer;
     }
   }
-  if (!robots.ok && robots.reason === "other_site") return fail("other_site", robots.host);
+  if (!robots.ok && robots.reason === "other_site") return elsewhere(robots.host);
   let rules = rulesFrom(robots);
   if (!rules) return closed();
 
@@ -113,7 +127,7 @@ export async function discover(
         bytes = opened.body.byteLength;
         homePage = await readHtml(opened.body);
       }
-    } else if (opened.reason === "other_site") return fail("other_site", opened.host);
+    } else if (opened.reason === "other_site") return elsewhere(opened.host);
     else if (opened.no) return fail("refused");
     else if (opened.retry) return closed();
     // A home page that is too big doesn't stop us from reading the others.
@@ -122,10 +136,10 @@ export async function discover(
 
   const { allows } = rules;
 
-  const pages = new Map<string, URL>();
-  const add = (href: string, from: string | URL = home) => {
+  const pages = new Map<string, { url: URL; rank?: number }>();
+  const add = (href: string, from: string | URL = home, rank?: number) => {
     const url = pages.size < maxPages ? pageAddress(href, from, home) : undefined;
-    if (url && !pages.has(pageKey(url))) pages.set(pageKey(url), url);
+    if (url && !pages.has(pageKey(url))) pages.set(pageKey(url), { url, rank });
   };
   add("/");
 
@@ -136,13 +150,32 @@ export async function discover(
     return refusals === maxRefusals;
   };
 
-  // The list grows while we walk it: a sitemap can point to other sitemaps.
-  const sitemaps = new Set(rules.sitemaps);
+  // Grows while we open them: a sitemap can point to other sitemaps.
+  type List = { address: string; rank: number };
+  const lists: List[] = [];
+  const known = new Set<string>();
+  const addLists = (addresses: string[], fromRobots = false) => {
+    for (const address of addresses) {
+      if (known.has(address) || !URL.canParse(address)) continue;
+      known.add(address);
+      const rank = listRank(address);
+      // robots.txt names the whole list, whatever it is called. Only an index names one of each kind.
+      lists.push({ address, rank: fromRobots && rank === group ? ordinary : rank });
+    }
+    // Lists of pages first: a shop's thousands of products would leave no room for them.
+    lists.sort((a, b) => b.rank - a.rank);
+  };
   const usual = new URL("/sitemap.xml", home);
-  if (allows(usual)) sitemaps.add(usual.href);
-  let opened = 0;
-  for (const address of sitemaps) {
-    if (opened++ === maxSitemaps) break;
+  addLists(allows(usual) ? [...rules.sitemaps, usual.href] : rules.sitemaps, true);
+  let hasProducts = false;
+  for (let left = maxSitemaps; left > 0; left--) {
+    // The last opening is kept for a list of products, or a shop with many lists would have none.
+    const first: number =
+      left > 1 || hasProducts ? -1 : lists.findIndex(({ rank }) => rank === product);
+    const [list]: List[] = lists.splice(Math.max(first, 0), 1);
+    if (!list) break;
+    const { address, rank } = list;
+    hasProducts ||= rank === product;
     const sitemap = await visitor.open(address, "sitemap");
     if (isRefused(sitemap)) return fail("refused");
     if (!sitemap.ok) {
@@ -152,12 +185,8 @@ export async function discover(
     }
     const xml = new TextDecoder().decode(sitemap.body);
     const found = sitemapAddresses(xml, maxPages);
-    if (xml.includes("<sitemapindex")) {
-      // Lists of pages first: a shop's thousands of products would leave no room for them.
-      const isPages = (child: string) => Number(child.includes("page"));
-      found.sort((a, b) => isPages(b) - isPages(a));
-      for (const child of found.slice(0, maxSitemaps)) sitemaps.add(child);
-    } else for (const href of found) add(href);
+    if (xml.includes("<sitemapindex")) addLists(found);
+    else for (const href of found) add(href, home, rank);
   }
 
   if (pages.size <= 1 && homePage) {
@@ -168,7 +197,8 @@ export async function discover(
       for (const href of page.links) add(href, from);
     };
     addLinks(homePage, home);
-    const follow = [...pages.values()].slice(1).filter(allows).slice(0, maxFollowed);
+    const links = [...pages.values()].slice(1).map(({ url }) => url);
+    const follow = links.filter(allows).slice(0, maxFollowed);
     for (const url of follow) {
       if (visitor.left === 0 || bytes > maxFollowedBytes) break;
       const page = await visitor.open(url.href, "page");
@@ -181,10 +211,19 @@ export async function discover(
   // Shopify's own policy pages are in no list, and hold the most-asked answers.
   if (homePage?.shopify) for (const name of shopifyPolicies) add(`/policies/${name}`);
 
-  const ranked = [...pages.values()]
-    .map((url) => ({
+  let groups = 0;
+  const place = (key: string, url: URL, rank?: number) => {
+    if (key === "") return 100;
+    // The same page in another language goes last: 50 different pages say more.
+    const original = originalKey(key);
+    if (original !== key && pages.has(original)) return -1;
+    const value = priority(url, rank);
+    return value === group && ++groups > maxGroups ? product - 1 : value;
+  };
+  const ranked = [...pages]
+    .map(([key, { url, rank }]) => ({
       url: url.href,
-      priority: pageKey(url) === "" ? 100 : priority(url),
+      priority: place(key, url, rank),
       blocked: !allows(url),
     }))
     .sort((a, b) => b.priority - a.priority);

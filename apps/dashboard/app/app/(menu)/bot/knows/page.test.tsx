@@ -107,7 +107,7 @@ test("each page has its status and reason in plain words, and text of a website 
     `${attack}https://a.in/1Learned`,
     "Page 2https://a.in/2LearnedNot updated last time. This page didn't open.",
     "Page 3https://a.in/3SkippedYour website asks us not to read this page.",
-    "https://a.in/4Couldn't readWe found no words on this page.",
+    "https://a.in/4Couldn't readWe found almost no words on this page.",
     "Page 5https://a.in/5Waiting",
   ]);
   const steps = list.mock.calls[0]?.[0].steps;

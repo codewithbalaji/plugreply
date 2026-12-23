@@ -194,7 +194,7 @@ create table public.sources (
   faq_question text check (char_length(faq_question) <= 300),
   faq_answer text check (char_length(faq_answer) <= 2000),
   content_hash text,                           -- sha-256 of the cleaned text; skip re-learning if unchanged
-  priority integer not null default 0,         -- higher = learn first (home, policies, sitemap order)
+  priority integer not null default 0,         -- higher = learn first (home, policies, other pages, products, posts, copies in other languages)
   status text not null default 'pending'
     check (status in ('pending','learned','skipped','failed')),
   status_reason text,                          -- a code (SourceReason in packages/shared); the screens turn it into words

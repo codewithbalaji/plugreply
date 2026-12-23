@@ -1,13 +1,14 @@
 import { z } from "zod";
-import { websiteHost } from "../website";
+import { noButton, noButtonPlace, websiteHost } from "../website";
 
 /** What the owner typed. It comes out as a bare host. */
 const website = z.string().transform((typed, context) => {
   const host = websiteHost(typed);
-  if (host) return host;
+  const place = host && noButtonPlace(host);
+  if (host && !place) return host;
   context.addIssue({
     code: "custom",
-    message: "Enter a website like yourbusiness.in",
+    message: place ? noButton[place] : "Enter a website like yourbusiness.in",
   });
   return z.NEVER;
 });
