@@ -423,7 +423,7 @@ Without these the deploy fails, and dev keeps its old version.
 
 **Before pull request H**
 
-- [ ] **Resend:** API Keys, Create. Permission: Sending access. Domain: `plugreply.bkads.in`. Save it in Cloudflare on `plugreply-learn-dev` as `RESEND_API_KEY`
+- [x] **Resend:** API Keys, Create. Permission: Sending access. Domain: `plugreply.bkads.in`. Save it in Cloudflare on `plugreply-learn-dev` as `RESEND_API_KEY`
 
 **During the phase**
 
