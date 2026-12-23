@@ -1,6 +1,7 @@
 import { parseEnv } from "@plugreply/shared/env";
 import { expect, test } from "vitest";
 import dashboard from "../../../apps/dashboard/wrangler.jsonc?raw";
+import fileHeaders from "../_headers?raw";
 import { settings } from "../src/env";
 import config from "../wrangler.jsonc?raw";
 import { dev } from "./fakes";
@@ -45,4 +46,10 @@ test("dev's own settings have no address of a computer and no test key", () => {
 
 test("Cloudflare's own line for each request is off, here and in the dashboard", () => {
   for (const file of [config, dashboard]) expect(file).toContain('"invocation_logs": false');
+});
+
+test("Cloudflare sends the button and the window itself, for free", () => {
+  expect(config).toContain('"assets": { "directory": "../../apps/widget/dist" }');
+  expect(config).not.toMatch(/"run_worker_first"|"cache"/); // then every file would count as a request
+  expect(fileHeaders).toMatch(/\/v1\/loader\.js\n {2}Cache-Control: public, max-age=300\n/);
 });

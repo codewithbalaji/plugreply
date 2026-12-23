@@ -67,7 +67,7 @@ Served by `workers/chat-api` with Hono. The chat window page and the API share o
 
 ### GET /v1/loader.js
 
-Static file, under 10 KB gzipped, `Cache-Control: public, max-age=300`. Older versions stay at `/v1/loader.<hash>.js` with a one-year cache so a bad release can be rolled back by repointing `/v1/loader.js`. The script reads `data-bot` from its own tag; missing or malformed means it does nothing and logs one console warning.
+Static file, under 10 KB gzipped, `Cache-Control: public, max-age=300` (`workers/chat-api/_headers`). Cloudflare sends it, and `/window/window.js` and `/window/window.css`, without starting the Worker, so they are free. The files belong to a version of the chat Worker: rolling that back brings the old button back too. The script reads `data-bot` from its own tag; missing or malformed means it does nothing and logs one console warning.
 
 Optional tag attributes: `data-position='left|right'` (overrides the bot setting), `data-open='true'` (opens on load, for a contact page). Nothing else is configurable from the tag, so owners don’t need to edit code after install.
 

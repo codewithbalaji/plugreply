@@ -1,0 +1,5 @@
+# Cloudflare sends these with the files of apps/widget/dist. wrangler.jsonc puts this file there.
+/v1/loader.js
+  Cache-Control: public, max-age=300
+/*
+  X-Content-Type-Options: nosniff

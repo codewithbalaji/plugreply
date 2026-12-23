@@ -6,6 +6,11 @@
       "env": ["VERSION", "NEXT_PUBLIC_*"],
       "outputs": [".next/**", "!.next/cache/**", ".open-next/**", "dist/**"]
     },
+    "@plugreply/chat-api#build": {
+      "dependsOn": ["^build", "@plugreply/widget#build"],
+      "env": ["VERSION"],
+      "outputs": ["dist/**"]
+    },
     "typecheck": {},
     "dev": { "cache": false, "persistent": true }
   }

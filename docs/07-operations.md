@@ -118,7 +118,7 @@ Worker names: `plugreply-dashboard`, `plugreply-chat`, `plugreply-learn`, each w
 }
 ```
 
-The chat API’s config adds `assets` for the widget build (`apps/widget/dist`), the address `chat.plugreply.com` once the domain exists, and producers only. This Cloudflare account also runs Balaji’s other websites, which share its free limits; check whether they use cron triggers before phase 2 adds any. The Free plan’s 5 cron triggers are per account, so dev and prod together use 6 if both run crons: dev’s learning worker runs only `*/5` and `30 21` (no daily summary), keeping the total at 5.
+The chat API’s config adds `assets` for the widget build (`apps/widget/dist`), which `wrangler` builds itself before every `dev` and `deploy` and gives the headers of `workers/chat-api/_headers`, the address `chat.plugreply.com` once the domain exists, and producers only. This Cloudflare account also runs Balaji’s other websites, which share its free limits; check whether they use cron triggers before phase 2 adds any. The Free plan’s 5 cron triggers are per account, so dev and prod together use 6 if both run crons: dev’s learning worker runs only `*/5` and `30 21` (no daily summary), keeping the total at 5.
 
 The dashboard serves pages made at build time from its static files (OpenNext’s static assets cache), so they use almost none of the 10 ms CPU limit. Those pages change only with a deploy; a page that must refresh by itself needs the R2 cache.
 
@@ -150,9 +150,9 @@ Order for every release, done by `deploy-prod.yml`:
    Before real owners use PlugReply, a change that starts to refuse something goes out in two releases: first the new columns and the screen that fills them, then the refusal.
    With both in one release, as for the tick box on dev, owners can’t start learning until the new dashboard is live, or at all if its deploy fails.
 3. Learning worker, then chat API, then dashboard.
-4. Widget files: the new loader is uploaded under its hash name first; `/v1/loader.js` is switched last.
+4. The button and the window go online together with the chat API: they are files of the same version.
 5. Smoke test: health endpoints, config for the demo bot, one preview chat with the demo bot.
-6. If the smoke test fails: `wrangler rollback` for each Worker (Cloudflare keeps earlier versions) and repoint the loader. Migrations aren’t rolled back; the expand-only rule makes that safe.
+6. If the smoke test fails: `wrangler rollback` for each Worker (Cloudflare keeps earlier versions). The chat API’s brings back its button and window too. Migrations aren’t rolled back; the expand-only rule makes that safe.
 
 Commands in the root `package.json`. The ones for tests in a browser, the widget, AI evaluation and volume data come with their features:
 
