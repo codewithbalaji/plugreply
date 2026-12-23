@@ -127,7 +127,7 @@ The dashboard serves pages made at build time from its static files (OpenNext’
 | `deploy-prod.yml` | Manual (`workflow_dispatch`) or a tag `v*` | Same for prod, after a backup (from phase 6). GitHub Free has no approval step for private repos, so a manual run asks you to type `prod` |
 | `backup.yml` | Nightly 20:30 UTC (2 AM India) | `pg_dump` prod, encrypt with `age`, upload to the R2 backups bucket, keep 14 daily + 8 weekly |
 | `keepalive.yml` | Every 3 days | One query to dev so the free project isn’t paused after a week idle |
-| `evals.yml` | Manual (`workflow_dispatch`) | The search score (docs/06), on a database that lives only for that run. Needs the secret `WORKERS_AI_TOKEN`, a Cloudflare token that can only use Workers AI |
+| `evals.yml` | Manual (`workflow_dispatch`) | The search score or the answer score (docs/06), on a database that lives only for that run. It asks which score, which AI and how many questions. Needs the secret `WORKERS_AI_TOKEN`, a Cloudflare token that can only use Workers AI |
 
 Prod stays awake from real traffic once businesses use it; before that, the uptime monitor’s deep health check (one query every 5 minutes) keeps it active.
 
@@ -161,7 +161,8 @@ Commands in the root `package.json`. The ones for tests in a browser, the widget
 | `pnpm db:reset` | Recreate local DB with seed |
 | `pnpm db:types` | Regenerate `database.types.ts` |
 | `pnpm db:seed:volume` | 10,000 chats for speed checks |
-| `pnpm evals` | AI evaluation against dev |
+| `pnpm evals search.eval` | The search score, on the local database |
+| `EVAL_MODEL=… EVAL_ROUND=short pnpm evals answers.eval` | The answer score of one AI (docs/06). Run `pnpm db:reset` between two scores |
 | `pnpm build:widget` | Build loader and window, check size |
 
 ## Watching it
