@@ -291,20 +291,29 @@ export function learnFaq(
   });
 }
 
+/** The browser picks `sourceId`. Gives the key for the file: the first one, when that PDF was started before. */
 export function addPdf(
   db: Db,
-  pdf: { accountId: string; botId: string; title: string; fileKey: string; fileSize: number },
+  pdf: {
+    accountId: string;
+    botId: string;
+    sourceId: string;
+    title: string;
+    fileKey: string;
+    fileSize: number;
+  },
 ): Promise<string> {
   return call(db, "add_pdf", {
     p_account_id: pdf.accountId,
     p_bot_id: pdf.botId,
+    p_source_id: pdf.sourceId,
     p_title: pdf.title,
     p_file_key: pdf.fileKey,
     p_file_size: pdf.fileSize,
   });
 }
 
-/** The file came, or the owner tries again. False when it is learned already. */
+/** The file came, or the owner tries again. False when it is learned already, or still waits. */
 export function retryPdf(
   db: Db,
   { accountId, sourceId }: { accountId: string; sourceId: string },
@@ -315,9 +324,16 @@ export function retryPdf(
 export async function getPdf(
   db: Db,
   { sourceId }: { sourceId: string },
-): Promise<{ fileKey: string; title: string; isLearned: boolean } | undefined> {
+): Promise<{ fileKey: string; title: string; isLearned: boolean; isWaiting: boolean } | undefined> {
   const [row] = await call(db, "get_pdf", { p_source_id: sourceId });
-  return row && { fileKey: row.file_key, title: row.title, isLearned: row.is_learned };
+  return (
+    row && {
+      fileKey: row.file_key,
+      title: row.title,
+      isLearned: row.is_learned,
+      isWaiting: row.is_waiting,
+    }
+  );
 }
 
 /** False when it is learned meanwhile, or gone. */
@@ -341,9 +357,9 @@ export function learnPdf(
   });
 }
 
-/** Files of removed PDFs whose upload address doesn't work any longer. */
-export function oldFiles(db: Db, { accountId }: { accountId: string }): Promise<string[]> {
-  return call(db, "old_files", { p_account_id: accountId });
+/** Files of removed PDFs. One can arrive after it was deleted, so they stay on this list for 3 hours. */
+export function filesToRemove(db: Db, { accountId }: { accountId: string }): Promise<string[]> {
+  return call(db, "files_to_remove", { p_account_id: accountId });
 }
 
 /** Call it when these files are really gone. */

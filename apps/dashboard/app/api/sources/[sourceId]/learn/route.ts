@@ -1,4 +1,6 @@
 import { retryFaq, retryPdf } from "@plugreply/db/functions";
+import { AppError } from "@plugreply/shared/errors";
+import { clearFiles, inPdfWords } from "../../../../../lib/files";
 import { learnAnswer, learnPdf, secretDb } from "../../../../../lib/learning";
 import { idFrom, ownAccount, ownerRoute } from "../../../../../lib/owner-route";
 
@@ -12,12 +14,16 @@ export function POST(request: Request, { params }: { params: Promise<{ sourceId:
       .eq("id", sourceId)
       .maybeSingle();
     if (error) throw error;
-    const isPdf = data?.type === "pdf";
-    // The database refuses one of another account, and a page.
-    const retry = isPdf ? retryPdf : retryFaq;
-    if (await retry(secretDb(), { accountId: await ownAccount(supabase), sourceId })) {
-      await (isPdf ? learnPdf : learnAnswer)(sourceId);
+    const accountId = await ownAccount(supabase);
+    if (!data) {
+      await clearFiles(accountId); // a PDF removed while it was sent: its file has arrived since
+      throw new AppError("NOT_FOUND", "We couldn't find that. It may have been removed.");
     }
+    // The database refuses one of another account, and a page.
+    if (data.type === "pdf") {
+      const isSent = await retryPdf(secretDb(), { accountId, sourceId }).catch(inPdfWords);
+      if (isSent) await learnPdf(sourceId);
+    } else if (await retryFaq(secretDb(), { accountId, sourceId })) await learnAnswer(sourceId);
     return {};
   });
 }

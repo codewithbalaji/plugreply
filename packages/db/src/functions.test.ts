@@ -98,11 +98,12 @@ test("saving, trying again and failing an answer say whether there is something 
 });
 
 test("a PDF's file, pieces and reason go the way the database reads them", async () => {
-  const row = { file_key: "pdf/a1/1.pdf", title: "Prices", is_learned: false };
+  const row = { file_key: "pdf/a1/1.pdf", title: "Prices", is_learned: false, is_waiting: true };
   expect(await getPdf(answering(200, [row]).db, { sourceId: "s1" })).toEqual({
     fileKey: "pdf/a1/1.pdf",
     title: "Prices",
     isLearned: false,
+    isWaiting: true,
   });
   expect(await getPdf(answering(200, []).db, { sourceId: "s1" })).toBeUndefined();
 

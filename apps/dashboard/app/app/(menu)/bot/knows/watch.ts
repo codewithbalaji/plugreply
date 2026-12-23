@@ -23,6 +23,8 @@ export function useWatch<Item extends Row>() {
     return Date.now() - start;
   };
   return {
+    /** For one that only counts from when this screen saw it. */
+    watched,
     sent: (id: string) => since.current.set(id, Date.now()),
     /** With the clock too, for one that waited before this screen was open. */
     waited: (row: Item) => Math.max(watched(row), Date.now() - Date.parse(row.updated_at)),

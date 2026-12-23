@@ -7,11 +7,11 @@ import { Progress } from "@plugreply/ui/progress";
 import { FileText, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useOwner } from "../../../../../components/Owner";
+import { useUpload } from "../../../../../components/Upload";
 import { send } from "../../../../../lib/send";
 import { supabase } from "../../../../../lib/supabase";
 import { ListView, pageSize, useList } from "./list";
 import { RemoveBox } from "./RemoveBox";
-import type { useUpload } from "./upload";
 import { lateMs, slowMs, useWatch } from "./watch";
 
 // The database gives the place back after this, because the upload address stops working.
@@ -53,17 +53,21 @@ async function read(botId: string, from: number) {
 type Pdf = NonNullable<Awaited<ReturnType<typeof read>>>["rows"][number];
 
 /** The PDFs the owner uploaded, and the one that is on its way. */
-export function Pdfs({ upload }: { upload: ReturnType<typeof useUpload> }) {
+export function Pdfs() {
   const { bot } = useOwner();
+  const upload = useUpload();
   const watch = useWatch<Pdf>();
   const mine = upload.now?.sourceId;
   const isUploading = (pdf: Pdf) => pdf.status_reason === "uploading";
+  // A phone's wrong clock must not say that an upload has stopped while it is on its way.
+  const waited = (pdf: Pdf) => (isUploading(pdf) ? watch.watched(pdf) : watch.waited(pdf));
   const pdfs = useList((from) => read(bot?.id ?? "", from), {
     // An upload on another screen that takes this long has stopped, so there is nothing to wait for.
     poll: ({ rows }) =>
-      watch.next(rows.filter((pdf) => !isUploading(pdf) || watch.waited(pdf) < slowUploadMs)),
+      watch.next(rows.filter((pdf) => !isUploading(pdf) || waited(pdf) < slowUploadMs)),
   });
   const [removing, setRemoving] = useState<Pdf>();
+  const [fileLeft, setFileLeft] = useState(false);
   const { list } = pdfs;
   const isFull = !!list && list.used >= list.max;
   const picker = useRef<HTMLInputElement>(null);
@@ -109,6 +113,12 @@ export function Pdfs({ upload }: { upload: ReturnType<typeof useUpload> }) {
         </div>
       )}
       {isFull && !upload.isBusy && <p>Your plan is full. Remove a PDF to add a new one.</p>}
+      {fileLeft && (
+        <p role="alert">
+          Your bot forgot the PDF, but we couldn't delete its file yet. We'll try again the next
+          time you add or remove a PDF.
+        </p>
+      )}
       {upload.now && <UploadCard now={upload.now} />}
       <ListView
         of={pdfs}
@@ -130,7 +140,7 @@ export function Pdfs({ upload }: { upload: ReturnType<typeof useUpload> }) {
             <PdfRow
               key={pdf.id}
               pdf={pdf}
-              waited={watch.waited(pdf)}
+              waited={waited(pdf)}
               sent={() => {
                 watch.sent(pdf.id);
                 pdfs.reload();
@@ -146,8 +156,9 @@ export function Pdfs({ upload }: { upload: ReturnType<typeof useUpload> }) {
           sourceId={removing.id}
           name={removing.title ?? ""}
           note="We delete the file too."
-          close={(changed) => {
+          close={(changed, isLeft = false) => {
             setRemoving(undefined);
+            setFileLeft(isLeft);
             if (changed) pdfs.reload();
           }}
         />
@@ -197,7 +208,9 @@ const failed = (help: string, again = false): State => ({
 const failures: Partial<Record<PdfReason, State>> = {
   not_uploaded: unfinished,
   not_a_pdf: failed("This file isn't a PDF. Remove it and choose another one."),
-  locked: failed("This PDF has a password. Save it without one, then upload it again."),
+  locked: failed(
+    "This PDF may have a password. If it does, save it without one and upload it again. If it holds only pictures, type the important parts as answers.",
+  ),
   no_text: failed(
     "We couldn't read text in this PDF. It may hold only pictures. Type the important parts as answers.",
   ),

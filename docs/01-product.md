@@ -168,7 +168,7 @@ The last rule is part of every prompt and isn’t an owner setting; it is shown 
 
 An answer is Waiting, Learned, Not learned, or Not updated: the bot still uses the old text of a changed answer. While it waits it says “Your bot will use this within a minute.”, and after a minute “This is taking a bit longer.” Anything that went wrong, or that takes longer than 2 minutes, gets Try again. A new answer that isn’t saved yet is kept while the owner stays on the screen, also when the box is closed.
 
-A PDF goes from the phone straight to where files are kept, with the progress on screen: “Uploading: 41%. Keep PlugReply open until it’s done.” Then it is Waiting, Learned, Couldn’t read (with the reason) or Not finished (the upload stopped). An upload that stops gives its place in the plan back at once, or after 2 hours when the phone lost its internet. Removing a PDF deletes the file too.
+A PDF goes from the phone straight to where files are kept, with the progress on screen: “Uploading: 41%. Keep PlugReply open until it’s done.” Then it is Waiting, Learned, Couldn’t read (with the reason) or Not finished (the upload stopped). An upload that stops gives its place in the plan back at once, or after 2 hours when the phone lost its internet. Removing a PDF deletes the file too. In 24 hours an account can start or try again 20 more PDFs than its plan holds (22 / 40 / 120): “You’ve uploaded or tried again many times today. Please go on tomorrow.”
 
 These limits other than messages are open, like prices; answer limits are new in this doc.
 

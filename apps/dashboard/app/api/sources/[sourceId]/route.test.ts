@@ -43,25 +43,34 @@ test("a page is removed with the signed-in owner's own account", async () => {
 const file = "pdf/account-a/1.pdf";
 const removed = ["delete_source", { p_account_id: "account-a", p_source_id: sourceId }];
 
+const files = ["pdf/account-a/old.pdf", file];
+
 test("a PDF's file is deleted too, and older ones once more", async () => {
   functions.delete_source = file;
-  functions.old_files = ["pdf/account-a/old.pdf"];
-  expect((await remove()).status).toBe(200);
+  functions.files_to_remove = files;
+  expect(await (await remove()).json()).toEqual({ fileLeft: false });
   expect(called()).toEqual([
     removed,
-    ["DELETE private-files", { prefixes: [file] }],
-    ["old_files", { p_account_id: "account-a" }],
-    ["DELETE private-files", { prefixes: ["pdf/account-a/old.pdf"] }],
-    ["forget_files", { p_account_id: "account-a", p_file_keys: ["pdf/account-a/old.pdf"] }],
+    ["files_to_remove", { p_account_id: "account-a" }],
+    ["DELETE private-files", { prefixes: files }],
+    ["forget_files", { p_account_id: "account-a", p_file_keys: files }],
   ]);
 });
 
-test("when the file can't be deleted the PDF is gone all the same, and its name is kept for later", async () => {
+test("deleting the file is tried a second time at once", async () => {
+  functions.delete_source = file;
+  functions.files_to_remove = files;
+  storage.broken = 1;
+  expect(await (await remove()).json()).toEqual({ fileLeft: false });
+  expect(called().filter(([name]) => name === "DELETE private-files")).toHaveLength(2);
+});
+
+test("when the file can't be deleted we say so, and its name is kept for later", async () => {
   const log = vi.spyOn(console, "error").mockImplementation(() => {});
   functions.delete_source = file;
-  functions.old_files = ["pdf/account-a/old.pdf"];
-  storage.broken = true;
-  expect((await remove()).status).toBe(200);
+  functions.files_to_remove = files;
+  storage.broken = 2;
+  expect(await (await remove()).json()).toEqual({ fileLeft: true });
   expect(called().map(([name]) => name)).not.toContain("forget_files");
   expect(log.mock.calls.join()).toContain("files_not_removed");
   expect(log.mock.calls.join()).not.toContain("account-a");

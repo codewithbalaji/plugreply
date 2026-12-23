@@ -33,7 +33,8 @@ create table public.accounts (
   alert_settings jsonb not null default '{"lead":true,"handover":true,"daily_summary":false}',
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  deleted_at timestamptz -- set when the owner deletes the account
+  deleted_at timestamptz, -- set when the owner deletes the account
+  pdf_uses timestamptz[] not null default '{}' -- PDFs started or read again in the last 24 hours, see use_pdf
 );
 create trigger set_updated_at before update on public.accounts
   for each row execute function public.set_updated_at();

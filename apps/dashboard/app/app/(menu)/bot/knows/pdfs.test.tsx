@@ -1,6 +1,8 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { OwnerGate } from "../../../../../components/Owner";
+import { UploadProvider } from "../../../../../components/Upload";
 import { answers, getSession, type Query, step } from "../../../../../test/fake-db";
 import Knows from "./page";
 
@@ -21,12 +23,23 @@ const row = (id: string, more: Partial<Record<string, string | null>> = {}) => (
   updated_at: ago(600),
   ...more,
 });
+const uploading = (id: string, seconds = 0) =>
+  row(id, { status: "pending", status_reason: "uploading", updated_at: ago(seconds) });
 let rows: ReturnType<typeof row>[];
 let max: number;
 const list = vi.fn<(query: Query) => object>();
 const used = vi.fn<(query: Query) => object>();
-const server = vi.fn<(method: string, path: string) => Response | Promise<Response>>();
+const server =
+  vi.fn<
+    (method: string, path: string, body: { sourceId?: string }) => Response | Promise<Response>
+  >();
+/** Whether a row is still there, for the phone that sends its file. */
+let isThere: boolean;
+const id = "new";
+// The browser picks a new id for each file. In the tests they are "new", "new2" and so on.
 const asked = () => server.mock.calls.map(([method, path]) => `${method} ${path}`);
+const bodies = () =>
+  server.mock.calls.filter(([, path]) => path === "/api/uploads/pdf").map(([, , body]) => body);
 
 /** The browser's upload, which a test moves by hand. */
 class FakeUpload {
@@ -78,7 +91,13 @@ beforeEach(() => {
   answers.bots = () => ({ data: [bot] });
   answers.jobs = () => ({ data: [] });
   answers.accounts = () => ({ data: { plans: { max_pages: 50, max_faqs: 50, max_pdfs: max } } });
+  isThere = true;
+  let ids = 0;
+  vi.spyOn(crypto, "randomUUID").mockImplementation(
+    () => `${id}${++ids > 1 ? ids : ""}` as ReturnType<typeof crypto.randomUUID>,
+  );
   answers.sources = (query) => {
+    if (step(query, "maybeSingle")) return { data: isThere ? { id } : null };
     if (!query.steps.some((s) => s[1] === "type" && s[2] === "pdf")) return { data: [], count: 0 };
     return step(query, "range") ? list(query) : used(query);
   };
@@ -87,12 +106,15 @@ beforeEach(() => {
     return { data: rows.slice(from, to + 1), count: rows.length };
   });
   used.mockImplementation(() => ({ count: rows.length }));
-  server.mockImplementation((_, path) => {
-    if (path !== "/api/uploads/pdf") return Response.json({});
-    rows.unshift(row("new", { status: "pending", status_reason: "uploading", updated_at: ago(0) }));
-    return Response.json({ sourceId: "new", uploadUrl: "https://files.test/new?token=t" });
+  server.mockImplementation((method, path, { sourceId = "" }) => {
+    if (method === "DELETE") rows = rows.filter((row) => !path.endsWith(`/${row.id}`));
+    if (path !== "/api/uploads/pdf") return Response.json({ fileLeft: false });
+    if (!rows.some((row) => row.id === sourceId)) rows.unshift(uploading(sourceId));
+    return Response.json({ uploadUrl: `https://files.test/${sourceId}?token=t` });
   });
-  vi.stubGlobal("fetch", (path: string, init: RequestInit) => server(String(init.method), path));
+  vi.stubGlobal("fetch", (path: string, init: RequestInit) =>
+    server(String(init.method), path, JSON.parse(String(init.body ?? "{}"))),
+  );
   vi.stubGlobal("XMLHttpRequest", FakeUpload);
 });
 afterEach(() => vi.useRealTimers());
@@ -111,14 +133,16 @@ const tab = async (name: string) => {
   fireEvent.click(screen.getByRole("tab", { name }));
   await pass();
 };
+const app = (screen: ReactNode) => (
+  <OwnerGate>
+    <UploadProvider>{screen}</UploadProvider>
+  </OwnerGate>
+);
 async function open() {
-  render(
-    <OwnerGate>
-      <Knows />
-    </OwnerGate>,
-  );
+  const { rerender } = render(app(<Knows />));
   await pass();
   await tab("PDFs");
+  return (screen: ReactNode) => rerender(app(screen));
 }
 const pdf = (name = "Price list.pdf", size = 1000, type = "application/pdf") => {
   const file = new File(["%PDF-"], name, { type });
@@ -182,6 +206,77 @@ test("an upload goes on while the owner looks at another tab", async () => {
   expect(asked().at(-1)).toBe(finish);
 });
 
+test("an upload goes on while the owner looks at another screen, and shows again on return", async () => {
+  const show = await open();
+  await choose(pdf());
+  show(<p>Home</p>);
+  await act(async () => upload().upload.onprogress?.({ loaded: 1, total: 2 }));
+  show(<Knows />);
+  await pass();
+  await tab("PDFs");
+  expect(screen.getByText(/^Uploading: 50%/)).toBeDefined();
+  expect(screen.queryByText(/on another screen/)).toBeNull();
+  expect(screen.queryByRole("button", { name: "Remove PDF new" })).toBeNull();
+  show(<p>Home</p>);
+  await arrive();
+  expect(asked().at(-1)).toBe(finish);
+});
+
+test("a lost reply doesn't take a second place, and nothing is said about another screen", async () => {
+  await open();
+  server.mockImplementationOnce((_, __, { sourceId = "" }) => {
+    rows.unshift(uploading(sourceId)); // it was made, but this phone doesn't hear it
+    throw new TypeError("offline");
+  });
+  await choose(pdf());
+  expect(screen.getByRole("alert").textContent).toMatch(/Check your internet/);
+  expect(screen.queryByText(/on another screen/)).toBeNull();
+  expect(button("Upload a PDF").disabled).toBe(false);
+  await press("Try again");
+  expect(asked()).toEqual(["POST /api/uploads/pdf", "POST /api/uploads/pdf"]);
+  expect(bodies()[1]).toEqual(bodies()[0]);
+  expect(bodies()[0]).toEqual({ sourceId: id, botId: "bot-1", name: "Price list.pdf", size: 1000 });
+  expect(rows).toHaveLength(1);
+  expect(uploads).toHaveLength(1);
+});
+
+test("another file after a lost reply gives the first one's place back", async () => {
+  await open();
+  server.mockRejectedValueOnce(new TypeError("offline"));
+  await choose(pdf());
+  await choose(pdf("Menu.pdf"));
+  expect(asked()).toEqual([
+    "POST /api/uploads/pdf",
+    "DELETE /api/sources/new",
+    "POST /api/uploads/pdf",
+  ]);
+  expect(bodies()[1]?.sourceId).toBe("new2");
+});
+
+test("a PDF that is removed on another phone while it is sent stops here", async () => {
+  await open();
+  await choose(pdf());
+  await pass(10_000);
+  expect(screen.queryByRole("alert")).toBeNull();
+  isThere = false;
+  rows = [];
+  await pass(10_000);
+  expect(screen.getByRole("alert").textContent).toMatch(/was removed, so we stopped the upload/);
+  expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+  expect(asked()).toEqual(["POST /api/uploads/pdf"]);
+});
+
+test("removed just before the end, the server is told all the same, so it can delete the file", async () => {
+  await open();
+  await choose(pdf());
+  isThere = false;
+  server.mockResolvedValueOnce(Response.json({ error: { message: "Gone" } }, { status: 404 }));
+  await arrive();
+  expect(asked().at(-1)).toBe(finish);
+  expect(screen.getByRole("alert").textContent).toMatch(/was removed/);
+  expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+});
+
 test("without internet the upload gives its place back, and can start again with the same file", async () => {
   await open();
   await choose(pdf());
@@ -194,7 +289,7 @@ test("without internet the upload gives its place back, and can start again with
   expect(uploads).toHaveLength(2);
   expect(asked().filter((call) => call.startsWith("DELETE"))).toHaveLength(1);
   await arrive();
-  expect(asked().at(-1)).toBe(finish);
+  expect(asked().at(-1)).toBe("POST /api/sources/new2/learn");
 });
 
 test("when it couldn't give its place back either, that comes first the next time", async () => {
@@ -220,7 +315,25 @@ test("a refused upload is not finished, and one that stands still for a minute s
   expect(screen.queryByRole("alert")).toBeNull(); // slow is fine
   await pass(11_000);
   expect(screen.getByRole("alert").textContent).toMatch(/didn't finish/);
-  expect(asked()).not.toContain(finish);
+  expect(button("Upload a PDF").disabled).toBe(false);
+  expect(asked().join()).not.toContain("learn");
+});
+
+test("the last part gets 3 minutes, because the phone can't see it arrive", async () => {
+  await open();
+  await choose(pdf());
+  await act(async () => upload().upload.onprogress?.({ loaded: 1000, total: 1000 }));
+  await pass(170_000);
+  expect(screen.getByText("Almost done…")).toBeDefined();
+  await pass(11_000);
+  expect(screen.getByRole("alert").textContent).toMatch(/didn't finish/);
+});
+
+test("an upload that never begins stops after a minute", async () => {
+  await open();
+  await choose(pdf());
+  await pass(61_000);
+  expect(screen.getByRole("alert").textContent).toMatch(/didn't finish/);
 });
 
 test("when only the last step fails, the file isn't sent again", async () => {
@@ -245,6 +358,9 @@ test("a file that is too big or no PDF is refused before anything is sent", asyn
   expect(server).not.toHaveBeenCalled();
   await choose(pdf("Menu.PDF", 10, "")); // some phones don't say what a file is
   expect(uploads).toHaveLength(1);
+  await arrive();
+  await choose(pdf("Menu", 10)); // or have a name without an ending
+  expect(uploads).toHaveLength(2);
 });
 
 test("a full plan is said before anyone chooses a file, and by the server too", async () => {
@@ -261,6 +377,17 @@ test("a full plan is said before anyone chooses a file, and by the server too", 
   expect(steps).not.toContainEqual(["eq", "bot_id", "bot-1"]); // the plan counts all the owner's bots
 });
 
+test("the list is this bot's own, newest first, and the plan counts the other bots' PDFs too", async () => {
+  rows = [row("1")];
+  used.mockImplementation(() => ({ count: 2 }));
+  await open();
+  const { steps } = list.mock.calls[0]?.[0] ?? { steps: [] };
+  expect(steps).toContainEqual(["eq", "bot_id", "bot-1"]);
+  expect(steps).toContainEqual(["order", "created_at", { ascending: false }]);
+  expect(screen.getByText("2 of the 2 PDFs in your plan")).toBeDefined();
+  expect(button("Upload a PDF").disabled).toBe(true);
+});
+
 test("what the server says about an upload is shown", async () => {
   await open();
   const message = "Your plan is full. Remove a PDF to add a new one.";
@@ -274,7 +401,7 @@ test.each([
   [["learned", "cut_short"], "Learned", /only the first part/, false],
   [["failed", "not_uploaded"], "Not finished", /Remove it and upload the PDF again/, false],
   [["failed", "not_a_pdf"], "Couldn't read", /This file isn't a PDF\./, false],
-  [["failed", "locked"], "Couldn't read", /has a password/, false],
+  [["failed", "locked"], "Couldn't read", /may have a password/, false],
   [["failed", "no_text"], "Couldn't read", /We couldn't read text in this PDF/, false],
   [["failed", "unreadable"], "Couldn't read", /couldn't open this PDF/, true],
   [["failed", "daily_limit"], "Couldn't read", /try again tomorrow/, true],
@@ -291,7 +418,7 @@ test.each([
 });
 
 test("an upload on another screen is followed, and after a while it counts as not finished", async () => {
-  rows = [row("1", { status: "pending", status_reason: "uploading", updated_at: ago(0) })];
+  rows = [uploading("1", 16 * 60)]; // this phone's clock is 16 minutes ahead
   await open();
   expect(screen.getByText(/uploaded on another screen/)).toBeDefined();
   const loads = list.mock.calls.length;
@@ -311,8 +438,10 @@ test("a PDF that waits too long can be tried again", async () => {
   expect(screen.getByText("This is taking a bit longer.")).toBeDefined();
   expect(screen.queryByRole("button", { name: "Try again: PDF 1" })).toBeNull();
   await pass(61_000);
+  server.mockResolvedValueOnce(Response.json({ error: { message: "Too many" } }, { status: 429 }));
   await press("Try again: PDF 1");
   expect(asked()).toEqual(["POST /api/sources/1/learn"]);
+  expect(screen.getByRole("alert").textContent).toBe("Too many");
 });
 
 test("a PDF is removed with its file, after asking", async () => {
@@ -324,6 +453,20 @@ test("a PDF is removed with its file, after asking", async () => {
   await press("Remove PDF");
   expect(asked()).toEqual(["DELETE /api/sources/1"]);
   expect(screen.getByText("No PDFs yet")).toBeDefined();
+  expect(screen.queryByRole("alert")).toBeNull();
+});
+
+test("when the file couldn't be deleted yet, the owner is told", async () => {
+  rows = [row("1"), row("2")];
+  await open();
+  await press("Remove PDF 1");
+  rows = [row("2")];
+  server.mockResolvedValueOnce(Response.json({ fileLeft: true }));
+  await press("Remove PDF");
+  expect(screen.getByRole("alert").textContent).toMatch(/couldn't delete its file yet/);
+  await press("Remove PDF 2");
+  await press("Remove PDF");
+  expect(screen.queryByRole("alert")).toBeNull();
 });
 
 test("when the list can't load the owner can try again", async () => {

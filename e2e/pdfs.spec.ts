@@ -48,7 +48,7 @@ test("an owner's PDF is learned and removed with its file, and only by them", as
   expect((await direct(other, `sources?id=eq.${source.id}`)).body).toEqual([]);
   expect(await ask(other, "POST", `/api/sources/${source.id}/learn`)).toBe(404);
   expect(await ask(other, "DELETE", `/api/sources/${source.id}`)).toBe(404);
-  const begin = { botId: bot.id, name: "Bad.pdf", size: 10 };
+  const begin = { sourceId: crypto.randomUUID(), botId: bot.id, name: "Bad.pdf", size: 10 };
   expect(await ask(other, "POST", "/api/uploads/pdf", begin)).toBe(404);
   // Not even its own owner opens the file without our server.
   for (const owner of [page, other]) {
@@ -82,7 +82,8 @@ test("an upload address takes one PDF, once", async ({ browser }) => {
   await expect(page).toHaveURL(/\/app\/setup\/reading$/);
   const [bot] = (await direct(page, "bots?select=id")).body;
   const { uploadUrl } = await page.evaluate(async (botId) => {
-    const body = JSON.stringify({ botId, name: "Prices.pdf", size: 10 });
+    const sourceId = crypto.randomUUID();
+    const body = JSON.stringify({ sourceId, botId, name: "Prices.pdf", size: 10 });
     return (await fetch("/api/uploads/pdf", { method: "POST", body })).json();
   }, bot.id);
 

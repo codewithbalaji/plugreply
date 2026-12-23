@@ -243,7 +243,14 @@ export function fakeDatabase(websiteUrl = "https://priya.example.in", maxPages =
     }),
     getPdf: async ({ sourceId }: { sourceId: string }) => {
       const pdf = pdfs.get(sourceId);
-      return pdf && { fileKey: sourceId, title: pdf.title, isLearned: pdf.status === "learned" };
+      const { title, status } = pdf ?? {};
+      if (!title) return;
+      return {
+        fileKey: sourceId,
+        title,
+        isLearned: status === "learned",
+        isWaiting: status === "pending",
+      };
     },
     learnPdf: vi.fn<Deps["store"]["learnPdf"]>(async ({ sourceId, reason, chunks }) => {
       const pdf = pdfs.get(sourceId);

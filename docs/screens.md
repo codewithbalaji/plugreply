@@ -299,7 +299,7 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Shows: The PDFs with status, how many the plan allows, and how far an upload is.
 - Main action: Upload a PDF (the phone’s own file picker)
 - Data: Supabase Storage for the file, sources (type pdf), plans.
-- Rules: One upload at a time, up to 10 MB. It goes on while the owner looks at another tab or screen, but not when PlugReply is closed. A failed upload has Try again with the same file. Statuses: Uploading (on another screen), Not finished, Waiting, Learned (also when only the first part fitted), Couldn’t read, with the reason, and Try again where it can help. On a full plan the button is off: "Your plan is full. Remove a PDF to add a new one." Removing asks first and deletes the file.
+- Rules: One upload at a time, up to 10 MB. It goes on while the owner looks at another tab or screen, but not when PlugReply is closed. A failed upload has Try again with the same file. It stops when the PDF is removed on another phone. Statuses: Uploading (on another screen), Not finished, Waiting, Learned (also when only the first part fitted), Couldn’t read, with the reason, and Try again where it can help. On a full plan the button is off: "Your plan is full. Remove a PDF to add a new one." Removing asks first and deletes the file; when that fails, the owner reads that we’ll try again.
 
 ### Your bot: look
 - Route: /app/bot/look

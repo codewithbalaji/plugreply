@@ -5,8 +5,9 @@ import type { PdfReason } from "@plugreply/shared/schemas/learning";
 import type { Deps } from "./deps";
 import { hasEnoughWords } from "./page";
 
-// shortcut: a longer PDF is cut here, so one message stays inside the free CPU time. About 40,000 tokens, or
-// 50 full pages. Read it in several messages if owners need more. The screen says that it was cut.
+// shortcut: a longer PDF is cut here, to keep the work of one message small. About 40,000 tokens, or 50 full
+// pages. How much CPU time that takes on Cloudflare isn't measured yet. Read it in several messages if owners
+// need more. The screen says that it was cut.
 const maxLetters = 200_000;
 const maxChunks = 100;
 
@@ -18,8 +19,13 @@ const isPdf = (bytes: ArrayBuffer) =>
   /^(?:\s|\0|\u00ef\u00bb\u00bf)*%PDF-/.test(letters(bytes, 0, 1024));
 
 /** Also true for a PDF that only can't be printed, so it explains a failure and never causes one. */
-const isLocked = (bytes: ArrayBuffer) =>
-  [letters(bytes, 0, 4096), letters(bytes, -4096)].some((part) => part.includes("/Encrypt"));
+const isLocked = (bytes: ArrayBuffer) => {
+  const part = 1024 * 1024; // not all at once: as letters a file takes up more memory
+  for (let at = 0; at < bytes.byteLength; at += part) {
+    if (letters(bytes, at, at + part + 8).includes("/Encrypt")) return true;
+  }
+  return false;
+};
 
 /** Cloudflare puts our file name and the page numbers between the texts. They aren't the owner's words. */
 const withoutPageNumbers = (markdown: string) =>
@@ -33,10 +39,12 @@ export async function pdf(sourceId: string, last: boolean, deps: Deps): Promise<
   const fail = (reason: PdfReason) => failPdf(sourceId, reason, deps);
 
   const bytes = await files.open(found.fileKey);
-  if (!bytes) return fail("not_uploaded");
+  // A file that isn't a PDF is gone when this message comes twice, and the owner knows why already.
+  if (!bytes) return found.isWaiting ? fail("not_uploaded") : "ignored";
   if (!isPdf(bytes)) {
+    const result = await fail("not_a_pdf"); // first, or the next try would find no file and no reason
     await files.remove([found.fileKey]);
-    return fail("not_a_pdf");
+    return result;
   }
 
   try {
@@ -46,9 +54,8 @@ export async function pdf(sourceId: string, last: boolean, deps: Deps): Promise<
       markdown = await ai.toMarkdown(file);
     } catch (error) {
       if (error instanceof DailyLimitError) throw error;
-      if (isLocked(bytes)) return fail("locked");
-      // The reader doesn't say whether the file is damaged or it has a bad day itself.
-      if (last) return fail("unreadable");
+      // The reader doesn't say whether it can't read this file, or has a bad day itself.
+      if (last) return fail(isLocked(bytes) ? "locked" : "unreadable");
       throw error;
     }
     const text = pageText(withoutPageNumbers(markdown.slice(0, maxLetters)));

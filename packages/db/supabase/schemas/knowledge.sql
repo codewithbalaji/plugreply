@@ -94,8 +94,9 @@ alter table public.chunks enable row level security;
 revoke all on public.chunks from anon, authenticated;
 revoke all on sequence public.chunks_id_seq from anon, authenticated;
 
--- Files of PDFs that were removed. Supabase can't take back an upload address, and it works for 2 hours. So a
--- file is deleted at once, and once more after that. No policy and no grant: browsers never see them.
+-- Files of PDFs that were removed. Supabase can't take back an upload address, and it works for 2 hours, plus
+-- the time a slow upload needs. So a file is deleted at once, and again for 3 hours. No policy and no grant:
+-- browsers never see them.
 create table public.removed_files (
   file_key text primary key,
   account_id uuid not null references public.accounts (id) on delete cascade,
@@ -678,16 +679,45 @@ end $$;
 revoke all on function public.learn_faq(uuid, text, text, text, integer, jsonb)
   from public, anon, authenticated;
 
--- Makes the row before the file is there. It waits as 'uploading' until retry_pdf says that the file came.
-create or replace function public.add_pdf(
-  p_account_id uuid, p_bot_id uuid, p_title text, p_file_key text, p_file_size integer)
-returns uuid
+-- All businesses share the space for files, the downloads and the free AI. So in 24 hours one account may start
+-- a PDF, or have one read again, 20 times more than its plan holds PDFs. Removed ones count too. Lock the account first.
+create or replace function public.use_pdf(p_account_id uuid) returns void
 language plpgsql security definer set search_path = public as $$
-declare v_id uuid;
+declare v_uses timestamptz[];
+begin
+  select array_agg(used_at) into v_uses
+  from public.accounts a, unnest(a.pdf_uses) used_at
+  where a.id = p_account_id and used_at > now() - interval '24 hours';
+
+  if coalesce(cardinality(v_uses), 0) >=
+    (select p.max_pdfs + 20 from public.accounts a join public.plans p on p.id = a.plan_id
+     where a.id = p_account_id) then
+    raise exception 'TOO_SOON';
+  end if;
+  update public.accounts set pdf_uses = array_append(v_uses, now()) where id = p_account_id;
+end $$;
+revoke all on function public.use_pdf(uuid) from public, anon, authenticated;
+
+-- Makes the row before the file is there. It waits as 'uploading' until retry_pdf says that the file came.
+-- The browser picks the id, so asking again after a lost reply is the same PDF. Returns the key for its file.
+create or replace function public.add_pdf(
+  p_account_id uuid, p_bot_id uuid, p_source_id uuid, p_title text, p_file_key text, p_file_size integer)
+returns text
+language plpgsql security definer set search_path = public as $$
+declare v_old public.sources;
 begin
   perform public.lock_account(p_account_id, p_bot_id);
 
-  -- After 2 hours an upload can't finish any more, so it gives its place back.
+  select * into v_old from public.sources where id = p_source_id;
+  if found then
+    if v_old.account_id <> p_account_id or v_old.bot_id <> p_bot_id or v_old.type <> 'pdf'
+      or v_old.status_reason is distinct from 'uploading' then
+      raise exception 'NOT_FOUND';
+    end if;
+    return v_old.file_key;
+  end if;
+
+  -- After 2 hours an upload can't start any more, so it gives its place back.
   with gone as (
     delete from public.sources
     where account_id = p_account_id and type = 'pdf' and status = 'pending'
@@ -703,38 +733,43 @@ begin
      where a.id = p_account_id) then
     raise exception 'LIMIT_REACHED';
   end if;
-  insert into public.sources (account_id, bot_id, type, title, file_key, file_size, status_reason)
-  values (p_account_id, p_bot_id, 'pdf', p_title, p_file_key, p_file_size, 'uploading')
-  returning id into v_id;
-  return v_id;
+  perform public.use_pdf(p_account_id);
+  insert into public.sources (id, account_id, bot_id, type, title, file_key, file_size, status_reason)
+  values (p_source_id, p_account_id, p_bot_id, 'pdf', p_title, p_file_key, p_file_size, 'uploading');
+  return p_file_key;
 end $$;
-revoke all on function public.add_pdf(uuid, uuid, text, text, integer)
+revoke all on function public.add_pdf(uuid, uuid, uuid, text, text, integer)
   from public, anon, authenticated;
 
--- The file came, or the owner tries again. False when it is learned already, so there is nothing to do.
+-- The file came, or the owner tries again. False when there is nothing to do: it is learned already, or it
+-- has waited for less than 2 minutes, so the worker still has its message.
 create or replace function public.retry_pdf(p_account_id uuid, p_source_id uuid) returns boolean
 language plpgsql security definer set search_path = public as $$
-declare v_status text;
+declare v_old public.sources;
 begin
   perform from public.accounts where id = p_account_id for no key update;
-  select status into v_status from public.sources
+  select * into v_old from public.sources
   where id = p_source_id and account_id = p_account_id and type = 'pdf';
   if not found then
     raise exception 'NOT_FOUND';
   end if;
-  if v_status = 'learned' then
+  if v_old.status = 'learned' or (v_old.status = 'pending' and v_old.status_reason is null
+    and v_old.updated_at > now() - interval '2 minutes') then
     return false;
+  end if;
+  if v_old.status_reason is distinct from 'uploading' then
+    perform public.use_pdf(p_account_id); -- the first time counted when it was started
   end if;
   update public.sources set status = 'pending', status_reason = null where id = p_source_id;
   return true;
 end $$;
 revoke all on function public.retry_pdf(uuid, uuid) from public, anon, authenticated;
 
--- A PDF for the learning worker.
+-- A PDF for the learning worker. is_waiting: false when it is learned, or already says why it can't be.
 create or replace function public.get_pdf(p_source_id uuid)
-returns table (file_key text, title text, is_learned boolean)
+returns table (file_key text, title text, is_learned boolean, is_waiting boolean)
 language sql stable security definer set search_path = public as $$
-  select file_key, title, status = 'learned' from public.sources
+  select file_key, title, status = 'learned', status = 'pending' from public.sources
   where id = p_source_id and type = 'pdf'
 $$;
 revoke all on function public.get_pdf(uuid) from public, anon, authenticated;
@@ -773,21 +808,20 @@ begin
 end $$;
 revoke all on function public.learn_pdf(uuid, text, text, jsonb) from public, anon, authenticated;
 
--- The files to delete once more, because their upload address doesn't work any longer.
-create or replace function public.old_files(p_account_id uuid) returns setof text
+-- Every file of this account that has to be gone. One can arrive after it was deleted, so each is deleted again.
+create or replace function public.files_to_remove(p_account_id uuid) returns setof text
 language sql stable security definer set search_path = public as $$
   select file_key from public.removed_files
-  where account_id = p_account_id and created_at < now() - interval '2 hours'
-  order by created_at limit 100
+  where account_id = p_account_id order by created_at limit 1000
 $$;
-revoke all on function public.old_files(uuid) from public, anon, authenticated;
+revoke all on function public.files_to_remove(uuid) from public, anon, authenticated;
 
--- Call it when these files are really gone.
+-- Call it when these files are really gone. A name stays for as long as its file can still arrive.
 create or replace function public.forget_files(p_account_id uuid, p_file_keys text[]) returns void
 language sql security definer set search_path = public as $$
   delete from public.removed_files
   where account_id = p_account_id and file_key = any (p_file_keys)
-    and created_at < now() - interval '2 hours'
+    and created_at < now() - interval '3 hours'
 $$;
 revoke all on function public.forget_files(uuid, text[]) from public, anon, authenticated;
 

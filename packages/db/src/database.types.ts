@@ -7,14 +7,14 @@ export type Database = {
           Tables: {
             "accounts": {
                   Row: {
-                    "alert_settings": NonNullable<Json>,"created_at": string,"deleted_at": string | null,"id": string,"name": string,"owner_user_id": string,"period_anchor": string,"plan_expires_at": string | null,"plan_id": string,"plan_source": string,"updated_at": string
+                    "alert_settings": NonNullable<Json>,"created_at": string,"deleted_at": string | null,"id": string,"name": string,"owner_user_id": string,"pdf_uses": (string)[],"period_anchor": string,"plan_expires_at": string | null,"plan_id": string,"plan_source": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "alert_settings"?: NonNullable<Json>,"created_at"?: string,"deleted_at"?: string | null,"id"?: string,"name"?: string,"owner_user_id": string,"period_anchor"?: string,"plan_expires_at"?: string | null,"plan_id"?: string,"plan_source"?: string,"updated_at"?: string
+                    "alert_settings"?: NonNullable<Json>,"created_at"?: string,"deleted_at"?: string | null,"id"?: string,"name"?: string,"owner_user_id": string,"pdf_uses"?: (string)[],"period_anchor"?: string,"plan_expires_at"?: string | null,"plan_id"?: string,"plan_source"?: string,"updated_at"?: string
                   }
                   Update: {
-                    "alert_settings"?: NonNullable<Json>,"created_at"?: string,"deleted_at"?: string | null,"id"?: string,"name"?: string,"owner_user_id"?: string,"period_anchor"?: string,"plan_expires_at"?: string | null,"plan_id"?: string,"plan_source"?: string,"updated_at"?: string
+                    "alert_settings"?: NonNullable<Json>,"created_at"?: string,"deleted_at"?: string | null,"id"?: string,"name"?: string,"owner_user_id"?: string,"pdf_uses"?: (string)[],"period_anchor"?: string,"plan_expires_at"?: string | null,"plan_id"?: string,"plan_source"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -179,7 +179,7 @@ isOneToOne: false
 { Args: { "p_account_id": string }; Returns: number
                            },
 "add_pdf":
-{ Args: { "p_account_id": string,"p_bot_id": string,"p_file_key": string,"p_file_size": number,"p_title": string }; Returns: string
+{ Args: { "p_account_id": string,"p_bot_id": string,"p_file_key": string,"p_file_size": number,"p_source_id": string,"p_title": string }; Returns: string
                            },
 "add_sources":
 { Args: { "p_job_id": string,"p_pages": Json }; Returns: {
@@ -204,11 +204,14 @@ isOneToOne: false
 "fail_pdf":
 { Args: { "p_reason": string,"p_source_id": string }; Returns: boolean
                            },
+"files_to_remove":
+{ Args: { "p_account_id": string }; Returns: string[]
+                           },
 "finish_job_step":
 { Args: { "p_job_id": string,"p_outcome": string,"p_source_id": string }; Returns: boolean
                            },
 "forget_files":
-{ Args: { "p_account_id": string,"p_file_keys": string[] }; Returns: undefined
+{ Args: { "p_account_id": string,"p_file_keys": (string)[] }; Returns: undefined
                            },
 "get_faq":
 { Args: { "p_source_id": string }; Returns: {
@@ -222,7 +225,7 @@ isOneToOne: false
                            },
 "get_pdf":
 { Args: { "p_source_id": string }; Returns: {
-              "file_key": string,"is_learned": boolean,"title": string
+              "file_key": string,"is_learned": boolean,"is_waiting": boolean,"title": string
             }[]
                            },
 "get_round":
@@ -255,9 +258,6 @@ isOneToOne: false
 "name_business":
 { Args: { "p_bot_id": string,"p_name": string }; Returns: undefined
                            },
-"old_files":
-{ Args: { "p_account_id": string }; Returns: string[]
-                           },
 "pause_job":
 { Args: { "p_job_id": string,"p_round": number,"p_seconds": number,"p_source_id"?: string }; Returns: number
                            },
@@ -281,6 +281,9 @@ isOneToOne: false
                            },
 "set_source_status":
 { Args: { "p_reason": string,"p_source_id": string,"p_status": string }; Returns: undefined
+                           },
+"use_pdf":
+{ Args: { "p_account_id": string }; Returns: undefined
                            }
           }
           Enums: {

@@ -39,7 +39,7 @@ export type PdfReason =
   | "uploading" // the file isn't here yet
   | "not_uploaded" // we looked, and there was no file
   | "not_a_pdf" // its first letters aren't %PDF-. The file is deleted
-  | "locked" // it has a password
+  | "locked" // it may have a password: the file says it is encrypted
   | "unreadable" // damaged, or the reader failed every time
   | "no_text" // only pictures of pages
   | "cut_short" // learned, but only its first part

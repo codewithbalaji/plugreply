@@ -21,7 +21,8 @@ vi.mock(
 );
 
 const botId = "0b0a3d0e-7a51-4b0e-9d4e-111111111111";
-const file = { botId, name: "Price list.pdf", size: 5000 };
+const sourceId = "0b0a3d0e-7a51-4b0e-9d4e-222222222222";
+const file = { sourceId, botId, name: "Price list.pdf", size: 5000 };
 const start = (body: object = file, origin = "https://app.test") =>
   POST(
     new Request("https://app.test/api/uploads/pdf", {
@@ -33,7 +34,7 @@ const start = (body: object = file, origin = "https://app.test") =>
 
 beforeEach(() => {
   startServer();
-  functions.add_pdf = "pdf-1";
+  functions.add_pdf = "pdf/account-a/1.pdf";
   answers.bots = (query) => {
     expect(step(query, "eq")).toEqual(["id", botId]);
     return { data: { id: botId, account_id: "account-a", status: "ready" } };
@@ -52,14 +53,15 @@ test("the PDF gets its place, and an address for one file in the owner's own fol
   expect(row).toEqual({
     p_account_id: "account-a",
     p_bot_id: botId,
+    p_source_id: sourceId,
     p_title: "Price list",
     p_file_key: expect.stringMatching(/^pdf\/account-a\/[0-9a-f-]{36}\.pdf$/),
     p_file_size: 5000,
   });
-  expect(upload).toBe(`POST upload/sign/private-files/${row.p_file_key}`);
+  // The key the database gives: an earlier one, when this PDF was started before.
+  expect(upload).toBe("POST upload/sign/private-files/pdf/account-a/1.pdf");
   expect(await response.json()).toEqual({
-    sourceId: "pdf-1",
-    uploadUrl: expect.stringContaining(`/upload/sign/private-files/${row.p_file_key}?token=t`),
+    uploadUrl: expect.stringContaining("/upload/sign/private-files/pdf/account-a/1.pdf?token=t"),
   });
   // The bot reads it when the file has arrived, not before.
   expect(queueSend).not.toHaveBeenCalled();
@@ -71,6 +73,8 @@ test("a file's name becomes a title the database can keep", async () => {
     [".pdf", "PDF"],
     [`${"😀".repeat(300)}.pdf`, "😀".repeat(200)],
     ["a\u0000b\ud83d.pdf", "a b"],
+    ["\u202eMe\u061cnu\u2066.pdf\u200f", "Menu"], // these turn round the words next to them
+    ["க்\u200dஷ.pdf", "க்\u200dஷ"], // this one belongs to the word
   ]) {
     await start({ ...file, name });
     const added = called().filter(([called]) => called === "add_pdf");
@@ -85,6 +89,7 @@ test("the size, the bot and every other field are checked before anything is mad
   ]);
   expect((await start({ ...file, size: 0 })).status).toBe(400);
   expect((await start({ ...file, botId: "bot-1" })).status).toBe(400);
+  expect((await start({ ...file, sourceId: "1" })).status).toBe(400);
   expect((await start({ ...file, accountId: "account-b" })).status).toBe(400);
   expect((await start({ ...file, fileKey: "pdf/account-b/1.pdf" })).status).toBe(400);
   answers.bots = () => ({ data: null });
@@ -101,13 +106,25 @@ test("a full plan is said in plain words, and no address is given", async () => 
   expect(called()).toHaveLength(1);
 });
 
+test("an account that starts very many PDFs in a day has to wait", async () => {
+  functions.add_pdf = new Error("TOO_SOON");
+  expect(await problem(await start())).toEqual([
+    429,
+    {
+      code: "TOO_SOON",
+      message: "You've uploaded or tried again many times today. Please go on tomorrow.",
+    },
+  ]);
+  expect(called()).toHaveLength(1);
+});
+
 test("without an address the PDF gives its place back, and the log has no name and no key", async () => {
   const log = vi.spyOn(console, "error").mockImplementation(() => {});
-  storage.broken = true;
+  storage.broken = 9;
   expect(await problem(await start())).toMatchObject([500, { code: "INTERNAL" }]);
   expect(called().at(-1)).toEqual([
     "delete_source",
-    { p_account_id: "account-a", p_source_id: "pdf-1" },
+    { p_account_id: "account-a", p_source_id: sourceId },
   ]);
   const logged = log.mock.calls.join();
   expect(logged).toContain("FileError");

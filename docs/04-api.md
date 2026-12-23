@@ -44,7 +44,7 @@ type ApiError = {
 | `LIMIT_REACHED` | 409 | A plan limit on pages, PDFs, FAQs or bots | Plain limit message, with Upgrade from phase 5. For answers: “Your plan is full. Remove an answer to add a new one.” |
 | `JOB_RUNNING` | 409 | The bot is learning now | “Your bot is still learning. Please wait until it’s done.” |
 | `HAS_PAGES` | 409 | Changing the address after a page was learned | “Your bot has already learned this website, so its address can’t change.” |
-| `TOO_SOON` | 429 | Learning again within an hour of a run that worked or that the website refused, or an 11th run in 24 hours | “Please try later. Your bot can learn once an hour, and 10 times a day.” |
+| `TOO_SOON` | 429 | Learning again within an hour of a run that worked or that the website refused, or an 11th run in 24 hours. For PDFs: more than the day’s number | “Please try later. Your bot can learn once an hour, and 10 times a day.” PDFs have their own words, below |
 | `INTERNAL` | 500 | Anything else | “Something went wrong. Please try again.” |
 
 The chat window never shows an error for AI trouble or a used-up message limit: those come back as fallbacks inside a normal reply (below).
@@ -248,11 +248,11 @@ The bot is found with the owner’s own login, so another owner’s bot is `NOT_
 
 ### DELETE /api/sources/:sourceId
 
-No body; answers `{}`. What the bot learned from the page is deleted. The page’s row stays, marked as removed, so “Learn again” doesn’t bring it back. An answer’s or a PDF’s row is deleted, and the PDF’s file too. When the file can’t be deleted the reply is still 200: the PDF is gone, and `removed_files` keeps the file’s name for the next time. Anything of another account is `NOT_FOUND`.
+No body; answers `{ fileLeft: false }`. What the bot learned from the page is deleted. The page’s row stays, marked as removed, so “Learn again” doesn’t bring it back. An answer’s or a PDF’s row is deleted, and the PDF’s file too. When the file can’t be deleted, also not the second time, the reply is still 200, with `fileLeft: true`: the PDF is gone, `removed_files` keeps the file’s name for the next time, and the owner reads that. Anything of another account is `NOT_FOUND`.
 
 ### POST /api/sources/:sourceId/learn
 
-No body; answers `{}`. The answer waits again and a `faq` message is sent, with the text we have: the phone may show an older one. For a PDF the same route says that its file has arrived, or tries again, and sends a `pdf` message. Nothing happens when it is learned already. Anything of another account, and a page, is `NOT_FOUND`.
+No body; answers `{}`. The answer waits again and a `faq` message is sent, with the text we have: the phone may show an older one. For a PDF the same route says that its file has arrived, or tries again, and sends a `pdf` message. Nothing happens when it is learned already, or when a PDF has waited for less than 2 minutes. A PDF tried again counts for the day, see below. When it was removed meanwhile, its file is deleted. Anything of another account, and a page, is `NOT_FOUND`.
 
 ### POST /api/bots/:botId/faqs
 
@@ -265,11 +265,11 @@ Changes the answer with this id, or adds it; answers `{}`. The browser picks the
 ### POST /api/uploads/pdf
 
 ```ts
-type PdfRequest = { botId: string; name: string; size: number }; // the file's name, and at most 10 MB
-type PdfResponse = { sourceId: string; uploadUrl: string };
+type PdfRequest = { sourceId: string; botId: string; name: string; size: number }; // the file's name, and at most 10 MB
+type PdfResponse = { uploadUrl: string };
 ```
 
-The file doesn’t come here. The bot is found with the owner’s own login, and the name without “.pdf” becomes the title. `add_pdf` checks the plan’s limit (“Your plan is full. Remove a PDF to add a new one.”). `uploadUrl` is a signed address of Supabase Storage for `pdf/<accountId>/<uuid>.pdf` in the private bucket: it takes one file, once, for 2 hours, and never replaces one. The bucket refuses more than 10 MB and any type but `application/pdf`.
+The file doesn’t come here. The bot is found with the owner’s own login, and the name without “.pdf” becomes the title. The browser picks `sourceId` once per file, so asking again after a lost reply doesn’t take a second place. `add_pdf` checks the plan’s limit (“Your plan is full. Remove a PDF to add a new one.”) and the day’s: 20 more than the plan holds, in 24 hours (`TOO_SOON`, 429: “You’ve uploaded or tried again many times today. Please go on tomorrow.”). `uploadUrl` is a signed address of Supabase Storage for `pdf/<accountId>/<uuid>.pdf` in the private bucket: it takes one file, once, for 2 hours, and never replaces one. The bucket refuses more than 10 MB and any type but `application/pdf`.
 
 1. The browser sends the file with `PUT` and the header `Content-Type: application/pdf`.
 2. Then it calls `POST /api/sources/:sourceId/learn`. The worker checks the first letters of the file, because a name or a type says nothing.

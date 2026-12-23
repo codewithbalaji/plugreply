@@ -1,8 +1,7 @@
-import { addPdf, DbError, deleteSource } from "@plugreply/db/functions";
-import { AppError } from "@plugreply/shared/errors";
+import { addPdf, deleteSource } from "@plugreply/db/functions";
 import { createFiles, newPdfKey } from "@plugreply/shared/files";
 import { type PdfResponse, pdfRequest } from "@plugreply/shared/schemas/pdfs";
-import { clearFiles } from "../../../../lib/files";
+import { clearFiles, inPdfWords } from "../../../../lib/files";
 import { secretDb } from "../../../../lib/learning";
 import { ownBot, ownerRoute } from "../../../../lib/owner-route";
 
@@ -15,15 +14,18 @@ export function POST(request: Request) {
     const typed = pdfRequest.parse(await request.json().catch(() => null));
     const { botId, accountId } = await ownBot(supabase, typed.botId);
     const db = secretDb();
-    const fileKey = newPdfKey(accountId);
-    const pdf = { accountId, botId, title: typed.name, fileKey, fileSize: typed.size };
-    const sourceId = await addPdf(db, pdf).catch((error) => {
-      if (!(error instanceof DbError) || error.code !== "LIMIT_REACHED") throw error;
-      throw new AppError("LIMIT_REACHED", "Your plan is full. Remove a PDF to add a new one.");
-    });
+    const { sourceId, name: title, size: fileSize } = typed;
+    const fileKey = await addPdf(db, {
+      accountId,
+      botId,
+      sourceId,
+      title,
+      fileKey: newPdfKey(accountId),
+      fileSize,
+    }).catch(inPdfWords);
     await clearFiles(accountId);
     try {
-      return { sourceId, uploadUrl: await createFiles(db).uploadAddress(fileKey) };
+      return { uploadUrl: await createFiles(db).uploadAddress(fileKey) };
     } catch (error) {
       await deleteSource(db, { accountId, sourceId }); // or it would hold a place for nothing
       throw error;
