@@ -81,10 +81,32 @@ function dataLines(data: unknown, key = "", depth = 0): string[] {
 /** Hidden data becomes lines; any other block keeps its text. */
 function blockText(lines: string[]): string[] {
   try {
-    return [...new Set(dataLines(JSON.parse(lines.join("\n"))))];
+    return [...new Set(jsonValues(lines.join("\n")).flatMap((data) => dataLines(data)))];
   } catch {
     return lines;
   }
+}
+
+/** Cloudflare puts all the hidden data of a page on one line: "{...} {...}". */
+function jsonValues(text: string): unknown[] {
+  const values: unknown[] = [];
+  let start = 0;
+  let depth = 0;
+  let quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const letter = text[i];
+    if (quoted) {
+      if (letter === "\\") i++;
+      else if (letter === '"') quoted = false;
+    } else if (letter === '"') quoted = true;
+    else if (letter === "{" || letter === "[") depth++;
+    else if ((letter === "}" || letter === "]") && --depth === 0) {
+      values.push(JSON.parse(text.slice(start, i + 1)));
+      start = i + 1;
+    }
+  }
+  if (text.slice(start).trim()) throw new SyntaxError("Not only JSON");
+  return values;
 }
 
 /** The title and description from the lines between the two "---" at the top. */
