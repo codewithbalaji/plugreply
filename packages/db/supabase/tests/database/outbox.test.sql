@@ -1,7 +1,7 @@
 -- The two emails to an owner and our own milestones: once each, never lost, never seen by a browser. All of this
 -- runs in one transaction. scripts/at-once.mjs tries 50 at the same moment.
 begin;
-select plan(54);
+select plan(66);
 
 -- Runs one statement as an owner and says how many rows it touched, or the error.
 create function pg_temp.run(owner uuid, statement text) returns text language plpgsql as $$
@@ -33,19 +33,27 @@ $$;
 create function pg_temp.events(account uuid) returns text language sql as $$
   select string_agg(name, ' ' order by name) from public.product_events where account_id = account
 $$;
+-- The emails that may go now, in the queue or not.
 create function pg_temp.waiting(account uuid) returns integer language sql as $$
-  select count(*)::integer from public.waiting_alerts(null) w join public.alerts a on a.id = w where a.account_id = account
+  select count(*)::integer from public.alerts a
+  where a.account_id = account and exists (select from public.waiting_alerts(a.id))
 $$;
 create function pg_temp.claim(alert uuid) returns text language plpgsql as $$
 begin
-  return (select concat_ws(' ', kind, attempts, email, store_name, website_url, pages) from public.claim_alert(alert));
+  return (select concat_ws(' ', kind, attempts, email, store_name, website_url, pages, 'free in ' || wait_seconds)
+    from public.claim_alert(alert));
 end $$;
 create function pg_temp.seen(bot uuid) returns integer language plpgsql as $$
 begin
   return (select count(*) from public.mark_bot_seen(bot));
 end $$;
+-- And 10 minutes since its emails were given out for the queue.
 create function pg_temp.ten_minutes_later(bot uuid) returns void language sql as $$
-  update public.bots set last_seen_at = last_seen_at - interval '11 minutes' where id = bot
+  update public.bots set last_seen_at = last_seen_at - interval '11 minutes' where id = bot;
+  update public.alerts set queued_at = queued_at - interval '10 minutes' where bot_id = bot;
+$$;
+create function pg_temp.eight_days_later(bot uuid) returns void language sql as $$
+  update public.alerts set fresh_until = now() - interval '1 day' where bot_id = bot
 $$;
 create function pg_temp.ask(account uuid, bot uuid, visitor text, preview boolean) returns text language plpgsql as $$
 declare v_chat uuid;
@@ -89,11 +97,11 @@ select pg_temp.alert(:'bot_a', 'learn_done') as ready \gset
 select is(pg_temp.waiting(:'a'), 1, 'it waits');
 select is(pg_temp.claim(:'ready'), 'learn_done 1 a@example.com Kaveri Crafts https://a.example 0', 'a worker takes it, with the sign-in address and what the email says');
 select is((select try_after from public.alerts where id = :'ready'), now() + interval '5 minutes', 'for 5 minutes');
-select is(pg_temp.claim(:'ready'), null, 'a second worker gets nothing');
+select is(pg_temp.claim(:'ready'), 'free in 300', 'a second worker gets only the seconds until then');
 select is(pg_temp.waiting(:'a'), 0, 'and nobody puts it in the queue again');
 select public.finish_alert(:'ready', '500 application_error', 60);
 select is((select concat_ws(' ', status, last_error, try_after = now() + interval '1 minute', sent_at) from public.alerts where id = :'ready'), 'pending 500 application_error t', 'when sending fails it waits a while');
-select is(pg_temp.claim(:'ready'), null, 'and can''t be taken before that');
+select is(pg_temp.claim(:'ready'), 'free in 60', 'and can''t be taken before that');
 update public.alerts set try_after = now() where id = :'ready';
 insert into public.sources (account_id, bot_id, type, url, status) values
   (:'a', :'bot_a', 'page', 'https://a.example/', 'learned'), (:'a', :'bot_a', 'page', 'https://a.example/x', 'failed');
@@ -113,6 +121,8 @@ select is(pg_temp.events(:'a'), 'bot_created bot_live learning_done signed_up', 
 select is(pg_temp.seen(:'bot_a'), 0, 'the next visitor writes nothing, and gets nothing');
 select pg_temp.ten_minutes_later(:'bot_a');
 select is(pg_temp.seen(:'bot_a'), 1, 'after 10 minutes an email whose message got lost is found again');
+update public.bots set last_seen_at = now() - interval '11 minutes' where id = :'bot_a';
+select is(pg_temp.seen(:'bot_a'), 0, 'but one that is in the queue already isn''t queued twice');
 select is((select count(*)::integer from public.alerts where bot_id = :'bot_a'), 2, 'the same one');
 select pg_temp.alert(:'bot_a', 'bot_live') as live \gset
 update public.bots set status = 'paused' where id = :'bot_a';
@@ -124,6 +134,7 @@ select is(pg_temp.waiting(:'a'), 0, 'nor to a deleted account');
 update public.accounts set deleted_at = null where id = :'a';
 select public.change_website(:'a', :'bot_a', 'new.example');
 select is(pg_temp.waiting(:'a'), 0, 'nor after the owner changed the website address: the button isn''t there yet');
+select pg_temp.ten_minutes_later(:'bot_a');
 select is(pg_temp.seen(:'bot_a'), 1, 'it goes when the button is seen on the new one');
 select is(pg_temp.claim(:'live'), 'bot_live 1 a@example.com new.example https://new.example 0', 'and names the new one');
 select public.finish_alert(:'live', null, null);
@@ -134,16 +145,42 @@ select is(pg_temp.alerts(:'bot_a') || ' / ' || pg_temp.events(:'a'), 'bot_live s
 -- The button is there before the bot knows anything
 select is(pg_temp.seen(:'bot_b'), 0, 'a bot that has learned nothing can''t answer, so "live" isn''t sent');
 select is(pg_temp.alerts(:'bot_b'), 'bot_live pending', 'it is written');
+select pg_temp.eight_days_later(:'bot_b');
 select pg_temp.teach(:'b', :'bot_b', 'Are you open?');
-select is(pg_temp.waiting(:'b'), 2, 'and both go when the bot is ready');
+select is(pg_temp.waiting(:'b'), 2, 'and both go when the bot is ready, also more than a week later');
 select public.finish_alert(pg_temp.alert(:'bot_b', 'learn_done'), '422 validation_error', null);
 select is(pg_temp.alerts(:'bot_b'), 'bot_live pending, learn_done failed', 'an address that is refused is marked');
 select is(pg_temp.claim(pg_temp.alert(:'bot_b', 'learn_done')), null, 'and not tried again');
-update public.alerts set created_at = now() - interval '8 days' where bot_id = :'bot_b';
+select pg_temp.eight_days_later(:'bot_b');
 select is(pg_temp.waiting(:'b'), 0, 'after a week it isn''t news any more');
+update public.bots set status = 'paused' where id = :'bot_b';
+update public.bots set status = 'ready' where id = :'bot_b';
+select is(pg_temp.waiting(:'b'), 1, 'but the week starts again after a pause');
+select pg_temp.eight_days_later(:'bot_b');
+update public.bots set first_seen_at = null, last_seen_at = null where id = :'bot_b';
+select is(pg_temp.seen(:'bot_b'), 1, 'and when the button is seen on another website address');
+select is((select fresh_until from public.alerts where id = pg_temp.alert(:'bot_b', 'learn_done')), now() - interval '1 day', 'a refused one stays as it was');
 insert into public.alerts (account_id, bot_id, kind, dedupe_key)
 select :'b', :'bot_b', 'bot_live', 'test:' || n from generate_series(1, 12) n;
-select is((select count(*)::integer from public.waiting_alerts(null)), 10, 'at most 10 at a time');
+select is((select count(*)::integer from public.alerts_to_queue()), 10, 'at most 10 are given out for the queue at a time');
+select is((select count(*)::integer from public.alerts_to_queue()), 2, 'then the others');
+select is((select count(*)::integer from public.alerts_to_queue()), 0, 'and none of them again');
+
+-- 50 emails in 24 hours for everybody. Two went to Store A already
+create function pg_temp.claim_test(n integer) returns text language sql as $$
+  select pg_temp.claim(id) from public.alerts where dedupe_key = 'test:' || n
+$$;
+insert into public.alerts (account_id, bot_id, kind, dedupe_key, status, sent_at)
+select :'b', :'bot_b', 'bot_live', 'sent:' || n, 'sent', now() - interval '23 hours' from generate_series(1, 47) n;
+select is(pg_temp.claim_test(1), 'bot_live 1 b@example.com Bina Salon https://b.example 0', 'the 50th may go');
+select is(pg_temp.claim_test(2), null, 'while it is being sent there is no 51st');
+select is(pg_temp.waiting(:'b'), 0, 'so none is put in the queue');
+select public.finish_alert((select id from public.alerts where dedupe_key = 'test:1'), '500 application_error', 60);
+select isnt(pg_temp.claim_test(2), null, 'one that failed gives its place back');
+select public.finish_alert((select id from public.alerts where dedupe_key = 'test:2'), null, null);
+select is(pg_temp.claim_test(3), null, 'one that went doesn''t');
+update public.alerts set sent_at = now() - interval '24 hours' where dedupe_key like 'sent:%';
+select isnt(pg_temp.claim_test(3), null, 'a day later there is room again');
 
 -- Questions
 select is(pg_temp.ask(:'a', :'bot_a', 'owner', true), 'new', 'the owner tries the bot');

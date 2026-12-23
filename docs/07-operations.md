@@ -70,7 +70,7 @@ The deploy fails until these exist, once per environment:
 
 It also needs `SUPABASE_URL`, which the deploy workflow passes in. `TEST_SITE_ORIGIN` and `AI_EMBED_MODEL=fake` are for your computer and CI only.
 
-For the emails “Your bot is ready” and “Your bot is live”, once per environment: a Resend key of its own (API Keys, Create. Name `learn-dev`, permission Sending access, domain `plugreply.bkads.in`), saved on the Worker `plugreply-learn-dev` as the secret `RESEND_API_KEY`. The deploy works without it: then emails wait in `alerts`, for a week at most, and learning goes on. `EMAIL_FROM` is in `wrangler.jsonc`. Resend’s free plan sends 100 emails a day and 3,000 a month, sign-in emails included.
+For the emails “Your bot is ready” and “Your bot is live”, once per environment: a Resend key of its own (API Keys, Create. Name `learn-dev`, permission Sending access, domain `plugreply.bkads.in`), saved on the Worker `plugreply-learn-dev` as the secret `RESEND_API_KEY`. The deploy works without it: then emails wait in `alerts`, for a week at most, and learning goes on. `EMAIL_FROM` is in `wrangler.jsonc`. Resend’s free plan sends 100 emails a day and 3,000 a month, sign-in emails included, so at most 50 of these go in 24 hours (`waiting_alerts`).
 
 ### The chat Worker before its first deploy
 
@@ -187,7 +187,7 @@ Commands in the root `package.json`. The ones for tests in a browser, the widget
 | Workers requests | Cloudflare dashboard | Over 70,000 in a day |
 | Queue backlog | Jobs older than 10 minutes in `jobs` | Any, from the 5-minute cron |
 | Database size | `pg_database_size` stored daily | Over 400 MB of 500 |
-| Emails | Resend dashboard; `alerts` with `last_error`; `"type":"alert"` with an `error` in the learning worker’s logs (401 or 403: our key or domain) | Over 80 in a day (of 100) |
+| Emails | Resend dashboard; `alerts` with `last_error`; `"type":"alert"` with an `error` in the learning worker’s logs (400, 401 or 403: our key or domain) | Over 80 in a day (of 100) |
 | Signups and activation | `product_events` | Weekly look, no alert |
 
 Alerts to the operator are emails through the same `alerts` outbox, to an operator address in `settings`.

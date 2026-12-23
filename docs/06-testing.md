@@ -75,7 +75,7 @@ The most important tests in the project, because the database is the wall betwee
 - PDF: not there, not a PDF (the file is deleted), only pictures, a password, damaged, very long, in Tamil, removed while it is read. Opening files is tested with the real Supabase client against made-up answers.
 - Job finishes when every page is done, skipped or failed.
 - Crons: each cron handler with a fixed clock (`vi.setSystemTime`).
-- Alerts: one email for a message that comes twice or two at the same moment; Resend down, slow, refusing the address, refusing our key, out of emails; no key; learning goes on when anything about email fails; no address, name or words of Resend in a log line. That there is one row for each email is pgTAP’s part (`outbox.test.sql`, and `at-once.mjs` with 50 connections). From phase 7: lead emails within 5 minutes are batched.
+- Alerts: one email for a message that comes twice or two at the same moment; Resend down, slow, refusing the address, refusing our key, out of emails; no key; a worker that died halfway; 20 pages queue one email once; learning goes on when anything about email fails; no address, name or words of Resend in a log line. That there is one row for each email is pgTAP’s part (`outbox.test.sql`, and `at-once.mjs` with 50 connections). From phase 7: lead emails within 5 minutes are batched.
 
 ### Dodo webhook
 

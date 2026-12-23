@@ -27,14 +27,14 @@ isOneToOne: false
                   ]
                 },"alerts": {
                   Row: {
-                    "account_id": string,"attempts": number,"bot_id": string,"created_at": string,"dedupe_key": string,"id": string,"kind": string,"last_error": string | null,"sent_at": string | null,"status": string,"try_after": string
+                    "account_id": string,"attempts": number,"bot_id": string,"created_at": string,"dedupe_key": string,"fresh_until": string,"id": string,"kind": string,"last_error": string | null,"queued_at": string | null,"sent_at": string | null,"status": string,"try_after": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "account_id": string,"attempts"?: number,"bot_id": string,"created_at"?: string,"dedupe_key": string,"id"?: string,"kind": string,"last_error"?: string | null,"sent_at"?: string | null,"status"?: string,"try_after"?: string
+                    "account_id": string,"attempts"?: number,"bot_id": string,"created_at"?: string,"dedupe_key": string,"fresh_until"?: string,"id"?: string,"kind": string,"last_error"?: string | null,"queued_at"?: string | null,"sent_at"?: string | null,"status"?: string,"try_after"?: string
                   }
                   Update: {
-                    "account_id"?: string,"attempts"?: number,"bot_id"?: string,"created_at"?: string,"dedupe_key"?: string,"id"?: string,"kind"?: string,"last_error"?: string | null,"sent_at"?: string | null,"status"?: string,"try_after"?: string
+                    "account_id"?: string,"attempts"?: number,"bot_id"?: string,"created_at"?: string,"dedupe_key"?: string,"fresh_until"?: string,"id"?: string,"kind"?: string,"last_error"?: string | null,"queued_at"?: string | null,"sent_at"?: string | null,"status"?: string,"try_after"?: string
                   }
                   Relationships: [
                     {
@@ -313,6 +313,9 @@ isOneToOne: false
               "source_id": string,"url": string
             }[]
                            },
+"alerts_to_queue":
+{ Args: Record<PropertyKey, never>; Returns: string[]
+                           },
 "answer_sources":
 { Args: { "p_bot_id": string,"p_source_ids": (string)[] }; Returns: Json
                            },
@@ -326,7 +329,7 @@ isOneToOne: false
                            },
 "claim_alert":
 { Args: { "p_alert_id": string }; Returns: {
-              "attempts": number,"email": string,"kind": string,"pages": number,"store_name": string,"website_url": string
+              "attempts": number,"email": string,"kind": string,"pages": number,"store_name": string,"wait_seconds": number,"website_url": string
             }[]
                            },
 "confirm_website":

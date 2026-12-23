@@ -66,7 +66,7 @@ async function sendAlert(alertId: string, message: Message, isDead: boolean, dep
   }
   const started = Date.now();
   try {
-    const { result, error, again } = await alert(alertId, deps);
+    const { result, error, again } = await alert(alertId, attempts > 1, deps);
     const line = { ...log, result, error, ms: Date.now() - started };
     if (error) console.warn(line);
     else console.log(line);

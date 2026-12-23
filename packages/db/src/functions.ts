@@ -470,16 +470,16 @@ export async function resolveBot(
 }
 
 /**
- * The button was seen on one of the owner's websites. Writes at most every 10 minutes. The result is the emails
- * that wait: put an `alert` message in the learning queue for each.
+ * The button was seen on one of the owner's websites. Writes at most every 10 minutes. The result is like that
+ * of alertsToQueue: put an `alert` message in the learning queue for each.
  */
 export async function markBotSeen(db: Db, { botId }: { botId: string }): Promise<string[]> {
   return (await call(db, "mark_bot_seen", { p_bot_id: botId })) ?? [];
 }
 
-/** The emails that may go now, at most 10. Put an `alert` message in the learning queue for each. */
-export function waitingAlerts(db: Db): Promise<string[]> {
-  return call(db, "waiting_alerts", { p_alert_id: null });
+/** At most 10 emails, each given out once in 10 minutes. Put an `alert` message in the learning queue for each. */
+export function alertsToQueue(db: Db): Promise<string[]> {
+  return call(db, "alerts_to_queue", {});
 }
 
 export type Alert = {
@@ -494,12 +494,17 @@ export type Alert = {
   pages: number;
 };
 
-/** Takes an email for 5 minutes. Undefined: it is sent, not true at the moment, or another worker has it. */
+/**
+ * Takes an email for 5 minutes. `waitSeconds`: another worker has it, or it rests after a failure, for so long.
+ * Undefined: it is sent, or may not go now.
+ */
 export async function claimAlert(
   db: Db,
   { alertId }: { alertId: string },
-): Promise<Alert | undefined> {
+): Promise<Alert | { waitSeconds: number } | undefined> {
   const [row] = await call(db, "claim_alert", { p_alert_id: alertId });
+  // The generated types don't say that it may be null.
+  if (row && (row.wait_seconds as number | null) !== null) return { waitSeconds: row.wait_seconds };
   return (
     row && {
       kind: row.kind as Alert["kind"],

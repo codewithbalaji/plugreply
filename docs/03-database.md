@@ -402,7 +402,9 @@ create table public.alerts (
   dedupe_key text not null unique, -- learn_done:<bot>, bot_live:<bot>
   status text not null default 'pending' check (status in ('pending', 'sent', 'failed')),
   attempts integer not null default 0,
+  queued_at timestamptz, -- when it was last given out for the queue, see alerts_to_queue
   try_after timestamptz not null default now(), -- a worker is sending it, or it failed and rests until then
+  fresh_until timestamptz not null default now() + interval '7 days', -- later it isn't news any more, see renew_alerts
   last_error text, -- codes only: the words of an error can hold the address
   created_at timestamptz not null default now(),
   sent_at timestamptz
@@ -504,11 +506,13 @@ All functions below are `security definer` with a fixed `search_path`. After eac
 | `delete_source(p_account_id, p_source_id)` | Server route | Forgets a page (its row stays), an answer or a PDF. Gives a PDF’s file key back and writes it in `removed_files`; null when its file has gone already |
 | `files_to_remove(p_account_id)`, `forget_files(p_account_id, p_file_keys)` | Server route | The keys in `removed_files`, and taking those older than 3 hours off when the files are really gone |
 | `account_page_count(p_account_id)` | Learning worker | Learned pages across the account, for the plan’s page limit |
-| `mark_bot_seen(p_bot_id)` | Chat API, config request | Sets `first_seen_at` once and `last_seen_at` at most every 10 minutes. The first time writes `bot_live`, the alert and the event. When it wrote something it returns `waiting_alerts`, else nothing |
+| `mark_bot_seen(p_bot_id)` | Chat API, config request | Sets `first_seen_at` once and `last_seen_at` at most every 10 minutes. The first time writes `bot_live`, the alert and the event. When it wrote something it returns `alerts_to_queue`, else nothing |
 | `refresh_bot(p_bot_id)` | Only inside the learning functions | Makes a bot `ready` once it has learned something and no run is going. Writes the `learn_done` alert and the `learning_done` event |
 | `enqueue_alert(p_account_id, p_bot_id, p_kind)`, `add_event(p_account_id, p_bot_id, p_name)` | Only inside other functions | One row in `alerts` or `product_events`; nothing when it is there already |
-| `waiting_alerts(p_alert_id)` | Learning worker, and inside `mark_bot_seen` and `claim_alert` | The oldest 10 emails that may go now, or only this one. Not when the bot isn’t `ready` (paused, or nothing learned), when a “live” bot got another website address and wasn’t seen there yet, when the account is deleted, or after a week |
-| `claim_alert(p_alert_id)` | Learning worker | Takes one email for 5 minutes, and gives the sign-in address, the business’s name, the website and the number of learned pages. Nothing when it is sent or another worker has it |
+| `alerts_to_queue()` | Learning worker, and inside `mark_bot_seen` | At most 10 emails that the caller puts in the queue. Each is given out once in 10 minutes |
+| `waiting_alerts(p_alert_id)` | Only inside `alerts_to_queue` and `claim_alert` | The oldest 10 emails that may go now and aren’t in the queue, or only this one. Not when the bot isn’t `ready` (paused, or nothing learned), when a “live” bot got another website address and wasn’t seen there yet, when the account is deleted, after its week (`fresh_until`), or when 50 went in 24 hours for all accounts. This is the only place with that number |
+| `renew_alerts()` | Trigger on `bots` | Starts the week of the bot’s waiting emails again when it becomes `ready` or its button is first seen |
+| `claim_alert(p_alert_id)` | Learning worker | Takes one email for 5 minutes, and gives the sign-in address, the business’s name, the website and the number of learned pages. When another worker has it or it rests after a failure: only the seconds until it is free. Nothing when it is sent or may not go. One claim at a time, so the 50 are never passed |
 | `finish_alert(p_alert_id, p_error, p_wait_seconds)` | Learning worker | No error: `sent`. An error with seconds: waits so long. An error alone: `failed`. The error is a code, never Resend’s words |
 | `purge_expired_history()` | Daily cleanup | Deletes conversations older than each plan’s `history_days` (messages go with them) |
 | `purge_deleted_accounts()` | Daily cleanup | Deletes the sign-in user of accounts with `deleted_at` older than 7 days (assumption; must be within 30). Everything else goes with it. Deleting only the `accounts` row would leave the owner’s email behind |
@@ -518,7 +522,7 @@ The rule that server code touches data only through functions means each phase a
 | Phase | Functions to add |
 | --- | --- |
 | 2 | `create_job`, `get_job`, `add_sources`, `get_source`, `set_source_status`, `finish_job_step`, `fail_job`, `get_round`, `pause_job`, `resume_job`, `name_business`, `confirm_website`, `change_website`, `save_faq`, `retry_faq`, `fail_faq`, `get_faq`, `learn_faq`, `add_pdf`, `retry_pdf`, `get_pdf`, `learn_pdf`, `fail_pdf`, `delete_source`, `files_to_remove`, `forget_files`, and six used only inside these: `lock_account`, `refresh_bot`, `count_use`, `use_answer`, `use_pdf`, `release_file` |
-| 3 | `start_conversation`, `begin_message`, `save_answer`, `answer_sources`, and with the emails `enqueue_alert`, `add_event`, `waiting_alerts`, `claim_alert`, `finish_alert` |
+| 3 | `start_conversation`, `begin_message`, `save_answer`, `answer_sources`, and with the emails `enqueue_alert`, `add_event`, `alerts_to_queue`, `waiting_alerts`, `claim_alert`, `finish_alert`, `renew_alerts` |
 | 4 | `save_lead`, `list_expired_files` for the file cleanup, `request_account_deletion`, `delete_bot` (returns the file keys to remove; deleting a bot deletes its runs, so it must not give the account 10 new ones), with their screens |
 | 5 | `apply_billing_event` (one transaction per webhook), `end_expired_plans` |
 | 6 | `db_ping` for the deep health check |

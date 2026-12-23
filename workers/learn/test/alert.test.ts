@@ -2,7 +2,7 @@ import { parseEnv } from "@plugreply/shared/env";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { writeEmail } from "../src/emails";
 import { settings } from "../src/env";
-import { resend } from "../src/send-email";
+import { createSender, resend } from "../src/send-email";
 import config from "../wrangler.jsonc?raw";
 import { discoverMessage, setUp, text } from "./fakes";
 
@@ -34,7 +34,9 @@ const refusal = (status: number, name: string) => () =>
   Response.json({ statusCode: status, name, message: "priya@owner.example is bad" }, { status });
 
 const lines: unknown[] = [];
-const logged = () => JSON.stringify(lines);
+// An error in a line shows its words in Cloudflare's logs, but JSON leaves them out.
+const logged = () =>
+  JSON.stringify(lines, (_key, value) => (value instanceof Error ? String(value) : value));
 beforeEach(() => {
   lines.length = 0;
   for (const level of ["log", "warn", "error"] as const) {
@@ -119,16 +121,12 @@ test("the queue brings a message back only after the email's own wait", async ()
 });
 
 test("an address that is refused is marked, and never tried again", async () => {
-  for (const [status, name] of [
-    [422, "validation_error"],
-    [400, "validation_error"],
-  ] as const) {
-    const world = withEmail(refusal(status, name));
-    expect(await world.deliver(message)).toBe("closed");
-    expect(world.now()).toMatchObject({ status: "failed", error: `${status} ${name}` });
-    await world.deliver(message);
-    expect(world.fetch).toHaveBeenCalledOnce();
-  }
+  const refused = withEmail(refusal(422, "validation_error"));
+  expect(await refused.deliver(message)).toBe("closed");
+  expect(refused.now()).toMatchObject({ status: "failed", error: "422 validation_error" });
+  await refused.deliver(message);
+  expect(refused.fetch).toHaveBeenCalledOnce();
+
   const world = withEmail();
   Object.assign(world.now() ?? {}, { email: null });
   await world.deliver(message);
@@ -137,6 +135,7 @@ test("an address that is refused is marked, and never tried again", async () => 
 
 test("a wrong key, or a day without emails left, isn't the address's fault: it waits for hours", async () => {
   for (const [status, name] of [
+    [400, "validation_error"], // a malformed key
     [401, "validation_error"],
     [403, "restricted_api_key"],
     [429, "daily_quota_exceeded"],
@@ -155,6 +154,48 @@ test("an email that Resend took before, under another name of the business, isn'
   expect(world.now()?.status).toBe("sent");
 });
 
+test("Resend gets 10 seconds to answer", async () => {
+  const timer = new AbortController();
+  const timeout = vi.spyOn(AbortSignal, "timeout").mockReturnValue(timer.signal);
+  const world = withEmail();
+  world.fetch.mockImplementation(
+    (_url, init) =>
+      new Promise((_done, fail) => {
+        init?.signal?.addEventListener("abort", () => fail(new Error("Too slow")));
+        timer.abort();
+      }),
+  );
+  expect(await world.deliver(message)).toBe("again");
+  expect(timeout).toHaveBeenCalledWith(10_000);
+  expect(world.now()).toMatchObject({ status: "pending", error: "no_answer" });
+});
+
+test("a message whose worker died comes back when the email is free again", async () => {
+  const world = withEmail();
+  await world.deps.store.claimAlert({ alertId }); // the first try got this far
+  world.clock.seconds = 20;
+  const { consume } = await import("../src/consume");
+  const again = { body: message, attempts: 2, ack: vi.fn(), retry: vi.fn() };
+  const batch = { queue: "learn-pages", messages: [again] } as unknown as MessageBatch;
+  await consume(batch, world.deps);
+  expect(again.ack).not.toHaveBeenCalled();
+  expect(again.retry).toHaveBeenCalledWith({ delaySeconds: 285 });
+  expect(world.fetch).not.toHaveBeenCalled();
+  world.clock.seconds += 285;
+  await consume(batch, world.deps);
+  expect(world.now()?.status).toBe("sent");
+});
+
+test("the database's own words never reach the log", async () => {
+  const world = withEmail();
+  const error = new Error('Key (email)=(priya@owner.example) of "Kaveri Crafts" is bad');
+  vi.mocked(world.deps.store.claimAlert).mockRejectedValueOnce(error);
+  expect(await world.deliver(message)).toBe("again");
+  vi.mocked(world.deps.store.alertsToQueue).mockRejectedValueOnce(error);
+  expect(await world.deliver({ type: "faq", sourceId: alertId })).toBe("closed");
+  expect(lines).toHaveLength(3); // afterEach reads them
+});
+
 test("a dead message leaves the email waiting", async () => {
   const world = withEmail();
   expect(await world.deliver(message, 1, "learn-dlq-dev")).toBe("closed");
@@ -169,7 +210,7 @@ test("without a key emails wait, and learning goes on", async () => {
   expect(world.now()).toMatchObject({ status: "pending", attempts: 0 });
   await world.runAll();
   expect(world.job.status).toBe("done");
-  expect(world.deps.store.waitingAlerts).not.toHaveBeenCalled();
+  expect(world.deps.store.alertsToQueue).not.toHaveBeenCalled();
 });
 
 test("a message about learning puts the waiting emails in the queue, and they are sent", async () => {
@@ -180,9 +221,26 @@ test("a message about learning puts the waiting emails in the queue, and they ar
   expect(world.fetch).toHaveBeenCalledOnce();
 });
 
+test("20 pages put a waiting email in the queue once", async () => {
+  const pages = Array.from({ length: 20 }, (_, n) => [
+    `priya.example.in/${n}`,
+    site["priya.example.in/"],
+  ]);
+  const home = `<a href="/0">0</a>${pages.map((_, n) => `<a href="/${n}">${n}</a>`).join("")}`;
+  const world = setUp({ ...Object.fromEntries(pages), "priya.example.in/": text(home) });
+  world.alerts.set(alertId, { ...ready, status: "pending", error: null, tryAfter: 0 });
+  await world.deliver(discoverMessage);
+  const waiting = world.sent.splice(0);
+  for (const { body } of waiting.filter(({ body }) => body.type === "page"))
+    await world.deliver(body);
+  expect(waiting.length).toBeGreaterThan(20);
+  const queued = [...waiting, ...world.sent].filter(({ body }) => body.type === "alert");
+  expect(queued).toHaveLength(1);
+});
+
 test("learning goes on when the emails can't be asked for, or the queue refuses them", async () => {
   const world = withEmail();
-  vi.mocked(world.deps.store.waitingAlerts).mockRejectedValue(new Error("NO_ANSWER"));
+  vi.mocked(world.deps.store.alertsToQueue).mockRejectedValue(new Error("NO_ANSWER"));
   await world.runAll();
   expect(world.job.status).toBe("done");
 
@@ -244,6 +302,44 @@ test("a business's name is only text", () => {
   );
   expect(plain).toContain(`The bot of <img src=x onerror="alert(1)"> & 'Sons' has read`);
   expect(subject).toBe("Your bot is ready");
+});
+
+test("signs that nobody sees are taken out of the name, but not the ones that join Hindi letters", () => {
+  const plain = (storeName: string) => writeEmail({ ...ready, storeName }, "https://app.example");
+  const { html, text: words } = plain("\u202eKaveri\u200f \u2066Crafts\u2069\ufeff\u200b");
+  for (const form of [html, words]) {
+    expect(form).toContain("The bot of Kaveri Crafts has read");
+    expect(form).not.toMatch(/\p{Cf}/u);
+  }
+  expect(plain("क्\u200dष साड़ी").text).toContain("The bot of क्\u200dष साड़ी has read");
+});
+
+test("dev sends with its key and From, only when it has a key; a computer never does", async () => {
+  const fetch = vi.fn(async (_url: unknown, _init?: RequestInit) => Response.json({ id: "1" }));
+  const send = fetch as unknown as typeof globalThis.fetch;
+  const shared = {
+    APP_URL: "https://app.example",
+    SUPABASE_URL: "https://db.example",
+    SUPABASE_SECRET_KEY: "fake",
+  };
+  const dev = {
+    ...shared,
+    APP_ENV: "dev" as const,
+    AI_EMBED_MODEL: "@cf/baai/bge-m3" as const,
+    EMAIL_FROM: "PlugReply <hello@app.example>",
+  };
+  const email = { to: "a@b.example", key: "k", subject: "S", html: "H", text: "T" };
+  expect(createSender(dev, send)).toBeUndefined();
+  expect(createSender({ ...dev, RESEND_API_KEY: "" }, send)).toBeUndefined();
+  await createSender({ ...shared, APP_ENV: "local", AI_EMBED_MODEL: "fake" }, send)?.(email);
+  expect(fetch).not.toHaveBeenCalled();
+
+  expect(await createSender({ ...dev, RESEND_API_KEY: "re_dev" }, send)?.(email)).toEqual({
+    result: "sent",
+  });
+  const init = fetch.mock.calls[0]?.[1];
+  expect(new Headers(init?.headers).get("authorization")).toBe("Bearer re_dev");
+  expect(JSON.parse(String(init?.body)).from).toBe("PlugReply <hello@app.example>");
 });
 
 test("a computer can't send real email, and dev starts without a key", () => {

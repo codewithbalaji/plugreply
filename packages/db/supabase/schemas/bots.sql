@@ -109,8 +109,8 @@ $$;
 revoke all on function public.resolve_bot(text) from public, anon, authenticated;
 
 -- The button was seen on one of the owner's websites. Writes at most every 10 minutes. The first time also
--- writes the email "Your bot is live". Returns the emails that wait, of any owner, when it wrote something:
--- the chat worker puts them in the queue. So one whose message got lost goes out with a later visit.
+-- writes the email "Your bot is live". When it wrote something, it returns the emails that the caller
+-- has to put in the queue (alerts_to_queue), of any owner. So one whose message got lost goes with a later visit.
 create or replace function public.mark_bot_seen(p_bot_id uuid) returns setof uuid
 language plpgsql security definer set search_path = public as $$
 declare v_bot public.bots;
@@ -131,6 +131,6 @@ begin
     perform public.add_event(v_bot.account_id, p_bot_id, 'bot_live');
     perform public.enqueue_alert(v_bot.account_id, p_bot_id, 'bot_live');
   end if;
-  return query select public.waiting_alerts(null);
+  return query select public.alerts_to_queue();
 end $$;
 revoke all on function public.mark_bot_seen(uuid) from public, anon, authenticated;

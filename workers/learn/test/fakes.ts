@@ -102,7 +102,12 @@ type Pdf = {
   chunks: Source["chunks"];
 };
 
-type FakeAlert = Alert & { status: string; error: string | null; tryAfter: number };
+type FakeAlert = Alert & {
+  status: string;
+  error: string | null;
+  tryAfter: number;
+  queuedAt?: number;
+};
 
 /** The parts of the database functions' rules that the Worker depends on. */
 export function fakeDatabase(websiteUrl = "https://priya.example.in", maxPages = 50) {
@@ -128,7 +133,7 @@ export function fakeDatabase(websiteUrl = "https://priya.example.in", maxPages =
   const faqs = new Map<string, Faq>();
   /** The PDFs the owner uploaded. Their file key is their id. */
   const pdfs = new Map<string, Pdf>();
-  /** The emails to the owner. */
+  /** The emails to the owner. The database gives each out once in 10 minutes. */
   const alerts = new Map<string, FakeAlert>();
   const isWaiting = ({ status, tryAfter }: FakeAlert) =>
     status === "pending" && tryAfter <= clock.seconds;
@@ -308,12 +313,17 @@ export function fakeDatabase(websiteUrl = "https://priya.example.in", maxPages =
       end("done");
       return true;
     }),
-    waitingAlerts: vi.fn<Deps["store"]["waitingAlerts"]>(async () =>
-      [...alerts].flatMap(([id, alert]) => (isWaiting(alert) ? id : [])).slice(0, 10),
-    ),
+    alertsToQueue: vi.fn<Deps["store"]["alertsToQueue"]>(async () => {
+      const free = [...alerts].filter(
+        ([, alert]) => isWaiting(alert) && (alert.queuedAt ?? -600) <= clock.seconds - 600,
+      );
+      for (const [, alert] of free) alert.queuedAt = clock.seconds;
+      return free.map(([id]) => id);
+    }),
     claimAlert: vi.fn<Deps["store"]["claimAlert"]>(async ({ alertId }) => {
       const alert = alerts.get(alertId);
-      if (!alert || !isWaiting(alert)) return;
+      if (alert?.status !== "pending") return;
+      if (!isWaiting(alert)) return { waitSeconds: alert.tryAfter - clock.seconds };
       alert.attempts++;
       alert.tryAfter = clock.seconds + 5 * 60;
       const { kind, attempts, email, storeName, pages } = alert;

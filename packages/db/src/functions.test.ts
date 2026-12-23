@@ -2,6 +2,7 @@ import { expect, test, vi } from "vitest";
 import { serverClient } from "./client";
 import {
   addSources,
+  alertsToQueue,
   beginMessage,
   changeWebsite,
   claimAlert,
@@ -27,7 +28,6 @@ import {
   saveFaq,
   startConversation,
   useMessage,
-  waitingAlerts,
 } from "./functions";
 
 /** A client whose requests get this answer, and the body of the last request. */
@@ -261,8 +261,8 @@ test("an answer is saved, or its chat is gone", async () => {
 
 test("waiting emails come as ids, also when nothing was written", async () => {
   const { db, sent } = answering(200, ["e1", "e2"]);
-  expect(await waitingAlerts(db)).toEqual(["e1", "e2"]);
-  expect(sent()).toEqual({ p_alert_id: null });
+  expect(await alertsToQueue(db)).toEqual(["e1", "e2"]);
+  expect(sent()).toEqual({});
   expect(await markBotSeen(db, { botId: "b1" })).toEqual(["e1", "e2"]);
   expect(await markBotSeen(answering(200, null).db, { botId: "b1" })).toEqual([]);
 });
@@ -275,6 +275,7 @@ test("an email is claimed with its facts, or not at all", async () => {
     store_name: "Shop",
     website_url: "https://a.example",
     pages: 3,
+    wait_seconds: null,
   };
   expect(await claimAlert(answering(200, [row]).db, { alertId: "e1" })).toEqual({
     kind: "learn_done",
@@ -283,6 +284,10 @@ test("an email is claimed with its facts, or not at all", async () => {
     storeName: "Shop",
     websiteUrl: "https://a.example",
     pages: 3,
+  });
+  const taken = { ...row, kind: null, email: null, wait_seconds: 285 };
+  expect(await claimAlert(answering(200, [taken]).db, { alertId: "e1" })).toEqual({
+    waitSeconds: 285,
   });
   expect(await claimAlert(answering(200, []).db, { alertId: "e1" })).toBeUndefined();
 });

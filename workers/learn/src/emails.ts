@@ -5,7 +5,8 @@ export type Email = { subject: string; html: string; text: string };
 
 /** The words of an email. A business's name comes from a website, so it is only ever text. */
 export function writeEmail(alert: Alert, appUrl: string): Email {
-  const name = alert.storeName.replace(/\s+/g, " ");
+  // Signs that nobody sees can turn the words around. The two that are left join letters in Hindi and Malayalam.
+  const name = alert.storeName.replace(/[^\P{Cf}\u200c\u200d]/gu, "").replace(/\s+/g, " ");
   if (alert.kind === "bot_live") {
     const host = websiteHost(alert.websiteUrl)?.replace(/^www\./, "");
     return build({

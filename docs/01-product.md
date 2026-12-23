@@ -242,7 +242,7 @@ Product events go to the `product_events` table (no third-party analytics at lau
 
 | Event | When | Used for |
 | --- | --- | --- |
-| `signed_up` | Account created | Funnel start |
+| `signed_up` | Account created: with an email that is when the sign-in link is asked for, also when nobody ever taps it, because Supabase makes the user then. With Google it is the sign-in itself. Who really came in has `last_sign_in_at` in `auth.users` | Funnel start |
 | `bot_created` | Setup step 1 done | Funnel |
 | `learning_done` | First learning finished | Funnel, time to learn |
 | `preview_question` | Owner asks in the preview | Trust moment |

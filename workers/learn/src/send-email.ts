@@ -1,4 +1,6 @@
+import type { z } from "zod";
 import type { Email } from "./emails";
+import type { settings } from "./env";
 
 /** `key`: the same key within 24 hours is the same email, so asking twice sends once. */
 export type SendEmail = (email: Email & { to: string; key: string }) => Promise<Sending>;
@@ -37,9 +39,9 @@ export function resend(options: { apiKey: string; from: string; fetch: typeof fe
     // It took this email before, and a name in it has changed since. Never twice.
     if (code === "invalid_idempotent_request") return { result: "sent" };
     const error = `${status} ${code}`.trim();
-    if (status === 400 || status === 422) return { result: "never", error };
-    // Our key or our domain, or the emails of the day or month are used up.
-    if (status === 401 || status === 403 || code.endsWith("quota_exceeded")) {
+    if (status === 422) return { result: "never", error };
+    // Our key or our domain, or the emails of the day or month are used up. A malformed key can also be a 400.
+    if ([400, 401, 403].includes(status) || code.endsWith("quota_exceeded")) {
       return { result: "later", error };
     }
     return { result: "again", error };
@@ -48,3 +50,13 @@ export function resend(options: { apiKey: string; from: string; fetch: typeof fe
 
 /** On a computer and in CI: nothing leaves, and the row in `alerts` says sent. */
 export const fakeSendEmail: SendEmail = async () => ({ result: "sent" });
+
+/** Undefined on dev and prod without a key. */
+export function createSender(
+  env: z.infer<typeof settings>,
+  send: typeof fetch,
+): SendEmail | undefined {
+  if (env.APP_ENV === "local") return fakeSendEmail;
+  const { RESEND_API_KEY: apiKey, EMAIL_FROM: from } = env;
+  return apiKey ? resend({ apiKey, from, fetch: send }) : undefined;
+}
