@@ -369,15 +369,15 @@ All free. Secrets go straight into Cloudflare or GitHub, never into this chat. T
 
 **Before pull request C**
 
-- [ ] **Your terminal:** make a key for the visitors' passes with the line below. Save what it prints in the same place in Cloudflare, as `SESSION_SIGNING_KEY`
+- [x] **Your terminal:** make a key for the visitors' passes with the line below. Save what it prints in the same place in Cloudflare, as `SESSION_SIGNING_KEY`
 
 ```bash
 openssl rand -base64 32
 ```
 
-- [ ] **Cloudflare:** Turnstile, Add widget. Name: `PlugReply chat dev`. Hostname: `chat.plugreply.bkads.in`. Mode: Managed. It shows two keys
-- [ ] The **secret key** goes into Cloudflare, same place as above, as `TURNSTILE_SECRET_KEY`
-- [ ] The **site key** goes into GitHub: the repo, Settings, Secrets and variables, Actions, New repository secret, as `TURNSTILE_CHAT_SITE_KEY_DEV`
+- [x] **Cloudflare:** Turnstile, Add widget. Name: `PlugReply chat dev`. Hostname: `chat.plugreply.bkads.in`. Mode: Managed. It shows two keys
+- [x] The **secret key** goes into Cloudflare, same place as above, as `TURNSTILE_SECRET_KEY`
+- [x] The **site key** goes into GitHub: the repo, Settings, Secrets and variables, Actions, New repository secret, as `TURNSTILE_CHAT_SITE_KEY_DEV`
 
 Without these the deploy fails, and dev keeps its old version.
 
