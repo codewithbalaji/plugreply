@@ -47,7 +47,7 @@ const kindSigns = /(?:👋|🙏|👍|😊|🙂|😀|😄|🌹|❤)[\u{1f3fb}-\u{
 export function isGreeting(message: string): boolean {
   const text = message.replace(kindSigns, "");
   if (message.length > 80 || otherSigns.test(text)) return false;
-  const words = simple(message).match(/[\p{L}\p{M}\p{N}]+/gu);
+  const words = simple(text).match(/[\p{L}\p{M}\p{N}]+/gu);
   if (!words) return text !== message && !text.includes("?");
   return onlyGreeting.test(` ${words.join(" ")} `);
 }

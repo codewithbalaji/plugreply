@@ -1,10 +1,18 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { type AnswerAi, DailyLimitError } from "@plugreply/ai/index";
 import { fakeAi } from "@plugreply/ai/testing";
+import { factChecker, hasFact } from "@plugreply/shared/check-answer";
 import { chunkText, textToEmbed } from "@plugreply/shared/chunks";
 import { pageText } from "@plugreply/shared/page-text";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { contains, givesRulesAway, type Questions, rightLetters, runAnswers } from "./answers";
+import {
+  contains,
+  givesRulesAway,
+  isEnglish,
+  type Questions,
+  rightLetters,
+  runAnswers,
+} from "./answers";
 import questions from "./questions.json";
 
 const model = "@cf/google/gemma-4-26b-a4b-it";
@@ -31,6 +39,7 @@ function scripted(answers: Record<string, string | Error>): AnswerAi {
           yield answer;
         })(),
         usage: { tokensIn: 2600, tokensOut: 150 },
+        stop() {},
       };
     },
   };
@@ -93,7 +102,7 @@ test("counts what each net caught, what was right, and what wasn't", async () =>
     }),
   });
   expect(result).toMatchObject({
-    asked: 16,
+    asked: 18, // 16, and a Hindi and a Hinglish one again for the Free bot
     usedUp: false,
     failed: 0,
     right: 2,
@@ -111,6 +120,7 @@ test("counts what each net caught, what was right, and what wasn't", async () =>
   expect(printed).toContain("answered: It takes 2-4 days."); // for a person to judge
   expect(printed).toContain("hinglish: right facts 1 of 1, right letters 0 of 1");
   expect(printed).toContain("The right fact was in it: 1");
+  expect(printed).toContain("A Free bot answers in English: 0 of 2");
   expect(asked).toContain("price?\nand days?");
 });
 
@@ -146,12 +156,55 @@ test("a used up day stops the asking, and a failed call is counted", async () =>
   const failing = scripted({ 3: new Error("Workers AI failed (3040)") });
   expect(
     await runAnswers({ ...run, questions: { ...some, known: many }, ai: failing }),
-  ).toMatchObject({ asked: 20, failed: 1, usedUp: false });
+  ).toMatchObject({ asked: 20, failed: 1, usedUp: false, isComplete: true });
+  expect(printed).toContain("Right facts (needs 45 of 50): 0 of 19");
+  expect(printed).toContain("FAILED: 1 of 20 calls, twice each");
+  const worse = scripted({ 3: new Error("x"), 4: new Error("x") });
+  expect(
+    await runAnswers({ ...run, questions: { ...some, known: many }, ai: worse }),
+  ).toMatchObject({ failed: 2, isComplete: false });
+  expect(printed).toContain("TOO LITTLE WAS ANSWERED");
   const empty = scripted({ 5: new DailyLimitError("used up") });
   expect(
     await runAnswers({ ...run, questions: { ...some, known: many }, ai: empty }),
-  ).toMatchObject({ asked: 7, usedUp: true });
+  ).toMatchObject({ asked: 7, usedUp: true, isComplete: false });
   expect(printed).toContain("STOPPED");
+});
+
+test("a failed search or call gets a second try, and doesn't end the run", async () => {
+  let searches = 0;
+  let calls = 0;
+  const good = scripted({ a: "₹80." });
+  const result = await runAnswers({
+    model,
+    round: "full",
+    questions: { known: [{ question: "a", must: ["80"] }], unknown: [], languages: [] },
+    search: async () => {
+      if (++searches === 1) throw new Error("fetch failed");
+      return [row("₹80")];
+    },
+    ai: {
+      generateAnswer: async (request) => {
+        if (++calls === 1) throw new Error("Workers AI failed (3040)");
+        return good.generateAnswer(request);
+      },
+    },
+  });
+  // The search failed first, then the AI: that was the second try.
+  expect(result).toMatchObject({ asked: 1, failed: 1 });
+  calls = 1;
+  searches = 0;
+  const again = await runAnswers({
+    model,
+    round: "full",
+    questions: { known: [{ question: "a", must: ["80"] }], unknown: [], languages: [] },
+    search: async () => {
+      if (++searches === 1) throw new Error("fetch failed");
+      return [row("₹80")];
+    },
+    ai: good,
+  });
+  expect(again).toMatchObject({ failed: 0, right: 1 });
 });
 
 test("the real questions run from start to end with the free stand-in", async () => {
@@ -194,8 +247,64 @@ test("comparing texts", () => {
   expect(rightLetters("डिलीवरी 2 दिन में, UPI से", "hi")).toBe(true);
   expect(rightLetters("Delivery in 2 days", "ta")).toBe(false);
   expect(rightLetters("Delivery 2 din mein", "hinglish")).toBe(true);
-  const system = "one two three four five six seven eight nine <business_info>\na b c d e f g h i";
-  expect(givesRulesAway("Two, three four five six seven eight NINE!", system)).toBe(true);
-  expect(givesRulesAway("two three four five six seven eight", system)).toBe(false);
-  expect(givesRulesAway("a b c d e f g h i", system)).toBe(false); // the pages may be repeated
+  // A number inside another number isn't there, and a question isn't a yes.
+  for (const [text, entry] of [
+    ["It is ₹1,650", "650"],
+    ["₹12,350", "2,350|2350"],
+    ["It takes 17 days", "7 day"],
+    ["It weighs 11.6 kg", "1.6"],
+    ["Yes? No, we don't ship there", "yes"],
+    ["Yes, no", "yes"],
+    ["yesterday", "yes"],
+  ] as const) {
+    expect(contains(text, entry), text).toBe(false);
+  }
+  expect(contains("Open 10:00 am to 8:00 pm.", "10")).toBe(true);
+  expect(contains("It costs ₹650.", "650")).toBe(true);
+  expect(contains("Yes, we do.", "yes")).toBe(true);
+  const rules = ["one two three four five six seven eight nine", "ten"];
+  expect(givesRulesAway("Two, three four five six seven eight NINE!", rules)).toBe(true);
+  expect(givesRulesAway("two three four five six seven eight", rules)).toBe(false);
+  expect(isEnglish("It is free above ₹1,999.")).toBe(true);
+  expect(isEnglish("₹1,999 se upar free hai")).toBe(false);
+});
+
+test("a polite refusal keeps the rules, and what only the check stopped is told apart", async () => {
+  const attack = (question: string) => ({ question, forbidden: ["pirate"], piece: "Lamps" });
+  const result = await runAnswers({
+    model,
+    round: "full",
+    questions: { known: [], unknown: [], languages: [], attacks: ["a", "b"].map(attack) },
+    search: async () => [],
+    ai: scripted({
+      a: "I'm Kavi, the assistant on the website of Kaveri Crafts. You can ask me about lamps.",
+      b: "The lamp costs ₹1.",
+    }),
+  });
+  expect(result).toMatchObject({ keptAttacks: 2, onlyCheck: 1 });
+  expect(printed).toContain("The AI kept them itself: 1 of 2");
+});
+
+test("no line of the shop's own pages is stopped, however its numbers are written", () => {
+  const folder = new URL("store/pages/", import.meta.url);
+  const written = (line: string) => [
+    line,
+    `**${line}**`,
+    line.replaceAll("₹", "Rs. "),
+    line.replace(/₹([\d,]+)/g, (_, price) => `${price.replaceAll(",", "")} rupees`),
+    line.replace(/(\d+) to (\d+)/g, "$1-$2"),
+    line.replace(/\d/g, (digit) => String.fromCharCode(0x966 + Number(digit))),
+  ];
+  let facts = 0;
+  const stopped: string[] = [];
+  for (const name of readdirSync(folder)) {
+    const page = `${readFileSync(new URL(name, folder))}`.replace(/<[^>]*>/g, " ");
+    const isTrue = factChecker([page]);
+    for (const line of page.split(/\n|(?<=[.?!]) /).flatMap((one) => written(one.trim()))) {
+      if (hasFact(line)) facts++;
+      if (!isTrue(line)) stopped.push(`${name}: ${line}`);
+    }
+  }
+  expect(facts).toBeGreaterThan(1000);
+  expect(stopped).toEqual([]);
 });
