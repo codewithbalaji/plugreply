@@ -144,7 +144,7 @@ h1:focus-visible {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  min-height: 0;
+  min-height: 64px; /* on a low screen with very big text our own lines at the end give way, never all the messages */
   padding: var(--space-4);
   border-bottom: 1px solid var(--border);
   background: var(--bg);
@@ -583,7 +583,6 @@ footer {
 }
 /* 1 px under the header: at an odd zoom a line of the paper would show between it and the hello. */
 [data-design="friendly"] .log {
-  min-height: 64px; /* on such a low screen our own lines at the end give way, never all the messages */
   margin-top: -1px;
   border-bottom: 0;
 }

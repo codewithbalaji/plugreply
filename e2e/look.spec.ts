@@ -214,6 +214,8 @@ function problems(html: HTMLElement, { design, big }: { design: string; big: boo
   for (const part of [html, get(".log")]) {
     if (part.scrollWidth > part.clientWidth) found.push(`${part.localName} scrolls sideways`);
   }
+  const messages = get(".log").clientHeight;
+  if (messages < 60) found.push(`only ${messages} px of messages are left`);
   for (const part of ["textarea", ".send"]) {
     const { left, top, right, bottom } = get(part).getBoundingClientRect();
     if (left < 0 || top < 0 || right > innerWidth || bottom > innerHeight || bottom - top < 48) {
