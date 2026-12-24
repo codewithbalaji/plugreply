@@ -1,6 +1,6 @@
 # Phase 4, the rest: chats, enquiries and the nightly clean-up
 
-Status: **waiting for Balaji's yes** · Written 24 Dec 2026 · Comes after [the look](phase-4-look.md)
+Status: **approved by Balaji on 24 Dec 2026, with all seven suggestions** · Written 24 Dec 2026 · Comes after [the look](phase-4-look.md)
 
 **Goal:** the owner reads every chat, gets the names and numbers of visitors who want to be contacted, and old chats delete themselves every night.
 

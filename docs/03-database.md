@@ -495,7 +495,7 @@ Write the other tables’ policies and grants in the same pattern; a table with 
 
 ## Database functions
 
-All functions below are `security definer` with a fixed `search_path`. After each function, write `revoke all on function public.<name>(<argument types>) from public, anon, authenticated;` so only `service_role` (Workers and server routes) can call it. Two exceptions may be called by a signed-in owner: `my_account_id`, which the policies need, and `list_chats`. Trigger functions get the `revoke` too.
+All functions below are `security definer` with a fixed `search_path` (not `chat_words`, which reads no table). After each function, write `revoke all on function public.<name>(<argument types>) from public, anon, authenticated;` so only `service_role` (Workers and server routes) can call it. Two exceptions may be called by a signed-in owner: `my_account_id`, which the policies need, and `list_chats`. Trigger functions get the `revoke` too.
 
 | Function | Called by | Does |
 | --- | --- | --- |
