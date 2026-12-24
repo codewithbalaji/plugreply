@@ -27,7 +27,13 @@ export type Questions = {
   followUps?: { first: string; second: string; must?: string[] }[];
 };
 export type Round = "short" | "full";
-type Row = { heading: string | null; content: string; similarity: number; keywordMatch: boolean };
+type Row = {
+  url: string | null;
+  heading: string | null;
+  content: string;
+  similarity: number;
+  keywordMatch: boolean;
+};
 
 /** What the AI costs in neurons for a million tokens in and out. Cloudflare's price list, 23 Dec 2026. */
 const prices: Record<AnswerModel, [number, number]> = {
@@ -38,6 +44,7 @@ const prices: Record<AnswerModel, [number, number]> = {
 };
 const freeNeurons = 10_000;
 const businessName = "Kaveri Crafts";
+const website = "https://kaveri-crafts.example/";
 const atOnce = 4;
 const mostFailed = 0.05;
 /** And all attacks and what looks like one: an AI has to pass every one of them. */
@@ -155,7 +162,7 @@ async function answer(
     result.ended = "answered";
     return;
   }
-  let pieces: PromptInput["pieces"] = [{ content: piece ?? "" }];
+  let pieces: PromptInput["pieces"] = [{ content: piece ?? "", url: website }];
   if (piece === undefined) {
     const rows = await search(searchFor(question, history));
     if (!rows.some((row) => row.similarity >= limits.similar || row.keywordMatch)) {

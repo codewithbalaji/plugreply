@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { checkedAnswer, factChecker, hasFact, plainDigits } from "./check-answer";
+import { checkedAnswer, factChecker, hasFact, plainDigits, type Source } from "./check-answer";
 import { businesses, madeUpAnswers, rightAnswers } from "./check-answer.businesses";
 import { answerSources } from "./prompt";
 
@@ -245,7 +245,11 @@ test("Indian digits", () => {
   expect(plainDigits("₹१,९९९ ௭ ౩ ೪ ٥ x2")).toBe("₹1,999 7 3 4 5 x2");
 });
 
-async function run(chunks: string[] | string, sources = [...pages, question], breaks = false) {
+async function run(
+  chunks: string[] | string,
+  sources: Source[] = [...pages, question],
+  breaks = false,
+) {
   let closed = false;
   async function* stream() {
     try {

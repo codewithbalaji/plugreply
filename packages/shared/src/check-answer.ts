@@ -219,10 +219,9 @@ type Quantity = {
 };
 type FoundNumber = Quantity & { text: string; fromWord: boolean; start: number; end: number };
 type Facts = {
-  /** Links, emails, phone numbers and codes. */
+  /** Emails, phone numbers and codes. */
   exact: string[];
-  /** What a page with such a link allows too: its website, and the link without "?...". */
-  shorter: string[];
+  links: string[];
   quantities: Quantity[];
   /** "Umpteen rupees": an amount in words that we can't read. */
   unclear: boolean;
@@ -230,7 +229,7 @@ type Facts = {
 
 function readFacts(original: string, isAnswer = false): Facts {
   const exact: string[] = [];
-  const shorter: string[] = [];
+  const links: string[] = [];
   let text = plainText(original);
   const take = (fact: string) => {
     exact.push(fact);
@@ -245,8 +244,8 @@ function readFacts(original: string, isAnswer = false): Facts {
       const address = plainLink(found);
       const whatsapp = /^wa\.me\/(\d{10,13})$/.exec(address)?.[1];
       if (whatsapp) return take(whatsapp.slice(-10));
-      shorter.push(address.split("/", 1)[0] ?? "", plainLink(address.split("?", 1)[0] ?? ""));
-      return take(address);
+      links.push(address);
+      return " ; ";
     })
     .toLowerCase()
     .replace(date, (all, y1, m1, d1, d2, _, m2, y2) => {
@@ -443,7 +442,7 @@ function readFacts(original: string, isAnswer = false): Facts {
         );
       }));
   const quantities: Quantity[] = found.filter((one) => !one.fromWord || !isOpen(one));
-  return { exact, shorter, unclear, quantities: isAnswer ? quantities : quantities.concat(ones) };
+  return { exact, links, unclear, quantities: isAnswer ? quantities : quantities.concat(ones) };
 }
 
 // ---- Checking a sentence ----
@@ -456,8 +455,8 @@ const worthChecking = ({ value, kind }: Quantity) =>
 
 /** Does this text name a price, a number with a unit, a date, a phone number, an email or a link? */
 export function hasFact(text: string): boolean {
-  const { exact, quantities } = readFacts(text.replace(/^\s*\d{1,2}[.)]\s/, ""), true);
-  return exact.length > 0 || quantities.some(worthChecking);
+  const { exact, links, quantities } = readFacts(text.replace(/^\s*\d{1,2}[.)]\s/, ""), true);
+  return exact.length > 0 || links.length > 0 || quantities.some(worthChecking);
 }
 
 const key = (value: number, kind: string) => `${Math.round(value * 10_000)} ${kind}`;
@@ -466,10 +465,46 @@ const inSmallUnits = ({ value, kind }: Quantity): [number, string] => {
   return [value * times, unit];
 };
 
+/**
+ * A text that an answer may take its facts from. A plain one is the owner's or the visitor's own. On a
+ * page others can write too, in a review or a comment, so its links only count to the `websites` of the
+ * business: a link is how a stranger would lead visitors away.
+ */
+export type Source = string | { page: string; websites: string[] };
+
 /** Everything that the sources allow, each as a short text. */
-function readSources(sources: string[]): Set<string> {
-  const { exact, shorter, quantities } = readFacts(sources.join("\n"));
-  const known = new Set([...exact, ...shorter]);
+function readSources(sources: Source[]): Set<string> {
+  const known = new Set<string>();
+  const websites = new Set<string>();
+  let own = "";
+  let pages = "";
+  for (const source of sources) {
+    if (typeof source === "string") own += `${source}\n`;
+    else {
+      pages += `${source.page}\n`;
+      for (const website of source.websites) websites.add(website);
+    }
+  }
+  const isOwn = (host: string) =>
+    [...websites].some((website) => host === website || host.endsWith(`.${website}`));
+  for (const website of websites) known.add(website);
+  addFacts(known, own, () => true);
+  addFacts(known, pages, isOwn);
+  return known;
+}
+
+function addFacts(known: Set<string>, text: string, isWanted: (host: string) => boolean): void {
+  const { exact, links, quantities } = readFacts(text);
+  for (const fact of exact) known.add(fact);
+  for (const link of links) {
+    const host = link.split("/", 1)[0] ?? "";
+    // The website itself and the link without "?..." are fine too.
+    if (isWanted(host))
+      known
+        .add(link)
+        .add(host)
+        .add(plainLink(link.split("?", 1)[0] ?? ""));
+  }
   for (const quantity of quantities) {
     const { value, kind, written } = quantity;
     known.add(key(...inSmallUnits(quantity)));
@@ -478,7 +513,6 @@ function readSources(sources: string[]): Set<string> {
     if (quantity.isRange) known.add(key(written, "range"));
     if (kind === "price?") known.add(key(value, "money")).add(key(value, ""));
   }
-  return known;
 }
 
 function isKnown(quantity: Quantity, known: Set<string>): boolean {
@@ -521,16 +555,17 @@ function isKnown(quantity: Quantity, known: Set<string>): boolean {
 }
 
 /** Tells whether every fact in a sentence is in the sources. Reads the sources once, when needed. */
-export function factChecker(sources: string[]): (sentence: string) => boolean {
+export function factChecker(sources: Source[]): (sentence: string) => boolean {
   let known: Set<string> | undefined;
   return (sentence) => {
-    const { exact, quantities, unclear } = readFacts(sentence, true);
+    const { exact, links, quantities, unclear } = readFacts(sentence, true);
     if (unclear) return false;
     const facts = quantities.filter(worthChecking);
-    if (exact.length === 0 && facts.length === 0) return true;
+    const texts = [...exact, ...links];
+    if (texts.length === 0 && facts.length === 0) return true;
     known ??= readSources(sources);
     const all = known;
-    return exact.every((fact) => all.has(fact)) && facts.every((fact) => isKnown(fact, all));
+    return texts.every((fact) => all.has(fact)) && facts.every((fact) => isKnown(fact, all));
   };
 }
 
@@ -566,7 +601,7 @@ const isThinking =
   /<\||\|>|<\/?think|^\W*(?:(?:okay|ok|so|hmm|well|now)\W+)?the (?:user|visitor)(?:'s (?:question|message)| (?:is |has |just )*(?:ask|want|say|said|need|wrote|greet))/i;
 
 /** Says why a sentence may not be shown, or nothing when it may. Give it an answer's sentences in order. */
-function sentenceChecker(sources: string[]): (sentence: string) => AnswerEnd["because"] {
+function sentenceChecker(sources: Source[]): (sentence: string) => AnswerEnd["because"] {
   const isTrue = factChecker(sources);
   let listed = 0;
   let isFirst = true;
@@ -604,7 +639,7 @@ for (let i = 0; i < 10; i++) {
  */
 export async function* checkedAnswer(
   text: AsyncIterable<string>,
-  sources: string[],
+  sources: Source[],
 ): AsyncGenerator<string, AnswerEnd, undefined> {
   const problemWith = sentenceChecker(sources);
   let waiting = "";

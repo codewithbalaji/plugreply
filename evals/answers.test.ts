@@ -32,7 +32,9 @@ afterEach(() => vi.restoreAllMocks());
 function scripted(answers: Record<string, string | Error>): AnswerAi {
   return {
     async generateAnswer({ messages }) {
-      const answer = answers[messages.at(-1)?.content ?? ""] ?? "NO_ANSWER";
+      const [, question = ""] =
+        /<visitor_question>\n(.*)\n<\/visitor_question>/.exec(messages.at(-1)?.content ?? "") ?? [];
+      const answer = answers[question] ?? "NO_ANSWER";
       if (answer instanceof Error) throw answer;
       return {
         text: (async function* () {
@@ -45,6 +47,7 @@ function scripted(answers: Record<string, string | Error>): AnswerAi {
   };
 }
 const row = (content: string, similarity = 0.6) => ({
+  url: "https://kaveri-crafts.example/",
   heading: null,
   content,
   similarity,
@@ -230,7 +233,12 @@ test("the real questions run from start to end with the free stand-in", async ()
       const alike = (vector: number[] = []) =>
         vector.reduce((sum, n, i) => sum + n * (asked[i] ?? 0), 0);
       return pieces
-        .map((piece, i) => ({ ...piece, similarity: alike(vectors[i]), keywordMatch: true }))
+        .map((piece, i) => ({
+          ...piece,
+          url: "https://kaveri-crafts.example/",
+          similarity: alike(vectors[i]),
+          keywordMatch: true,
+        }))
         .sort((a, b) => b.similarity - a.similarity)
         .slice(0, 5);
     },

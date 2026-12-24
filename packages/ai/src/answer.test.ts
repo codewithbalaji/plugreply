@@ -271,13 +271,17 @@ test("over the web", async () => {
 });
 
 test("the stand-in answers from the business information, or doesn't know", async () => {
-  const system = `Rules: only from <business_info>\n\n<business_info>\nPage: Shipping price\nDelivery costs ₹80.\nOpen on weekdays.\n</business_info>`;
-  const say = async (content: string) => {
+  const pages =
+    "<business_info>\nPage: Shipping price\nDelivery costs ₹80.\nOpen on weekdays.\n</business_info>";
+  const say = async (question: string) => {
     const answer = await fakeAi().generateAnswer({
       model: gemma,
       messages: [
-        { role: "system", content: system },
-        { role: "user", content },
+        { role: "system", content: "Rules: only from <business_info>" },
+        {
+          role: "user",
+          content: `${pages}\n\n<visitor_question>\n${question}\n</visitor_question>`,
+        },
       ],
     });
     const texts: string[] = [];
