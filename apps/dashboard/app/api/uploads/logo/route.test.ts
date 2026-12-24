@@ -67,29 +67,29 @@ test("a logo is kept in the bot's own folder, under a random name, and the answe
   expect(more).toEqual([]);
 });
 
-test("older logos go, but never the saved one, the new one or one that came later", async () => {
-  const [later, a, saved, b] = names("a", "b", "c", "d");
+test("older logos go, but never the one before, the saved one, the new one or one that came later", async () => {
+  const [later, before, a, saved, b] = names("e", "f", "b", "c", "d");
   look = { logoUrl: `/logo/${botId}/${saved}` };
-  storage.names = [later, `${uuid}.png`, a, saved, b] as string[];
+  storage.names = [later, `${uuid}.png`, before, a, saved, b] as string[];
   expect((await upload()).status).toBe(200);
   expect(called().slice(2)).toEqual([
     ["DELETE logos", { prefixes: [`${botId}/${a}`, `${botId}/${b}`] }],
   ]);
 });
 
-test("nothing is removed when only the saved one is older, or the new one isn't in the list", async () => {
-  const [saved] = names("c") as [string];
+test("nothing is removed when only the one before and the saved one are older, or the new one isn't in the list", async () => {
+  const [before, saved] = names("f", "c") as [string, string];
   look = { logoUrl: `/logo/${botId}/${saved}` };
-  storage.names = [`${uuid}.png`, saved];
+  storage.names = [`${uuid}.png`, before, saved];
   await upload();
-  storage.names = names("a", "b");
+  storage.names = names("a", "b", "d");
   await upload();
   expect(called().filter(([name]) => name.startsWith("DELETE"))).toEqual([]);
 });
 
 test("when clearing away fails at any point, the new logo counts, and the log has no address", async () => {
   const log = vi.spyOn(console, "error").mockImplementation(() => {});
-  storage.names = [`${uuid}.png`, ...names("a")];
+  storage.names = [`${uuid}.png`, ...names("a", "b")];
   for (const breaks of ["/list/logos", "/object/logos", "look"]) {
     storage.breaks = breaks;
     const { bots } = answers;

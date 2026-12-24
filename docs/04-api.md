@@ -302,7 +302,7 @@ type LogoResponse = { logoUrl: string };           // for bots.look.logoUrl
 
 The owner picks a PNG, JPEG or WebP of up to 10 MB. Their browser draws it into a PNG of 128 × 128 (`apps/dashboard/lib/logo.ts`) and sends only that. The server reads no more than it needs, and accepts only a whole PNG of at most 128 × 128 and 100 KB, by its bytes. A name or a type is never asked for, and an SVG can’t get in.
 
-It goes into the bucket `logos` as `<botId>/<uuid>.png`. The bot doesn’t change: Save puts `logoUrl` into `bots.look`, like the rest of the look. Then the bot’s older logos are deleted, except the one that is saved now. So a bot has two files, for a moment three, and needs no clean-up job and no limit on uploads. When deleting fails, the upload still counts, and the next one tries again. Someone who uploads in two tabs and then saves the older one sees the first letters, and has to choose the logo again.
+It goes into the bucket `logos` as `<botId>/<uuid>.png`. The bot doesn’t change: Save puts `logoUrl` into `bots.look`, like the rest of the look. Then the bot’s older logos are deleted, except the one that is saved now and the newest of the others: when the answer gets lost, the form still shows that one and can save it. So a bot has at most three files, for a moment four, and needs no clean-up job and no limit on uploads. When deleting fails, the upload still counts, and the next one tries again. Someone who saves a logo after two newer ones were uploaded, in another tab for example, sees the first letters, and has to choose the logo again.
 
 ### Billing
 

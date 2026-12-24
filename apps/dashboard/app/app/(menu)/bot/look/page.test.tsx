@@ -1,8 +1,10 @@
 import { createRequire } from "node:module";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { beforeEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { OwnerGate } from "../../../../../components/Owner";
 import { answers, getSession, type Query, step } from "../../../../../test/fake-db";
+import { getUser } from "../../../../../test/fake-server";
+import { POST } from "../../../../api/uploads/logo/route";
 import YourBot from "../page";
 import Look from "./page";
 
@@ -12,6 +14,13 @@ vi.mock("next/navigation", () => ({
 }));
 const router = { replace: vi.fn() };
 vi.mock("../../../../../lib/supabase", () => import("../../../../../test/fake-db"));
+// For the one test that asks the real server route.
+vi.mock("next/headers", async () => (await import("../../../../../test/fake-server")).nextHeaders);
+vi.mock("@supabase/ssr", async () => (await import("../../../../../test/fake-server")).ssr);
+vi.mock(
+  "@opennextjs/cloudflare",
+  async () => (await import("../../../../../test/fake-server")).cloudflare,
+);
 vi.mock("../../../../../lib/logo", () => ({ smallLogo: async () => ({ png: "AAAA" }) }));
 
 const key = `pk_${"0a".repeat(18)}`;
@@ -55,6 +64,10 @@ beforeEach(() => {
     const rest = { website_url, public_key: key, confirmed_url: website_url };
     return { data: [{ id: "bot-1", name: row.name, store_name: row.store_name, ...rest }] };
   };
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
 });
 const open = async () => {
   render(
@@ -700,6 +713,63 @@ test("a logo from another phone isn't overwritten, and shows when the owner asks
   expect(row.look).toEqual({ logoUrl: theirs });
   press("Show what is saved now");
   expect(picture()).toContain(theirs);
+});
+
+test("when the answer to a newer logo gets lost, the one in the form can still be saved, and its file is there", async () => {
+  const botId = "0b0a3d0e-7a51-4b0e-9d4e-111111111111";
+  /** A real picture of one dot. */
+  const png =
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+  vi.stubGlobal("Blob", (await import("node:buffer")).Blob); // jsdom's own can't be read by Response
+  vi.stubEnv("APP_URL", "https://app.test");
+  vi.stubEnv("SUPABASE_SECRET_KEY", "sb_secret_only_for_tests");
+  getUser.mockResolvedValue({ data: { user: { id: "owner-a" } } });
+  const files: string[] = [];
+  const { bots } = answers;
+  let isLost = false;
+  vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+    if (url === "/api/uploads/logo") {
+      const mine = { id: botId, account_id: "account-a", status: "ready" };
+      answers.bots = () => ({ data: { ...mine, look: row.look } });
+      const headers = { Origin: "https://app.test" };
+      const body = JSON.stringify({ botId, png });
+      const response = await POST(
+        new Request(`https://app.test${url}`, { method: "POST", headers, body }),
+      );
+      answers.bots = bots as (typeof answers)[string];
+      if (isLost) throw new TypeError("no internet");
+      return response;
+    }
+    const file = String(url).split("/storage/v1/object/")[1] ?? "";
+    if (file === "list/logos") {
+      return Response.json([...files].reverse().map((key) => ({ name: key.split("/")[1] })));
+    }
+    if (init.method === "DELETE") {
+      for (const key of JSON.parse(String(init.body)).prefixes) files.splice(files.indexOf(key), 1);
+      return Response.json([]);
+    }
+    files.push(file.replace("logos/", ""));
+    return Response.json({ Id: "1", Key: file });
+  });
+  const pick = () =>
+    fireEvent.change(screen.getByLabelText("Choose a picture for your logo"), {
+      target: { files: [new File(["x"], "logo.png")] },
+    });
+
+  await open();
+  pick();
+  await waitFor(() => expect(picture()).toBeDefined());
+  const shown = picture();
+  isLost = true;
+  pick();
+  await screen.findByRole("alert");
+  expect(files).toHaveLength(2);
+  expect(picture()).toBe(shown);
+  press("Save");
+  await saved();
+  const { logoUrl } = row.look as { logoUrl: string };
+  expect(shown).toBe(`https://chat.test${logoUrl}`);
+  expect(files).toContain(logoUrl.replace("/logo/", ""));
 });
 
 test("when the reply got lost after saving a logo, it isn't somebody else's change", async () => {

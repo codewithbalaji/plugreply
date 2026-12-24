@@ -33,7 +33,8 @@ export function POST(request: Request) {
     const logoUrl = await logos.save(botId, png);
     try {
       // Only older ones: of two uploads at the same moment, the later one always stays.
-      const older = await logos.olderThan(botId, logoUrl);
+      // The newest of them stays too: when our answer gets lost, the form still has that one and can save it.
+      const older = (await logos.olderThan(botId, logoUrl)).slice(1);
       if (older.length > 0) {
         // Read last, so a logo that was saved just now stays too.
         const { data, error } = await supabase.from("bots").select("look").eq("id", botId).single();
