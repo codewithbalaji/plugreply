@@ -62,7 +62,7 @@ jobs:
           wp option update woocommerce_coming_soon no
           wp wc product create --name="Silk saree" --type=simple --regular_price=4650 --user=admin
           wp plugin list --fields=name,version,status
-      - run: pnpm test:e2e --project desktop woocommerce
+      - run: pnpm test:e2e --project=desktop woocommerce
       - name: Keep pictures of the screens
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
