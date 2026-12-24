@@ -2,14 +2,15 @@
 
 Status: **waiting for Balaji's yes** · Written 24 Dec 2026
 
-**Goal:** the chat window looks like our design, and every owner gives it their own colour, name, words and logo.
+**Goal:** the chat window looks like our design, and every owner picks one of four designs and gives it their own colour, name, words and logo.
 
 **Done when** (feature #4 in docs/planning.md):
 
 - [ ] The chat window matches the design in `design/system/components/ChatWindow`, on a phone and on a computer, light and dark
+- [ ] An owner picks one of four designs: Classic, Clean, Friendly or Bold. The button on the website changes with it
 - [ ] An owner changes the colour, the names, the words, the questions, the corner and light or dark. The preview shows each change at once
 - [ ] After Save, the website shows it within 60 seconds
-- [ ] Any colour can be read: the text on it is white or dark by itself
+- [ ] Any colour can be read: the text on it is white or dark by itself, in each design, light and dark
 - [ ] A new owner sees "Make it yours" as step 2 of setup, with everything already filled in
 - [ ] An owner puts in their logo from a phone, and visitors see it
 
@@ -23,13 +24,15 @@ Status: **waiting for Balaji's yes** · Written 24 Dec 2026
 | 4 | "Replies instantly" under the name? | Yes, always | It is in the design, and it is true: the first words come in about 2 seconds. When the chat has a problem, the line goes away |
 | 5 | Logo now, or later? | Last, as its own pull request | It needs a new public file store at Cloudflare, and one step from you. The rest doesn't wait for it. Until then the first letters of the business stand there |
 | 6 | The small tip next to the button ("Need help choosing? Ask me") | Not now | It is optional in the design, and it can annoy visitors. The button can already carry a short text |
+| 7 | Which designs can the owner choose? (Balaji's wish of 24 Dec) | Four: **Classic** (round bubbles, like WhatsApp), **Clean** (calm, little colour), **Friendly** (a big hello, very round), **Bold** (straight edges, strong lines). Ready-made: Classic | See them in [chat-designs.html](../design/explorations/chat-designs.html), with colours, light and dark. Four is enough to look different, and few enough to test each one well |
+| 8 | Are all designs on every plan? | Yes | A nice chat makes a Free owner stay. If you want a reason to upgrade later, it is one line to change |
 
 ## What the owner sees
 
 | Screen | What it does |
 | --- | --- |
-| Your bot: Look | The preview on top on a phone, beside the form on a computer. Below it: colour, business name, bot name, welcome words, up to 3 questions, corner, text on the button, light or dark. One Save button |
-| Setup, step 2 of 3: Make it yours | The same form, shorter: bot name, colour, welcome words. "Next: add to your website", or skip it |
+| Your bot: Look | The preview on top on a phone, beside the form on a computer. Below it: the four designs as small pictures to tap, then colour, business name, bot name, welcome words, up to 3 questions, corner, text on the button, light or dark. One Save button |
+| Setup, step 2 of 3: Make it yours | The same form, shorter: design, bot name, colour, welcome words. "Next: add to your website", or skip it |
 | Your bot | A new button "Look" |
 
 ## What the visitor sees
@@ -40,6 +43,7 @@ Status: **waiting for Balaji's yes** · Written 24 Dec 2026
 | Only the name | The name, and "Replies instantly" under it |
 | No time | The time under each message, small |
 | Always light or dark like the phone | As the owner chose |
+| One design for everybody | One of four, for the button and the window |
 | Teal for everybody | The owner's colour, on the button and in the window |
 
 The words, the three questions, the corner and the button's text already work in the chat. Only the screen to change them is missing.
@@ -62,8 +66,9 @@ flowchart TD
 
 ## How it works
 
-- **Saving:** the owner's browser writes `bots.look`, `name` and `store_name`, as "How your bot answers" does with the rules. The database lets owners change only their own bot. No new server door, and no migration for steps 1 to 3.
+- **Saving:** the owner's browser writes `bots.look`, `name` and `store_name`, as "How your bot answers" does with the rules. The database lets owners change only their own bot. No new server door, and no migration for steps 1 to 4.
 - **Light or dark** is a new value in `look`: `theme`, with `auto`, `light` or `dark`. Saved looks without it count as `auto`, because `readLook` fills in what is missing. The button and the window both follow it.
+- **The designs** are one more value in `look`: `design`, with `classic`, `clean`, `friendly` or `bold`. A saved look without it is Classic. It is the same chat every time: the same parts, the same order for screen readers, the same checks. Only the styles differ, so a repair reaches all four at once. No owner can put in styles of their own: that could hide our notes or trick visitors.
 - **The preview** is the real chat window in the frame that "Try your bot" already uses. The screen sends it the look that isn't saved yet. The window accepts that only in a try-out, only from our own dashboard, and checks each value as it does today.
 - **Two tabs:** Save only goes through when nobody saved in between, as with the rules. Otherwise the owner reads "This was changed somewhere else".
 - **Reaching the website:** the settings are kept for 60 seconds, so a change shows within a minute. That is built.
@@ -77,10 +82,11 @@ One pull request each. A fresh agent tries to break each one before you get the 
 | --- | --- | --- | --- |
 | 1 | `feat/window-look` | The chat window like the design: first letters, "Replies instantly", times, spacing. Light or dark as a value. In `apps/widget`, the shapes in `packages/shared`, and the settings the chat worker sends | Small |
 | 2 | `feat/look-screen` | The screen "Look" with the live preview, and the button to it | Middle |
-| 3 | `feat/setup-look` | Step 2 of setup, with the same form | Small |
-| 4 | `feat/logo` | The logo: file store, upload, picture in the window | Middle |
+| 3 | `feat/chat-designs` | Clean, Friendly and Bold, for the window and the button, and the small pictures to choose from | Middle |
+| 4 | `feat/setup-look` | Step 2 of setup, with the same form | Small |
+| 5 | `feat/logo` | The logo: file store, upload, picture in the window | Middle |
 
-Pull requests 1 and 2 bring most of what you asked for. After 2 you can try it on `www.bkads.in/chat-test`.
+After 2 you can give your bot its colours on `www.bkads.in/chat-test`, after 3 its design.
 
 ## When something fails
 
@@ -95,14 +101,15 @@ Pull requests 1 and 2 bring most of what you asked for. After 2 you can try it o
 ## Tests
 
 - Light tests: each value, wrong values from an old or a changed row, the contrast for 1,000 colours, the preview's messages from a wrong page, two tabs.
-- Browser tests on a computer and a phone: an owner changes the colour and the name, saves, and a visitor sees both. Pictures of the window in light and dark for you to look at.
-- The button's file stays under 10 KB.
+- Browser tests on a computer and a phone: an owner changes the colour and the name, saves, and a visitor sees both. Pictures of all four designs in light and dark for you to look at.
+- Each design is tested with a very light, a very dark and a bright colour, with long Hindi and Tamil words, and with large letters set on the phone.
+- The button's file stays under 10 KB. Today it is 3.7 KB.
 
 ## What you do
 
-- Say yes to this plan, with or without changes to the six decisions.
-- Look at the pictures of the new window before pull request 1 is merged.
-- For step 4: one new file store in Cloudflare. I give you the exact steps.
+- Say yes to this plan, with or without changes to the eight decisions.
+- Look at the pictures of the new window before pull requests 1 and 3 are merged.
+- For step 5: one new file store in Cloudflare. I give you the exact steps.
 
 ## Not in this piece
 
@@ -114,4 +121,5 @@ The list of chats, visitors' names and phone numbers, the nightly clean-up (all 
 | --- | --- |
 | The preview could open a way into the real chat window | Only in a try-out, only from our dashboard's address, and a test for each |
 | A look saved by hand with odd values | Both the button and the window check every value again, as today |
+| Four designs are four times the looking | One set of parts, only the styles differ. Browser tests take a picture of each |
 | More work for the chat worker | None: the look is already part of the settings. The computing time of an answer doesn't change |

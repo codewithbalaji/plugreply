@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Four chat designs to choose from</title>
+<style>
+:root{--bot:#0F766E;--on:#fff;--font:"Nunito Sans",Nunito,system-ui,sans-serif;--head:Nunito,"Nunito Sans",system-ui,sans-serif}
+[data-theme=light]{--bg:#F5FAF9;--surface:#fff;--sunken:#EDF5F3;--border:#D7E5E2;--strong:#7A9592;--ink:#0B1F1E;--muted:#4A5D5B;--link:#0F766E;--shadow:0 12px 32px rgba(11,31,30,.18)}
+[data-theme=dark]{--bg:#1C2430;--surface:#263241;--sunken:#212B38;--border:#44546A;--strong:#7C8BA0;--ink:#F1F5F9;--muted:#B6C2D0;--link:#7DD3C8;--shadow:0 12px 32px rgba(0,0,0,.4)}
+*{box-sizing:border-box;margin:0}
+body{background:#E4EAE9;color:#0B1F1E;font:16px/24px var(--font);padding:24px 16px}
+[data-theme=dark] body{background:#0E141C;color:#F1F5F9}
+h1{font:800 24px/32px var(--head);text-align:center}
+.bar{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:16px 0 28px}
+.bar button{min-width:48px;height:48px;border:2px solid #7A9592;border-radius:999px;font:600 15px var(--font);padding:0 16px;cursor:pointer;background:#fff;color:#0B1F1E}
+.bar .c{padding:0;width:48px;border-color:#fff}
+.bar [aria-pressed=true]{outline:3px solid #0B1F1E;outline-offset:2px}
+[data-theme=dark] .bar [aria-pressed=true]{outline-color:#F1F5F9}
+.all{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:32px 24px;max-width:1520px;margin:auto}
+figure{display:flex;flex-direction:column;align-items:center}
+figcaption{text-align:center;margin-bottom:14px;max-width:340px}
+figcaption b{display:block;font:800 20px/28px var(--head)}
+
+.chat{width:340px;height:580px;display:flex;flex-direction:column;overflow:hidden;background:var(--bg);color:var(--ink);border-radius:24px;box-shadow:var(--shadow)}
+.top{display:flex;align-items:center;gap:12px;padding:12px 16px;background:var(--bot);color:var(--on)}
+.top div{flex:1}
+.name{font:700 17px/22px var(--head)}
+.status{font-size:13px;line-height:18px}
+.who{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:50%;background:var(--on);color:var(--bot);font:800 15px var(--head)}
+.x{width:20px;height:20px;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round}
+.log{flex:1;padding:16px;display:flex;flex-direction:column;gap:10px;overflow:hidden}
+.m{max-width:86%;padding:10px 14px;border-radius:16px;font-size:15px;line-height:22px}
+.b{align-self:flex-start;background:var(--surface);border:1px solid var(--border);border-bottom-left-radius:4px}
+.v{align-self:flex-end;background:var(--bot);color:var(--on);border-bottom-right-radius:4px}
+.t{font-size:12px;line-height:16px;color:var(--muted);margin-top:-4px}
+.t.r{align-self:flex-end}
+.from{font-size:13px;color:var(--muted)}
+.from u{color:var(--link)}
+.qs{display:flex;flex-wrap:wrap;gap:8px}
+.q{padding:8px 14px;border:1px solid var(--strong);border-radius:999px;background:var(--surface);font-size:14px;font-weight:600;line-height:20px}
+.in{display:flex;gap:8px;padding:8px 16px 0}
+.box{flex:1;height:48px;padding:11px 16px;border:1px solid var(--strong);border-radius:24px;background:var(--surface);color:var(--muted);font-size:15px}
+.go{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:var(--bot);color:var(--on)}
+.foot{padding:8px 16px 10px;text-align:center;font-size:12px;line-height:16px;color:var(--muted)}
+.start{display:flex;align-items:center;justify-content:center;gap:10px;align-self:flex-end;margin-top:16px;width:60px;height:60px;border-radius:50%;background:var(--bot);color:var(--on);box-shadow:var(--shadow);font-weight:700}
+.start svg,.go svg{width:26px;height:26px;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+figure>.wrap{display:flex;flex-direction:column}
+
+/* 2 Clean */
+.clean .chat{background:var(--surface);border:1px solid var(--border);border-radius:16px}
+.clean .top{background:var(--surface);color:var(--ink);border-bottom:1px solid var(--border)}
+.clean .who{background:var(--bot);color:var(--on)}
+.clean .status{color:var(--muted)}
+.clean .b{background:none;border:0;padding:2px 0;max-width:100%}
+.clean .v{background:var(--sunken);color:var(--ink);border:1px solid var(--border);border-radius:12px}
+.clean .q{border-color:var(--border);border-radius:10px}
+.clean .box{border-radius:12px}
+.clean .go{border-radius:12px}
+.clean .start{background:var(--surface);color:var(--ink);border:3px solid var(--bot)}
+
+/* 3 Friendly */
+.friendly .chat{background:var(--bot);border-radius:32px}
+.friendly .top{padding:18px 20px 6px}
+.friendly .big{padding:4px 20px 18px;color:var(--on);font:800 24px/30px var(--head)}
+.friendly .log{background:var(--bg);border-radius:28px 28px 0 0;padding-top:20px}
+.friendly .low{background:var(--bg)}
+.friendly .m{border-radius:22px;padding:12px 18px}
+.friendly .b{border:0;border-bottom-left-radius:6px;box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.friendly .v{border-bottom-right-radius:6px}
+.friendly .qs{flex-direction:column}
+.friendly .q{border:0;border-radius:18px;padding:12px 18px;box-shadow:0 1px 4px rgba(0,0,0,.12);display:flex;justify-content:space-between}
+.friendly .q::after{content:"›";font-size:20px}
+.friendly .start{width:auto;padding:0 24px;border-radius:30px}
+
+/* 4 Bold */
+.bold .chat{border-radius:6px;border:2px solid var(--ink);box-shadow:none;background:var(--surface)}
+.bold .top{background:var(--surface);color:var(--ink);border-bottom:6px solid var(--bot)}
+.bold .name{font-weight:900;font-size:19px}
+.bold .who{border-radius:4px;background:var(--bot);color:var(--on)}
+.bold .m{border-radius:4px}
+.bold .b{background:var(--sunken);border:0;border-left:4px solid var(--bot)}
+.bold .v{font-weight:600}
+.bold .q{border:2px solid var(--ink);border-radius:4px;font-weight:700}
+.bold .box{border:2px solid var(--ink);border-radius:4px}
+.bold .go{border-radius:4px}
+.bold .start{border-radius:6px;border:2px solid var(--ink)}
+</style>
+</head>
+<body>
+<h1>Four chat designs to choose from</h1>
+<div class="bar" id="bar"></div>
+<div class="all" id="all"></div>
+<script>
+const icon = {
+  chat: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1 1 21 12z"/></svg>',
+  send: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12 20 4l-6 16-3-7zM11 13l9-9"/></svg>',
+  x: '<svg class="x" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+};
+const designs = [
+  ["classic", "1. Classic", "Coloured top and round bubbles. Feels like WhatsApp."],
+  ["clean", "2. Clean", "White and calm, like a modern app. Your colour only in small places."],
+  ["friendly", "3. Friendly", "A big hello in your colour, very round, soft shadows."],
+  ["bold", "4. Bold", "Straight edges and strong lines. Stands out."],
+];
+document.getElementById("all").innerHTML = designs.map(([id, name, about]) => `
+<figure class="${id}"><figcaption><b>${name}</b>${about}</figcaption><div class="wrap">
+<div class="chat">
+  <div class="top"><span class="who">PS</span><div><p class="name">Priya's Sarees</p><p class="status">Replies instantly</p></div>${icon.x}</div>
+  ${id === "friendly" ? '<p class="big">Hi! How can I help you?</p>' : ""}
+  <div class="log">
+    ${id === "friendly" ? "" : '<p class="m b">Hi! How can I help you?</p>'}
+    <div class="qs"><span class="q">What do you offer?</span><span class="q">Delivery time</span></div>
+    <p class="m v">Do you have silk under ₹5,000?</p><p class="t r">10:42 am</p>
+    <p class="m b">Yes. The Kanchi silk with temple border costs ₹4,650, and delivery is free.</p>
+    <p class="from">From: <u>Kanchi silk sarees</u></p>
+  </div>
+  <div class="low"><div class="in"><span class="box">Type your question</span><span class="go">${icon.send}</span></div>
+  <p class="foot">AI answers. Check important details with us.<br>Powered by PlugReply</p></div>
+</div>
+<span class="start">${icon.chat}${id === "friendly" ? "Chat with us" : ""}</span>
+</div></figure>`).join("");
+
+const colours = [["Teal", "#0F766E"], ["Pink", "#BE185D"], ["Blue", "#1D4ED8"], ["Yellow", "#FACC15"]];
+const bar = document.getElementById("bar"), root = document.documentElement;
+function choose(button, group) {
+  for (const one of bar.querySelectorAll(`[data-g=${group}]`)) one.setAttribute("aria-pressed", one === button);
+}
+for (const [name, colour] of colours) {
+  const b = document.createElement("button");
+  b.className = "c"; b.dataset.g = "c"; b.style.background = colour; b.setAttribute("aria-label", name);
+  b.onclick = () => { root.style.setProperty("--bot", colour); root.style.setProperty("--on", colour === "#FACC15" ? "#000" : "#fff"); choose(b, "c"); };
+  bar.append(b);
+}
+for (const theme of ["light", "dark"]) {
+  const b = document.createElement("button");
+  b.dataset.g = "t"; b.textContent = theme === "light" ? "Light" : "Dark";
+  b.onclick = () => { root.dataset.theme = theme; choose(b, "t"); };
+  bar.append(b);
+}
+choose(bar.querySelector("[data-g=c]"), "c"); choose(bar.querySelector("[data-g=t]"), "t");
+</script>
+</body>
+</html>
