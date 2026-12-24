@@ -15,6 +15,7 @@ vi.mock("../../../../../lib/supabase", () => import("../../../../../test/fake-db
 
 const key = `pk_${"0a".repeat(18)}`;
 type Row = { name: string; store_name: string; look: unknown };
+const website_url = "https://a.in";
 /** The bot's row. Like the real one, it gets a new updated_at with every change. */
 let row: Row & { updated_at: string };
 const change = (values: Partial<Row>) => {
@@ -40,7 +41,7 @@ beforeEach(() => {
       return { data: [] };
     }
     change(sentIn(query));
-    return { data: [row] };
+    return { data: [{ ...row, website_url }] };
   });
   answers.sources = () => ({ count: learned });
   answers.bots = async (query) => {
@@ -48,9 +49,9 @@ beforeEach(() => {
     if (step(query, "single")) {
       const { data, ...rest } = await read(query);
       const accounts = { plans: { show_powered_by: true, max_ai_a_day: 77 } };
-      return { ...rest, data: data && { ...data, accounts } };
+      return { ...rest, data: data && { ...data, website_url, accounts } };
     }
-    const rest = { website_url: "https://a.in", public_key: key, confirmed_url: "https://a.in" };
+    const rest = { website_url, public_key: key, confirmed_url: website_url };
     return { data: [{ id: "bot-1", name: row.name, store_name: row.store_name, ...rest }] };
   };
 });

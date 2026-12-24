@@ -4,12 +4,21 @@ import { Button } from "@plugreply/ui/button";
 import { Card } from "@plugreply/ui/card";
 import { Radio } from "@plugreply/ui/radio";
 import { TextArea, TextInput } from "@plugreply/ui/text-input";
+import { useRouter } from "next/navigation";
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { useOwner } from "../../../../../components/Owner";
 import { left } from "../knows/AnswerBox";
 import { DesignPicture } from "./DesignPicture";
 import { LookPreview } from "./LookPreview";
-import { type Row, type ShownLook, saveLook, shown, shownLook } from "./saved";
+import {
+  isNamedByUs,
+  type Row,
+  type ShownLook,
+  saveLook,
+  shortLook,
+  shown,
+  shownLook,
+} from "./saved";
 
 const designs = [
   {
@@ -64,10 +73,10 @@ const toLook = ({ isOwnColor: _, ...typed }: Typed): ShownLook => ({
 });
 
 /** What is wrong, by the name of its box. */
-function problems(typed: Typed): Record<string, string> {
+function problems(typed: Typed, fields: typeof shownLook | typeof shortLook) {
   const boxes = typed.suggestions.flatMap((text, at) => (text.trim() ? [`suggestion${at}`] : []));
   const errors: Record<string, string> = {};
-  for (const { path, message } of shownLook.safeParse(toLook(typed)).error?.issues ?? []) {
+  for (const { path, message } of fields.safeParse(toLook(typed)).error?.issues ?? []) {
     const [field, at] = path;
     const box = field === "suggestions" ? (boxes[Number(at)] ?? "") : String(field);
     errors[box] ??=
@@ -99,17 +108,21 @@ function Choices({ title, hint, children }: { title: string; hint?: string; chil
 }
 
 type Props = {
-  /** The bot's row when the form opened. Later ones don't change the form. */
-  start: Row;
+  /** The bot's row. A later one doesn't change the form, but for names that learning found (takeNames). */
+  row: Row;
   showPoweredBy: boolean;
   /** Under the preview. */
   note: ReactNode;
+  /** In setup: the step after this one. The form is shorter then, and its button leads there. */
+  next?: string;
 };
 
 /** The look of the bot with a live preview: above the form on a phone, beside it on a computer. */
-export function LookForm({ start, showPoweredBy, note }: Props) {
+export function LookForm({ row, showPoweredBy, note, next }: Props) {
   const { bot, reload } = useOwner();
-  const [typed, setTyped] = useState(() => fill(shown(start)));
+  const router = useRouter();
+  const fields = next ? shortLook : shownLook;
+  const [typed, setTyped] = useState(() => fill(shown(row)));
   const [preview, setPreview] = useState(() => toLook(typed));
   const [errors, setErrors] = useState<Record<string, string | undefined>>({});
   const [state, setState] = useState<"typing" | "saving" | "saved" | "failed">("typing");
@@ -117,18 +130,45 @@ export function LookForm({ start, showPoweredBy, note }: Props) {
   /** What somebody else saved after this form opened. */
   const [theirs, setTheirs] = useState<Row>();
   /** What may be in the database: first the row as it was seen there, then what was sent from here (saveLook). */
-  const known = useRef<[Row, ...Row[]]>([start]);
+  const known = useRef<[Row, ...Row[]]>([row]);
   const saveButton = useRef<HTMLButtonElement>(null);
+
+  // Here and not in save: when the owner left meanwhile, nothing pulls them back.
+  const isLeaving = state === "saved" && !!next;
+  const isBusy = state === "saving" || isLeaving;
+  useEffect(() => {
+    if (isLeaving) router.push(next);
+  }, [isLeaving, next, router]);
 
   // The boxes are off while saving, and that takes the focus away. The message is right above the button.
   useEffect(() => {
     if (state === "saved" || state === "failed" || theirs) saveButton.current?.focus();
   }, [state, theirs]);
 
+  /**
+   * Learning can find the business's name while the form is open. It takes the place of the website's address where the
+   * owner typed nothing. A box that the owner is in waits until they leave it.
+   */
+  function takeNames() {
+    const [seen] = known.current;
+    const box = document.activeElement?.getAttribute("name") ?? "";
+    if (state === "saving" || ["name", "storeName"].includes(box) || !isNamedByUs(seen, row))
+      return;
+    known.current = [row];
+    const names = {
+      name: typed.name === seen.name ? row.name : typed.name,
+      storeName: typed.storeName === seen.store_name ? row.store_name : typed.storeName,
+    };
+    setTyped({ ...typed, ...names });
+    setPreview(toPreview({ ...typed, ...names }, preview));
+  }
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only for a new row, and after saving
+  useEffect(takeNames, [row, state]);
+
   function change(box: string, values: Partial<Typed>) {
-    const next = { ...typed, ...values };
-    setTyped(next);
-    setPreview(toPreview(next, preview));
+    const now = { ...typed, ...values };
+    setTyped(now);
+    setPreview(toPreview(now, preview));
     setErrors({ ...errors, [box]: undefined });
     setIsChanged(true);
     setState("typing");
@@ -137,9 +177,9 @@ export function LookForm({ start, showPoweredBy, note }: Props) {
   /** Everything as in the database. */
   function show(row: Row) {
     known.current = [row];
-    const next = fill(shown(row));
-    setTyped(next);
-    setPreview(toLook(next));
+    const now = fill(shown(row));
+    setTyped(now);
+    setPreview(toLook(now));
     setErrors({});
     setIsChanged(false);
     setTheirs(undefined);
@@ -148,9 +188,10 @@ export function LookForm({ start, showPoweredBy, note }: Props) {
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const wrong = problems(typed);
+    if (next && !isChanged) return router.push(next);
+    const wrong = problems(typed, fields);
     setErrors(wrong);
-    const { data } = shownLook.safeParse(toLook(typed));
+    const { data } = fields.safeParse(toLook(typed));
     if (!data) {
       setState("typing");
       // The first wrong box can be far above the button.
@@ -186,8 +227,8 @@ export function LookForm({ start, showPoweredBy, note }: Props) {
       </section>
 
       <Card>
-        <form onSubmit={save} noValidate>
-          <fieldset disabled={state === "saving"} className="flex min-w-0 flex-col gap-6">
+        <form onSubmit={save} onBlur={takeNames} noValidate>
+          <fieldset disabled={isBusy} className="flex min-w-0 flex-col gap-6">
             <Choices title="Design" hint="For the chat and the button on your website.">
               <div className="mt-3 grid grid-cols-2 gap-3">
                 {designs.map(({ id, name, about }) => (
@@ -263,18 +304,21 @@ export function LookForm({ start, showPoweredBy, note }: Props) {
               )}
             </Choices>
 
-            <TextInput
-              label="Business name"
-              name="storeName"
-              autoComplete="off"
-              value={typed.storeName}
-              onChange={(event) => change("storeName", { storeName: event.target.value })}
-              hint={
-                left(typed.storeName, limits.storeName, 15) ??
-                "The chat shows its first letters. Our emails to you use it too."
-              }
-              error={errors.storeName}
-            />
+            {!next && (
+              <TextInput
+                label="Business name"
+                name="storeName"
+                autoComplete="off"
+                value={typed.storeName}
+                onChange={(event) => change("storeName", { storeName: event.target.value })}
+                hint={
+                  left(typed.storeName, limits.storeName, 15) ??
+                  "The chat shows its first letters. Our emails to you use it too."
+                }
+                error={errors.storeName}
+              />
+            )}
+
             <TextInput
               label="Bot name"
               name="name"
@@ -294,76 +338,82 @@ export function LookForm({ start, showPoweredBy, note }: Props) {
               error={errors.welcome}
             />
 
-            <Choices
-              title="Questions to tap"
-              hint="Visitors see them until they ask something. Leave a box empty to show fewer."
-            >
-              <div className="mt-3 flex flex-col gap-3">
-                {typed.suggestions.map((question, at) => (
-                  <TextInput
-                    // biome-ignore lint/suspicious/noArrayIndexKey: the boxes never move
-                    key={at}
-                    label={`Question ${at + 1}`}
-                    name={`suggestion${at}`}
-                    autoComplete="off"
-                    value={question}
-                    onChange={(event) =>
-                      change(`suggestion${at}`, {
-                        suggestions: typed.suggestions.map((old, i) =>
-                          i === at ? event.target.value : old,
-                        ),
-                      })
-                    }
-                    hint={left(question, limits.suggestion, 15)}
-                    error={errors[`suggestion${at}`]}
-                  />
-                ))}
-              </div>
-            </Choices>
-
-            <Choices title="Corner of your website">
-              {corners.map(({ id, name }) => (
-                <Radio
-                  key={id}
-                  name="position"
-                  checked={typed.position === id}
-                  onChange={() => change("position", { position: id })}
+            {!next && (
+              <>
+                <Choices
+                  title="Questions to tap"
+                  hint="Visitors see them until they ask something. Leave a box empty to show fewer."
                 >
-                  {name}
-                </Radio>
-              ))}
-            </Choices>
+                  <div className="mt-3 flex flex-col gap-3">
+                    {typed.suggestions.map((question, at) => (
+                      <TextInput
+                        // biome-ignore lint/suspicious/noArrayIndexKey: the boxes never move
+                        key={at}
+                        label={`Question ${at + 1}`}
+                        name={`suggestion${at}`}
+                        autoComplete="off"
+                        value={question}
+                        onChange={(event) =>
+                          change(`suggestion${at}`, {
+                            suggestions: typed.suggestions.map((old, i) =>
+                              i === at ? event.target.value : old,
+                            ),
+                          })
+                        }
+                        hint={left(question, limits.suggestion, 15)}
+                        error={errors[`suggestion${at}`]}
+                      />
+                    ))}
+                  </div>
+                </Choices>
 
-            <TextInput
-              label="Text on the button"
-              name="buttonText"
-              autoComplete="off"
-              placeholder="Ask us"
-              value={typed.buttonText}
-              onChange={(event) => change("buttonText", { buttonText: event.target.value })}
-              hint={
-                left(typed.buttonText, limits.buttonText, 10) ??
-                "Leave it empty to show only the icon."
-              }
-              error={errors.buttonText}
-            />
+                <Choices title="Corner of your website">
+                  {corners.map(({ id, name }) => (
+                    <Radio
+                      key={id}
+                      name="position"
+                      checked={typed.position === id}
+                      onChange={() => change("position", { position: id })}
+                    >
+                      {name}
+                    </Radio>
+                  ))}
+                </Choices>
 
-            <Choices title="Light or dark">
-              {themes.map(({ id, name }) => (
-                <Radio
-                  key={id}
-                  name="theme"
-                  checked={typed.theme === id}
-                  onChange={() => change("theme", { theme: id })}
-                >
-                  {name}
-                </Radio>
-              ))}
-            </Choices>
+                <TextInput
+                  label="Text on the button"
+                  name="buttonText"
+                  autoComplete="off"
+                  placeholder="Ask us"
+                  value={typed.buttonText}
+                  onChange={(event) => change("buttonText", { buttonText: event.target.value })}
+                  hint={
+                    left(typed.buttonText, limits.buttonText, 10) ??
+                    "Leave it empty to show only the icon."
+                  }
+                  error={errors.buttonText}
+                />
+
+                <Choices title="Light or dark">
+                  {themes.map(({ id, name }) => (
+                    <Radio
+                      key={id}
+                      name="theme"
+                      checked={typed.theme === id}
+                      onChange={() => change("theme", { theme: id })}
+                    >
+                      {name}
+                    </Radio>
+                  ))}
+                </Choices>
+              </>
+            )}
 
             <div className="flex flex-col items-start gap-3">
               {isChanged && state === "typing" && !theirs && (
-                <p className="text-small font-semibold">Not saved yet. Press Save.</p>
+                <p className="text-small font-semibold">
+                  {next ? "Not saved yet. Pressing Next saves it." : "Not saved yet. Press Save."}
+                </p>
               )}
               {state === "failed" && (
                 <p role="alert" className="text-small font-semibold text-error">
@@ -389,10 +439,10 @@ export function LookForm({ start, showPoweredBy, note }: Props) {
                 </>
               )}
               <p role="status">
-                {state === "saved" && "Saved. Your website shows it within a minute."}
+                {state === "saved" && !next && "Saved. Your website shows it within a minute."}
               </p>
               <Button ref={saveButton} type="submit" className="scroll-mb-20">
-                {state === "saving" ? "Saving…" : "Save"}
+                {isBusy ? "Saving…" : next ? "Next: add to your website" : "Save"}
               </Button>
             </div>
           </fieldset>
