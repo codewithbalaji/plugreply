@@ -30,6 +30,9 @@ export default function YourBot() {
         <Link href="/app/bot/install" className={buttonClass({ variant: "secondary" })}>
           Add to your website
         </Link>
+        <Link href="/app/bot/look" className={buttonClass({ variant: "secondary" })}>
+          Look
+        </Link>
         <SeePages />
         <Link href="/app/bot/rules" className={buttonClass({ variant: "secondary" })}>
           How your bot answers
