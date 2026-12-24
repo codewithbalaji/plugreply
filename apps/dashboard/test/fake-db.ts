@@ -1,10 +1,10 @@
 import { vi } from "vitest";
 
-/** One question to the database: the table and every step of the chain after it. */
+/** One question to the database: the table (or function) and every step of the chain after it. */
 export type Query = { table: string; steps: [name: string, ...args: unknown[]][] };
 type Answer = { data?: unknown; error?: unknown; count?: number | null };
 
-/** What each table answers. A test sets the ones it needs. */
+/** What each table or function answers. A test sets the ones it needs. */
 export const answers: Record<string, (query: Query) => Answer | Promise<Answer>> = {};
 export const step = (query: Query, name: string) => query.steps.find(([n]) => n === name)?.slice(1);
 
@@ -33,6 +33,9 @@ export function from(table: string, steps: Query["steps"] = []): unknown {
   );
 }
 
+/** A call of a function, like list_chats. Its arguments are the first step: step(query, "rpc")?.[0] */
+export const rpc = (name: string, args?: unknown) => from(name, [["rpc", args]]);
+
 export const getSession = vi.fn();
 export const signOut = vi.fn();
 type Listener = (event: string, session: unknown) => void;
@@ -53,4 +56,5 @@ export const supabase = () => ({
     },
   },
   from,
+  rpc,
 });
