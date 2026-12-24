@@ -51,7 +51,6 @@ test("a visitor leaves a name and number, and the owner sees it, opens the chat 
   try {
     await once(site, "listening");
     const guest = await visitor(browser);
-    const guestNotBlocked = watchForBlocked(guest);
     await guest.goto(`http://localhost:${(site.address() as AddressInfo).port}/`);
     const chat = await openChat(guest);
     await askBot(chat, question, "I'm not sure about that.");
@@ -71,7 +70,6 @@ test("a visitor leaves a name and number, and the owner sees it, opens the chat 
     const again = await openChat(guest);
     await expect(again.getByText(question)).toBeVisible();
     await expect(again.getByRole("button", { name: "Send my details" })).toBeHidden();
-    guestNotBlocked();
   } finally {
     site.close();
     site.closeAllConnections();

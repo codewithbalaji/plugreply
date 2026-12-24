@@ -270,7 +270,7 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Phase: 1 · Build plan phase 4
 - Features: #7 Leads, #15 Polish for production
 - Shows: Empty state.
-- Main action: None yet. “Enquiry settings” comes together with the setting “Ask for name and phone”.
+- Main action: Enquiry settings, which leads to “Ask for name and phone” in How your bot answers (`/app/bot/rules#ask`).
 - Data: None.
 
 ## Your bot
@@ -315,7 +315,7 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Route: /app/bot/rules
 - Phase: 1 · Build plan phase 3
 - Features: #5 Bot rules, #7 Leads, #11 Hindi and Tamil, #13 Talk to a person
-- Shows: "How your bot answers": how it talks, topics to avoid, what to say when it doesn’t know, WhatsApp number, business email, and the locked line "Never make up prices, stock or discounts". Later: when to ask for details (phase 4), Leave a message (phase 7), languages.
+- Shows: "How your bot answers": how it talks, topics to avoid, what to say when it doesn’t know, WhatsApp number, business email, "Ask for name and phone" (Only when it can’t answer, At the start, After 3 messages, Never), and the locked line "Never make up prices, stock or discounts". Later: Leave a message (phase 7), languages.
 - Main action: Save
 - Data: bots (rules; later languages).
 - Rules: Bot answers only from the business’s information. Reached from Your bot. Saving changes only what the owner changed here; other saved rules stay, also those another tab saved meanwhile. The topics are saved as one list. A topic that is typed but not added yet is saved too. With no number and no email, it says what visitors then see. When saving fails, what was typed stays. After saving: "Saved. Visitors get the new answers within a minute." (The bot reads the rules again for each question.) While something is changed: "Not saved yet. Press Save." Leaving then doesn’t ask; that is how it is now, not a decision. Languages are phase 2; Free plan sees "Upgrade to add Hindi and Tamil".
@@ -434,12 +434,12 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 
 ### Chat: lead form
 - Route: widget iframe
-- Phase: 1 · Build plan phase 3
+- Phase: 1 · Build plan phase 4
 - Features: #7 Leads
-- Shows: Name and phone or email, with a consent line and Skip.
+- Shows: A card among the messages: "Want us to contact you? Leave your phone number or email.", the boxes Name (optional), Phone number and Email, the sentence the visitor agrees to, and right below it Send my details and Skip. After sending, "Thank you. Priya Sarees has your details now." in its place.
 - Main action: Send my details
-- Data: leads (name, phone, email, consent_at).
-- Rules: When it shows follows the owner’s rule. Skip hidden only if the owner made it required. Indian numbers checked: "Enter all 10 digits of your number."
+- Data: `leadForm` from POST /api/v1/session; POST /api/v1/leads saves leads (name, phone, email, consent_text, consent_at).
+- Rules: When it comes follows the owner’s choice, and Skip is always there. All rules and messages: [01-product.md](01-product.md#lead-form-in-the-chat-window). A message stands at its box, in red, and the cursor goes to the first one; what isn’t about a box stands above the sentence. Each box brings up the phone’s own keyboard and offers what the phone knows. A screen reader hears that the form came, not each box. After Skip or sending the cursor goes to the question box, on a phone to the title, so the keyboard stays down; whoever types a question meanwhile stays there. In each design the card and boxes have its corners and lines.
 
 ### Chat: talk to the business on WhatsApp
 - Route: widget iframe → wa.me link

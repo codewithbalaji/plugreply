@@ -149,9 +149,11 @@ Build PlugReply in 10 phases, each ending in something you can click and test, a
 
 **Build**
 
+[The plan for chats, enquiries and the nightly clean-up](../plans/phase-4-chats-and-leads.md) was approved on 24 Dec 2026.
+
 - Look settings with live preview: colour, logo (to Supabase Storage), bot name, welcome message, 3 suggested questions, corner. Saved settings reach the widget within 60 seconds (short cache on the widget config).
-- Chats list, newest first, with search, filters (has a lead, handed over, couldn’t answer) and the source page under each answer. Realtime updates via Supabase Realtime.
-- Lead form in the chat (start, after a few messages, or only when stuck), consent line, Indian phone check, leads list and CSV download.
+- Chats list, newest first, with search, filters (has an enquiry, couldn’t answer) and the source page under each answer. New chats show by themselves: the screen asks every 3 seconds, without Supabase Realtime ([decisions](decisions/tech.md)). The filter “handed over” comes in phase 7, with talking to a person.
+- Lead form in the chat (at the start, after 3 messages, or only when it can’t answer; the owner chooses, and a visitor can always skip it), consent line, Indian phone check, leads list and CSV download.
 - A daily cleanup job that deletes chats older than the plan’s history limit.
 
 **Done when:** the #4, #6 and #7 “Done when” checks pass, including search staying fast on 10,000 seeded chats.
@@ -163,7 +165,7 @@ Build PlugReply in 10 phases, each ending in something you can click and test, a
 - Store only the lead data you need, record consent time, and make deleting a lead possible (India’s DPDP Act).
 - Test every screen on a phone first; most owners will check chats on mobile.
 
-**What you’ll learn:** realtime data, pagination and indexes, file uploads, CSV export, form validation, privacy basics.
+**What you’ll learn:** lists that show what is new, pagination and indexes, file uploads, CSV export, form validation, privacy basics.
 
 **AI coding tip:** give Claude the matching screen from the planning doc’s “Screens” section and the design tokens in the prompt, and ask for one screen per PR. Review it on your phone before merging.
 
@@ -232,6 +234,8 @@ The one list of what must be done before a real business of any kind uses the bo
 
 - [ ] The nightly clean-up of old chats (phase 4)
 - [ ] The privacy page that the chat window links to
+- [ ] Deleting a bot or an account, with its own small plan ([decisions](decisions/how-we-work.md))
+- [ ] Someone who knows the law answers two questions about enquiries: visitors under 18, whose parents must say yes (at a coaching centre, for example), and keeping an enquiry until the owner deletes it
 - [ ] Our own domain in place of `bkads.in`, because every website keeps our chat address
 - [ ] The hidden test page is taken off `bkads.in`
 
