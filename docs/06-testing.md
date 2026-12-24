@@ -177,7 +177,7 @@ GitHub Actions on every pull request (the repo is private, with 2,000 free minut
 1. `pnpm install --frozen-lockfile`, Biome lint and format check, `tsc --noEmit`.
 2. Unit, component and Worker tests.
 3. When `packages/db` changed: `supabase db start`, check that `schemas/` and `migrations/` match, then the pgTAP tests.
-4. Playwright end-to-end with axe (only when `apps`, `packages`, `workers`, `evals/store`, `e2e`, the lockfile or `.github` changed). It may take 20 minutes at most.
+4. Playwright end-to-end with axe (only when `apps`, `packages`, `workers`, `evals/store`, `e2e`, the lockfile or `.github` changed). It may take 20 minutes at most. The system packages for the browsers get 2 minutes; after that they come from another server.
 5. Loader size check, bundle secret check, gitleaks, `pnpm audit --prod`.
 
 GitHub Free can’t protect `main` in a private repo, so the rule is ours to keep: merge only through a pull request with all checks green. The deploy also waits for CI. The nightly evaluation runs as its own workflow.
@@ -189,7 +189,7 @@ The job `changes` decides this with `.github/scripts/what-to-test.sh`. On `main`
 - **Nothing they test has changed** since the last commit that went to dev with everything green. A push that failed, or was replaced by a newer one while it waited, doesn’t count.
 - **A green pull request run already passed them with exactly the same files.** Each of the two jobs ends with a step named “Passed with files” and git’s tree id, which is made from the content of every file in the repo, also of `ci.yml`. The id on `main` must be the same, and the run must come from this repo, not from a fork.
 
-If GitHub doesn’t answer, or there is any other doubt, they run. After somebody else’s merge the files differ, so they run too, unless the pull request ran again on top of it.
+If GitHub doesn’t answer, or there is any other doubt, they run. When `main` has moved since the pull request’s last run, the files differ, so they run too.
 
 This guards against mistakes, not against somebody who may push here: they could write the same name into a changed `ci.yml`. But they could also push straight to `main`.
 
