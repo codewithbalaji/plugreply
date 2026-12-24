@@ -128,8 +128,9 @@ Worker names: `plugreply-dashboard`, `plugreply-chat`, `plugreply-learn`, each w
       { "queue": "alerts", "binding": "ALERTS_QUEUE" }
     ]
   },
-  "triggers": { "crons": ["30 21 * * *"] },
-  "observability": { "enabled": true }
+  "observability": { "enabled": true },
+  // The timer stands under each environment, never up here.
+  "env": { "dev": { "triggers": { "crons": ["30 21 * * *"] } } }
 }
 ```
 
@@ -202,7 +203,6 @@ Commands in the root `package.json`. The ones for tests in a browser, the widget
 | `pnpm db:check` | Fails when `schemas/` and `migrations/` don’t match |
 | `pnpm db:reset` | Recreate local DB with seed |
 | `pnpm db:types` | Regenerate `database.types.ts` |
-| `pnpm db:seed:volume` | 10,000 chats for speed checks |
 | `pnpm evals search.eval` | The search score, on the local database |
 | `EVAL_MODEL=… EVAL_ROUND=short pnpm evals answers.eval` | The answer score of one AI (docs/06). Run `pnpm db:reset` between two scores |
 | `pnpm build:widget` | Build loader and window, check size |

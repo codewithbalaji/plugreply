@@ -26,13 +26,18 @@ function raised(error) {
   return code;
 }
 
-/** Runs one statement per visitor, all in the same moment, and counts the answers: { t: 1, f: 49 } */
+/**
+ * Runs one statement per visitor, all in the same moment, and counts the answers: { t: 1, f: 49 }. With a list, the
+ * last one runs in that moment, and the others before it.
+ */
 async function atOnce(statement) {
   const start = new Date(Date.now() + 5000).toISOString(); // time for every psql to connect
   const answers = await Promise.all(
-    Array.from({ length: visitors }, (_, i) =>
-      sql(`select pg_sleep_until('${start}')`, statement(i + 1)).catch(raised),
-    ),
+    Array.from({ length: visitors }, (_, i) => {
+      const statements = [statement(i + 1)].flat();
+      const last = statements.pop();
+      return sql(...statements, `select pg_sleep_until('${start}')`, last).catch(raised);
+    }),
   );
   const counts = {};
   for (const answer of answers) counts[answer] = (counts[answer] ?? 0) + 1;
@@ -62,6 +67,12 @@ async function withAccount(test) {
 const ask = (account, n, key = randomUUID()) =>
   `select b.state from public.conversations c,
      public.begin_message(c.account_id, c.bot_id, c.id, '${key}', 'Hi') b
+   where c.account_id = '${account}' and c.visitor_id = '${n}'`;
+
+/** Visitor n sends the form. */
+const send = (account, n) =>
+  `select 'saved' from public.conversations c,
+     public.save_lead(c.account_id, c.bot_id, c.id, null, null, 'v@example.com', 'I agree')
    where c.account_id = '${account}' and c.visitor_id = '${n}'`;
 
 let failed = false;
@@ -128,11 +139,7 @@ await withAccount(async (account) => {
 });
 
 await withAccount(async (account) => {
-  const send = (n) =>
-    `select 'saved' from public.conversations c,
-       public.save_lead(c.account_id, c.bot_id, c.id, null, null, 'v@example.com', 'I agree')
-     where c.account_id = '${account}' and c.visitor_id = '${n}'`;
-  const same = await atOnce(() => send(1));
+  const same = await atOnce(() => send(account, 1));
   check("one form sent many times", same, { saved: 5, TOO_SOON: visitors - 5 });
   const rows = await sql(`select count(*) from public.leads where account_id = '${account}'`);
   check("is one enquiry", { [rows]: 1 }, { 1: 1 });
@@ -141,7 +148,7 @@ await withAccount(async (account) => {
     `insert into public.leads (account_id, bot_id, email, consent_text)
      select account_id, id, 'v@example.com', 'I agree' from public.bots, generate_series(1, 98) where account_id = '${account}'`,
   );
-  const last = await atOnce((n) => send(n + 1)); // visitor 1 has sent one, and there is no visitor 51
+  const last = await atOnce((n) => send(account, n + 1)); // visitor 1 has sent one, and there is no visitor 51
   check("one enquiry left today", last, { saved: 1, TOO_SOON: visitors - 2, "": 1 });
 });
 
@@ -158,5 +165,57 @@ await withAccount(async (account) => {
   );
   check("and only the old ones", { [left]: 1 }, { [visitors]: 1 });
 });
+
+/**
+ * 25 chats of yesterday, each with a question that got no answer. In the same moment the owner deletes each one, and
+ * its visitor does something in it. Either the owner is first, and the visitor hears that the chat is gone. Or the
+ * visitor is, and the chat stays.
+ */
+async function whileDeleting(what, account, { visitorDoes, answer, countIt }) {
+  await sql(
+    `update public.conversations set visitor_message_count = 1, started_at = now() - interval '25 hours',
+       last_message_at = now() - interval '25 hours' where account_id = '${account}'`,
+    `insert into public.messages (account_id, bot_id, conversation_id, client_message_id, role, content, created_at)
+     select account_id, bot_id, id, '${account}', 'visitor', 'Hi', last_message_at
+     from public.conversations where account_id = '${account}'`,
+  );
+  const owner = await sql(`select owner_user_id from public.accounts where id = '${account}'`);
+  const deletes = (n) => [
+    `select set_config('request.jwt.claims', '{"sub":"${owner}"}', false)`,
+    "set role authenticated",
+    `with gone as (delete from public.conversations where visitor_id = '${n}' returning id)
+     select case count(*) when 1 then 'deleted' else 'stays' end from gone`,
+  ];
+  const {
+    deleted = 0,
+    stays = 0,
+    NOT_FOUND = 0,
+    ...rest
+  } = await atOnce((i) => {
+    const n = Math.ceil(i / 2);
+    // No row: the owner was so early that the chat wasn't even seen.
+    return i % 2 ? deletes(n) : `select coalesce((${visitorDoes(n)}), 'NOT_FOUND')`;
+  });
+  const done = rest[answer] ?? 0;
+  const pairs = visitors / 2;
+  const fits = deleted === NOT_FOUND && stays === done && deleted + stays === pairs;
+  const left = Number(await sql(countIt));
+  check(`${what}: ${deleted} deleted, ${stays} stay`, { [fits && left === done]: 1 }, { true: 1 });
+}
+
+await withAccount((account) =>
+  whileDeleting("chats are deleted while an answer starts", account, {
+    visitorDoes: (n) => ask(account, n, account), // the question from before, sent again
+    answer: "new",
+    countIt: `select count(*) from public.messages where account_id = '${account}' and answering_since is not null`,
+  }),
+);
+await withAccount((account) =>
+  whileDeleting("chats are deleted while the form is sent", account, {
+    visitorDoes: (n) => send(account, n),
+    answer: "saved",
+    countIt: `select count(conversation_id) from public.leads where account_id = '${account}'`,
+  }),
+);
 
 if (failed) process.exit(1);

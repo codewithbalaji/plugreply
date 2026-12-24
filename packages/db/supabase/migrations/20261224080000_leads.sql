@@ -273,8 +273,9 @@ grant execute on function public.list_chats(uuid, text, text, timestamptz, uuid)
 
 -- Each night: deletes some old chats with their messages, and says how many. A chat is old when it was started and
 -- last used before the days of its account's plan, or after 2 days when nobody asked anything or left their details.
--- An account whose plan can't be read loses nothing. A chat that is in use now waits for the next night, so this
--- never makes a visitor wait, and two at the same moment take different chats. Enquiries stay.
+-- An account whose plan can't be read loses nothing. A chat that is in use now is left for the next night, and two at
+-- the same moment take different chats. A visitor who writes in such an old chat just then waits until this step is
+-- done, and hears that the chat is gone. That is why the steps are small. Enquiries stay.
 create or replace function public.purge_expired_history(p_limit integer default 200) returns integer
 language plpgsql security definer set search_path = '' as $$
 declare v_count integer;

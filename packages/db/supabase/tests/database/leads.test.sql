@@ -1,7 +1,7 @@
 -- Enquiries, the list of chats, deleting a chat, and the clean-up at night. What happens at the same moment is in
 -- scripts/at-once.mjs.
 begin;
-select plan(109);
+select plan(110);
 
 -- Runs one statement and gives its first value, or the error.
 create function pg_temp.try(statement text) returns text language plpgsql as $$
@@ -302,7 +302,7 @@ begin
   perform set_config('role', 'authenticated', true);
   select count(*) into v_rows from public.list_chats(bot, filter, search, before, bot);
   perform set_config('role', 'none', true);
-  v_ms := extract(milliseconds from clock_timestamp() - v_start);
+  v_ms := extract(epoch from clock_timestamp() - v_start) * 1000;
   return v_rows || case when v_ms < 1000 then ' in time' else ' in ' || round(v_ms) || ' ms' end;
 end $$;
 select is(pg_temp.timed(:B, :'bot_b', filter, search, now() - make_interval(mins => skip)), rows || ' in time', format('10,000 chats within 1 second: %s, %L, after %s', filter, search, skip))
@@ -310,6 +310,10 @@ from (values
   ('all', '', 0, 31), ('all', '', 9000, 31), ('lead', '', 0, 31), ('unanswered', '', 9000, 31),
   ('all', 'mehendi', 0, 10), ('all', 'delivery wedding', 0, 31), ('all', 'd', 9000, 31), ('lead', 'm a d w p i', 0, 31), ('all', 'nothing', 0, 0)
 ) t (filter, search, skip, rows);
+-- Postgres counts how often each index is used in this transaction, also inside the function.
+select pg_stat_get_xact_numscans('public.messages_words'::regclass) as before \gset
+select pg_temp.timed(:B, :'bot_b', 'all', 'mehendi', now());
+select is(pg_stat_get_xact_numscans('public.messages_words'::regclass) > :before, true, 'the search uses its index');
 
 select * from finish();
 rollback;
