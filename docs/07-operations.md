@@ -138,7 +138,7 @@ The dashboard serves pages made at build time from its static files (OpenNext’
 | Workflow | Trigger | Does |
 | --- | --- | --- |
 | `ci.yml` | Pull request; also called by the deploy workflows | Everything in the testing doc’s CI list |
-| `deploy-dev.yml` | Push to `main` | Run CI, apply migrations to dev (`supabase db push --remote=<project>`; without `--remote` it goes to the local database), deploy both Workers and the dashboard to dev, smoke test |
+| `deploy-dev.yml` | Push to `main` | Run CI, without the slow tests that already passed with the same files (docs/06, “What runs again after a merge”), apply migrations to dev (`supabase db push --remote=<project>`; without `--remote` it goes to the local database), deploy both Workers and the dashboard to dev, smoke test |
 | `deploy-prod.yml` | Manual (`workflow_dispatch`) or a tag `v*` | Same for prod, after a backup (from phase 6). GitHub Free has no approval step for private repos, so a manual run asks you to type `prod` |
 | `backup.yml` | Nightly 20:30 UTC (2 AM India) | `pg_dump` prod, encrypt with `age`, upload to the R2 backups bucket, keep 14 daily + 8 weekly |
 | `keepalive.yml` | Every 3 days | One query to dev so the free project isn’t paused after a week idle |

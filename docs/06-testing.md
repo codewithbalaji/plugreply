@@ -182,6 +182,17 @@ GitHub Actions on every pull request (the repo is private, with 2,000 free minut
 
 GitHub Free can’t protect `main` in a private repo, so the rule is ours to keep: merge only through a pull request with all checks green. The deploy also waits for CI. The nightly evaluation runs as its own workflow.
 
+### What runs again after a merge
+
+The job `changes` decides this with `.github/scripts/what-to-test.sh`. On `main`, items 1, 2 and 5 always run again. The database tests and the browser tests are skipped only when one of these is true:
+
+- **Nothing they test has changed** since the last commit that went to dev with everything green. A push that failed, or was replaced by a newer one while it waited, doesn’t count.
+- **A green pull request run already passed them with exactly the same files.** Each of the two jobs ends with a step named “Passed with files” and git’s tree id, which is made from the content of every file in the repo, also of `ci.yml`. The id on `main` must be the same, and the run must come from this repo, not from a fork.
+
+If GitHub doesn’t answer, or there is any other doubt, they run. After somebody else’s merge the files differ, so they run too, unless the pull request ran again on top of it.
+
+This guards against mistakes, not against somebody who may push here: they could write the same name into a changed `ci.yml`. But they could also push straight to `main`.
+
 ## Done means
 
 A task is done when:
