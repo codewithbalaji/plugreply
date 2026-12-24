@@ -8,6 +8,14 @@ export const safeColor = (color: unknown): string =>
 export const safeTheme = (theme: unknown): "auto" | "light" | "dark" =>
   theme === "light" || theme === "dark" ? theme : "auto";
 
+/** The designs an owner can choose, in the order they stand on the screen. */
+export const chatDesigns = ["classic", "clean", "friendly", "bold"] as const;
+export type ChatDesign = (typeof chatDesigns)[number];
+
+/** Whatever isn't known, like a look from before there were four, is Classic. */
+export const safeDesign = (design: unknown): ChatDesign =>
+  chatDesigns.find((known) => known === design) ?? "classic";
+
 /** White or black, whichever can be read on this #rrggbb: at least 4.5:1. Where white fails, black never does. */
 export function textOn(color: string): "#FFFFFF" | "#000000" {
   const part = (start: number) => {

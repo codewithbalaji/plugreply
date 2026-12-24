@@ -1,4 +1,5 @@
 import * as z from "zod"; // this way the build leaves out zod's translations, half of the chat worker
+import { chatDesigns } from "../color";
 import { limits } from "../limits";
 
 const text = (max: number) =>
@@ -16,6 +17,8 @@ export const botLook = z.object({
   buttonText: text(limits.buttonText).nullable(),
   /** The button and the chat window. auto: like the visitor's phone. */
   theme: z.enum(["auto", "light", "dark"]),
+  /** How both are drawn. It is the same chat each time. */
+  design: z.enum(chatDesigns),
 });
 export type BotLook = z.infer<typeof botLook>;
 
@@ -45,6 +48,7 @@ export const defaultLook: BotLook = {
   position: "right",
   buttonText: null,
   theme: "auto",
+  design: "classic",
 };
 
 /** bots.rules, checked before they are saved. Read saved ones with readRules. */
