@@ -899,6 +899,23 @@ language sql security definer set search_path = public as $$
 $$;
 revoke all on function public.forget_files(uuid, text[]) from public, anon, authenticated;
 
+-- For the clean-up at night: files of any account that can't arrive again. They were deleted when they went on the
+-- list. This is the last time, for one that came later or couldn't be deleted then.
+create or replace function public.list_expired_files(p_limit integer default 100) returns setof text
+language sql stable security definer set search_path = '' as $$
+  select file_key from public.removed_files
+  where created_at < now() - interval '3 hours' order by created_at, file_key limit p_limit
+$$;
+revoke all on function public.list_expired_files(integer) from public, anon, authenticated;
+
+-- Call it when these files are really gone.
+create or replace function public.forget_expired_files(p_file_keys text[]) returns void
+language sql security definer set search_path = '' as $$
+  delete from public.removed_files
+  where file_key = any (p_file_keys) and created_at < now() - interval '3 hours'
+$$;
+revoke all on function public.forget_expired_files(text[]) from public, anon, authenticated;
+
 -- Removes what the bot learned from a source. Returns the PDF's file key, so the caller deletes the file.
 create or replace function public.delete_source(p_account_id uuid, p_source_id uuid) returns text
 language plpgsql security definer set search_path = public as $$
