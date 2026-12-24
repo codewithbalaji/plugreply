@@ -13,6 +13,9 @@ concurrency:
 jobs:
   ci:
     uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+      actions: read # to see which tests already passed with the same files
 
   deploy:
     needs: ci
