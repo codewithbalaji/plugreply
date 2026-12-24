@@ -50,9 +50,9 @@ test("a new owner tries the bot and adds it to a website, a visitor asks, and th
   await page.getByRole("link", { name: "I'll do this later" }).click();
   await expect(page.getByRole("heading", { name: "Add your bot to your website" })).toBeVisible();
   await page.getByRole("link", { name: "Add to your website" }).click();
-  for (const kind of ["WordPress", "Any other website", "Shopify"]) {
+  for (const kind of ["WordPress", "Other", "Shopify"]) {
     await page.getByRole("tab", { name: kind }).click();
-    await checkScreen(page, `install-${kind.toLowerCase().replaceAll(" ", "-")}`, project.name);
+    await checkScreen(page, `install-${kind.toLowerCase()}`, project.name);
   }
   for (const part of await page.locator("main").locator("input, button, a").all()) {
     expect((await part.boundingBox())?.height, await part.innerHTML()).toBeGreaterThanOrEqual(48);

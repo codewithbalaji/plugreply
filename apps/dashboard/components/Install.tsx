@@ -12,7 +12,7 @@ type Kind = "shopify" | "wordpress" | "other";
 const kinds: { id: Kind; name: string }[] = [
   { id: "shopify", name: "Shopify" },
   { id: "wordpress", name: "WordPress" },
-  { id: "other", name: "Any other website" },
+  { id: "other", name: "Other" },
 ];
 
 const steps: Record<Kind, ReactNode[]> = {
@@ -116,8 +116,6 @@ export function Install({ live }: { live: Live }) {
   const body = encodeURIComponent(text.replace(/\n/g, "\r\n")); // what emails want
   return (
     <>
-      <LiveCard live={live} copies={copies} />
-
       <Card className="flex flex-col items-start gap-4">
         <h2 className="font-heading text-h3">1. Copy this line</h2>
         <code
@@ -144,6 +142,9 @@ export function Install({ live }: { live: Live }) {
           <div className="mt-5 text-small text-ink-muted">{notes[kind]}</div>
         </Tabs>
       </Card>
+
+      {/* Here and not at the top: on a phone it has to be near the step before it. */}
+      <LiveCard live={live} copies={copies} />
 
       {websites && (
         <Card className="flex flex-col items-start gap-4">

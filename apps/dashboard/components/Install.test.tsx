@@ -112,7 +112,7 @@ test("each kind of website has its own steps", async () => {
   fireEvent.click(screen.getByRole("tab", { name: "WordPress" }));
   expect(screen.getByText("WPCode")).toBeDefined();
   expect(screen.queryByText("theme.liquid")).toBeNull();
-  fireEvent.click(screen.getByRole("tab", { name: "Any other website" }));
+  fireEvent.click(screen.getByRole("tab", { name: "Other" }));
   for (const place of [/^Wix/, /^Squarespace/, /^Webflow/, /^Google Sites/, /^Instagram/]) {
     expect(screen.getByText(place)).toBeDefined();
   }
