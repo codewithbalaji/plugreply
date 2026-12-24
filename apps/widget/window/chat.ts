@@ -26,7 +26,7 @@ type Options = {
 
 /** The worker ends every try within 40 seconds. */
 const patience = 50_000;
-/** So long after a break the server may still be writing the answer. */
+/** So long the server may still be writing the answer to this question. */
 const stillWriting = 60_000;
 /** A longer wait than this isn't about an answer that is nearly there. In seconds. */
 const shortWait = 10;
@@ -65,8 +65,6 @@ export class Chat {
   #memory: Memory;
   #pass: Promise<string> | null = null;
   #resumed = false;
-  /** The question whose answer broke off last, and when. */
-  #broken = { id: "", at: 0 };
 
   constructor(options: Options) {
     this.#options = options;
@@ -163,6 +161,7 @@ export class Chat {
     this.busy = true;
     this.problem = null;
     const tried = new Set<string>();
+    let stopWaiting = 0;
     for (;;) {
       this.waiting = true;
       this.#options.changed();
@@ -176,10 +175,11 @@ export class Chat {
         // The same question goes again once, with the same id, so it is never answered or counted twice.
         let failure = thrown instanceof Failure ? thrown : null;
         const why = failure?.code ?? "BROKEN";
-        const pause = failure?.retryAfter ?? 5;
-        if (why === "RATE_LIMITED" && this.#broken.id === question.id && pause <= shortWait) {
-          // Not too fast: the server still writes the answer that broke off.
-          if (Date.now() - this.#broken.at < stillWriting) {
+        const pause = failure?.retryAfter ?? 60;
+        if (why === "RATE_LIMITED" && pause <= shortWait) {
+          // Not too fast: the server is still busy with an earlier try of this question.
+          stopWaiting ||= Date.now() + stillWriting;
+          if (Date.now() < stopWaiting) {
             await wait(Math.max(pause, 1) * 1000);
             continue;
           }
@@ -189,7 +189,6 @@ export class Chat {
         if ((why === "SESSION_EXPIRED" || why === "BROKEN") && !tried.has(why)) {
           tried.add(why);
           if (why === "BROKEN") {
-            this.#broken = { id: question.id, at: Date.now() };
             this.waiting = true;
             this.#options.changed();
             await wait(1000);

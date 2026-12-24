@@ -431,10 +431,28 @@ test("really too fast is said at once, also soon after a broken answer", async (
   await ask("Delivery?");
   await pass(1100);
   await screen.findByText(tooFast);
-  messages.mockImplementation(() => refuse(429, "RATE_LIMITED", "", 3));
   await ask("Another?");
   await screen.findByText(tooFast);
   expect(sent()).toHaveLength(3);
+});
+
+test("after trouble at our server, Try again waits quietly for the first try to end", async () => {
+  const busy = "Chat is busy, please try again in a minute.";
+  messages
+    .mockResolvedValueOnce(events(meta, ["error", { error: { code: "INTERNAL", message: busy } }]))
+    .mockResolvedValueOnce(refuse(429, "RATE_LIMITED", "", 4))
+    .mockResolvedValueOnce(refuse(429, "RATE_LIMITED", "", 4));
+  await open();
+  await ask("Delivery?");
+  await screen.findByText(busy);
+  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+  await waitFor(() => expect(sent()).toHaveLength(2));
+  expect(screen.queryByText(tooFast)).toBeNull();
+  await pass(4100);
+  await pass(4100);
+  await screen.findByText("In 3 days.");
+  expect(sent()).toHaveLength(4);
+  expect(new Set(sent().map(({ clientMessageId }) => clientMessageId)).size).toBe(1);
 });
 
 test("the start of the chat is refused: we don't blame the visitor, and Try again starts it", async () => {
