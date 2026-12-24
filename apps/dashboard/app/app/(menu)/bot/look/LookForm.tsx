@@ -8,7 +8,7 @@ import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "rea
 import { useOwner } from "../../../../../components/Owner";
 import { left } from "../knows/AnswerBox";
 import { LookPreview } from "./LookPreview";
-import { print, type Row, type ShownLook, saveLook, shown, shownLook } from "./saved";
+import { type Row, type ShownLook, saveLook, shown, shownLook } from "./saved";
 
 const corners = [
   { id: "right", name: "Bottom right" },
@@ -33,11 +33,8 @@ function fill(look: ShownLook) {
 }
 type Typed = ReturnType<typeof fill>;
 
-/** Businesses write their colour as #0F766E, 0f766e, or #FA0 for #FFAA00. */
-function toColor(typed: string): string {
-  const code = typed.trim().replace(/^#/, "").toUpperCase();
-  return `#${code.length === 3 ? code.replace(/./g, "$&$&") : code}`;
-}
+/** Businesses write their colour as #0F766E or 0f766e. */
+const toColor = (typed: string) => `#${typed.trim().replace(/^#/, "").toUpperCase()}`;
 
 /** What would be saved. Empty questions are left out. */
 const toLook = ({ isOwnColor: _, ...typed }: Typed): ShownLook => ({
@@ -100,8 +97,8 @@ export function LookForm({ start, showPoweredBy, note }: Props) {
   const [isChanged, setIsChanged] = useState(false);
   /** What somebody else saved after this form opened. */
   const [theirs, setTheirs] = useState<Row>();
-  /** What may be in the database and was seen or sent from here (saveLook). */
-  const known = useRef(new Set([print(start)]));
+  /** What may be in the database: first the row as it was seen there, then what was sent from here (saveLook). */
+  const known = useRef<[Row, ...Row[]]>([start]);
   const saveButton = useRef<HTMLButtonElement>(null);
 
   // The boxes are off while saving, and that takes the focus away. The message is right above the button.
@@ -120,7 +117,7 @@ export function LookForm({ start, showPoweredBy, note }: Props) {
 
   /** Everything as in the database. */
   function show(row: Row) {
-    known.current = new Set([print(row)]);
+    known.current = [row];
     const next = fill(shown(row));
     setTyped(next);
     setPreview(toLook(next));

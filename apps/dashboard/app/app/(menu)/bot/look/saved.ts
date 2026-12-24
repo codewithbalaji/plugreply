@@ -47,19 +47,38 @@ export function tryConfig(look: ShownLook, showPoweredBy: boolean): TryConfig {
 }
 
 /** The same text for the same names and look. The database gives the fields of a look in an order of its own. */
-export function print({ name, store_name, look }: Row): string {
+function print({ name, store_name, look }: Row): string {
   const fields = Object.entries(typeof look === "object" ? { ...look } : {});
   return JSON.stringify([name, store_name, fields.sort(([a], [b]) => (a < b ? -1 : 1))]);
 }
 
 /**
- * Saves only when the row is still one that this screen knows, by its print. Otherwise somebody saved in between:
- * nothing is saved, and `row` is theirs. Other changes of the bot, like being seen on a website, don't count.
+ * Learning gives a new bot the real name of the business, also while the form is open (name_business). A name that
+ * changed in the database, and that the owner left alone, is taken over. Undefined when both changed the same name, or
+ * when anything else is different: then it is somebody else's work.
+ */
+function withNewNames(look: ShownLook, seen: Row, now: Row): ShownLook | undefined {
+  if (print({ ...seen, name: now.name, store_name: now.store_name }) !== print(now)) return;
+  const isNewName = now.name !== seen.name;
+  const isNewStoreName = now.store_name !== seen.store_name;
+  if (isNewName && look.name !== seen.name) return;
+  if (isNewStoreName && look.storeName !== seen.store_name) return;
+  return {
+    ...look,
+    name: isNewName ? now.name : look.name,
+    storeName: isNewStoreName ? now.store_name : look.storeName,
+  };
+}
+
+/**
+ * Saves only when the row is still one that this screen knows, but for new names that the owner didn't touch.
+ * Otherwise somebody saved in between: nothing is saved, and `row` is theirs. Other changes of the bot, like being
+ * seen on a website, don't count. `known`: the row as it was last seen, then what was sent since.
  */
 export async function saveLook(
   botId: string,
   look: ShownLook,
-  known: Set<string>,
+  known: [Row, ...Row[]],
 ): Promise<{ row: Row; isSaved: boolean }> {
   const signal = AbortSignal.timeout(20_000);
   const { data: now } = await supabase()
@@ -69,11 +88,13 @@ export async function saveLook(
     .abortSignal(signal)
     .single();
   if (!now) throw new Error("Couldn't load");
-  if (!known.has(print(now))) return { row: now, isSaved: false };
-  const { name, storeName: store_name, ...rest } = look;
+  const isKnown = known.some((row) => print(row) === print(now));
+  const wanted = isKnown ? look : withNewNames(look, known[0], now);
+  if (!wanted) return { row: now, isSaved: false };
+  const { name, storeName: store_name, ...rest } = wanted;
   const before = typeof now.look === "object" ? now.look : null;
   const next = { name, store_name, look: { ...before, ...rest } };
-  known.add(print(next)); // the reply can get lost after it was saved
+  known.push(next); // the reply can get lost after it was saved
   const { data } = await supabase()
     .from("bots")
     .update(next)

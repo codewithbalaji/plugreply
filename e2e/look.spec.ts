@@ -99,14 +99,15 @@ test("an owner changes the colour and the name, and a visitor sees both", async 
   }
 
   // Another phone of the same owner saves while this screen is open.
-  await direct(page, path, { method: "PATCH", body: { store_name: "Asha Silks" } });
+  const blue = { ...now.look, color: "#1D4ED8" };
+  await direct(page, path, { method: "PATCH", body: { look: blue } });
   await page.getByLabel("Bot name").fill("Mine");
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByText(/^This was changed somewhere else/)).toBeVisible();
-  expect(await saved()).toEqual({ ...now, store_name: "Asha Silks" });
+  expect(await saved()).toEqual({ ...now, look: blue });
   await checkScreen(page, "look-changed", project.name);
   await page.getByRole("button", { name: "Show what is saved now" }).click();
-  await expect(page.getByLabel("Business name")).toHaveValue("Asha Silks");
+  await expect(page.getByRole("radio", { name: "Blue" })).toBeChecked();
   await expect(page.getByLabel("Bot name")).toHaveValue("Asha");
 
   // The other screens have the new name without loading the page again.

@@ -279,7 +279,6 @@ const picker = () => screen.getByLabelText<HTMLInputElement>("Pick it");
 test.each([
   ["#e4572e", "#E4572E"],
   [" E4572E ", "#E4572E"],
-  ["#fa0", "#FFAA00"],
 ])("my own colour: %j is saved as %s", async (typed, color) => {
   await open();
   fireEvent.click(radio("My own colour"));
@@ -301,7 +300,7 @@ test("my own colour can be picked, and a wrong code says what to do", async () =
   expect(chatButton().firstElementChild?.getAttribute("style")).toBe(
     "background-color: rgb(255, 230, 0); color: rgb(0, 0, 0);",
   );
-  for (const typed of ["", "red", "#12345", "#0F766E;", "#gggggg", "Rs 500"]) {
+  for (const typed of ["", "red", "#FA0", "#12345", "#0F766E;", "#gggggg", "Rs 500"]) {
     type("Colour code", typed);
     expect(picker().value).toBe("#ffe600");
     press("Save");
@@ -316,6 +315,19 @@ test("my own colour can be picked, and a wrong code says what to do", async () =
   press("Save");
   await saved();
   expect(row.look).toMatchObject({ color: "#B91C1C" });
+});
+
+test("while a code is typed the preview keeps the last good colour: three letters aren't a colour yet", async () => {
+  await open();
+  const { say, config } = await chatWindow();
+  await say("pr:hello");
+  fireEvent.click(radio("My own colour"));
+  for (const typed of ["", "#", "#1", "#1D", "#1D4", "#1D4E", "#1D4ED"]) {
+    type("Colour code", typed);
+    expect(config().look.color, typed).toBe("#0F766E");
+  }
+  type("Colour code", "#1D4ED8");
+  expect(config().look.color).toBe("#1D4ED8");
 });
 
 test("a ready colour that was saved in small letters is still that one", async () => {
@@ -345,6 +357,86 @@ test("another tab saved after this one opened: nothing is overwritten, and the o
   press("Save");
   await saved();
   expect(row).toMatchObject({ name: "Mine", store_name: "Theirs", look: theirs });
+});
+
+const newNames = { name: "Kaveri Help", store_name: "Kaveri Crafts" };
+test("learning named the bot after the form was opened: the names are taken over, and the rest is saved", async () => {
+  await open();
+  const { say, config } = await chatWindow();
+  await say("pr:hello");
+  fireEvent.click(radio("Pink"));
+  type("Bot name", "Mine");
+  type("Bot name", "A Help"); // typed back: nothing of the owner's is lost
+  change(newNames);
+  press("Save");
+  await saved();
+  expect(row).toMatchObject({ ...newNames, look: { color: "#BE185D" } });
+  expect([box("Bot name").value, box("Business name").value]).toEqual([
+    "Kaveri Help",
+    "Kaveri Crafts",
+  ]);
+  expect(config()).toMatchObject({ name: "Kaveri Help", storeName: "Kaveri Crafts" });
+  type("Bot name", "Mine"); // and on from there
+  press("Save");
+  await saved();
+  expect(row).toMatchObject({ name: "Mine", store_name: "Kaveri Crafts" });
+});
+
+test.each([
+  ["Business name", { name: "Kaveri Help" }, { name: "Kaveri Help", store_name: "Mine" }],
+  ["Bot name", { store_name: "Kaveri Crafts" }, { name: "Mine", store_name: "Kaveri Crafts" }],
+])(
+  "the owner typed only the %s, and only the other one is new: both stay",
+  async (touched, theirs, both) => {
+    await open();
+    type(touched, "Mine");
+    change(theirs);
+    press("Save");
+    await saved();
+    expect(row).toMatchObject(both);
+  },
+);
+
+test.each([
+  ["Business name", { store_name: "Kaveri Crafts" }],
+  ["Bot name", { name: "Kaveri Help" }],
+  ["Bot name", newNames], // the other one was left alone, but this one is new on both sides
+])(
+  "the owner typed the %s, and it is new elsewhere too: nothing is overwritten",
+  async (touched, theirs) => {
+    await open();
+    type(touched, "Mine");
+    change(theirs);
+    const before = row;
+    press("Save");
+    await refused();
+    expect(update).not.toHaveBeenCalled();
+    expect(row).toBe(before);
+    expect(box(touched).value).toBe("Mine");
+  },
+);
+
+test("new names together with another look are somebody's work: nothing is overwritten", async () => {
+  await open();
+  fireEvent.click(radio("Pink"));
+  change({ ...newNames, look: { color: "#1D4ED8" } });
+  press("Save");
+  await refused();
+  expect(update).not.toHaveBeenCalled();
+});
+
+test("a save that failed doesn't make the owner's name look untouched", async () => {
+  change({ look: ready }); // so what is sent differs in the name only
+  await open();
+  type("Bot name", "Mine");
+  update.mockReturnValueOnce({ error: {} });
+  press("Save");
+  await failed();
+  change({ name: "Kaveri Help" });
+  press("Save");
+  await refused();
+  expect(row.name).toBe("Kaveri Help");
+  expect(box("Bot name").value).toBe("Mine");
 });
 
 test("this tab can save again and again, also when the bot was seen on a website meanwhile", async () => {
@@ -512,6 +604,7 @@ test("the button is drawn with its colour, text, corner and edges", async () => 
   expect(chatButton().className).toContain("justify-start");
   expect(drawn().textContent).toBe("<b>Ask</b>");
   expect(drawn().dataset.theme).toBe("dark");
+  expect(drawn().className).not.toContain("nowrap"); // long text wraps, as on the website
   expect(drawn().style.color).toBe("rgb(0, 0, 0)"); // black on yellow
 });
 
@@ -551,6 +644,7 @@ test("a bot that knows nothing has a preview too, and what is typed stays when i
     expect(frame()).not.toBeNull();
     expect(screen.getByText(/hasn't learned anything yet, so it can't answer/)).toBeDefined();
     type("Bot name", "Mine");
+    fireEvent.click(radio("Pink"));
     const before = frame();
     learned = 1;
     change({ store_name: "asha.in" });
@@ -558,8 +652,11 @@ test("a bot that knows nothing has a preview too, and what is typed stays when i
     expect(screen.getByText(/counts for the 77 answers/)).toBeDefined();
     expect(box("Bot name").value).toBe("Mine");
     expect(frame()).toBe(before);
-    press("Save"); // the name that came meanwhile isn't overwritten
-    await refused();
+    // Learning gave the business its real name. The owner didn't touch that one, so nobody's work is lost.
+    press("Save");
+    await saved();
+    expect(row).toMatchObject({ name: "Mine", store_name: "asha.in", look: { color: "#BE185D" } });
+    expect(box("Business name").value).toBe("asha.in");
   } finally {
     vi.useRealTimers();
   }
