@@ -40,7 +40,13 @@ function oldPhone(html: string, url: string) {
       delete window[name];
     delete Intl.Segmenter;
   `);
-  Object.assign(window, { TextDecoder, matchMedia: () => ({ addEventListener() {} }) });
+  // These phones have both. jsdom doesn't.
+  class ResizeObserver {
+    observe() {}
+    disconnect() {}
+  }
+  const matchMedia = () => ({ addEventListener() {} });
+  Object.assign(window, { TextDecoder, matchMedia, ResizeObserver });
   window.scrollTo = () => {};
   return window;
 }
@@ -108,6 +114,16 @@ test("the built window works on an old phone, from the first question to a new c
   await vi.waitFor(() => expect(document.querySelector("textarea").value).toBe("Second?"));
   window.close();
 });
+
+test.each(["window/window.css", "v1/loader.js"])(
+  "%s has no gap in a flex box: these phones don't know it, and things would touch",
+  (file) => {
+    const rules = readFileSync(join(folder, file), "utf8").match(/\{[^{}]*\}/g) ?? [];
+    expect(rules.filter((rule) => /display:(inline-)?flex/.test(rule)).length).toBeGreaterThan(0);
+    const gaps = rules.filter((rule) => /[{;\s](row-|column-)?gap:/.test(rule));
+    expect(gaps.filter((rule) => !rule.includes("display:grid"))).toEqual([]);
+  },
+);
 
 test("the built button works on an old phone", async () => {
   const src = `${chat}/v1/loader.js`;

@@ -107,6 +107,7 @@ test("one button, with a label and colours that can be read, and nothing else un
   expect(get).toHaveBeenCalledExactlyOnceWith(`${chat}/api/v1/config/${key}`, expect.anything());
   expect(button().getAttribute("aria-label")).toBe("Open chat");
   expect(hosts()[0]?.getAttribute("style")).toContain("--back: #FFE600; --text: #000000");
+  expect(button().querySelector("span")).toBeNull(); // only the icon, in the middle
   expect(frame()).toBeNull();
   expect(window.PlugReply).toEqual({ version: "test" });
 });
@@ -117,6 +118,7 @@ test("the button's own words are part of its label", async () => {
   await load();
   expect(button().getAttribute("aria-label")).toBe("Open chat: <b>Need help?</b>");
   expect(button().querySelector("b")).toBeNull();
+  expect(button().querySelector("span")?.textContent).toBe("<b>Need help?</b>");
 });
 
 test.each([

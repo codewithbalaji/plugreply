@@ -64,7 +64,7 @@ function addButton(chat: string, key: string, tag: DOMStringMap, config: BotConf
   icon
     .appendChild(document.createElementNS(svg, "path"))
     .setAttribute("d", "M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1 1 21 12z");
-  button.append(text);
+  if (text) button.appendChild(document.createElement("span")).textContent = text;
 
   const panel = root.appendChild(document.createElement("div"));
   panel.className = button.className;
