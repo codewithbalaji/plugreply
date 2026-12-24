@@ -461,8 +461,21 @@ footer {
   right: 0;
   transform: scaleX(-1);
 }
+/*
+ * On a low screen with very big text the header is lower than the name. The name then shows from its first line and ends
+ * with the header: it never lies on the hello. The 4 px are for signs that are taller than their line.
+ */
+[data-design="friendly"] .title {
+  align-self: safe center;
+  max-height: calc(100% + 8px);
+  margin-top: -4px;
+  margin-bottom: -4px;
+  padding: 4px 0;
+  overflow: hidden;
+}
 /* 1 px under the header: at an odd zoom a line of the paper would show between it and the hello. */
 [data-design="friendly"] .log {
+  min-height: 64px; /* on such a low screen our own lines at the end give way, never all the messages */
   margin-top: -1px;
   border-bottom: 0;
 }
