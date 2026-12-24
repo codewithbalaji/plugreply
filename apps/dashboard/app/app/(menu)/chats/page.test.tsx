@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { OwnerGate } from "../../../../components/Owner";
 import { answers, getSession, type Query } from "../../../../test/fake-db";
-import { KeepList } from "./kept";
+import { KeepList, useKept } from "./kept";
 import Chats from "./page";
 
 vi.mock("next/navigation", () => ({
@@ -88,7 +88,7 @@ const said = () => screen.getAllByRole("status")[0]?.textContent;
 function Page({ at = "list" }) {
   return (
     <OwnerGate>
-      <KeepList>{at === "list" ? <Chats /> : "One chat"}</KeepList>
+      <KeepList>{at === "list" ? <Chats /> : <Deletes />}</KeepList>
     </OwnerGate>
   );
 }
@@ -132,8 +132,8 @@ test("each chat shows its question as text, its time and its marks", async () =>
   expect(asked()).toEqual([
     { p_bot_id: "bot-1", p_filter: "all", p_search: "", p_before: null, p_before_id: null },
   ]);
-  expect(newest).not.toHaveBeenCalled();
   await pass(3000);
+  expect(newest).toHaveBeenCalledTimes(2);
   expect(newest.mock.calls[0]?.[0].steps.slice(0, 5)).toEqual([
     ["select", "last_message_at"],
     ["eq", "bot_id", "bot-1"],
@@ -168,10 +168,10 @@ test("a hidden tab doesn't ask", async () => {
   await open();
   const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
   await pass(30_000);
-  expect(newest).not.toHaveBeenCalled();
+  expect(newest).toHaveBeenCalledTimes(1); // for the first list
   hidden.mockReturnValue(false);
   await pass(3000);
-  expect(newest).toHaveBeenCalledOnce();
+  expect(newest).toHaveBeenCalledTimes(2);
 });
 
 test("older chats come 30 at a time, stay when a new one comes, and get the focus", async () => {
@@ -352,5 +352,96 @@ test("back from a chat, the search, the older chats and the place are the same",
   expect(links()).toHaveLength(40);
   expect((screen.getByRole("searchbox") as HTMLInputElement).value).toBe("question");
   expect(scrollTo).toHaveBeenLastCalledWith(0, 1234);
+  await pass(3000);
   expect(asked()).toHaveLength(before);
+});
+
+test("a filter or a search is loaded once, also when the newest chat isn't in it", async () => {
+  rows = many(1, 2);
+  await open();
+  listChats.mockImplementation(() => ({ data: rows.slice(1) }));
+  fireEvent.click(screen.getByRole("radio", { name: "Couldn't answer" }));
+  await pass(9000);
+  expect(asked()).toHaveLength(2);
+  // A chat that comes between the two questions is new.
+  newest.mockResolvedValueOnce({ data: [{ last_message_at: ago(500) }] });
+  fireEvent.click(screen.getByRole("radio", { name: "All" }));
+  await pass(3000);
+  expect(asked()).toHaveLength(4);
+});
+
+/** Presses "Show older chats", and lets the test answer later. */
+async function slowOlder() {
+  let answer = (_: object) => {};
+  listChats.mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        answer = resolve;
+      }),
+  );
+  await press("Show older chats");
+  return answer;
+}
+
+test("older chats stay when the same list was loaded again meanwhile", async () => {
+  rows = many(1, 40);
+  await open();
+  const answer = await slowOlder();
+  rows[0] = chat("1", 1, { has_lead: true }); // the same 30, with a new time
+  await pass(3000);
+  expect(shown()[0]).toContain("Enquiry");
+  answer({ data: rows.slice(30) });
+  await pass();
+  expect(links()).toHaveLength(40);
+  expect(document.activeElement?.getAttribute("href")).toBe("/app/chats/one?id=31");
+});
+
+test("older chats of another filter don't matter any more, also when they fail", async () => {
+  rows = many(1, 40);
+  await open();
+  let answer = await slowOlder();
+  fireEvent.click(screen.getByRole("radio", { name: "Couldn't answer" }));
+  await pass();
+  answer({ data: null, error: { code: "" } });
+  await pass();
+  expect(screen.queryByRole("alert")).toBeNull();
+  answer = await slowOlder();
+  fireEvent.click(screen.getByRole("radio", { name: "All" }));
+  await pass();
+  answer({ data: rows.slice(30) });
+  await pass();
+  expect(links()).toHaveLength(30);
+});
+
+function Deletes() {
+  const [, setKept] = useKept();
+  return (
+    <button type="button" onClick={() => setKept((kept) => ({ ...kept, y: 900, deleted: true }))}>
+      Delete
+    </button>
+  );
+}
+
+test("after deleting a chat the owner sees and hears it, at the top", async () => {
+  rows = many(1, 3);
+  const page = await open();
+  page.rerender(<Page at="one" />);
+  await press("Delete");
+  page.rerender(<Page />);
+  await pass();
+  expect(scrollTo).toHaveBeenLastCalledWith(0, 0);
+  expect(document.activeElement?.textContent).toBe("The chat is deleted.");
+});
+
+test("after midnight a time gets its day, also when the tab was hidden", async () => {
+  const night = new Date(2026, 11, 24, 23, 58);
+  vi.setSystemTime(night);
+  rows = [chat("1", 0, { last_message_at: night.toISOString() })];
+  await open();
+  expect(shown()[0]).not.toContain("Dec");
+  await pass(180_000);
+  expect(shown()[0]).toContain("24 Dec");
+  vi.setSystemTime(new Date(2027, 0, 1, 9));
+  fireEvent(document, new Event("visibilitychange"));
+  expect(shown()[0]).toMatch(/24 Dec 2026/);
 });

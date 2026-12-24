@@ -33,9 +33,30 @@ type Kept = {
 const start: Kept = { filter: "all", typed: "", search: "", y: 0, deleted: false };
 const KeptContext = createContext<[Kept, Dispatch<SetStateAction<Kept>>]>([start, () => {}]);
 
+/** Goes along with the date, so that every time that shows is worked out again after midnight. */
+const Today = createContext("");
+function useToday() {
+  const [today, setToday] = useState("");
+  useEffect(() => {
+    const look = () => setToday(new Date().toDateString());
+    look();
+    const timer = setInterval(look, 60_000);
+    document.addEventListener("visibilitychange", look); // a hidden tab's timers can stand still
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", look);
+    };
+  }, []);
+  return today;
+}
+
 /** Around the list and one chat, so that the way back leads to the same place in the same list. */
 export function KeepList({ children }: { children: ReactNode }) {
-  return <KeptContext value={useState(start)}>{children}</KeptContext>;
+  return (
+    <Today value={useToday()}>
+      <KeptContext value={useState(start)}>{children}</KeptContext>
+    </Today>
+  );
 }
 export const useKept = () => useContext(KeptContext);
 
@@ -73,6 +94,7 @@ export function usePoll<Found>(
 
 /** 10:42 am, with the day when it wasn't today, and the year when it wasn't this one. */
 export function Time({ at }: { at: string }) {
+  useContext(Today);
   const date = new Date(at);
   const now = new Date();
   const isToday = date.toDateString() === now.toDateString();

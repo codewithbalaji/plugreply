@@ -27,7 +27,7 @@ const calmMs = 2000;
 const movedMs = 500;
 
 /** The time of the newest chat, "" when there is none. */
-async function newest(botId: string) {
+async function newest(botId: string, signal: AbortSignal) {
   const { data, error } = await supabase()
     .from("conversations")
     .select("last_message_at")
@@ -35,7 +35,7 @@ async function newest(botId: string) {
     .eq("is_preview", false)
     .order("last_message_at", { ascending: false })
     .limit(1)
-    .abortSignal(AbortSignal.timeout(20_000));
+    .abortSignal(signal);
   if (error) throw error;
   return data[0]?.last_message_at ?? "";
 }
@@ -105,12 +105,15 @@ export default function Chats() {
   const rows = useRef<HTMLUListElement>(null);
   const touched = useTouched();
   const moved = useRef(0);
+  const changes = useRef(0);
+  const deletedNote = useRef<HTMLParagraphElement>(null);
 
   const load = (signal: AbortSignal, after?: ChatCursor) =>
     listChats(supabase(), { botId, filter, search, after }, signal);
 
   /** Another filter or search: a new list. */
   function change(to: { filter?: ChatFilter; typed?: string; search?: string }) {
+    changes.current += 1;
     setKept((kept) => ({ ...kept, ...to, list: undefined, deleted: false }));
     setFailed(false);
     setWaiting(undefined);
@@ -132,12 +135,17 @@ export default function Chats() {
     let stale = false;
     const stop = new AbortController();
     const timer = setTimeout(() => stop.abort(), 20_000);
-    load(stop.signal).then(
+    async function first() {
+      // Before the list, so that a chat that comes in between is new.
+      const seen = await newest(botId, stop.signal);
+      stop.signal.throwIfAborted();
+      return { ...(await load(stop.signal)), seen };
+    }
+    first().then(
       (found) => {
         if (stale) return;
         const { length } = found.chats;
-        const seen = found.chats[0]?.lastMessageAt ?? "";
-        setKept((kept) => ({ ...kept, list: { ...found, seen } }));
+        setKept((kept) => ({ ...kept, list: found }));
         if (filter === "all" && !search) return;
         const many = found.older ? `More than ${length}` : length;
         say(`${length === 0 ? "No" : many} ${length === 1 ? "chat" : "chats"} found`);
@@ -153,10 +161,13 @@ export default function Chats() {
     };
   }, [botId, filter, search, isLoaded, failed]);
 
-  // Back from a chat: to where the owner was.
+  // Back from a chat: to where the owner was. After deleting it: to the words that say so.
   // biome-ignore lint/correctness/useExhaustiveDependencies: only when the screen opens
   useEffect(() => {
-    if (list) scrollTo(0, y);
+    if (deleted) {
+      scrollTo(0, 0);
+      deletedNote.current?.focus({ preventScroll: true });
+    } else if (list) scrollTo(0, y);
   }, []);
 
   function show({ found, news }: { found: List; news: News }) {
@@ -173,7 +184,7 @@ export default function Chats() {
     `${filter} ${search}`,
     async () => {
       if (!list) return;
-      const seen = await newest(botId);
+      const seen = await newest(botId, AbortSignal.timeout(20_000));
       if (seen === (waiting?.found ?? list).seen) return waiting?.found;
       return { ...(await load(AbortSignal.timeout(20_000))), seen };
     },
@@ -189,24 +200,29 @@ export default function Chats() {
   async function showOlder() {
     const after = list?.older;
     if (!after) return;
+    const change = changes.current;
     setOlder("busy");
     try {
       const found = await load(AbortSignal.timeout(20_000), after);
+      if (change !== changes.current) return; // another filter or search by now
+      const shown = rows.current?.children.length ?? 0;
       // At once, because the first of them gets the focus: the button may be gone.
       flushSync(() => {
         setOlder(undefined);
         setKept((kept) => {
-          if (kept.list?.older !== after) return kept; // another list by now
+          const end = kept.list?.older;
+          if (!kept.list || end?.id !== after.id || end.lastMessageAt !== after.lastMessageAt) {
+            return kept; // so many new ones came that the list starts over
+          }
           const known = new Set(kept.list.chats.map(({ id }) => id));
           const more = found.chats.filter(({ id }) => !known.has(id));
           const chats = [...kept.list.chats, ...more];
           return { ...kept, list: { ...kept.list, chats, older: found.older } };
         });
       });
-      const first = rows.current?.children[list.chats.length];
-      first?.querySelector("a")?.focus({ preventScroll: true });
+      rows.current?.children[shown]?.querySelector("a")?.focus({ preventScroll: true });
     } catch {
-      setOlder("failed");
+      if (change === changes.current) setOlder("failed");
     }
   }
 
@@ -217,7 +233,11 @@ export default function Chats() {
       <p role="status" className="sr-only">
         <span key={said.times}>{said.words}</span>
       </p>
-      {deleted && <p role="status">The chat is deleted.</p>}
+      {deleted && (
+        <p ref={deletedNote} tabIndex={-1} className="outline-none">
+          The chat is deleted.
+        </p>
+      )}
       {!(isAll && list?.chats.length === 0) && (
         <div className="flex flex-col gap-3">
           <TextInput

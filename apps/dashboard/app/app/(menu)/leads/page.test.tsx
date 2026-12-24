@@ -37,8 +37,13 @@ const times = (kind: string) => asked.mock.calls.filter(([k]) => k === kind).len
 const files: Blob[] = [];
 const clicked = vi.fn<(link: HTMLAnchorElement) => void>();
 
+const scrollTo = vi.fn();
+/** Where the list begins on the screen. Above it, when the owner has scrolled down. */
+let top: number;
+
 beforeAll(() => {
   // jsdom doesn't have these.
+  vi.stubGlobal("scrollTo", scrollTo);
   Object.assign(HTMLDialogElement.prototype, {
     showModal(this: HTMLDialogElement) {
       this.open = true;
@@ -56,6 +61,10 @@ beforeEach(() => {
   files.length = 0;
   rows = [];
   broken = [];
+  top = 0;
+  vi.spyOn(HTMLUListElement.prototype, "getBoundingClientRect").mockImplementation(
+    () => ({ top }) as DOMRect,
+  );
   getSession.mockResolvedValue({ data: { session: { user: { email: "priya@example.com" } } } });
   answers.bots = () => ({ data: [{ id: "bot-1", website_url: "https://a.in" }] });
   answers.leads = (query) => {
@@ -95,7 +104,11 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-const pass = (ms = 0) => act(() => vi.advanceTimersByTimeAsync(ms));
+/** In small steps, because React draws only between them. */
+const pass = async (ms = 0) => {
+  await act(() => vi.advanceTimersByTimeAsync(0));
+  for (let gone = 0; gone < ms; gone += 500) await act(() => vi.advanceTimersByTimeAsync(500));
+};
 const open = async () => {
   render(
     <OwnerGate>
@@ -198,6 +211,159 @@ test("a new or corrected one appears by itself, and the list loads only then", a
   expect(times("list")).toBe(3);
 });
 
+test("new ones wait while the owner is further down, and one tap shows them", async () => {
+  rows = [row(2)];
+  await open();
+  top = -300;
+  rows = [row(1), row(2)];
+  await pass(3_000);
+  expect(items()).toHaveLength(1);
+  expect(screen.getByRole("button", { name: "1 new enquiry" })).toBeDefined();
+  rows = [row(0), row(1), row(2)];
+  await pass(3_000);
+  expect(items()).toHaveLength(1);
+  await press("2 new enquiries");
+  expect(items()).toHaveLength(3);
+  expect(scrollTo).toHaveBeenLastCalledWith(0, 0);
+  expect(document.activeElement?.textContent).toBe("Enquiries");
+  expect(screen.queryByRole("button", { name: /new enquir/ })).toBeNull();
+});
+
+test("new ones wait for a finger that is down, and for 2 seconds after it", async () => {
+  rows = [row(1)];
+  await open();
+  await pass(2_500); // the next look is in half a second
+  fireEvent.pointerDown(document.body);
+  rows = [row(0), row(1)];
+  await pass(5_000);
+  expect(items()).toHaveLength(1);
+  fireEvent.pointerUp(document.body);
+  await pass(1_500);
+  expect(items()).toHaveLength(1);
+  await pass(3_000);
+  expect(items()).toHaveLength(2);
+  expect(screen.queryByRole("button", { name: /new enquir/ })).toBeNull();
+});
+
+test("a corrected number waits too, so that a tap calls the number that shows", async () => {
+  rows = [row(0)];
+  await open();
+  top = -300;
+  rows = [row(0, { phone: "+919000000000", consent_at: "2026-12-24T09:59:00Z" })];
+  await pass(3_000);
+  expect(href(/^Call/)).toBe("tel:+919876543210");
+  await press("Show what changed");
+  expect(href(/^Call/)).toBe("tel:+919000000000");
+});
+
+test("a tap right after the list moved does nothing, a key does", async () => {
+  rows = [row(1)];
+  await open();
+  await pass(2_500);
+  rows = [row(0), row(1)];
+  await pass(500);
+  expect(items()).toHaveLength(2);
+  const call = screen.getAllByRole("link", { name: /^Call/ })[0] as HTMLElement;
+  const isDone = (detail: number) =>
+    fireEvent(call, new MouseEvent("click", { bubbles: true, cancelable: true, detail }));
+  expect(isDone(1)).toBe(false);
+  expect(isDone(0)).toBe(true);
+  await pass(1_000);
+  expect(isDone(1)).toBe(true);
+});
+
+test("on a later page the button leads to the new ones on the first", async () => {
+  rows = Array.from({ length: 60 }, (_, n) => row(n + 1));
+  await open();
+  await press("Next");
+  expect(items()).toHaveLength(10);
+  top = -300;
+  rows = [row(0), ...rows];
+  await pass(3_000);
+  await press("1 new enquiry");
+  expect(items()[0]?.textContent).toMatch(/^Visitor 0/);
+});
+
+test("after a reload that failed it goes on by itself, also after a delete", async () => {
+  rows = [row(1)];
+  await open();
+  rows = [row(0), row(1)];
+  broken = ["list"];
+  await pass(6_000);
+  expect(items()).toHaveLength(1);
+  broken = [];
+  await pass(3_000);
+  expect(items()).toHaveLength(2);
+
+  await press("Delete Visitor 0");
+  broken = ["list"];
+  await press("Delete enquiry");
+  expect(screen.getByRole("alert")).toBeDefined();
+  broken = [];
+  await pass(3_000);
+  expect(items()).toHaveLength(1);
+  expect(screen.queryByRole("alert")).toBeNull();
+});
+
+test("a reload that failed goes on when nothing had changed, too", async () => {
+  rows = [row(0)];
+  await open();
+  broken = ["delete", "list"];
+  await press("Delete Visitor 0");
+  await press("Delete enquiry");
+  await press("Keep it");
+  expect(screen.getByRole("alert").textContent).toMatch(/^We couldn't load/);
+  broken = [];
+  await pass(3_000);
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(items()).toHaveLength(1);
+});
+
+test("a list that failed at first loads by itself too", async () => {
+  rows = [row(0)];
+  broken = ["list"];
+  await open();
+  broken = [];
+  await pass(3_000);
+  expect(items()).toHaveLength(1);
+  expect(screen.queryByRole("alert")).toBeNull();
+});
+
+test("a number corrected while the list loads isn't missed", async () => {
+  rows = [row(0)];
+  const answer = answers.leads as (query: Query) => object;
+  answers.leads = (query) => {
+    const found = answer(query);
+    // Just after the list was read for the first time
+    if (kindOf(query) === "list" && times("list") === 1) {
+      rows = [row(0, { name: "Priya", consent_at: "2026-12-24T09:59:00Z" })];
+    }
+    return found;
+  };
+  await open();
+  expect(screen.getByText("Visitor 0")).toBeDefined();
+  await pass(3_000);
+  expect(screen.getByText("Priya")).toBeDefined();
+});
+
+test("every question is about this bot, and in an order that can't change between two parts", async () => {
+  rows = [row(0)];
+  await open();
+  await press("Download");
+  await press("Delete Visitor 0");
+  await press("Delete enquiry");
+  const steps = (kind: string) => asked.mock.calls.find(([k]) => k === kind)?.[1].steps;
+  for (const kind of ["list", "check", "file"]) {
+    expect(steps(kind)).toContainEqual(["eq", "bot_id", "bot-1"]);
+  }
+  expect(steps("list")?.filter(([name]) => name === "order")).toEqual([
+    ["order", "created_at", { ascending: false }],
+    ["order", "id"],
+  ]);
+  expect(steps("file")?.filter(([name]) => name === "order")).toEqual([["order", "id"]]);
+  expect(steps("delete")).toContainEqual(["select", "id"]);
+});
+
 test("when only the check for new ones fails, the list stays, and it goes on", async () => {
   rows = [row(1)];
   await open();
@@ -282,6 +448,25 @@ test("the download has all of them, newest first, and can be saved again", async
   const again = screen.getByRole("link", { name: "Save it again" });
   expect(again.getAttribute("href")).toBe("blob:1");
   expect(again.getAttribute("download")).toBe("enquiries-2026-12-24.csv");
+});
+
+test("an enquiry that comes or goes while the file is made leaves no other one out", async () => {
+  rows = Array.from({ length: 250 }, (_, n) => row(n + 1));
+  const before = rows;
+  await open();
+  let parts = 0;
+  asked.mockImplementation((kind) => {
+    if (kind !== "file" || ++parts !== 2) return;
+    // The first part had the smallest ids: the oldest here. One of them goes, and a new one comes.
+    rows = [row(0), ...rows.filter(({ name }) => name !== "Visitor 250")];
+  });
+  await press("Download");
+  vi.useRealTimers();
+  const names = (await text(files[0]))
+    .split("\r\n")
+    .slice(1, -1)
+    .map((line) => line.split('","')[1]);
+  expect(names).toEqual(["Visitor 0", ...before.map(({ name }) => name)]);
 });
 
 test("a download that fails gives no half file, and can be tried again", async () => {

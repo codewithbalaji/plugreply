@@ -18,27 +18,37 @@ env:
   NEXT_PUBLIC_CHAT_URL: http://localhost:8787
 
 jobs:
-  checks:
+  # Its own job, because it alone may read past runs, and no package's code runs in it.
+  changes:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read # a workflow that calls this one must allow it too
     outputs:
-      db: ${{ steps.changed.outputs.db }}
-      app: ${{ steps.changed.outputs.app }}
+      db: ${{ steps.what.outputs.db }}
+      app: ${{ steps.what.outputs.app }}
+      tree: ${{ steps.what.outputs.tree }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0 # the secret scan and the change check read the history
+          fetch-depth: 0 # it compares with an older commit
           persist-credentials: false
-      - name: Did the database or the app change?
-        id: changed
+      - name: What has to be tested?
+        id: what
         env:
-          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
-        run: |
-          # When the base commit can't be compared, run the database tests to be safe.
-          if git diff --quiet "$BASE" HEAD -- packages/db; then db=false; else db=true; fi
-          if git diff --quiet "$BASE" HEAD -- apps packages workers evals/store e2e pnpm-lock.yaml .github; then app=false; else app=true; fi
-          echo "db=$db" >> "$GITHUB_OUTPUT"
-          echo "app=$app" >> "$GITHUB_OUTPUT"
+          BASE: ${{ github.event.pull_request.base.sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: sh .github/scripts/what-to-test.sh >> "$GITHUB_OUTPUT"
+
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # the secret scan reads the history
+          persist-credentials: false
       - name: Look for secrets
         run: docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/repo" -w /repo ghcr.io/gitleaks/gitleaks:v8.30.1 git --redact --no-banner
       - uses: ./.github/actions/setup
@@ -51,8 +61,8 @@ jobs:
       - run: pnpm audit --prod
 
   database:
-    needs: checks
-    if: needs.checks.outputs.db == 'true'
+    needs: changes
+    if: needs.changes.outputs.db != 'false'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -70,10 +80,13 @@ jobs:
         run: node packages/db/scripts/at-once.mjs
       - name: Types match the database
         run: pnpm db:types && git diff --exit-code packages/db/src/database.types.ts
+      # The deploy looks for this name, and must find it only when all steps above passed: keep it last.
+      - name: Passed with files ${{ needs.changes.outputs.tree }}
+        run: "true"
 
   browser:
-    needs: checks
-    if: needs.checks.outputs.app == 'true'
+    needs: changes
+    if: needs.changes.outputs.app != 'false'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -97,3 +110,6 @@ jobs:
             e2e/screens
             e2e/results
           retention-days: 7
+      # The deploy looks for this name, and must find it only when all steps above passed: keep it last.
+      - name: Passed with files ${{ needs.changes.outputs.tree }}
+        run: "true"

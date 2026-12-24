@@ -20,7 +20,8 @@ function makeOld(chatId: string) {
   expect(chatId).toMatch(/^[0-9a-f-]{36}$/);
   const database = "postgresql://postgres:postgres@127.0.0.1:54622/postgres";
   const old = `update public.conversations set last_message_at = now() - interval '25 hours' where id = '${chatId}'`;
-  execFileSync("psql", ["-X", "-v", "ON_ERROR_STOP=1", "-c", old, database]);
+  const env = { PATH: process.env.PATH }; // PGHOSTADDR and friends would win over the address
+  execFileSync("psql", ["-X", "-v", "ON_ERROR_STOP=1", "-c", old, database], { env });
 }
 
 test("a visitor's chat shows by itself, and the owner opens, searches and deletes it", async ({
