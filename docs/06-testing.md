@@ -180,6 +180,8 @@ GitHub Actions on every pull request (the repo is private, with 2,000 free minut
 4. Playwright end-to-end with axe (only when `apps`, `packages`, `workers`, `evals/store`, `e2e`, the lockfile or `.github` changed). It may take 20 minutes at most. The system packages for the browsers get 2 minutes; after that they come from another server.
 5. Loader size check, bundle secret check, gitleaks, `pnpm audit --prod`.
 
+The job `changes` first looks at what changed. Then 3 and 4 start side by side with the rest, so a pull request takes about 10 minutes. When a quick check fails, the slow jobs still run to their end: stop the run by hand to save the minutes.
+
 GitHub Free can’t protect `main` in a private repo, so the rule is ours to keep: merge only through a pull request with all checks green. The deploy also waits for CI. The nightly evaluation runs as its own workflow.
 
 ### What runs again after a merge

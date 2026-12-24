@@ -61,7 +61,7 @@ jobs:
       - run: pnpm audit --prod
 
   database:
-    needs: [changes, checks]
+    needs: changes
     if: needs.changes.outputs.db != 'false'
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -85,7 +85,7 @@ jobs:
         run: "true"
 
   browser:
-    needs: [changes, checks]
+    needs: changes
     if: needs.changes.outputs.app != 'false'
     runs-on: ubuntu-latest
     timeout-minutes: 20
