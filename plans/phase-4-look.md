@@ -1,6 +1,6 @@
 # Phase 4, first piece: the look
 
-Status: **waiting for Balaji's yes** · Written 24 Dec 2026
+Status: **approved by Balaji on 24 Dec 2026, with the four designs and all eight suggestions** · Written 24 Dec 2026
 
 **Goal:** the chat window looks like our design, and every owner picks one of four designs and gives it their own colour, name, words and logo.
 
@@ -107,7 +107,7 @@ After 2 you can give your bot its colours on `www.bkads.in/chat-test`, after 3 i
 
 ## What you do
 
-- Say yes to this plan, with or without changes to the eight decisions.
+- Say yes to this plan. **Done on 24 Dec 2026, with all eight suggestions.**
 - Look at the pictures of the new window before pull requests 1 and 3 are merged.
 - For step 5: one new file store in Cloudflare. I give you the exact steps.
 
