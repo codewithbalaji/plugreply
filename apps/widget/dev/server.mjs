@@ -27,6 +27,7 @@ const looks = {
   hindi: { storeName: "श्री गणेश मिठाई भंडार", name: "श्री गणेश मिठाई भंडार सहायता" },
   tamil: { storeName: "கோமளா பட்டுப் புடவைகள்", name: "கோமளா பட்டுப் புடவைகள் உதவி" },
   long: { storeName: "Venkateswara Electricals", name: "Venkateswaraelectricalsandhardwares Help" },
+  wide: { storeName: "ஹோட்டல் சரவணா", name: "ஹோட்டல் சரவணா உதவி", buttonText: "Need help?" },
   picture: { storeName: "🌸", name: "🌸" },
 };
 const lookKeys = Object.keys(looks).map((name, i) => [key(String(i + 1)), name]);
@@ -134,6 +135,7 @@ function config(publicKey) {
   const {
     theme = "auto",
     color = "#0F766E",
+    buttonText = null,
     ...names
   } = looks[lookKeys.find(([bot]) => bot === publicKey)?.[1]] ?? {};
   return {
@@ -142,7 +144,7 @@ function config(publicKey) {
     storeName: "Kaveri Crafts",
     ...names,
     language: "auto",
-    look: { color, position: "right", logoUrl: null, buttonText: null, theme },
+    look: { color, position: "right", logoUrl: null, buttonText, theme },
     welcome: "Hi! How can I help you?",
     suggestedQuestions: [
       "How long is delivery?",

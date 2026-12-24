@@ -411,7 +411,7 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Shows: On top, in the owner’s colour: a round mark with the first letters of the business, the bot’s name, and "Replies instantly". Then the welcome message, 3 suggested questions, "AI answers. Check important details with us.", a Privacy policy link, "Powered by" on Free.
 - Main action: Ask a question
 - Data: bots (name, store_name, welcome, suggestions, color, theme).
-- Rules: Full screen on phones, 376px wide on desktop. Light or dark as the owner chose; ready-made like the visitor’s phone. "Replies instantly" goes away while the chat has a problem or the visitor is offline. The round mark has two letters (Priya’s Sarees: PS), one for a name of one word, and one whole letter when it has signs, as in श्री or கோ. A name with only a picture shows that; a name with neither shows the chat icon.
+- Rules: Full screen on phones, 376px wide on desktop. Light or dark as the owner chose; ready-made like the visitor’s phone. "Replies instantly" goes away while the chat has a problem or the visitor is offline. The round mark has two letters (Priya’s Sarees: PS), one for a name of one word, and one whole letter when it has signs, as in श्री or கோ. Letters that are too wide for it, or a phone with big text, make them smaller, never cut. A name with only a picture shows that; a name with neither shows the chat icon.
 
 ### Chat: answer with its source
 - Route: widget iframe

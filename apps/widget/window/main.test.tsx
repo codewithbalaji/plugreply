@@ -29,6 +29,8 @@ let listeners: [string, EventListener][] = [];
 let online = true;
 let darkPhone = false;
 let phoneChanged = () => {};
+/** The browser found out how big something is. jsdom draws nothing, so it never does. */
+let sized = () => {};
 
 const refuse = (status: number, code: string, message = "", retryAfter?: number) =>
   Response.json({ error: { code, message, retryAfter } }, { status });
@@ -69,6 +71,16 @@ beforeEach(() => {
       phoneChanged = changed;
     },
   }));
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      constructor(changed: () => void) {
+        sized = changed;
+      }
+      observe() {}
+      disconnect() {}
+    },
+  );
   vi.spyOn(navigator, "onLine", "get").mockImplementation(() => online);
   vi.spyOn(window, "postMessage").mockImplementation(told as never);
   delete window.turnstile;
@@ -201,6 +213,41 @@ test("a time under the question and the answer, none under the welcome, and it i
   for (const time of document.querySelectorAll("time"))
     expect(time.getAttribute("aria-live")).toBe("off");
 });
+
+test("typing doesn't work out the old times again, but a new day gives them their date", async () => {
+  await open();
+  vi.setSystemTime(new Date(2026, 11, 24, 23, 58));
+  await ask("Delivery?");
+  await screen.findByText("In 3 days.");
+  await waitFor(() => expect(screen.getByRole("log").getAttribute("aria-busy")).toBe("false"));
+  const work = vi.spyOn(Date.prototype, "toLocaleString");
+  for (const text of ["O", "On", "One"]) type(text);
+  expect(work).not.toHaveBeenCalled();
+  expect(times()).toEqual(["11:58 pm", "11:58 pm"]);
+  vi.setSystemTime(new Date(2026, 11, 25, 0, 1));
+  type("One m");
+  expect(times()).toEqual(["24 Dec, 11:58 pm", "24 Dec, 11:58 pm"]);
+  expect(work).toHaveBeenCalledTimes(2);
+});
+
+test.each([
+  ["PS", 18, 24, 1],
+  ["a wide ஹோ", 64, 24, 0.5],
+  ["any, with the phone's text twice as big", 30, 64, 0.5],
+])(
+  "the round mark shows the whole letters: %s",
+  async (_name, offsetWidth, offsetHeight, scale) => {
+    await open();
+    const letters = document.querySelector<HTMLElement>("header [aria-hidden=true] > span");
+    if (!letters) throw new Error("There is no mark.");
+    Object.defineProperties(letters, {
+      offsetWidth: { value: offsetWidth },
+      offsetHeight: { value: offsetHeight },
+    });
+    sized();
+    expect(letters.style.transform).toBe(`scale(${scale})`);
+  },
+);
 
 test("after a page change a message has its own time, or none when we don't know it", async () => {
   vi.setSystemTime(new Date(2026, 11, 24, 10, 42));
