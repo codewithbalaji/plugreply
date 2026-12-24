@@ -82,7 +82,10 @@ test("a new owner tries the bot and adds it to a website, a visitor asks, and th
   // The owner's website. The chat worker on this computer knows it as localhost, and knows no other name of it.
   const site = createServer((_, response) => {
     response.setHeader("content-type", "text/html; charset=utf-8");
-    response.end(`<!doctype html><title>Kaveri Crafts</title><h1>Kaveri Crafts</h1>${line}`);
+    const phone = '<meta name="viewport" content="width=device-width">';
+    response.end(
+      `<!doctype html>${phone}<title>Kaveri Crafts</title><h1>Kaveri Crafts</h1>${line}`,
+    );
   }).listen(0);
   try {
     await once(site, "listening");
@@ -101,6 +104,10 @@ test("a new owner tries the bot and adds it to a website, a visitor asks, and th
     await guest.goto(`http://localhost:${port}/`);
     const chatWindow = await openChat(guest);
     await askBot(chatWindow, question, answer);
+    if (project.name === "phone") {
+      const whole = { x: 0, y: 0, width: guest.viewportSize()?.width };
+      expect(await guest.locator("plugreply-chat iframe").boundingBox()).toMatchObject(whole);
+    }
     await guest.screenshot({ path: `e2e/screens/${project.name}-visitor.png` });
     expect((await direct(page, "usage?select=messages_used")).body).toEqual([{ messages_used: 1 }]);
   } finally {
