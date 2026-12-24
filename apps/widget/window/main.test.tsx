@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { act, fireEvent, screen, waitFor } from "@testing-library/preact";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
@@ -943,6 +944,75 @@ test("in a try-out, another page or another frame can't change the look", async 
   await say(init({ open: false, config: changed }), `${site}.evil.example`);
   await say(init({ open: false, config: changed }), site, other);
   expect(looks()).toEqual(before);
+});
+
+/** Where the log was scrolled to. jsdom draws nothing, so every log is 900 high here. */
+function watchScroll() {
+  const to: number[] = [];
+  vi.spyOn(Element.prototype, "scrollHeight", "get").mockReturnValue(900);
+  vi.spyOn(Element.prototype, "scrollTop", "set").mockImplementation((top) => void to.push(top));
+  return to;
+}
+
+test("a new chat stays at the start of the welcome, until there is something new at the end", async () => {
+  const scrolled = watchScroll();
+  await open();
+  await waitFor(() => expect(session).toHaveBeenCalled());
+  await pass(100); // the pass is there, with no earlier messages
+  expect(scrolled).toEqual([]);
+  messages.mockImplementation(() => new Promise(() => {}));
+  await ask("Delivery?");
+  await pass(350);
+  screen.getByRole("img", { name: "Writing an answer" });
+  expect(new Set(scrolled)).toEqual(new Set([900]));
+});
+
+test("a new chat after a full one begins at its start again", async () => {
+  const scrolled = watchScroll();
+  messages.mockResolvedValueOnce(refuse(409, "CHAT_TOO_LONG"));
+  await open();
+  await ask("Number 31");
+  await screen.findByText("This chat is full. Start a new chat to keep going.");
+  expect(scrolled.at(-1)).toBe(900);
+  fireEvent.click(screen.getByRole("button", { name: "Start a new chat" }));
+  await waitFor(() => expect(session).toHaveBeenCalledTimes(2));
+  await pass(100);
+  expect(scrolled.at(-1)).toBe(0);
+});
+
+test("a visitor who comes back sees the last message", async () => {
+  const scrolled = watchScroll();
+  session.mockImplementation(resumed);
+  await open();
+  await screen.findByText("Old answer");
+  expect(scrolled.at(-1)).toBe(900);
+});
+
+test("a problem before the first question scrolls into view, and so does being offline", async () => {
+  const scrolled = watchScroll();
+  session.mockResolvedValue(refuse(404, "BOT_NOT_FOUND"));
+  await open();
+  await screen.findByText("This chat isn’t available right now.");
+  expect(scrolled).toEqual([900]);
+
+  scrolled.length = 0;
+  session.mockResolvedValue(
+    Response.json({ token: "pass-1", expiresAt: "", conversationId: chatId, history: [] }),
+  );
+  await open();
+  expect(scrolled).toEqual([]);
+  online = false;
+  act(() => void window.dispatchEvent(new Event("offline")));
+  expect(scrolled).toEqual([900]);
+});
+
+test("only in a try-out the page behind scrolls on, so an owner reaches the form below the preview", () => {
+  const css = readFileSync(`${import.meta.dirname}/window.css`, "utf8");
+  const rules = [...css.matchAll(/^(.*) \{[^}]*overscroll-behavior: (\w+);/gm)];
+  expect(rules.map(([, who, how]) => [who, how])).toEqual([
+    [".log", "contain"],
+    ['[data-preview="true"] .log', "auto"],
+  ]);
 });
 
 test("a real chat keeps the look it began with, whatever the page sends later", async () => {

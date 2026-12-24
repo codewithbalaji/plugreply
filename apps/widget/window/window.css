@@ -130,6 +130,10 @@ h1:focus-visible {
   overflow-y: auto;
   overscroll-behavior: contain;
 }
+/* In a try-out the dashboard's page goes on scrolling: on a phone the form stands below the preview. */
+[data-preview="true"] .log {
+  overscroll-behavior: auto;
+}
 .log > * + * {
   margin-top: 10px;
 }

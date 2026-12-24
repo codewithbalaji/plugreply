@@ -167,6 +167,8 @@ export function App({ look, chat, ownHost, offline, opens, close, humanBox }: Pr
   }, [opens]);
 
   useLayoutEffect(() => {
+    // With only the welcome and the questions there, the start is what matters.
+    if (!messages.length && !problem && !offline) return;
     if (log.current) log.current.scrollTop = log.current.scrollHeight;
   }, [messages, waiting, problem, offline]);
 
@@ -233,8 +235,10 @@ export function App({ look, chat, ownHost, offline, opens, close, humanBox }: Pr
                 type="button"
                 class="pill"
                 onClick={() => {
-                  if (full) setDraft(chat.newChat());
-                  else chat.tryAgain();
+                  if (full) {
+                    setDraft(chat.newChat());
+                    if (log.current) log.current.scrollTop = 0;
+                  } else chat.tryAgain();
                   focus();
                 }}
               >
