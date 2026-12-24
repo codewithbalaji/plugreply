@@ -101,7 +101,7 @@ One page per queue message keeps each run inside the free plan’s 50 subrequest
 ### 3. The widget loads on a website page
 
 1. The website page includes `<script src='https://chat.plugreply.com/v1/loader.js' data-bot='pk_...' async>`.
-2. The loader fetches `GET /api/v1/config/:publicKey` (saved for 60 s, at Cloudflare’s edge and in the browser together). The browser sets the `Origin` header, so the chat API can call `mark_bot_seen` when that origin is an allowed domain: that’s how the dashboard knows the bot is live.
+2. The loader fetches `GET /api/v1/config/:publicKey` (saved for 60 s, at Cloudflare’s edge and in the browser together). The browser sets the `Origin` header, so the chat API can call `mark_bot_seen` when that origin is an allowed domain: that’s how the dashboard knows the bot is live. Our own dashboard’s address (`APP_URL`) never counts, also when somebody lists it as a website: there it is a try-out.
 3. The loader draws the round button inside a shadow DOM. Nothing else loads until the visitor taps it.
 4. On tap, the loader adds an iframe pointing at `/w/:publicKey`. That page is served with `Content-Security-Policy: frame-ancestors` set to the bot’s allowed domains, so browsers refuse to show the chat window on any other site.
 5. The window and the loader shake hands with `postMessage`, and the loader shows the window only when it is drawn; the window takes the website’s origin from the message event, which the browser fills in and a page can’t fake.

@@ -80,6 +80,8 @@ The deploy fails until these exist, once per environment, and the old version st
 2. A Turnstile widget for the hostname `chat.plugreply.bkads.in`. Its site key is the GitHub secret `TURNSTILE_CHAT_SITE_KEY_DEV`.
 3. No DNS record for `chat.plugreply.bkads.in`: the deploy makes it, as for the dashboard. Cloudflare also makes a certificate for it, which can take minutes. The last step waits up to 10. If the first run is red only there, open the address yourself and then run the job again.
 
+It also puts messages in the queue `learn-pages-dev`, for the email “Your bot is live”. The learning worker and the dashboard need that queue already, so there is nothing new to make.
+
 The deploy passes in `VERSION`, `SUPABASE_URL` and `TURNSTILE_SITE_KEY`. `APP_URL`, `CHAT_URL` and `AI_ANSWER_MODEL` are in `wrangler.jsonc`. To measure answers on dev: `workers/chat-api/scripts/measure.mjs`, which says how at its top.
 
 ### The place for PDFs

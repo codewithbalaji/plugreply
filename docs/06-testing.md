@@ -63,7 +63,7 @@ The most important tests in the project, because the database is the wall betwee
 
 - Session: unknown bot, paused bot, wrong origin, failed Turnstile, good path; token claims; resume only for the same visitor and bot; preview sessions need the owner’s token.
 - Messages: expired token; each rate limit; 501 characters; 31st message; not-found path does not call the AI and does not count; limit-reached path; AI error releases the message; repeat `clientMessageId` returns the saved answer without counting; SSE events come in the right order. The order of all calls is one list in one test. Each call of the database and the AI fails once, or hangs: every try ends within 40 seconds. The visitor leaves at each stage. A pass for another bot, two resends at once, orders to the bot, and no text in the log line.
-- Config: CORS header only for allowed origins; `mark_bot_seen` called once; cache headers.
+- Config: CORS header only for allowed origins; `mark_bot_seen` called once, and never for a try-out; waiting emails go into the learning queue, and a queue that fails costs the visitor nothing; cache headers.
 - Window page: `frame-ancestors` lists exactly the bot’s sites.
 - Leads and handover: phone normalising, consent required, WhatsApp link text under 500 characters and URL-encoded, turned-off channels refused.
 

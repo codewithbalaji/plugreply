@@ -1,6 +1,9 @@
+import { learnMessage } from "@plugreply/shared/schemas/learning";
 import { afterEach, expect, test, vi } from "vitest";
+import learnConfig from "../../learn/wrangler.jsonc?raw";
 import { env as local } from "../src/env";
-import { botRow, errorCode, fakeEdge, newKey, send } from "./fakes";
+import config from "../wrangler.jsonc?raw";
+import { botRow, dev, errorCode, fakeEdge, ids, newKey, open, send } from "./fakes";
 
 afterEach(() => {
   vi.useRealTimers();
@@ -61,6 +64,81 @@ test("the second page view asks nobody, and the button is noted once", async () 
   // Another website of the owner has its own saved answer, with its own name in it.
   const blog = await ask(key, "https://blog.yourshop.in");
   expect(blog.headers.get("access-control-allow-origin")).toBe("https://blog.yourshop.in");
+});
+
+const waiting = ["55555555-5555-4555-8555-555555555555", "66666666-6666-4666-8666-666666666666"];
+const emailsWait = { mark_bot_seen: () => Response.json(waiting) };
+
+test("the emails that wait go into the learning queue, by number only", async () => {
+  const sendBatch = vi.fn(async (_messages: unknown) => {});
+  fakeEdge(emailsWait);
+  await ask(newKey(), "https://yourshop.in", { LEARN_QUEUE: { sendBatch } });
+  const messages = waiting.map((alertId) => ({ body: { type: "alert", alertId } }));
+  expect(sendBatch.mock.calls).toEqual([[messages]]);
+  for (const { body } of messages) expect(learnMessage.parse(body)).toEqual(body);
+
+  fakeEdge();
+  await ask(newKey(), "https://yourshop.in", { LEARN_QUEUE: { sendBatch } });
+  expect(sendBatch).toHaveBeenCalledOnce(); // nothing waits: no message
+});
+
+test("a queue that fails, never answers or isn't there costs the visitor nothing", async () => {
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  const full = async () => {
+    throw new Error("priya@example.com");
+  };
+  for (const LEARN_QUEUE of [{ sendBatch: full }, undefined]) {
+    fakeEdge(emailsWait);
+    const response = await ask(newKey(), "https://yourshop.in", { LEARN_QUEUE });
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ name: "Asha" });
+    expect(String(log.mock.lastCall)).toContain('"work":"mark_bot_seen"');
+  }
+  expect(String(log.mock.calls)).not.toContain("priya");
+
+  fakeEdge(emailsWait);
+  let answer = () => {};
+  const slow = new Promise<void>((resolve) => {
+    answer = resolve;
+  });
+  const LEARN_QUEUE = { sendBatch: () => slow };
+  const headers = { Origin: "https://yourshop.in" };
+  const visit = await open(`/api/v1/config/${newKey()}`, { headers }, { LEARN_QUEUE });
+  expect(visit.response.status).toBe(200); // the queue hasn't answered yet
+  answer();
+  await visit.finished();
+});
+
+test("a try-out in our dashboard never makes a bot live", async () => {
+  const sendBatch = vi.fn(async () => {});
+  // Even when somebody writes our own address in the list of websites.
+  const allowed_domains = ["app.example", "yourshop.in"];
+  const edge = fakeEdge({
+    ...emailsWait,
+    resolve_bot: () => Response.json([{ ...botRow, allowed_domains }]),
+  });
+  const key = newKey();
+  const place = { LEARN_QUEUE: { sendBatch } };
+  expect((await ask(key, dev.APP_URL, place)).status).toBe(200);
+  await send(`/w/${key}?preview=1`, {}, place);
+  const body = {
+    ...{ publicKey: key, visitorId: ids.visitor, pageUrl: "https://app.example/app/bot/try" },
+    ...{ origin: dev.APP_URL, preview: true },
+  };
+  const headers = { Authorization: "Bearer owner" };
+  const session = await send("/api/v1/session", { headers, body }, place);
+  expect(session.status).toBe(200);
+  expect(edge.to("mark_bot_seen")).toHaveLength(0);
+  expect(sendBatch).not.toHaveBeenCalled();
+});
+
+test("this Worker puts emails in the queue that the learning worker reads", () => {
+  const queues = [...config.matchAll(/"binding": "LEARN_QUEUE", "queue": "([\w-]+)"/g)].map(
+    (m) => m[1],
+  );
+  expect(queues).toEqual(["learn-pages", "learn-pages-dev"]);
+  for (const queue of queues)
+    expect(learnConfig).toMatch(new RegExp(`"consumers": \\[[^\\]]*"queue": "${queue}"`));
 });
 
 test.each([
