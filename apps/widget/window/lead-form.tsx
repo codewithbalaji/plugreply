@@ -42,7 +42,11 @@ export function LeadForm({ consentText, offline, send, skip }: Props) {
   const problem = wrong.offline ? offline && words.offline : wrong.sending;
 
   useLayoutEffect(() => {
-    if (refused) form.current?.querySelector<HTMLElement>("[aria-invalid=true]")?.focus();
+    if (!refused) return;
+    const box = form.current?.querySelector<HTMLElement>("[aria-invalid=true]");
+    if (box) box.focus();
+    // A message pushed the button down, and it is needed again.
+    else form.current?.querySelector(".go")?.scrollIntoView({ block: "nearest" });
   }, [refused]);
 
   async function submit() {
@@ -92,12 +96,15 @@ export function LeadForm({ consentText, offline, send, skip }: Props) {
               aria-describedby={wrong[box] ? `lead-${box}-wrong` : undefined}
               value={typed[box]}
               onInput={(event) => {
-                const now = { ...typed, [box]: event.currentTarget.value };
-                setTyped(now);
-                // "Fill in one of them" stands at the phone, and an email is an answer to it too.
-                const left: Wrong = { ...wrong, [box]: undefined };
-                if (box === "email" && !now.phone.trim()) left.phone = undefined;
-                setWrong(left);
+                const { value } = event.currentTarget;
+                // The phone can fill in all boxes at once, before anything is drawn again.
+                setTyped((before) => ({ ...before, [box]: value }));
+                setWrong(({ phone, ...others }) => ({
+                  ...others,
+                  // An email is an answer to that one too.
+                  phone: box === "email" && phone === words.phoneOrEmail ? undefined : phone,
+                  [box]: undefined,
+                }));
               }}
               onKeyDown={(event) => {
                 if (event.key !== "Enter" || composing(event)) return;

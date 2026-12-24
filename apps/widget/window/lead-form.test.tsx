@@ -15,6 +15,7 @@ type Answer = (body: Record<string, unknown>, headers: Record<string, string>) =
 const session = vi.fn<Answer>();
 const messages = vi.fn<Answer>();
 const leads = vi.fn<Answer>();
+const shown = vi.fn();
 let listeners: [string, EventListener][] = [];
 let online = true;
 let phone = false;
@@ -41,6 +42,7 @@ beforeEach(() => {
   localStorage.clear();
   session.mockReset().mockImplementation(() => opened(offer("when_stuck")));
   messages.mockReset().mockImplementation(({ text }) => (text === "Cars?" ? stuck() : answer()));
+  shown.mockReset();
   leads.mockReset().mockImplementation(() => Response.json({ saved: true }));
   type Init = { body: string; headers: Record<string, string>; signal: AbortSignal };
   vi.stubGlobal("fetch", (path: string, init: Init) => {
@@ -67,6 +69,7 @@ beforeEach(() => {
   );
   vi.spyOn(navigator, "onLine", "get").mockImplementation(() => online);
   vi.spyOn(document, "hasFocus").mockReturnValue(true);
+  Element.prototype.scrollIntoView = shown; // jsdom has none
   vi.spyOn(window, "postMessage").mockImplementation(() => {});
   window.turnstile = {
     render: (_box: unknown, options: { callback: (token: string) => void }) => {
@@ -424,6 +427,25 @@ test("two wrong boxes: mending the first leaves the cursor there", async () => {
   expect(screen.getAllByRole("alert")).toHaveLength(1);
 });
 
+test("the phone fills in all boxes at once: nothing gets lost", async () => {
+  await open();
+  await ask("Cars?");
+  const known = { "Name (optional)": "Priya", "Phone number": "9876543210", Email: "p@a.in" };
+  const boxes = Object.entries(known).map(([name, value]) => [box(name), value] as const);
+  for (const [input, value] of boxes) {
+    input.value = value;
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+  await settle();
+  press("Send my details");
+  await settle();
+  expect(leads.mock.calls[0]?.[0]).toMatchObject({
+    name: "Priya",
+    phone: "9876543210",
+    email: "p@a.in",
+  });
+});
+
 test("an email is an answer to 'phone or email' too", async () => {
   await open();
   await ask("Cars?");
@@ -473,6 +495,7 @@ test.each([
     // The sentence stays right above the button.
     expect(alert.nextElementSibling?.textContent).toBe(consent());
     expect(alert.nextElementSibling?.nextElementSibling?.textContent).toBe("Send my detailsSkip");
+    expect(shown.mock.contexts).toEqual([screen.getByRole("button", { name: "Send my details" })]);
     expect([box("Name (optional)").value, box("Phone number").value]).toEqual([
       "Priya",
       "98765 43210",

@@ -393,7 +393,7 @@ textarea::placeholder {
   border-color: var(--error);
 }
 .wrong {
-  margin-top: 2px;
+  margin-top: 6px; /* clear of the ring around its box */
   font-size: 14px;
   line-height: 20px;
   font-weight: 600;
@@ -405,6 +405,7 @@ textarea::placeholder {
   color: var(--ink-muted);
 }
 .pill.go {
+  scroll-margin: 14px;
   background: var(--bot);
   color: var(--on-bot);
 }
