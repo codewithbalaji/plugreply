@@ -18,8 +18,9 @@ import {
   type SessionResponse,
   sessionRequest,
 } from "@plugreply/shared/schemas/chat";
+import { leadRequest } from "@plugreply/shared/schemas/leads";
 import type { LearnMessage } from "@plugreply/shared/schemas/learning";
-import { type Context, Hono } from "hono";
+import { type Context, Hono, type MiddlewareHandler } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { matchedRoutes } from "hono/route";
 import { type AnswerLog, answerMessage, answerMs, savingMs } from "./answer";
@@ -27,6 +28,7 @@ import { ownerAccount, plainDb } from "./database";
 import type { Settings } from "./env";
 import { eventStream } from "./event-stream";
 import { contactLinks } from "./fallback";
+import { leadForm, notSaved, saveEnquiry } from "./leads";
 import { type Pass, sessionPasses } from "./session-pass";
 import { checkSpeed, ipKey, type SpeedLimits } from "./speed-limits";
 import { turnstileProblem } from "./turnstile";
@@ -75,7 +77,7 @@ function later(c: Context<App>, name: string, work: Promise<unknown>) {
   );
 }
 
-/** What begin_message refuses, for the visitor. */
+/** What begin_message and save_lead refuse, for the visitor. */
 function noAnswerYet(error: unknown): never {
   if (error instanceof DbError) {
     // The chat was deleted. With this the window starts a new one, and asks again.
@@ -100,6 +102,14 @@ export function createApp(env: Settings) {
     if (!binding) throw new Error("The AI binding is missing");
     return workersAi(binding);
   }
+
+  /** Whose chat it is. Before the body is read, so nobody without a good pass gets further. */
+  const readPass: MiddlewareHandler<App> = async (c, next) => {
+    const pass = await passes.read(c.req.header("authorization"));
+    Object.assign(c.var.log, { botId: pass.botId, accountId: pass.accountId });
+    c.set("pass", pass);
+    await next();
+  };
 
   async function findBot(c: Context<App>, key: string): Promise<Bot | undefined> {
     const bot = await resolveBot(db, { publicKey: key });
@@ -163,8 +173,9 @@ export function createApp(env: Settings) {
 
   app.onError(async (thrown, c) => {
     // The database's trouble isn't the visitor's: they can only try again.
+    const words = c.req.path === "/api/v1/leads" ? notSaved : busy;
     const response = errorResponse(
-      thrown instanceof DbError ? new AppError("INTERNAL", busy) : thrown,
+      thrown instanceof DbError ? new AppError("INTERNAL", words) : thrown,
     );
     const { error } = await response.clone().json<ApiError>();
     c.var.log.outcome = error.code;
@@ -284,13 +295,15 @@ export function createApp(env: Settings) {
       });
       const pass = await passes.make({ ...ids, conversationId, origin: body.origin, isPreview });
       // An old "I'm not sure" gets its buttons again.
-      const contact = contactLinks(readRules(bot.rules));
+      const rules = readRules(bot.rules);
+      const contact = contactLinks(rules);
       const answer: SessionResponse = {
         ...pass,
         conversationId,
         history: history.map(({ outcome, ...message }) =>
           outcome && outcome !== "answered" ? { ...message, contact } : message,
         ),
+        leadForm: leadForm(bot.storeName, rules, isPreview),
       };
       return c.json(answer);
     },
@@ -298,12 +311,7 @@ export function createApp(env: Settings) {
 
   app.post(
     "/api/v1/messages",
-    async (c, next) => {
-      const pass = await passes.read(c.req.header("authorization"));
-      Object.assign(c.var.log, { botId: pass.botId, accountId: pass.accountId });
-      c.set("pass", pass);
-      await next();
-    },
+    readPass,
     // 500 letters are at most 3,000 bytes, however they are written.
     bodyLimit({
       maxSize: 8 * 1024,
@@ -352,6 +360,24 @@ export function createApp(env: Settings) {
       }
       c.set("ending", ending);
       return c.body(stream.body, 200, { "Content-Type": "text/event-stream" });
+    },
+  );
+
+  app.post(
+    "/api/v1/leads",
+    readPass,
+    bodyLimit({
+      maxSize: 8 * 1024,
+      onError: () => {
+        throw new AppError("VALIDATION_FAILED", "This is too long.");
+      },
+    }),
+    async (c) => {
+      const lead = leadRequest.parse(await c.req.json().catch(() => undefined));
+      const { pass } = c.var;
+      // The same limit as for messages, but a count of its own: a quick chat never closes the form.
+      await checkSpeed(c.env, "messagesPerChat", `lead ${pass.conversationId}`);
+      return c.json(await saveEnquiry(db, pass, lead).catch(noAnswerYet));
     },
   );
 

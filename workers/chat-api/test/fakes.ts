@@ -160,6 +160,7 @@ export function fakeEdge(
             : [],
         },
       ]),
+    save_lead: () => new Response(null, { status: 204 }),
     siteverify: () => Response.json({ success: true, hostname: "chat.example" }),
     ...changes,
   };
