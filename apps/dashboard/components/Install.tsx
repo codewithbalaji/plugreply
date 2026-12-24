@@ -5,6 +5,7 @@ import { type ReactNode, useRef, useState } from "react";
 import { env } from "../env";
 import { developerText, line } from "../lib/developer-text";
 import { Addresses } from "./Addresses";
+import { LearningCard, takesButton, useLearning } from "./Learning";
 import { type Live, LiveCard } from "./Live";
 import { useOwner } from "./Owner";
 
@@ -18,7 +19,8 @@ const kinds: { id: Kind; name: string }[] = [
 const steps: Record<Kind, ReactNode[]> = {
   shopify: [
     <>
-      In Shopify, open <b>Online Store</b>, then <b>Themes</b>.
+      In Shopify, open <b>Online Store</b>, then <b>Themes</b>. In the Shopify app on a phone:{" "}
+      <b>More</b>, <b>Online Store</b>, <b>Manage all themes</b>.
     </>,
     <>
       Next to your theme, press the three dots, then <b>Edit code</b>.
@@ -66,7 +68,8 @@ const steps: Record<Kind, ReactNode[]> = {
 };
 
 const notes: Record<Kind, ReactNode> = {
-  shopify: "It is easier on a computer. The button doesn't show on Shopify's payment pages.",
+  shopify:
+    "A paid theme must be bought before you can change its code. The button doesn't show on Shopify's payment pages.",
   wordpress:
     "Is your website on WordPress.com? Then it only works on a plan that lets you add plugins.",
   other: (
@@ -92,6 +95,7 @@ const notes: Record<Kind, ReactNode> = {
 /** The line to copy, the steps for each kind of website, and if the button was seen. In setup and under Your bot. */
 export function Install({ live }: { live: Live }) {
   const { bot } = useOwner();
+  const learning = useLearning();
   const [kind, setKind] = useState<Kind>("shopify");
   const [copies, setCopies] = useState(0);
   const [said, setSaid] = useState("");
@@ -109,6 +113,17 @@ export function Install({ live }: { live: Live }) {
       if (code.current) getSelection()?.selectAllChildren(code.current);
       setSaid("We couldn't copy it. The line is selected now, so you can copy it yourself.");
     }
+  }
+
+  const addresses = websites && <Addresses websites={websites} changed={live.again} />;
+  // The card says why, and lets the owner change the address. That can need room in the list.
+  if (!takesButton(learning)) {
+    return (
+      <>
+        <LearningCard learning={learning} />
+        {addresses}
+      </>
+    );
   }
 
   const text = developerText(chat, publicKey, websites ?? []);
@@ -172,7 +187,7 @@ export function Install({ live }: { live: Live }) {
         </Card>
       )}
 
-      {websites && <Addresses websites={websites} changed={live.again} />}
+      {addresses}
     </>
   );
 }

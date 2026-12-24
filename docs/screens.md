@@ -141,7 +141,7 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Shows: 5 numbered steps: Online Store and Themes, the three dots and Edit code, theme.liquid, just above </body>, Save.
 - Main action: Copy the line
 - Data: bots.public_key in the line.
-- Rules: Says that it is easier on a computer, and that the button doesn’t show on Shopify’s payment pages.
+- Rules: Also says the way in the Shopify app on a phone, that a paid theme must be bought first, and that the button doesn’t show on Shopify’s payment pages.
 
 ### Setup step 3: WordPress steps
 - Route: /app/setup/install, tab WordPress
@@ -326,7 +326,7 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Shows: The same as setup step 3: the line, the steps, if we have seen the button, the message for the developer, and website addresses.
 - Main action: Copy the line
 - Data: bots.public_key, bots.allowed_domains, bots.last_seen_at.
-- Rules: Before the first visit: "We haven’t seen your button yet", with Open my website. It changes by itself to "Live on yourshop.in". With more than one address it says "Live on your website", because we don’t note which one it was. 2 minutes after opening the screen or copying the line there is a short list to check. Website addresses: up to 3, each saved at once, typed in any form and kept as a bare name. The last one can’t be removed. After one is removed the button has to be seen again.
+- Rules: Before the first visit: "We haven’t seen your button yet", with Open my website. It changes by itself to "Live on yourshop.in". With more than one address it says "Live on your website", because we don’t note which one it was. 2 minutes after opening the screen or copying the line there is a short list to check. Website addresses: up to 3, each saved at once, typed in any form and kept as a bare name. The last one can’t be removed. After one is removed the button has to be seen again. On a Google Sites or free Wix website there are no steps: the card about learning says why, with Change the address.
 
 ### Your bot: try it
 - Route: /app/bot/try
@@ -335,7 +335,7 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Shows: The same chat window that visitors get, in a frame.
 - Main action: Ask a question
 - Data: sources (is anything learned), bots (name, look), plans.show_powered_by. The chat itself goes to the chat API as a try-out with the owner’s own sign-in.
-- Rules: Works as soon as one page, PDF or answer is learned, also while the rest is still being read. Not counted for the month; it does count for the 24 hours. Nothing learned yet: it says so, shows the card about learning with its next step, and opens by itself later. If the chat isn’t there after 15 seconds: "The chat didn’t open. Check your internet and try again." with Try again.
+- Rules: Works as soon as one page, PDF or answer is learned, also while the rest is still being read. Not counted for the month; it does count for the 24 hours, and the screen says so with the plan’s number (plans.max_ai_a_day). Nothing learned yet: it says so, shows the card about learning with its next step, and opens by itself later. If the chat isn’t there after 15 seconds: "The chat didn’t open. Check your internet and try again." with Try again.
 
 ## Reports, plan and settings
 

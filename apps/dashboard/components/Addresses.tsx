@@ -1,5 +1,5 @@
 import { limits } from "@plugreply/shared/limits";
-import { websiteAddresses } from "@plugreply/shared/schemas/bots";
+import { websiteAddress, websiteCount } from "@plugreply/shared/schemas/bots";
 import { Button } from "@plugreply/ui/button";
 import { Card } from "@plugreply/ui/card";
 import { TextInput } from "@plugreply/ui/text-input";
@@ -22,7 +22,8 @@ async function save(botId: string, change: (websites: string[]) => string[]) {
     .abortSignal(signal)
     .single();
   if (now.error) return failed;
-  const { data: websites, error } = websiteAddresses.safeParse(change(now.data.allowed_domains));
+  // Only how many: an address from before a rule of ours must not be in the way of a good one.
+  const { data: websites, error } = websiteCount.safeParse(change(now.data.allowed_domains));
   if (!websites) return error.issues[0]?.message;
   const saved = await bots()
     .update({ allowed_domains: websites })
@@ -62,13 +63,15 @@ export function Addresses({ websites, changed }: { websites: string[]; changed: 
   function add(event: FormEvent) {
     event.preventDefault();
     if (busy) return;
-    const { data, error } = websiteAddresses.safeParse([typed]);
-    const [host = ""] = data ?? [];
+    const { data: host, error } = websiteAddress.safeParse(typed);
     setSaid("");
     setError(error?.issues[0]?.message);
     if (!host) return;
     if (websites.includes(host)) return setSaid(`${host} is already on your list.`);
-    run((now) => [...now, host], `Added ${host}. The button works there within a minute.`);
+    run(
+      (now) => [...new Set([...now, host])],
+      `Added ${host}. The button works there within a minute.`,
+    );
   }
 
   return (

@@ -282,4 +282,5 @@ The launch goals: half of sign-ups reach `bot_live` within a day, and three in f
 - Answer limits and “manual learn again once an hour” are new here.
 - “Powered by PlugReply” removal on Starter and Growth follows the plans table in the database doc.
 - Sender address `hello@plugreply.com` assumes the domain is bought.
+- Known gap: a website address in Hindi, Tamil or another Indian script shows as `xn--…` on our screens, as browsers send it. It works. Turning it back into letters needs a decoder or a package.
 - Colour taken from the business’s logo is a nice-to-have; drop it if it costs more than a day.

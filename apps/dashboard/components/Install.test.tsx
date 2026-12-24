@@ -253,6 +253,35 @@ test("the last address can't be removed, and after another one goes the button h
   expect(heading("We haven't seen your button yet")).not.toBeNull();
 });
 
+test("a double press on Remove saves once", async () => {
+  row.allowed_domains = ["a.in", "b.in"];
+  await open();
+  const button = screen.getByRole("button", { name: "Remove b.in" });
+  fireEvent.click(button);
+  fireEvent.click(button);
+  await pass();
+  expect(update).toHaveBeenCalledTimes(1);
+  expect(addresses()).toEqual(["a.in"]);
+});
+
+test("an address from before our rules isn't in the way of a good one", async () => {
+  row.allowed_domains = ["priya.wixsite.com"];
+  await open();
+  await add("b.in");
+  expect(addresses()).toEqual(["priya.wixsite.com", "b.in"]);
+});
+
+test("where the button can't work, the screen says why and gives no steps", async () => {
+  const job = { status: "failed", error: "free_wix", updated_at: "2026-12-24T10:00:00Z" };
+  jobs.mockReturnValue({ data: [job] });
+  await open();
+  expect(screen.getByText(/doesn't work on free Wix websites/)).toBeDefined();
+  expect(screen.getByRole("button", { name: "Change the address" })).toBeDefined();
+  expect(screen.queryByText(line)).toBeNull();
+  expect(screen.queryByRole("tab")).toBeNull();
+  expect(addresses()).toEqual(["a.in"]); // a full list can be made shorter
+});
+
 test("another tab removed the other address, so this one stays", async () => {
   row.allowed_domains = ["a.in", "b.in"];
   await open();
