@@ -5,6 +5,7 @@ import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { setTimeout as wait } from "node:timers/promises";
+import { crc32, deflateSync } from "node:zlib";
 
 const site = "http://localhost:4170";
 const chat = "http://localhost:4171";
@@ -18,6 +19,38 @@ const turnstile = {
   [key("f")]: "1x00000000000000000000BB",
   [key("0")]: "1x00000000000000000000BB",
 };
+/** A PNG of 128 x 128 dots. `dot` gives red, green, blue and how solid it is, for x and y from -1 to 1. */
+function png(dot) {
+  const rows = Array.from({ length: 128 }, (_, y) => [
+    0,
+    ...Array.from({ length: 128 }, (_, x) => dot(x / 64 - 1, y / 64 - 1)).flat(),
+  ]);
+  const number = (value) => Buffer.from(value.toString(16).padStart(8, "0"), "hex");
+  const part = (name, data) => {
+    const body = Buffer.concat([Buffer.from(name), data]);
+    return Buffer.concat([number(data.length), body, number(crc32(body))]);
+  };
+  return Buffer.concat([
+    Buffer.from("89504e470d0a1a0a", "hex"),
+    part("IHDR", Buffer.from("00000080000000800806000000", "hex")),
+    part("IDAT", deflateSync(Buffer.from(rows.flat()))),
+    part("IEND", Buffer.alloc(0)),
+  ]);
+}
+const logoPath = () => `/logo/${randomUUID()}/${randomUUID()}.png`;
+const logos = { full: logoPath(), ring: logoPath(), gone: logoPath() };
+const pictures = {
+  // Full to its corners, which are black: they show whether something is cut
+  [logos.full]: png((x, y) => {
+    if (Math.abs(x) > 0.75 && Math.abs(y) > 0.75) return [0, 0, 0, 255];
+    return Math.hypot(x, y) < 0.5 ? [250, 204, 21, 255] : [190, 24, 93, 255];
+  }),
+  // Dark, wide and see-through
+  [logos.ring]: png((x, y) => {
+    const far = Math.hypot(x, y * 2);
+    return far < 0.98 && far > 0.6 ? [17, 24, 39, 255] : [0, 0, 0, 0];
+  }),
+};
 /** What the owner chose, for a page each. /light and /dark stay so, whatever the computer has. */
 const looks = {
   light: { theme: "light" },
@@ -30,12 +63,15 @@ const looks = {
   wide: { storeName: "ஹோட்டல் சரவணா", name: "ஹோட்டல் சரவணா உதவி", buttonText: "Need help?" },
   picture: { storeName: "🌸", name: "🌸" },
 };
-/** Each design, like /bold-dark-white: light or dark, then a very light and a very dark colour, and long words. */
+/** Each design, like /bold-dark-white: light or dark, then a very light and a very dark colour, logos, and long words. */
 for (const design of ["classic", "clean", "friendly", "bold"]) {
   for (const theme of ["light", "dark"]) {
     looks[`${design}-${theme}`] = { design, theme };
     looks[`${design}-${theme}-white`] = { design, theme, color: "#FFFFFF" };
     looks[`${design}-${theme}-black`] = { design, theme, color: "#111827" };
+    for (const [logo, logoUrl] of Object.entries(logos)) {
+      looks[`${design}-${theme}-logo-${logo}`] = { design, theme, logoUrl };
+    }
   }
   looks[`${design}-tamil`] = { ...looks.tamil, design, buttonText: "எங்களிடம் கேளுங்கள்" };
 }
@@ -149,6 +185,7 @@ function config(publicKey) {
     design,
     color = "#0F766E",
     buttonText = null,
+    logoUrl = null,
     ...names
   } = looks[lookKeys.find(([bot]) => bot === publicKey)?.[1]] ?? {};
   return {
@@ -157,7 +194,7 @@ function config(publicKey) {
     storeName: "Kaveri Crafts",
     ...names,
     language: "auto",
-    look: { color, position: "right", logoUrl: null, buttonText, theme, design },
+    look: { color, position: "right", logoUrl, buttonText, theme, design },
     welcome: "Hi! How can I help you?",
     suggestedQuestions: [
       "How long is delivery?",
@@ -243,6 +280,9 @@ async function chatServer(request, response) {
     const type = pathname.endsWith(".css") ? "text/css" : "text/javascript";
     const file = await readFile(new URL(`../dist${pathname}`, import.meta.url));
     return response.writeHead(200, { "content-type": `${type}; charset=utf-8` }).end(file);
+  }
+  if (pictures[pathname]) {
+    return response.writeHead(200, { "content-type": "image/png" }).end(pictures[pathname]);
   }
   if (pathname === `/w/${key("e")}`) {
     return response.writeHead(503, { "content-type": "text/plain" }).end("Chat is busy.");
