@@ -1,6 +1,7 @@
+import { cut, safeColor, safeTheme, textOn } from "@plugreply/shared/color";
 import { words } from "@plugreply/shared/i18n/en";
+import { limits } from "@plugreply/shared/limits";
 import type { BotConfig } from "@plugreply/shared/schemas/chat";
-import { safeColor, safeTheme, textOn } from "../color";
 import type { FromWindow, Init, ToWindow } from "../messages";
 import { style } from "./style";
 
@@ -32,7 +33,7 @@ function warn(why: unknown) {
 function addButton(chat: string, key: string, tag: DOMStringMap, config: BotConfig) {
   const page = document.documentElement;
   const color = safeColor(config.look.color);
-  const text = (config.look.buttonText ?? "").slice(0, 20);
+  const text = cut(config.look.buttonText ?? "", limits.buttonText);
   const side = /^(left|right)$/.test(tag.position ?? "") ? tag.position : config.look.position;
   const label = text ? `${words.openChat}: ${text}` : words.openChat;
 

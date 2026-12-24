@@ -31,6 +31,16 @@ test("a try-out shows only in our dashboard", async () => {
   expect(await response.text()).toContain('data-preview="true"');
 });
 
+test.each(["?preview=0", "?preview=true", "?preview", "?Preview=1", "?look=1"])(
+  "%s is a real chat: only on the owner's websites, and no try-out",
+  async (query) => {
+    fakeEdge();
+    const response = await send(`/w/${newKey()}${query}`);
+    expect(parents(response)).not.toContain("https://app.example");
+    expect(await response.text()).toContain('data-preview="false"');
+  },
+);
+
 test("a bot without a website shows nowhere, and localhost only on a computer", async () => {
   fakeEdge({ resolve_bot: () => Response.json([{ allowed_domains: [] }]) });
   expect(parents(await send(`/w/${newKey()}`))).toBe("'none'");

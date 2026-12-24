@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
-import { defaultLook } from "@plugreply/shared/schemas/bot-settings";
+import { cut, readyColor, safeColor, safeTheme, textOn } from "@plugreply/shared/color";
+import { defaultLook, lookColors } from "@plugreply/shared/schemas/bot-settings";
 import { expect, test } from "vitest";
-import { readyColor, safeColor, safeTheme, textOn } from "./color";
 
 const light = (color: string) => {
   const [r = 0, g = 0, b = 0] = [1, 3, 5].map((i) => {
@@ -65,4 +65,19 @@ test.each([undefined, 5, "red", "#fff", "#0F766E;color:red", "url(https://evil.e
 
 test("the ready-made colour is the same as the bot's", () => {
   expect(readyColor).toBe(defaultLook.color);
+});
+
+test("8 colours to choose from, each with its own name, and the text on it can be read", () => {
+  expect(new Set(lookColors.map(({ name }) => name)).size).toBe(8);
+  expect(new Set(lookColors.map(({ color }) => color)).size).toBe(8);
+  expect(lookColors[0]?.color).toBe(defaultLook.color);
+  for (const { name, color } of lookColors) {
+    expect(color).toMatch(/^#[0-9A-F]{6}$/); // the screen compares them in capitals
+    expect(contrast(color, textOn(color)), name).toBeGreaterThanOrEqual(4.5);
+  }
+});
+
+test("cutting counts an emoji as one letter, and never leaves half of it", () => {
+  expect(cut("😀".repeat(21), 20)).toBe("😀".repeat(20));
+  expect(cut("வணக்கம்", 20)).toBe("வணக்கம்");
 });

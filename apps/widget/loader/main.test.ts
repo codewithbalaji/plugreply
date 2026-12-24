@@ -121,6 +121,13 @@ test("the button's own words are part of its label", async () => {
   expect(button().querySelector("span")?.textContent).toBe("<b>Need help?</b>");
 });
 
+test("20 letters fit on the button, and an emoji is one of them", async () => {
+  const look = { ...config.look, buttonText: "😀".repeat(21) };
+  get.mockImplementation(async () => Response.json({ ...config, look }));
+  await load();
+  expect(button().querySelector("span")?.textContent).toBe("😀".repeat(20));
+});
+
 test.each([
   ["dark", "dark"],
   ["light", "light"],

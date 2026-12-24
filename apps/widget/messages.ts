@@ -18,6 +18,8 @@ export type Init = {
   /** The visitor opened the chat, so the cursor goes there. False: it opened by itself. */
   open: boolean;
   config: BotConfig;
+  /** Only in a try-out: begin a new chat, and don't remember it. For the preview of a look. */
+  fresh?: boolean;
   /** Only in a try-out inside the dashboard: the owner's sign-in. */
   accessToken?: string;
 };
