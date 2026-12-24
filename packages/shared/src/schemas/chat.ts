@@ -16,7 +16,7 @@ export type BotConfig = {
   storeName: string;
   /** auto: the visitor's language. The plan decides. */
   language: "en" | "auto";
-  look: Pick<BotLook, "color" | "position" | "logoUrl" | "buttonText">;
+  look: Pick<BotLook, "color" | "position" | "logoUrl" | "buttonText" | "theme">;
   welcome: string;
   suggestedQuestions: string[];
   showPoweredBy: boolean;

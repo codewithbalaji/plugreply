@@ -14,6 +14,8 @@ export const botLook = z.object({
   position: z.enum(["right", "left"]),
   /** Null: only the icon. */
   buttonText: text(limits.buttonText).nullable(),
+  /** The button and the chat window. auto: like the visitor's phone. */
+  theme: z.enum(["auto", "light", "dark"]),
 });
 export type BotLook = z.infer<typeof botLook>;
 
@@ -24,6 +26,7 @@ export const defaultLook: BotLook = {
   suggestions: ["What do you offer?", "What are your prices?", "How can I contact you?"],
   position: "right",
   buttonText: null,
+  theme: "auto",
 };
 
 /** bots.rules, checked before they are saved. Read saved ones with readRules. */
