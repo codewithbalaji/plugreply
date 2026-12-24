@@ -18,6 +18,7 @@ import {
   type SessionResponse,
   sessionRequest,
 } from "@plugreply/shared/schemas/chat";
+import type { LearnMessage } from "@plugreply/shared/schemas/learning";
 import { type Context, Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { matchedRoutes } from "hono/route";
@@ -40,7 +41,7 @@ type ConfigAnswer = BotConfig | { refused: "BOT_NOT_FOUND" | "DOMAIN_NOT_ALLOWED
 /** Only `answer` ever leaves us. `at`: when we asked the database. */
 type Saved = { at: number; botId?: string; accountId?: string; answer: ConfigAnswer };
 type App = {
-  Bindings: SpeedLimits & { AI?: Ai };
+  Bindings: SpeedLimits & { AI?: Ai; LEARN_QUEUE: Pick<Queue<LearnMessage>, "sendBatch"> };
   /** `ending`: the answer goes on after the headers are sent, until this is done. */
   Variables: { log: LogLine; pass: Pass; ending?: Promise<void> };
 };
@@ -106,6 +107,18 @@ export function createApp(env: Settings) {
     return bot;
   }
 
+  /**
+   * The button is on a website: the bot is live. The database writes the email about it, and gives back which
+   * emails wait. The learning worker sends them. When the queue fails, a later visit gets the same ones again.
+   */
+  async function markSeen(c: Context<App>, bot: Bot) {
+    const waiting = await markBotSeen(db, bot);
+    if (waiting.length === 0) return;
+    await c.env.LEARN_QUEUE.sendBatch(
+      waiting.map((alertId) => ({ body: { type: "alert", alertId } })),
+    );
+  }
+
   /** The look of a bot for one website, or why not, from the database. Also saves it at `place`. */
   async function lookUp(c: Context<App>, key: string, origin: string, place: string) {
     const at = Date.now();
@@ -115,7 +128,8 @@ export function createApp(env: Settings) {
     else if (!isAllowed(env, bot, origin)) answer = { refused: "DOMAIN_NOT_ALLOWED" };
     else {
       answer = botConfig(env, key, bot);
-      later(c, "mark_bot_seen", markBotSeen(db, bot));
+      // Our own dashboard is never the owner's website: there it is a try-out.
+      if (origin !== env.APP_URL) later(c, "mark_bot_seen", markSeen(c, bot));
     }
     const saved: Saved = { at, botId: bot?.botId, accountId: bot?.accountId, answer };
     // A look stays for an hour, for when we can't ask.

@@ -167,11 +167,11 @@ export function fakeEdge(
 }
 
 type Init = { headers?: Record<string, string>; body?: unknown; ip?: string };
-type Place = { settings?: Settings; limits?: SpeedLimits; AI?: Ai };
+type Place = { settings?: Settings; limits?: SpeedLimits; AI?: Ai; LEARN_QUEUE?: unknown };
 
 /** Sends one request. `finished` waits for what runs after the headers are sent. */
 export async function open(path: string, init: Init = {}, place: Place = {}) {
-  const { settings = dev, limits = bindings as SpeedLimits, AI } = place;
+  const { settings = dev, limits = bindings as SpeedLimits, ...more } = place;
   const context = createExecutionContext();
   const request = new Request(`https://chat.example${path}`, {
     method: init.body === undefined ? "GET" : "POST",
@@ -181,7 +181,7 @@ export async function open(path: string, init: Init = {}, place: Place = {}) {
         ? init.body
         : JSON.stringify(init.body),
   });
-  const response = await createApp(settings).fetch(request, { ...limits, AI }, context);
+  const response = await createApp(settings).fetch(request, { ...limits, ...more }, context);
   return { response, finished: () => waitOnExecutionContext(context) };
 }
 /** The same, and waits until everything is done. */

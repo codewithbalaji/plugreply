@@ -9,7 +9,8 @@
   "workers_dev": false,
   "preview_urls": false,
   "observability": { "enabled": true },
-  // SUPABASE_SECRET_KEY is a secret: .dev.vars here, `wrangler secret put` on dev.
+  // SUPABASE_SECRET_KEY is a secret: .dev.vars here, `wrangler secret put` on dev. So is RESEND_API_KEY, only
+  // on dev: a computer sends no email. Without it emails wait, and learning goes on.
   "vars": {
     "APP_ENV": "local",
     "APP_URL": "http://localhost:3000",
@@ -36,7 +37,8 @@
       "vars": {
         "APP_ENV": "dev",
         "APP_URL": "https://plugreply.bkads.in",
-        "AI_EMBED_MODEL": "@cf/baai/bge-m3"
+        "AI_EMBED_MODEL": "@cf/baai/bge-m3",
+        "EMAIL_FROM": "PlugReply <hello@plugreply.bkads.in>"
       },
       "ai": { "binding": "AI" },
       "queues": {

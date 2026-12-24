@@ -25,6 +25,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"alerts": {
+                  Row: {
+                    "account_id": string,"attempts": number,"bot_id": string,"created_at": string,"dedupe_key": string,"fresh_until": string,"id": string,"kind": string,"last_error": string | null,"queued_at": string | null,"sent_at": string | null,"status": string,"try_after": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "account_id": string,"attempts"?: number,"bot_id": string,"created_at"?: string,"dedupe_key": string,"fresh_until"?: string,"id"?: string,"kind": string,"last_error"?: string | null,"queued_at"?: string | null,"sent_at"?: string | null,"status"?: string,"try_after"?: string
+                  }
+                  Update: {
+                    "account_id"?: string,"attempts"?: number,"bot_id"?: string,"created_at"?: string,"dedupe_key"?: string,"fresh_until"?: string,"id"?: string,"kind"?: string,"last_error"?: string | null,"queued_at"?: string | null,"sent_at"?: string | null,"status"?: string,"try_after"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "alerts_account_id_fkey"
+      columns: ["account_id"]
+isOneToOne: false
+      referencedRelation: "accounts"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "alerts_bot_id_fkey"
+      columns: ["bot_id"]
+isOneToOne: false
+      referencedRelation: "bots"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"bots": {
                   Row: {
                     "account_id": string,"allowed_domains": (string)[],"confirmed_at": string | null,"confirmed_by": string | null,"confirmed_url": string | null,"created_at": string,"first_seen_at": string | null,"id": string,"languages": (string)[],"last_seen_at": string | null,"look": NonNullable<Json>,"name": string,"public_key": string,"rules": NonNullable<Json>,"status": string,"store_name": string,"updated_at": string,"website_url": string
@@ -175,6 +201,26 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"product_events": {
+                  Row: {
+                    "account_id": string,"bot_id": string | null,"created_at": string,"id": number,"name": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "account_id": string,"bot_id"?: string | null,"created_at"?: string,"id"?: never,"name": string
+                  }
+                  Update: {
+                    "account_id"?: string,"bot_id"?: string | null,"created_at"?: string,"id"?: never,"name"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "product_events_account_id_fkey"
+      columns: ["account_id"]
+isOneToOne: false
+      referencedRelation: "accounts"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"removed_files": {
                   Row: {
                     "account_id": string,"created_at": string,"file_key": string
@@ -256,6 +302,9 @@ isOneToOne: false
             "account_page_count":
 { Args: { "p_account_id": string }; Returns: number
                            },
+"add_event":
+{ Args: { "p_account_id": string,"p_bot_id": string,"p_name": string }; Returns: undefined
+                           },
 "add_pdf":
 { Args: { "p_account_id": string,"p_bot_id": string,"p_file_key": string,"p_file_size": number,"p_source_id": string,"p_title": string }; Returns: string
                            },
@@ -263,6 +312,9 @@ isOneToOne: false
 { Args: { "p_job_id": string,"p_pages": Json }; Returns: {
               "source_id": string,"url": string
             }[]
+                           },
+"alerts_to_queue":
+{ Args: Record<PropertyKey, never>; Returns: string[]
                            },
 "answer_sources":
 { Args: { "p_bot_id": string,"p_source_ids": (string)[] }; Returns: Json
@@ -274,6 +326,11 @@ isOneToOne: false
                            },
 "change_website":
 { Args: { "p_account_id": string,"p_bot_id": string,"p_host": string }; Returns: undefined
+                           },
+"claim_alert":
+{ Args: { "p_alert_id": string }; Returns: {
+              "attempts": number,"email": string,"kind": string,"pages": number,"store_name": string,"wait_seconds": number,"website_url": string
+            }[]
                            },
 "confirm_website":
 { Args: { "p_account_id": string,"p_bot_id": string }; Returns: undefined
@@ -290,6 +347,9 @@ isOneToOne: false
 "delete_source":
 { Args: { "p_account_id": string,"p_source_id": string }; Returns: string
                            },
+"enqueue_alert":
+{ Args: { "p_account_id": string,"p_bot_id": string,"p_kind": string }; Returns: undefined
+                           },
 "fail_faq":
 { Args: { "p_reason": string,"p_source_id": string }; Returns: boolean
                            },
@@ -301,6 +361,9 @@ isOneToOne: false
                            },
 "files_to_remove":
 { Args: { "p_account_id": string }; Returns: string[]
+                           },
+"finish_alert":
+{ Args: { "p_alert_id": string,"p_error": string,"p_wait_seconds": number }; Returns: undefined
                            },
 "finish_job_step":
 { Args: { "p_job_id": string,"p_outcome": string,"p_source_id": string }; Returns: boolean
@@ -343,7 +406,7 @@ isOneToOne: false
 { Args: { "p_account_id": string,"p_bot_id": string }; Returns: undefined
                            },
 "mark_bot_seen":
-{ Args: { "p_bot_id": string }; Returns: undefined
+{ Args: { "p_bot_id": string }; Returns: string[]
                            },
 "match_chunks":
 { Args: { "p_bot_id": string,"p_candidates"?: number,"p_embedding": unknown,"p_match_count"?: number,"p_query": string }; Returns: {
@@ -416,6 +479,9 @@ isOneToOne: false
                            },
 "use_pdf":
 { Args: { "p_account_id": string }; Returns: undefined
+                           },
+"waiting_alerts":
+{ Args: { "p_alert_id": string }; Returns: string[]
                            }
           }
           Enums: {

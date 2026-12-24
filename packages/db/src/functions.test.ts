@@ -2,11 +2,14 @@ import { expect, test, vi } from "vitest";
 import { serverClient } from "./client";
 import {
   addSources,
+  alertsToQueue,
   beginMessage,
   changeWebsite,
+  claimAlert,
   confirmWebsite,
   createJob,
   failFaq,
+  finishAlert,
   forgetFiles,
   getFaq,
   getPdf,
@@ -14,6 +17,7 @@ import {
   getSource,
   learnFaq,
   learnPdf,
+  markBotSeen,
   matchChunks,
   pauseJob,
   releaseMessage,
@@ -253,4 +257,45 @@ test("an answer is saved, or its chat is gone", async () => {
     p_model: "m",
   });
   expect(await saveAnswer(answering(200, []).db, answer)).toBeUndefined();
+});
+
+test("waiting emails come as ids, also when nothing was written", async () => {
+  const { db, sent } = answering(200, ["e1", "e2"]);
+  expect(await alertsToQueue(db)).toEqual(["e1", "e2"]);
+  expect(sent()).toEqual({});
+  expect(await markBotSeen(db, { botId: "b1" })).toEqual(["e1", "e2"]);
+  expect(await markBotSeen(answering(200, null).db, { botId: "b1" })).toEqual([]);
+});
+
+test("an email is claimed with its facts, or not at all", async () => {
+  const row = {
+    kind: "learn_done",
+    attempts: 1,
+    email: "a@example.com",
+    store_name: "Shop",
+    website_url: "https://a.example",
+    pages: 3,
+    wait_seconds: null,
+  };
+  expect(await claimAlert(answering(200, [row]).db, { alertId: "e1" })).toEqual({
+    kind: "learn_done",
+    attempts: 1,
+    email: "a@example.com",
+    storeName: "Shop",
+    websiteUrl: "https://a.example",
+    pages: 3,
+  });
+  const taken = { ...row, kind: null, email: null, wait_seconds: 285 };
+  expect(await claimAlert(answering(200, [taken]).db, { alertId: "e1" })).toEqual({
+    waitSeconds: 285,
+  });
+  expect(await claimAlert(answering(200, []).db, { alertId: "e1" })).toBeUndefined();
+});
+
+test("an email ends as sent, waiting or failed", async () => {
+  const { db, sent } = answering(200, null);
+  await finishAlert(db, { alertId: "e1" });
+  expect(sent()).toEqual({ p_alert_id: "e1", p_error: null, p_wait_seconds: null });
+  await finishAlert(db, { alertId: "e1", error: "500", waitSeconds: 60 });
+  expect(sent()).toEqual({ p_alert_id: "e1", p_error: "500", p_wait_seconds: 60 });
 });
