@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
-import { type Browser, expect, type Page } from "@playwright/test";
+import { type Browser, expect, type FrameLocator, type Page } from "@playwright/test";
 
 const mail = "http://127.0.0.1:54624/api/v1";
 const supabase = "http://127.0.0.1:54621";
@@ -90,6 +90,33 @@ export async function newOwner(browser: Browser) {
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page).toHaveURL(/\/app\/setup$/);
   return page;
+}
+
+/** A visitor in their own browser. Our button hides its inside from the website, so tests ask for it to stay open. */
+export async function visitor(browser: Browser) {
+  const page = await (await browser.newContext()).newPage();
+  await page.addInitScript(() => {
+    const attach = Element.prototype.attachShadow;
+    Element.prototype.attachShadow = function (init) {
+      return attach.call(this, this.localName === "plugreply-chat" ? { mode: "open" } : init);
+    };
+  });
+  return page;
+}
+
+/** Opens the chat on a website, as a visitor does. */
+export async function openChat(page: Page) {
+  await page.getByRole("button", { name: "Open chat" }).click();
+  const chat = page.locator("plugreply-chat iframe").contentFrame();
+  await expect(chat.getByText("Hi! How can I help you?")).toBeVisible({ timeout: 20_000 });
+  return chat;
+}
+
+/** Asks in an open chat, and waits for an answer with these words. */
+export async function askBot(chat: FrameLocator, question: string, answer: string) {
+  await chat.getByLabel("Type your question").fill(question);
+  await chat.getByRole("button", { name: "Send" }).click();
+  await expect(chat.getByText(answer)).toBeVisible({ timeout: 60_000 });
 }
 
 /** What the bot's search finds, asked as our servers do. CI puts the local secret key in this file. */

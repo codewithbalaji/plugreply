@@ -1,9 +1,12 @@
 import { defineConfig, devices } from "@playwright/test";
 
 // Needs the local Supabase (pnpm stack:start:files), a dashboard build made with its settings, and its secret key in
-// apps/dashboard/.env.local and workers/learn/.dev.vars. CI does all three.
+// apps/dashboard/.env.local, workers/learn/.dev.vars and workers/chat-api/.dev.vars. .github/actions/browser-stack
+// does all three.
 export default defineConfig({
   testDir: ".",
+  // Needs a WordPress, which only its own workflow makes.
+  testIgnore: process.env.WORDPRESS_URL ? [] : "woocommerce.spec.ts",
   outputDir: "results",
   forbidOnly: !!process.env.CI,
   workers: 2,
@@ -18,6 +21,12 @@ export default defineConfig({
     {
       command: "pnpm --filter @plugreply/dashboard preview:start", // with the learning worker
       url: "http://localhost:3000/theme.js",
+      reuseExistingServer: !process.env.CI,
+      timeout: 60_000,
+    },
+    {
+      command: "pnpm --filter @plugreply/chat-api dev",
+      url: "http://localhost:8787/api/v1/health",
       reuseExistingServer: !process.env.CI,
       timeout: 60_000,
     },
