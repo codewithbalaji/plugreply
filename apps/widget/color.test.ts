@@ -144,7 +144,10 @@ describe.each(chatDesigns)("%s, with every colour", (design) => {
     for (const parts of texts) {
       const [text = "", ...around] = parts;
       for (const part of parts) {
-        const isThere = windowRules.some(({ selector }) => selector.endsWith(part));
+        // The whole selector, or all of it after the design: "textarea" isn't "a".
+        const isThere = windowRules.some(
+          ({ selector }) => selector.replace(/^\[data-design="\w+"\] /, "") === part,
+        );
         expect(isThere, part).toBe(true);
       }
       expect(value(text, "opacity") ?? "1", text).toBe("1");
