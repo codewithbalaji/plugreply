@@ -3,7 +3,13 @@ import { AppError } from "@plugreply/shared/errors";
 import { sign, verify } from "hono/jwt";
 
 /** What a visitor's window may do: this bot, this chat. Always take the ids from here, never from the request. */
-export type Pass = ChatIds & { visitorId: string; origin: string; isPreview: boolean };
+export type Pass = ChatIds & {
+  visitorId: string;
+  origin: string;
+  isPreview: boolean;
+  /** The sentence of the form that this window was given. Left out: it was given none. */
+  consentText?: string;
+};
 
 /** docs/04, POST /api/v1/session */
 type Claims = {
@@ -13,6 +19,7 @@ type Claims = {
   vid: string;
   org: string;
   prv: boolean;
+  con?: string;
   exp: number;
 };
 
@@ -42,6 +49,7 @@ export function sessionPasses(secret: string) {
         vid: pass.visitorId,
         org: pass.origin,
         prv: pass.isPreview,
+        con: pass.consentText,
         exp,
       };
       const token = await sign(claims, await key(), "HS256");
@@ -61,6 +69,7 @@ export function sessionPasses(secret: string) {
           visitorId: claims.vid,
           origin: claims.org,
           isPreview: claims.prv,
+          consentText: claims.con,
         };
       } catch {
         // The library's own error repeats the pass, so it stops here.

@@ -327,9 +327,13 @@ export function createApp(env: Settings) {
         isPreview,
         conversationId: body.conversationId, // the database looks whose it is
       });
-      const pass = await passes.make({ ...ids, conversationId, origin: body.origin, isPreview });
-      // An old "I'm not sure" gets its buttons again.
       const rules = readRules(bot.rules);
+      const form = leadForm(bot.storeName, rules, isPreview);
+      const pass = await passes.make({
+        ...{ ...ids, conversationId, origin: body.origin, isPreview },
+        consentText: form?.consentText,
+      });
+      // An old "I'm not sure" gets its buttons again.
       const contact = contactLinks(rules);
       const answer: SessionResponse = {
         ...pass,
@@ -337,7 +341,7 @@ export function createApp(env: Settings) {
         history: history.map(({ outcome, ...message }) =>
           outcome && outcome !== "answered" ? { ...message, contact } : message,
         ),
-        leadForm: leadForm(bot.storeName, rules, isPreview),
+        leadForm: form,
       };
       return c.json(answer);
     },

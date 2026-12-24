@@ -1,3 +1,5 @@
+import { limits } from "@plugreply/shared/limits";
+import { consentText } from "@plugreply/shared/schemas/leads";
 import { afterEach, expect, test, vi } from "vitest";
 import { sessionPasses } from "../src/session-pass";
 import { dev, ids } from "./fakes";
@@ -19,6 +21,15 @@ const part = (value: unknown) => btoa(JSON.stringify(value)).replace(/=+$/, "");
 test("a good pass gives back what was put in", async () => {
   const { token } = await passes.make(pass);
   expect(await passes.read(`Bearer ${token}`)).toEqual(pass);
+});
+
+// It goes in a header, and stays in the window's memory.
+test.each(["அ", "🪔"])("the sentence for the longest name fits, in %s", async (letter) => {
+  const asked = { ...pass, consentText: consentText(letter.repeat(limits.storeName)) };
+  const { token } = await passes.make(asked);
+  expect(token).toMatch(/^[\w.-]+$/);
+  expect(token.length).toBeLessThan(1000);
+  expect(await passes.read(`Bearer ${token}`)).toEqual(asked);
 });
 
 test("a pass ends after 30 minutes", async () => {
