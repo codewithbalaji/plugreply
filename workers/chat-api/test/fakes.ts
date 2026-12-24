@@ -25,6 +25,21 @@ export const ids = {
 
 /** A key of its own for every test, because answers are saved for a minute. */
 export const newKey = () => `pk_${crypto.randomUUID().replaceAll("-", "")}abcd`;
+/**
+ * Runs `work` inside one minute of the clock. The real counter on a computer starts again with each of them, not a
+ * minute after the first request, and it doesn't hear a faked clock. So with less than 10 seconds left we wait.
+ */
+export async function inOneMinute(work: () => Promise<void>) {
+  const left = 60_000 - (Date.now() % 60_000);
+  if (left < 10_000) await new Promise((done) => setTimeout(done, left));
+  const minute = () => Math.floor(Date.now() / 60_000);
+  const start = minute();
+  await work();
+  if (minute() !== start) throw new Error("Too slow: a new minute started, and the count with it");
+}
+/** For a test with inOneMinute, which may wait 10 seconds first. */
+export const withWaiting = { timeout: 30_000 };
+
 /** The same for the speed limits. */
 export const newIp = () => `10.${[1, 2, 3].map(() => Math.floor(Math.random() * 256)).join(".")}`;
 

@@ -18,3 +18,5 @@ Plans, order of work, GitHub and testing.
 | 22 Dec 2026 | `AGENTS.md` corrected: Node 26, every kind of business, plan first, change `schemas/` first | Balaji, with the phase 2 plan |
 | 23 Dec 2026 | Rest of phase 2: Shopify pull request A first, then part E side by side with the first fixes for ordinary websites. The full order is in the phase 2 plan. Shopify was set aside the same day, after its pull request A | Balaji |
 | 23 Dec 2026 | WooCommerce is tested in phase 3, on GitHub’s computer, with a WordPress that exists only for the test | Balaji, with the phase 3 plan |
+| 24 Dec 2026 | Phase 3 is closed, although nine of its eleven goals aren’t fully proved. The open checks move to one list, “Before the first real shop” in [build-plan.md](../build-plan.md#before-the-first-real-shop). Phase 3 should end now, and the checks take time | Balaji, 24 Dec |
+| 24 Dec 2026 | Phase 4 starts with the look: the chat window comes closer to the design, and owners choose its colour and look themselves | Balaji, 24 Dec |

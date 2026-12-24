@@ -17,10 +17,12 @@ import {
   fakeBinding,
   fakeEdge,
   ids,
+  inOneMinute,
   open,
   returns,
   send,
   shipping,
+  withWaiting,
 } from "./fakes";
 
 const lines: Record<string, unknown>[] = [];
@@ -437,14 +439,16 @@ test("500 letters are fine, spaces around them not counted", async () => {
   expect(response.status).toBe(200);
 });
 
-test("20 messages a minute for one chat, with the real counter", async () => {
+test("20 messages a minute for one chat, with the real counter", withWaiting, async () => {
   const edge = fakeEdge();
   const limits = { MESSAGES_PER_CHAT: (bindings as SpeedLimits).MESSAGES_PER_CHAT };
   const pass = visitor();
   const all: number[] = [];
-  for (let i = 0; i < 21; i++) {
-    all.push((await ask({ pass, limits, text: "hi" })).response.status);
-  }
+  await inOneMinute(async () => {
+    for (let i = 0; i < 21; i++) {
+      all.push((await ask({ pass, limits, text: "hi" })).response.status);
+    }
+  });
   expect(all).toEqual([...new Array(20).fill(200), 429]);
   expect(edge.to("begin_message")).toHaveLength(20);
   expect((await ask({ limits, text: "hi" })).response.status).toBe(200); // another chat
