@@ -1,7 +1,7 @@
 -- The two emails to an owner and our own milestones: once each, never lost, never seen by a browser. All of this
 -- runs in one transaction. scripts/at-once.mjs tries 50 at the same moment.
 begin;
-select plan(66);
+select plan(69);
 
 -- Runs one statement as an owner and says how many rows it touched, or the error.
 create function pg_temp.run(owner uuid, statement text) returns text language plpgsql as $$
@@ -140,6 +140,11 @@ select is(pg_temp.claim(:'live'), 'bot_live 1 a@example.com new.example https://
 select public.finish_alert(:'live', null, null);
 select public.change_website(:'a', :'bot_a', 'newer.example');
 select is(pg_temp.seen(:'bot_a'), 0, 'once it is sent, another address brings no second one');
+update public.bots set allowed_domains = '{newer.example,blog.example}' where id = :'bot_a';
+update public.bots set allowed_domains = '{newer.example}' where id = :'bot_a';
+select is((select concat_ws(' ', first_seen_at is null, last_seen_at is null) from public.bots where id = :'bot_a'), 'f t', 'the owner removes an address, so the button has to be seen again');
+select is(pg_temp.seen(:'bot_a'), 0, 'it is, and that brings no second one either');
+select is((select last_seen_at = now() from public.bots where id = :'bot_a'), true, 'and the bot is live again');
 select is(pg_temp.alerts(:'bot_a') || ' / ' || pg_temp.events(:'a'), 'bot_live sent, learn_done sent / bot_created bot_live learning_done signed_up', 'two emails for each bot, ever');
 
 -- The button is there before the bot knows anything
