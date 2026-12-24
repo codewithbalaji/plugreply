@@ -108,7 +108,7 @@ function Choices({ title, hint, children }: { title: string; hint?: string; chil
 }
 
 type Props = {
-  /** The bot's row. A later one doesn't change the form, but for names that learning found (takeNames). */
+  /** The bot's row. A later one doesn't change the form, but for our new names in setup (takeNames). */
   row: Row;
   showPoweredBy: boolean;
   /** Under the preview. */
@@ -146,21 +146,21 @@ export function LookForm({ row, showPoweredBy, note, next }: Props) {
   }, [state, theirs]);
 
   /**
-   * Learning can find the business's name while the form is open. It takes the place of the website's address where the
-   * owner typed nothing. A box that the owner is in waits until they leave it.
+   * In setup, learning can find the business's name while the form is open. It takes the place of the website's address
+   * where the owner typed nothing. A box that the owner is in waits until they leave it.
    */
   function takeNames() {
-    const [seen] = known.current;
-    const box = document.activeElement?.getAttribute("name") ?? "";
-    if (state === "saving" || ["name", "storeName"].includes(box) || !isNamedByUs(seen, row))
-      return;
-    known.current = [row];
+    const [seen, ...sent] = known.current;
+    const isInBox = document.activeElement?.getAttribute("name") === "name";
+    if (!next || state === "saving" || isInBox || !isNamedByUs(seen, row)) return;
+    known.current = [row, ...sent];
     const names = {
       name: typed.name === seen.name ? row.name : typed.name,
       storeName: typed.storeName === seen.store_name ? row.store_name : typed.storeName,
     };
     setTyped({ ...typed, ...names });
     setPreview(toPreview({ ...typed, ...names }, preview));
+    reload(); // the menu's other screens show the bot's name
   }
   // biome-ignore lint/correctness/useExhaustiveDependencies: only for a new row, and after saving
   useEffect(takeNames, [row, state]);
@@ -203,7 +203,7 @@ export function LookForm({ row, showPoweredBy, note, next }: Props) {
     setState("saving");
     setTheirs(undefined);
     try {
-      const { row, isSaved } = await saveLook(bot?.id ?? "", data, known.current);
+      const { row, isSaved } = await saveLook(bot?.id ?? "", data, known.current, !!next);
       if (isSaved) show(row);
       else setTheirs(row);
       setState(isSaved ? "saved" : "typing");

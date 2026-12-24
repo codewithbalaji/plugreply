@@ -452,6 +452,38 @@ test.each([
   },
 );
 
+// Only setup knows our own names from somebody's. Here another phone may have typed them.
+const start = { name: "a.in Help", store_name: "a.in" };
+test("names made like ours, from another phone, are refused too when the owner typed one", async () => {
+  change({ ...start, look: ready });
+  await open();
+  type("Bot name", "Old tab");
+  change({ name: "Asha Sarees Help", store_name: "Asha Sarees" });
+  const before = row;
+  press("Save");
+  await refused();
+  expect(row).toBe(before);
+});
+
+test("new names don't show by themselves here, and what the owner saved stays on the screen", async () => {
+  learned = 0;
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  try {
+    const ours = { name: "Kaveri Crafts Help", store_name: "Kaveri Crafts" };
+    change({ ...ours, look: ready });
+    await open();
+    type("Bot name", start.name); // the names of the address again
+    type("Business name", start.store_name);
+    press("Save");
+    await saved();
+    change(ours);
+    await act(() => vi.advanceTimersByTimeAsync(5000));
+    expect([box("Bot name").value, box("Business name").value]).toEqual(Object.values(start));
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 test("new names together with another look are somebody's work: nothing is overwritten", async () => {
   await open();
   fireEvent.click(radio("Pink"));

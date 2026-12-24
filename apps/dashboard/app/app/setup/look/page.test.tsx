@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { OwnerGate } from "../../../../components/Owner";
 import { answers, getSession, type Query, step } from "../../../../test/fake-db";
 import Look from "../../(menu)/bot/look/page";
+import YourBot from "../../(menu)/bot/page";
 import SetupLook from "./page";
 
 vi.mock("next/navigation", () => ({
@@ -13,7 +14,7 @@ vi.mock("next/navigation", () => ({
 const router = { replace: vi.fn(), push: vi.fn() };
 vi.mock("../../../../lib/supabase", () => import("../../../../test/fake-db"));
 
-const website_url = "https://www.kaveri.example";
+let website_url: string;
 /** As POST /api/bots makes it. */
 const start = { name: "kaveri.example Help", store_name: "kaveri.example" };
 /** As name_business in the database changes them, once learning has read the first page. */
@@ -25,6 +26,13 @@ const change = (values: Partial<Row>) => {
 };
 let bots: number;
 let learned: number;
+/** The run that is reading the website. */
+let job: { status: string; total: number; done: number; error: string | null };
+/** Learning has found the name, and then the pages. */
+const find = () => {
+  change(found);
+  job.total = 40;
+};
 const read = vi.fn<() => object | undefined>();
 const update = vi.fn<(query: Query) => object>();
 
@@ -33,6 +41,8 @@ beforeEach(() => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
   bots = 1;
   learned = 0;
+  website_url = "https://www.kaveri.example";
+  job = { status: "running", total: 0, done: 0, error: null };
   row = { ...start, look: {}, updated_at: "1" };
   const user = { email: "priya@example.com" };
   getSession.mockResolvedValue({ data: { session: { user, access_token: "mine" } } });
@@ -44,6 +54,10 @@ beforeEach(() => {
     return { data: [{ ...row, website_url }] };
   });
   answers.sources = () => ({ count: learned });
+  const rest = { skipped: 0, failed: 0, left_out: 0, updated_at: new Date().toISOString() };
+  answers.jobs = () => ({ data: [{ ...job, ...rest }] });
+  vi.stubGlobal("CSS", { supports: () => false }); // like Safari, see useSteady
+  vi.stubGlobal("ResizeObserver", FakeObserver);
   answers.bots = (query) => {
     if (step(query, "update")) return update(query);
     if (step(query, "single")) {
@@ -57,7 +71,18 @@ beforeEach(() => {
 });
 afterEach(() => {
   vi.useRealTimers();
+  vi.unstubAllGlobals();
 });
+
+/** jsdom draws nothing, so a test says when a box has another height. */
+class FakeObserver {
+  static tell: (entries: { target: Element }[]) => void;
+  constructor(tell: typeof FakeObserver.tell) {
+    FakeObserver.tell = tell;
+  }
+  observe() {}
+  disconnect() {}
+}
 
 const show = (page = <SetupLook />) => render(<OwnerGate>{page}</OwnerGate>);
 const nextButton = () => screen.getByRole<HTMLButtonElement>("button", { name: /^Next/ });
@@ -209,7 +234,7 @@ test("the business's name arrives while the form is open: it shows by itself, an
   await open();
   const names = await preview();
   expect(names()).toEqual([start.name, start.store_name]);
-  change(found);
+  find();
   await pass();
   expect(box("Bot name").value).toBe("Kaveri Crafts Help");
   expect(names()).toEqual([found.name, found.store_name]);
@@ -224,7 +249,7 @@ test("the name arrives after the owner typed: theirs stays, and is saved over ou
   const names = await preview();
   type("Bot name", "Asha");
   pick("Pink");
-  change(found);
+  find();
   await pass();
   expect(box("Bot name").value).toBe("Asha");
   expect(names()).toEqual(["Asha", "Kaveri Crafts"]); // the mark has the right letters
@@ -245,8 +270,7 @@ test("the same when Next is pressed before the form has seen the new name", asyn
 test("the name doesn't change in a box that the owner is in, only when they leave it", async () => {
   await open();
   act(() => box("Bot name").focus());
-  change(found);
-  learned = 1; // so nobody asks again
+  find();
   await pass();
   await pass();
   expect(box("Bot name").value).toBe(start.name);
@@ -278,6 +302,7 @@ test.each([
   await open();
   type("Bot name", "Asha");
   change(theirs);
+  job.total = 40; // so the form asks for the names, and sees these
   const before = row;
   await pass();
   press();
@@ -294,12 +319,198 @@ test.each([
 test("another tab saved after learning gave the names: that isn't ours to overwrite", async () => {
   await open();
   type("Bot name", "Asha");
-  change(found);
+  find();
   await pass();
   change({ name: "Theirs" });
   press();
   expect(await alert()).toMatch(/^This was changed somewhere else/);
   expect(row.name).toBe("Theirs");
+});
+
+test.each([
+  ["both names", { name: "Asha", store_name: "Asha Silks" }],
+  ["the business's name", { store_name: "Asha Silks" }],
+  ["the bot's name", { name: "Asha" }],
+])("the owner had chosen %s, so later ones aren't ours, also when they look so", async (_, own) => {
+  change({ ...own, look: { color: "#BE185D" } });
+  await open();
+  type("Bot name", "Mine");
+  change({ name: "Zari Help", store_name: "Zari" });
+  const before = row;
+  press();
+  expect(await alert()).toMatch(/^This was changed somewhere else/);
+  expect(row).toBe(before);
+});
+
+test("the name arrives while a save is running: the form takes it only after that", async () => {
+  await open();
+  const names = await preview();
+  pick("Pink");
+  let answer = (_: object) => {};
+  update.mockImplementationOnce(
+    () =>
+      new Promise((done) => {
+        answer = done;
+      }),
+  );
+  press();
+  await act(() => vi.advanceTimersByTimeAsync(100));
+  find();
+  await pass();
+  expect(screen.getByRole("button", { name: "Saving…" })).toBeDefined();
+  expect(box("Bot name").value).toBe(start.name);
+  await act(async () => answer({ data: [] })); // the row changed in between
+  expect(await alert()).toMatch(/^We couldn't save this/);
+  expect(names()).toEqual([found.name, found.store_name]);
+  press();
+  await wentOn();
+  expect(row).toMatchObject({ ...found, look: { color: "#BE185D" } });
+});
+
+test("Enter in the name box when the name has arrived, and the answer gets lost: it is still the owner's own work", async () => {
+  await open();
+  act(() => box("Bot name").focus());
+  type("Bot name", "Asha");
+  find();
+  await pass();
+  update.mockImplementationOnce((query) => {
+    change((step(query, "update") as [Row])[0]);
+    return { error: {} };
+  });
+  fireEvent.submit(box("Bot name").form as HTMLFormElement);
+  expect(await alert()).toMatch(/^We couldn't save this/);
+  press();
+  await wentOn();
+  expect(row).toMatchObject({ name: "Asha", store_name: "Kaveri Crafts" });
+});
+
+test("the progress stands on top, and the form doesn't ask for it a second time", async () => {
+  await open();
+  expect(
+    screen.getByRole("heading", { name: "Looking for the pages of your website" }),
+  ).toBeDefined();
+  for (let i = 0; i < 12; i++) await pass();
+  expect(read).toHaveBeenCalledOnce();
+  find();
+  await pass();
+  expect(read).toHaveBeenCalledTimes(2); // for the name
+  expect(screen.getByText(/hasn't learned anything yet/)).toBeDefined();
+  job.done = learned = 3;
+  await pass();
+  expect(
+    screen.getByRole("heading", { name: "Reading your website: 3 of 40 pages" }),
+  ).toBeDefined();
+  expect(screen.getByText(/counts for the 77 answers/)).toBeDefined();
+  job.done = learned = 9;
+  for (let i = 0; i < 12; i++) await pass();
+  expect(read).toHaveBeenCalledTimes(3); // for the words under the preview
+});
+
+const showBoth = async () => {
+  show(
+    <>
+      <SetupLook />
+      <YourBot />
+    </>,
+  );
+  await screen.findByRole("button", { name: "Next: add to your website" });
+};
+const yourBot = () => screen.getByText("Bot name", { selector: "dt" }).nextSibling?.textContent;
+
+test("Your bot has the name that learning found, when the owner changes nothing", async () => {
+  await showBoth();
+  find();
+  await pass();
+  expect(yourBot()).toBe("Kaveri Crafts Help");
+});
+
+test("the end of learning reaches Your bot too, also while the owner is in the name box", async () => {
+  await showBoth();
+  act(() => box("Bot name").focus());
+  find();
+  await pass();
+  expect(yourBot()).toBe(start.name);
+  job = { ...job, status: "done" };
+  learned = 40;
+  await pass();
+  expect(screen.getByRole("heading", { name: "Your bot has learned 40 pages" })).toBeDefined();
+  expect(yourBot()).toBe("Kaveri Crafts Help");
+});
+
+test("when learning fails the owner reads it here and can try again, and what was typed stays", async () => {
+  const post = vi.spyOn(globalThis, "fetch").mockResolvedValue(Response.json({}));
+  await open();
+  type("Bot name", "Asha");
+  job = { ...job, status: "failed", error: "website_closed" };
+  await pass();
+  expect(screen.getByRole("heading", { name: "We couldn't open your website" })).toBeDefined();
+  expect(screen.getByRole("button", { name: "Change the address" })).toBeDefined();
+  job = { ...job, status: "running", error: null };
+  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+  expect(await screen.findByText("Looking for the pages of your website")).toBeDefined();
+  expect(post.mock.calls[0]?.[0]).toBe("/api/bots/bot-1/learn");
+  expect(box("Bot name").value).toBe("Asha");
+});
+
+test.each([
+  ["left alone", undefined, "silks.example Help"],
+  ["changed", "Mine", "Mine"],
+])(
+  "another website address brings new names, and a name that the owner %s",
+  async (_, typed, end) => {
+    change({ name: "Asha", look: { color: "#BE185D" } });
+    job = { ...job, status: "failed", error: "website_closed" };
+    await open();
+    await pass();
+    if (typed) type("Bot name", typed);
+    vi.spyOn(globalThis, "fetch").mockImplementation(async () => {
+      website_url = "https://silks.example"; // as change_website does
+      change({ name: "silks.example Help", store_name: "silks.example" });
+      return Response.json({});
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Change the address" }));
+    type("Website address", "silks.example");
+    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(screen.getByRole("button", { name: "Start learning" }));
+    await waitFor(() => expect(screen.queryByLabelText("Website address")).toBeNull());
+    await pass();
+    expect(box("Bot name").value).toBe(end);
+    press();
+    await wentOn();
+    expect(row).toMatchObject({ name: end, store_name: "silks.example" });
+  },
+);
+
+test("without internet it says so once, and both parts come back by themselves", async () => {
+  read.mockReturnValue(undefined);
+  const jobs = answers.jobs as (query: Query) => object;
+  answers.jobs = () => ({ error: {} });
+  show();
+  expect(await alert()).toMatch(/^We couldn't load this/);
+  await pass();
+  expect(screen.getAllByRole("alert")).toHaveLength(1);
+  read.mockImplementation(() => row);
+  answers.jobs = jobs;
+  await pass();
+  expect(nextButton()).toBeDefined();
+  expect(screen.getByText("Looking for the pages of your website")).toBeDefined();
+});
+
+test("in Safari the page moves along when the progress above it changes its height", async () => {
+  const scroll = vi.spyOn(window, "scrollBy").mockImplementation(() => {});
+  await open();
+  const tell = (top: number, height: number) => {
+    const target = document.createElement("div");
+    target.getBoundingClientRect = () => ({ top, height }) as DOMRect;
+    FakeObserver.tell([{ target }]);
+  };
+  tell(80, 200); // the owner sees it
+  tell(80, 230);
+  expect(scroll).not.toHaveBeenCalled();
+  tell(-900, 300); // it is far above
+  expect(scroll).toHaveBeenLastCalledWith(0, 70);
+  tell(-900, 240);
+  expect(scroll).toHaveBeenLastCalledWith(0, -60);
 });
 
 test("without a bot it leads to the start of setup, and signed out to sign-in", async () => {

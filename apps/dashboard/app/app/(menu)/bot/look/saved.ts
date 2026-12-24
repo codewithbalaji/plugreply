@@ -61,37 +61,42 @@ const isSameLook = (a: Row, b: Row) =>
   print({ ...a, name: b.name, store_name: b.store_name }) === print(b);
 
 /**
- * True when learning gave the bot its real names after `seen` (name_business). It only takes the place of the names
- * that we made from the website's address, changes both at once, and makes the bot's name from the business's. So
- * these new names are ours, and nobody typed them.
+ * True when the new names since `seen` are ours, and nobody typed them. Learning (name_business) only takes the place of
+ * the names that we made from the website's address, changes both at once, and makes the bot's name from the business's.
+ * Another website address always starts with new names (change_website).
  */
 export function isNamedByUs(seen: Row, now: Row): boolean {
   const start = startNames(seen.website_url);
+  const isStart = seen.name === start.name && seen.store_name === start.storeName;
   return (
+    print(seen) !== print(now) &&
     isSameLook(seen, now) &&
-    seen.name === start.name &&
-    seen.store_name === start.storeName &&
-    now.store_name !== seen.store_name &&
+    (isStart || now.website_url !== seen.website_url) &&
     now.name === botNameFor(now.store_name)
   );
 }
 
 /**
  * The names to save when the row isn't one we know, because of its names only. A new name that the owner left alone is
- * taken over. Where the owner changed the same one, theirs wins over ours, but not over somebody else's: then it is
- * undefined, and so it is when anything else is different.
+ * taken over. Undefined when both changed the same name, or when anything else is different: then it is somebody else's
+ * work. In setup nobody else is there yet, but learning is: the owner's name wins over ours (isNamedByUs).
  */
-function withNewNames({ name, storeName }: Wanted, known: [Row, ...Row[]], now: Row) {
+function withNewNames(
+  { name, storeName }: Wanted,
+  known: [Row, ...Row[]],
+  now: Row,
+  isSetup: boolean,
+) {
   const [seen] = known;
   const isMine = name !== seen.name;
   const isMyStoreName = storeName !== undefined && storeName !== seen.store_name;
   // What was sent last comes first: it can be saved although the reply got lost.
-  for (const row of [...known].reverse()) {
+  for (const row of isSetup ? [...known].reverse() : [seen]) {
     if (!isSameLook(row, now)) continue;
     const isNew = now.name !== row.name;
     const isNewStoreName = now.store_name !== row.store_name;
     const isClash = (isNew && isMine) || (isNewStoreName && isMyStoreName);
-    if (isClash && !isNamedByUs(row, now)) continue;
+    if (isClash && !(isSetup && isNamedByUs(row, now))) continue;
     return {
       name: isNew && !isMine ? now.name : name,
       storeName: isNewStoreName && !isMyStoreName ? now.store_name : storeName,
@@ -108,6 +113,7 @@ export async function saveLook(
   botId: string,
   look: Wanted,
   known: [Row, ...Row[]],
+  isSetup: boolean,
 ): Promise<{ row: Row; isSaved: boolean }> {
   const signal = AbortSignal.timeout(20_000);
   const { data: now } = await supabase()
@@ -119,7 +125,7 @@ export async function saveLook(
   if (!now) throw new Error("Couldn't load");
   const { name: _, storeName: __, ...rest } = look;
   const isKnown = known.some((row) => print(row) === print(now));
-  const names = isKnown ? look : withNewNames(look, known, now);
+  const names = isKnown ? look : withNewNames(look, known, now, isSetup);
   if (!names) return { row: now, isSaved: false };
   const before = typeof now.look === "object" ? now.look : null;
   const next = {
