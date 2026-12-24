@@ -23,9 +23,9 @@ PlugReply keeps all its data in one Supabase Postgres database with pgvector, an
 | `sources` | A page, PDF or FAQ the bot knows | Learning worker, server | Read (delete through the server, so files go too) |
 | `chunks` | A searchable piece of a source with its embedding | Learning worker | Nothing |
 | `jobs` | One learning run and its progress | Server, learning worker | Read |
-| `conversations` | One visitor chat | Chat API | Read. Delete comes with the Chats screen (phase 4); messages go with it |
+| `conversations` | One visitor chat | Chat API | Read, and delete once it has been quiet for 24 hours; its messages go with it, its enquiry stays |
 | `messages` | One visitor or bot message | Chat API | Read |
-| `leads` | A visitor’s name and phone or email | Chat API | Read, delete |
+| `leads` | A visitor’s name and phone or email, one per chat | `save_lead()` | Read, delete |
 | `handovers` | A visitor asking for the business | Chat API | Read |
 | `usage` | Messages used by one account in one month | `use_message()` | Read |
 | `subscriptions` | The account’s Dodo subscription | Billing webhook | Read |
@@ -325,6 +325,7 @@ create index messages_conversation on public.messages (conversation_id, id);
 create index messages_bot_created on public.messages (bot_id, created_at);
 create index messages_account_created on public.messages (account_id, created_at);
 create index messages_answering on public.messages (account_id, answering_since) where answering_since is not null;
+create index messages_words on public.messages using gin (public.chat_words(content)); -- the search in Chats
 create unique index messages_client_id on public.messages (conversation_id, client_message_id)
   where client_message_id is not null;
 
@@ -332,14 +333,14 @@ create table public.leads (
   id uuid primary key default gen_random_uuid(),
   account_id uuid not null references public.accounts(id) on delete cascade,
   bot_id uuid not null references public.bots(id) on delete cascade,
-  conversation_id uuid references public.conversations(id) on delete set null,
-  name text check (char_length(name) <= 80),
-  phone text,                                  -- E.164
+  conversation_id uuid references public.conversations(id) on delete set null, -- null: the chat is deleted
+  name text check (char_length(name) <= 80),   -- may be missing
+  phone text check (phone ~ '^\+91[6-9][0-9]{9}$'),
   email text check (char_length(email) <= 254),
-  note text check (char_length(note) <= 500),
-  consent_text text not null,                  -- the exact consent line the visitor saw
-  consent_at timestamptz not null,
-  created_at timestamptz not null default now(),
+  consent_text text not null check (char_length(consent_text) <= 200), -- the exact sentence the visitor saw
+  consent_at timestamptz not null default now(), -- when they agreed to it, the last time they sent the form
+  created_at timestamptz not null default now(), -- the first time
+  tries integer not null default 1,            -- how often this chat sent the form
   check (phone is not null or email is not null)
 );
 create unique index leads_conversation on public.leads (conversation_id) where conversation_id is not null;
@@ -359,7 +360,24 @@ create table public.handovers (
 create index handovers_bot_created on public.handovers (bot_id, created_at desc);
 ```
 
-`leads` and `handovers` aren’t built yet. These columns come with the screens that need them: `conversations.has_lead` and `messages.content_fts` (the search, with its index) in phase 4, `conversations.handed_over` and `conversations.language` in phase 7. Triggers then set `has_lead` when a lead is inserted and `handed_over` when a handover is inserted, so the Chats filters stay correct without extra code. Learning progress is read from `jobs` every 3 seconds. In phase 4, with the Chats screen, turn on Supabase Realtime for `conversations`, `messages`, `jobs`, `bots` (goes live) and `accounts` (plan changes after payment); Realtime applies RLS, so owners only receive their own rows.
+`handovers` isn’t built yet: it comes in phase 7, with `conversations.handed_over` and `conversations.language`. A trigger then sets `handed_over`, so the filter in Chats stays correct without extra code. “With an enquiry” has no column: it looks in `leads`, so it is right again when an enquiry is deleted. Nothing uses Supabase Realtime: screens ask every 3 seconds.
+
+### Who calls what for chats and enquiries
+
+**A screen of the dashboard**, as the signed-in owner. Row-level security keeps to their own rows, so one more `eq` for the bot is enough.
+
+| To | Call |
+| --- | --- |
+| List, filter and search chats | `listChats(supabase(), { botId, filter, search, after }, signal)` from `@plugreply/db/functions`. It gives `{ chats, older }`: up to 30, and where the next 30 begin (`after`), or null. Give `older` back unchanged: a `Date` would cut the time short and skip chats. Raises `DbError` with `NOT_FOUND` for a bot that isn’t theirs, `NO_ANSWER` without internet |
+| Ask “is there anything new?” | `from("conversations").select("last_message_at").eq("bot_id", botId).eq("is_preview", false).order("last_message_at", { ascending: false }).limit(1)`. When it changed, load the first 30 again. An enquiry changes it too |
+| Read one chat | `conversations` by `id` (with `is_preview` false), `messages` by `conversation_id` in the order of `id`, `leads` by `conversation_id`, and `sources` by the `source_ids` of the answers. A removed page has `status_reason` `removed`: no “From:” |
+| Delete a chat | `from("conversations").delete().eq("id", id).select("id")`. An empty list means that nothing was deleted: it isn’t there any more, or it was used less than 24 hours ago. Compare `last_message_at` to say which |
+| Read enquiries | `from("leads").select("id, conversation_id, name, phone, email, consent_text, consent_at, created_at").eq("bot_id", botId)`, newest first by `created_at`. `name`, `phone` and `email` can each be null, but never phone and email both. `conversation_id` is null when the chat is deleted. `readablePhone` in `packages/shared/src/phone.ts` writes `98765 43210` |
+| Delete an enquiry | `from("leads").delete().eq("id", id).select("id")`. No waiting. The chat stays |
+
+**The chat worker.** `POST /api/v1/session` answers with `leadForm: { when, consentText }` (`schemas/chat.ts`), and without it when `leadMode` is `off` or it is a try-out. `consentText(storeName)` in `schemas/leads.ts` makes the sentence. `POST /api/v1/leads` checks the body with `leadRequest`, then calls `saveLead(db, { accountId, botId, conversationId, name, phone, email, consentText })`: the three ids from the pass, the rest from the form. It answers `{ saved: true }`. Errors: `NOT_FOUND` (no such chat any more, a try-out, a deleted account), `BOT_NOT_FOUND` (paused), `TOO_SOON` (the 6th time in this chat, or the 101st new enquiry of this bot in 24 hours).
+
+**The learning worker**, each night. `purgeExpiredHistory(db)` deletes up to 200 chats and gives their number: again until it gives 0, at most 20 times. `listExpiredFiles(db)` gives up to 100 names of files in the store of PDFs: delete them there, and only when that worked call `forgetExpiredFiles(db, { keys })`. Again until the list is empty; stop at the first failure, the next night does the rest.
 
 ## Usage, billing and outbox
 
@@ -441,7 +459,8 @@ In the same schema file as each table, right after it: turn RLS on, `revoke all`
 | `accounts` | `owner_user_id = auth.uid()` | No (trigger) | Columns `name`, `alert_settings` | No (server route) |
 | `bots` | Own account | Own account, limit trigger | Columns `name`, `store_name`, `allowed_domains`, `look`, `rules`, `languages` | No (server route) |
 | `sources`, `jobs`, `messages`, `handovers`, `usage`, `subscriptions` | Own account | No | No | No (sources: server route) |
-| `conversations`, `leads` | Own account | No | No | Own account (`conversations`: from phase 4. Deleting chats also lowers the count of the day’s AI answers, so decide then how the limit stays) |
+| `conversations` | Own account | No | No | Own account, when `last_message_at` is more than 24 hours ago. The day’s limit counts the AI answers of the last 24 hours, and each of them moves `last_message_at`, also one that is only being written. So deleting never takes one off that count |
+| `leads` | Own account | No | No | Own account |
 | `chunks`, `webhook_events`, `alerts`, `product_events`, `settings` | No | No | No | No |
 
 ```sql
@@ -476,7 +495,7 @@ Write the other tables’ policies and grants in the same pattern; a table with 
 
 ## Database functions
 
-All functions below are `security definer` with a fixed `search_path`. After each function, write `revoke all on function public.<name>(<argument types>) from public, anon, authenticated;` so only `service_role` (Workers and server routes) can call it. The one exception is `my_account_id`, which owners need for the policies. Trigger functions get the `revoke` too.
+All functions below are `security definer` with a fixed `search_path`. After each function, write `revoke all on function public.<name>(<argument types>) from public, anon, authenticated;` so only `service_role` (Workers and server routes) can call it. Two exceptions may be called by a signed-in owner: `my_account_id`, which the policies need, and `list_chats`. Trigger functions get the `revoke` too.
 
 | Function | Called by | Does |
 | --- | --- | --- |
@@ -516,7 +535,11 @@ All functions below are `security definer` with a fixed `search_path`. After eac
 | `renew_alerts()` | Trigger on `bots` | Starts the week of the bot’s waiting emails again when it becomes `ready` or its button is first seen |
 | `claim_alert(p_alert_id)` | Learning worker | Takes one email for 5 minutes, and gives the sign-in address, the business’s name, the website and the number of learned pages. When another worker has it or it rests after a failure: only the seconds until it is free. Nothing when it is sent or may not go. One claim at a time, so the 50 are never passed |
 | `finish_alert(p_alert_id, p_error, p_wait_seconds)` | Learning worker | No error: `sent`. An error with seconds: waits so long. An error alone: `failed`. The error is a code, never Resend’s words |
-| `purge_expired_history()` | Daily cleanup | Deletes conversations older than each plan’s `history_days` (messages go with them) |
+| `list_chats(p_bot_id, p_filter, p_search, p_before, p_before_id)` | **The owner’s browser** | The bot’s chats, newest first by `last_message_at`, up to 31: the 31st only says that there are more. Returns id, first question (200 letters), `last_message_at`, `unanswered_count`, `has_lead`. Filters: `all`, `lead`, `unanswered`. Leaves out try-outs, and chats without a question or an enquiry. `p_before` and `p_before_id` are the last chat seen. `NOT_FOUND` for a bot that isn’t the owner’s. More about it below |
+| `chat_words(p_text)` | Only inside `list_chats`, and the index `messages_words` | The words of a message for the search |
+| `save_lead(p_account_id, p_bot_id, p_conversation_id, p_name, p_phone, p_email, p_consent_text)` | Chat API | One enquiry per chat, with the sentence the visitor agreed to and the time. Sent again, the new one takes the place of the old. Moves the chat’s `last_message_at`. `NOT_FOUND` when the ids don’t belong together, for a try-out, and when the chat or account was deleted. `BOT_NOT_FOUND` when the bot is paused. `TOO_SOON` after 5 times in one chat, or 100 new ones for the bot in 24 hours. `limits.ts` has the same two numbers, and a test compares them |
+| `purge_expired_history(p_limit)` | Nightly clean-up | Deletes up to 200 chats, messages included, and gives their number. A chat goes when it was started and last used before the plan’s `history_days`, or after 2 days when it has no question and no enquiry. Skips a chat that is in use at that moment. An account without a readable plan loses nothing |
+| `list_expired_files(p_limit)`, `forget_expired_files(p_file_keys)` | Nightly clean-up | Up to 100 keys in `removed_files` older than 3 hours, of all accounts, and taking them off when the files are really gone |
 | `purge_deleted_accounts()` | Daily cleanup | Deletes the sign-in user of accounts with `deleted_at` older than 7 days (assumption; must be within 30). Everything else goes with it. Deleting only the `accounts` row would leave the owner’s email behind |
 
 The rule that server code touches data only through functions means each phase also adds the ones it needs. Write them with the migration for that phase:
@@ -525,12 +548,18 @@ The rule that server code touches data only through functions means each phase a
 | --- | --- |
 | 2 | `create_job`, `get_job`, `add_sources`, `get_source`, `set_source_status`, `finish_job_step`, `fail_job`, `get_round`, `pause_job`, `resume_job`, `name_business`, `confirm_website`, `change_website`, `save_faq`, `retry_faq`, `fail_faq`, `get_faq`, `learn_faq`, `add_pdf`, `retry_pdf`, `get_pdf`, `learn_pdf`, `fail_pdf`, `delete_source`, `files_to_remove`, `forget_files`, and six used only inside these: `lock_account`, `refresh_bot`, `count_use`, `use_answer`, `use_pdf`, `release_file` |
 | 3 | `start_conversation`, `begin_message`, `save_answer`, `answer_sources`, and with the emails `enqueue_alert`, `add_event`, `alerts_to_queue`, `waiting_alerts`, `claim_alert`, `finish_alert`, `renew_alerts` |
-| 4 | `save_lead`, `list_expired_files` for the file cleanup, `request_account_deletion`, `delete_bot` (returns the file keys to remove; deleting a bot deletes its runs, so it must not give the account 10 new ones), with their screens |
+| 4 | `list_chats`, `chat_words`, `save_lead`, `purge_expired_history`, `list_expired_files`, `forget_expired_files` |
+| Before the first real shop | `request_account_deletion`, `purge_deleted_accounts`, `delete_bot` (returns the file keys to remove; deleting a bot deletes its runs, so it must not give the account 10 new ones), with their screens |
 | 5 | `apply_billing_event` (one transaction per webhook), `end_expired_plans` |
 | 6 | `db_ping` for the deep health check |
 | 7 | `save_handover` |
 
-Every phase 2 function that writes locks the account’s row first and only then reads what it decides on, so two at the same moment take turns. Later functions that touch bots, sources, jobs or chats must do the same, `delete_bot` too.
+Every phase 2 function that writes locks the account’s row first and only then reads what it decides on, so two at the same moment take turns. Later functions that touch bots, sources, jobs or chats must do the same, `delete_bot` too. The nightly clean-up is the exception: it locks only the chats it deletes, and skips those that are locked.
+
+**`list_chats`** goes around row-level security, so it checks the owner itself: the account comes from `auth.uid()`, the bot must be that account’s, and every read inside asks for both. Why around it: the search operator `@@` isn’t marked `leakproof` in Postgres, and [only leakproof functions may run before the check of the row](https://www.postgresql.org/docs/17/ddl-rowsecurity.html). So with row-level security the index can’t be used, and every message would be read.
+
+- **Search** finds messages that have all the typed words. Each one may be only the beginning of a word, in any language. It reads the first 100 letters and the 6 longest words. Signs split words, as in `priya@shop.in`, both in the messages and in what is typed, so nothing typed can be a command to the search. Only spaces: all chats. Only signs, like `?!`: none.
+- **Paging** goes on after the last chat seen, not after a number of rows. So new chats don’t move the pages. A chat that gets a new message meanwhile goes to the top, and is there when the list loads again.
 
 **`begin_message`** gives one of these states, with the question’s id, the bot’s and business’s names, rules, languages, the 6 messages before, and the month’s used and limit:
 
@@ -661,7 +690,8 @@ Rough estimate, to check against real data in the beta: a 400-token chunk is abo
 
 | Data | Kept for | Removed by |
 | --- | --- | --- |
-| Conversations and messages | Plan’s `history_days` (14, 90 or 365) | `purge_expired_history()`, daily |
+| Conversations and messages | Plan’s `history_days` (14, 90 or 365) after the last use. The owner can delete one earlier. Without a question and an enquiry: 2 days | `purge_expired_history()`, nightly, at most 4,000 |
+| Names of removed files | Until the file is gone, at least 3 hours | Server route, and the nightly clean-up |
 | Leads | Until the owner deletes them or the account | Owner, or account purge |
 | Handovers | Same as conversations | Daily cleanup |
 | Sources, chunks, PDFs | Until the owner removes them or the bot | Owner. A PDF’s file goes as soon as its text is saved, see `removed_files` |
@@ -709,8 +739,9 @@ Each migration is written in the phase that first needs it:
 | 4 | `knowledge` | Sources, chunks, jobs, indexes, `replace_source_chunks`, `match_chunks`, `account_page_count` | 2 |
 | 5 | `chats` | Conversations, messages, usage and their functions, `resolve_bot`, `mark_bot_seen`, `plans.max_ai_a_day` | 3 |
 | 6 | `outbox` | Alerts, product events | 3 |
-| 7 | | Leads in phase 4, handovers in phase 7. `settings` when it is needed: Cloudflare’s own switch is enough for now | 4, 7 |
-| 8 | `cleanup` | Purge functions | 4 |
+| 7 | `leads` | Leads, the search in chats, and the clean-up of chats and files | 4 |
+| | | Handovers in phase 7. `settings` when it is needed: Cloudflare’s own switch is enough for now | 7 |
+| 8 | `cleanup` | `purge_deleted_accounts` and the other purge functions | With deleting an account |
 | 9 | `billing` | Subscriptions, webhook events | 5 |
 | 10 | `operator` | `grant_beta` | 6 |
 
@@ -718,7 +749,7 @@ After each migration, run `supabase gen types typescript --local > packages/db/s
 
 ## Seed data for development
 
-`packages/db/supabase/seed.sql` creates two test owners, Store A and Store B, each with a bot. 20 made-up answers are split between them, still waiting to be learned. A few conversations each join with their table. A separate script, `pnpm db:seed:volume`, adds 10,000 conversations to Store A for the Chats speed check. Seed data is made up and never copied from a real business.
+`packages/db/supabase/seed.sql` creates two test owners, Store A and Store B, each with a bot. 20 made-up answers are split between them, still waiting to be learned. There are no chats in it. The speed check of the list makes its own 10,000 chats (`leads.test.sql`). Seed data is made up and never copied from a real business.
 
 ## Operator tools
 
