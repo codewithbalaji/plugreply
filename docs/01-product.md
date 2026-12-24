@@ -222,7 +222,7 @@ All emails are plain, short, from “PlugReply <hello@plugreply.com>” (address
 | Email | When | Subject | Body (short) |
 | --- | --- | --- | --- |
 | Sign-in link | Email sign-in | Your PlugReply sign-in link | “Tap the button to sign in. It works once, for 1 hour.” |
-| Bot ready | The first time a bot has learned something (a page, a PDF or an answer) and no run is going | Your bot is ready | “The bot of {business} has read {n} pages of your website. See what it knows, and add answers of your own.” Without pages: “has learned what you added”. Once the owner can try the bot (pull request G of phase 3): “Try asking it a question.” |
+| Bot ready | The first time a bot has learned something (a page, a PDF or an answer) and no run is going | Your bot is ready | “The bot of {business} has read {n} pages of your website. Try asking it a question.” Without pages: “has learned what you added”. The button is “Try your bot” |
 | Bot live | The button is first seen on the website. If the bot has learned nothing yet, the email waits until it has | Your bot is live | “The chat button is on {site}. Visitors can now chat with the bot of {business}.” After another website address no second one comes |
 | New enquiry | Enquiry saved | New enquiry: {name or phone} | Name, phone, email, the question, View chat |
 | Visitor wants to talk | Handover saved | A visitor wants to talk to you | Their message and contact, the chat summary |

@@ -510,7 +510,7 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Phase: 1 · Build plan phase 3
 - Features: #2 Teach the bot
 - Shows: How many pages the bot read, or that it learned what the owner added.
-- Main action: See what it knows. From pull request G of phase 3: try your bot
+- Main action: Try your bot (/app/bot/try)
 - Data: alerts, bots, sources.
 - Rules: Once for each bot. No link to Settings, because there is nothing to turn off.
 
