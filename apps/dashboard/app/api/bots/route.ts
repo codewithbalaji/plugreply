@@ -1,7 +1,7 @@
 import { AppError } from "@plugreply/shared/errors";
-import { limits } from "@plugreply/shared/limits";
 import { type CreateBotResponse, createBotRequest } from "@plugreply/shared/schemas/bots";
 import { startLearning } from "../../../lib/learning";
+import { startNames } from "../../../lib/names";
 import { ownerRoute } from "../../../lib/owner-route";
 
 /** Creates a bot for a website and starts learning it. */
@@ -11,14 +11,12 @@ export function POST(request: Request) {
     const account = await supabase.from("accounts").select("id").single();
     if (account.error) throw account.error;
 
-    // The address stands in for the business's name until the learning worker reads the real one.
-    const storeName = website.replace(/^www\./, "").slice(0, limits.storeName);
-    const help = " Help";
+    const { name, storeName } = startNames(website);
     const bot = await supabase
       .from("bots")
       .insert({
         account_id: account.data.id,
-        name: storeName.slice(0, limits.botName - help.length) + help,
+        name,
         store_name: storeName,
         website_url: `https://${website}`,
         allowed_domains: [website],
