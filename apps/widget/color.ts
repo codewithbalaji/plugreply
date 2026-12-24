@@ -4,6 +4,10 @@ export const readyColor = "#0F766E";
 export const safeColor = (color: unknown): string =>
   typeof color === "string" && /^#[0-9a-f]{6}$/i.test(color) ? color : readyColor;
 
+/** Whatever isn't known, like a look from before we asked, is like the visitor's phone. */
+export const safeTheme = (theme: unknown): "auto" | "light" | "dark" =>
+  theme === "light" || theme === "dark" ? theme : "auto";
+
 /** White or black, whichever can be read on this #rrggbb: at least 4.5:1. Where white fails, black never does. */
 export function textOn(color: string): "#FFFFFF" | "#000000" {
   const part = (start: number) => {

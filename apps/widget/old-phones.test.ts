@@ -11,7 +11,11 @@ const { JSDOM } = createRequire(import.meta.url)("jsdom");
 const key = `pk_${"a1".repeat(18)}`;
 const site = "https://kaveri.example";
 const chat = "https://chat.example";
-const config = { name: "Kaveri Help", look: { color: "#0F766E", position: "right" } };
+const config = {
+  name: "Kaveri Help",
+  storeName: "श्री Crafts",
+  look: { color: "#0F766E", position: "right" },
+};
 const folder = mkdtempSync(join(tmpdir(), "plugreply-widget-"));
 
 beforeAll(() => {
@@ -34,8 +38,15 @@ function oldPhone(html: string, url: string) {
     delete AbortSignal.timeout; delete AbortSignal.any;
     for (const name of ["structuredClone", "requestIdleCallback", "CloseWatcher", "CSSStyleSheet"])
       delete window[name];
+    delete Intl.Segmenter;
   `);
-  Object.assign(window, { TextDecoder, matchMedia: () => ({ addEventListener() {} }) });
+  // These phones have both. jsdom doesn't.
+  class ResizeObserver {
+    observe() {}
+    disconnect() {}
+  }
+  const matchMedia = () => ({ addEventListener() {} });
+  Object.assign(window, { TextDecoder, matchMedia, ResizeObserver });
   window.scrollTo = () => {};
   return window;
 }
@@ -90,6 +101,8 @@ test("the built window works on an old phone, from the first question to a new c
   };
   await ask("First?");
   await seen("OneTwo");
+  expect(document.querySelector("header").textContent).toBe("श्रीKaveri HelpReplies instantly");
+  expect(document.querySelectorAll("time")).toHaveLength(2);
   expect(asked[0]?.clientMessageId).toMatch(
     /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
   );
@@ -101,6 +114,16 @@ test("the built window works on an old phone, from the first question to a new c
   await vi.waitFor(() => expect(document.querySelector("textarea").value).toBe("Second?"));
   window.close();
 });
+
+test.each(["window/window.css", "v1/loader.js"])(
+  "%s has no gap in a flex box: these phones don't know it, and things would touch",
+  (file) => {
+    const rules = readFileSync(join(folder, file), "utf8").match(/\{[^{}]*\}/g) ?? [];
+    expect(rules.filter((rule) => /display:(inline-)?flex/.test(rule)).length).toBeGreaterThan(0);
+    const gaps = rules.filter((rule) => /[{;\s](row-|column-)?gap:/.test(rule));
+    expect(gaps.filter((rule) => !rule.includes("display:grid"))).toEqual([]);
+  },
+);
 
 test("the built button works on an old phone", async () => {
   const src = `${chat}/v1/loader.js`;

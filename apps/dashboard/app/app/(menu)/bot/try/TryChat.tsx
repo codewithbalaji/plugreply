@@ -8,7 +8,7 @@ import { supabase } from "../../../../../lib/supabase";
 /** What the chat window needs to know about the bot (apps/widget/window/config.ts). */
 export type TryConfig = Pick<
   BotConfig,
-  "name" | "look" | "welcome" | "suggestedQuestions" | "showPoweredBy"
+  "name" | "storeName" | "look" | "welcome" | "suggestedQuestions" | "showPoweredBy"
 >;
 
 const chat = env.NEXT_PUBLIC_CHAT_URL;

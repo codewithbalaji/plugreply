@@ -39,7 +39,7 @@ test("one of the owner's websites gets the bot's look, for a minute", async () =
     name: "Asha",
     storeName: "Kaveri Crafts",
     language: "en",
-    look: { color: "#112233", position: "right", logoUrl: null, buttonText: null },
+    look: { color: "#112233", position: "right", logoUrl: null, buttonText: null, theme: "auto" },
     welcome: "Vanakkam!",
     suggestedQuestions: ["What do you offer?", "What are your prices?", "How can I contact you?"],
     showPoweredBy: true,
@@ -47,6 +47,14 @@ test("one of the owner's websites gets the bot's look, for a minute", async () =
     status: "ready",
   });
   expect(edge.to("resolve_bot")[0]?.body).toEqual({ p_public_key: key });
+});
+
+test("the owner's choice of light or dark reaches the website", async () => {
+  fakeEdge({
+    resolve_bot: () => Response.json([{ ...botRow, look: { ...botRow.look, theme: "dark" } }]),
+  });
+  const response = await ask(newKey(), "https://yourshop.in");
+  expect(await response.json()).toMatchObject({ look: { color: "#112233", theme: "dark" } });
 });
 
 test("everybody can read it, so it has no phone number and no email", async () => {

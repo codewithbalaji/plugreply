@@ -22,11 +22,18 @@ test("only the wrong values fall back, and unknown ones are dropped", () => {
     suggestions: ["a", "b", "c", "d"],
     position: "left",
     buttonText: "x".repeat(21),
+    theme: "black",
     extra: 1,
   };
   expect(readLook(saved)).toEqual({ ...defaultLook, welcome: "Vanakkam!", position: "left" });
   const rules = { tone: "rude", avoidTopics: ["politics"], unknownReply: " ", leadRequired: "yes" };
   expect(readRules(rules)).toEqual({ ...defaultRules, avoidTopics: ["politics"] });
+});
+
+test("light or dark: a look from before we asked is like the visitor's phone", () => {
+  const { theme: _, ...before } = defaultLook;
+  expect(readLook(before).theme).toBe("auto");
+  for (const theme of ["auto", "light", "dark"]) expect(readLook({ theme }).theme).toBe(theme);
 });
 
 test.each([

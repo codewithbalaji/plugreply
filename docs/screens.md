@@ -334,7 +334,7 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Features: #2 Teach the bot, #5 Bot rules
 - Shows: The same chat window that visitors get, in a frame.
 - Main action: Ask a question
-- Data: sources (is anything learned), bots (name, look), plans.show_powered_by. The chat itself goes to the chat API as a try-out with the owner’s own sign-in.
+- Data: sources (is anything learned), bots (name, store_name, look), plans.show_powered_by. The chat itself goes to the chat API as a try-out with the owner’s own sign-in.
 - Rules: Works as soon as one page, PDF or answer is learned, also while the rest is still being read. Not counted for the month; it does count for the 24 hours, and the screen says so with the plan’s number (plans.max_ai_a_day). Nothing learned yet: it says so, shows the card about learning with its next step, and opens by itself later. If the chat isn’t there after 15 seconds: "The chat didn’t open. Check your internet and try again." with Try again.
 
 ## Reports, plan and settings
@@ -399,7 +399,7 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Route: widget loader (/v1/loader.js)
 - Phase: 1 · Build plan phase 3
 - Features: #3 Add to your website, #4 Make it yours
-- Shows: The round chat button in the chosen corner, with an optional first nudge.
+- Shows: The round chat button in the chosen corner, with an optional first nudge. Its note and edges are light or dark, as the owner chose (`look.theme`).
 - Main action: Open chat
 - Data: GET bot config by public key; session token after allowed-website check + Turnstile.
 - Rules: Under 10 KB loader, shadow DOM so website styles can’t break it. Won’t start on a website that isn’t allowed.
@@ -408,19 +408,19 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Route: widget iframe
 - Phase: 1 · Build plan phase 3
 - Features: #4 Make it yours, #10 Security
-- Shows: Welcome message, 3 suggested questions, "AI answers. Check important details with us.", a Privacy policy link, "Powered by" on Free.
+- Shows: On top, in the owner’s colour: a round mark with the first letters of the business, the bot’s name, and "Replies instantly". Then the welcome message, 3 suggested questions, "AI answers. Check important details with us.", a Privacy policy link, "Powered by" on Free.
 - Main action: Ask a question
-- Data: bots (name, welcome, suggestions, color).
-- Rules: Full screen on phones, 376px wide on desktop.
+- Data: bots (name, store_name, welcome, suggestions, color, theme).
+- Rules: Full screen on phones, 376px wide on desktop. Light or dark as the owner chose; ready-made like the visitor’s phone. "Replies instantly" goes away while the chat has a problem or the visitor is offline. The round mark has two letters (Priya’s Sarees: PS), one for a name of one word, and one whole letter when it has signs, as in श्री or கோ. Letters that are too wide for it, or a phone with big text, make them smaller, never cut. A name with only a picture shows that; a name with neither shows the chat icon.
 
 ### Chat: answer with its source
 - Route: widget iframe
 - Phase: 1 · Build plan phase 3
 - Features: #5 Bot rules, #6 Chats
-- Shows: The answer comes sentence by sentence, with "From: page name" under it.
+- Shows: The answer comes sentence by sentence, with the time and "From: page name" under it.
 - Main action: Ask another question
 - Data: POST message → chat API streams answer; saves messages with source_ids.
-- Rules: First sentence in under 2 seconds. Max 500 characters per message, 30 turns per chat.
+- Rules: First sentence in under 2 seconds. Max 500 characters per message, 30 turns per chat. A small time stands under each question and answer, in the visitor’s own time, with the day when it wasn’t today. A chat that goes on after a page change keeps its times. A screen reader reads a time only when the visitor goes to it.
 
 ### Chat: the bot doesn’t know
 - Route: widget iframe

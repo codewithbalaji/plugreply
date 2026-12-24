@@ -1,11 +1,15 @@
 import { words } from "@plugreply/shared/i18n/en";
 import { limits } from "@plugreply/shared/limits";
-import { safeColor } from "../color";
+import { safeColor, safeTheme } from "../color";
+import { firstLetters } from "./letters";
 
 /** What the window needs from the bot's config. */
 export type Look = {
   name: string;
+  /** The first letters of the business, or "". */
+  letters: string;
   color: string;
+  theme: "auto" | "light" | "dark";
   welcome: string;
   questions: string[];
   poweredBy: boolean;
@@ -25,14 +29,18 @@ export function readInit(data: unknown, origin: string): Init | null {
   if (message.type !== "pr:init" || message.v !== 1) return null;
   const config = object(message.config);
   const questions = Array.isArray(config.suggestedQuestions) ? config.suggestedQuestions : [];
+  const look = object(config.look);
+  const name = text(config.name, limits.botName) || words.chat;
   const pageUrl = text(message.pageUrl, limits.pageUrl);
   return {
     pageUrl: pageUrl.startsWith(`${origin}/`) ? pageUrl : `${origin}/`,
     open: message.open === true,
     accessToken: typeof message.accessToken === "string" ? message.accessToken : undefined,
     look: {
-      name: text(config.name, limits.botName) || words.chat,
-      color: safeColor(object(config.look).color),
+      name,
+      letters: firstLetters(text(config.storeName, limits.storeName)) || firstLetters(name),
+      color: safeColor(look.color),
+      theme: safeTheme(look.theme),
       welcome: text(config.welcome, limits.welcome) || words.welcome,
       questions: questions
         .slice(0, limits.suggestions)

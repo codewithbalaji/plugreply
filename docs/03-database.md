@@ -164,11 +164,12 @@ The JSON shapes live as zod schemas in `packages/shared/src/schemas/bot-settings
 | Field | Type | Default |
 | --- | --- | --- |
 | `look.color` | hex colour | Colour from the business’s logo if found, else `#0F766E` |
-| `look.logoUrl` | null until phase 4, then a URL on the public files bucket or null | null (shows the PlugReply bubble icon) |
+| `look.logoUrl` | null until phase 4, then a URL on the public files bucket or null | null (shows the first letters of the business) |
 | `look.welcome` | text, max 200 | “Hi! How can I help you?” |
 | `look.suggestions` | 0 to 3 texts, max 60 each | “What do you offer?”, “What are your prices?”, “How can I contact you?” |
 | `look.position` | `right` or `left` | `right` |
 | `look.buttonText` | text, max 20, or null | null (icon only) |
+| `look.theme` | `auto`, `light` or `dark`, for the button and the chat window | `auto` (like the visitor’s phone). Looks saved before 24 Dec 2026 don’t have it and count as `auto` |
 | `rules.tone` | `friendly` or `formal` | `friendly` |
 | `rules.avoidTopics` | up to 10 texts, max 60 each | empty |
 | `rules.unknownReply` | text, max 300 | “I’m not sure about that. You can ask us directly.” |

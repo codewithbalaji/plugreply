@@ -17,7 +17,7 @@ main {
   display: flex;
   flex-direction: column;
   height: 100%;
-  background: var(--bg);
+  background: var(--surface);
   color: var(--ink);
   font: 16px / 24px var(--font-body);
   overflow-wrap: anywhere;
@@ -51,16 +51,55 @@ a {
 header {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
-  padding: calc(var(--space-2) + env(safe-area-inset-top, 0px)) var(--space-2) var(--space-2)
+  padding: calc(var(--space-3) + env(safe-area-inset-top, 0px)) var(--space-2) var(--space-3)
     var(--space-4);
-  min-height: 64px;
+  min-height: 72px;
   background: var(--bot);
   color: var(--on-bot);
 }
-h1 {
+/* Margins here and below: phones from 2020 don't know "gap" in a flex box. */
+header > * + * {
+  margin-left: var(--space-3);
+}
+/* Never see-through: only these two colours together can be read, whatever the owner chose. */
+.mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-full);
+  background: var(--on-bot);
+  color: var(--bot);
+  font: 800 15px / 1.6 var(--font-heading);
+  white-space: nowrap;
+}
+.mark > span {
+  display: flex;
+  flex: none;
+}
+.title {
   flex: 1;
-  font: 700 18px / 24px var(--font-heading);
+  min-width: 0;
+}
+h1 {
+  font: 800 17px / 22px var(--font-heading);
+}
+.status {
+  display: flex;
+  align-items: center;
+  font-size: 13px;
+  line-height: 18px;
+}
+.status::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  flex: none;
+  margin-right: 6px;
+  border-radius: var(--radius-full);
+  background: currentColor;
 }
 /* On a phone the chat opens here: there is nothing to press, so no ring. */
 h1:focus-visible {
@@ -84,33 +123,48 @@ h1:focus-visible {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: var(--space-3);
   min-height: 0;
   padding: var(--space-4);
+  border-bottom: 1px solid var(--border);
+  background: var(--bg);
   overflow-y: auto;
   overscroll-behavior: contain;
+}
+.log > * + * {
+  margin-top: 10px;
 }
 .log:focus-visible {
   box-shadow: inset 0 0 0 3px var(--action-text);
 }
 .bot,
 .visitor {
-  max-width: 85%;
-  padding: var(--space-3) var(--space-4);
+  max-width: 82%;
+  padding: 10px 14px;
   border-radius: var(--radius-lg);
+  font-size: 15px;
+  line-height: 22px;
 }
 .bot {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-bottom-left-radius: 4px;
+  border-bottom-left-radius: 6px;
 }
 .visitor {
   align-self: flex-end;
   background: var(--bot);
   color: var(--on-bot);
   border: 1px solid var(--border);
-  border-bottom-right-radius: 4px;
+  border-bottom-right-radius: 6px;
   white-space: pre-wrap;
+}
+.log > time {
+  margin-top: 6px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--ink-muted);
+}
+.visitor + time {
+  align-self: flex-end;
 }
 .bot > * + * {
   margin-top: var(--space-2);
@@ -132,8 +186,7 @@ h1:focus-visible {
 
 .dots {
   display: flex;
-  gap: 6px;
-  padding: var(--space-4);
+  padding: 14px var(--space-4);
 }
 .dots > * {
   width: 8px;
@@ -141,6 +194,9 @@ h1:focus-visible {
   margin: 0;
   border-radius: var(--radius-full);
   background: var(--ink-muted);
+}
+.dots > * + * {
+  margin-left: 5px;
 }
 @media (prefers-reduced-motion: no-preference) {
   .dots > * {
@@ -163,7 +219,12 @@ h1:focus-visible {
 .contact {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2);
+  margin-right: calc(var(--space-2) * -1);
+  margin-bottom: calc(var(--space-2) * -1);
+}
+.questions > *,
+.contact > * {
+  margin: 0 var(--space-2) var(--space-2) 0;
 }
 .contact:empty {
   display: none;
@@ -172,12 +233,14 @@ h1:focus-visible {
   display: inline-flex;
   align-items: center;
   min-height: var(--control-md);
-  padding: var(--space-2) var(--space-4);
-  border: 1px solid var(--border-strong);
+  padding: var(--space-2) 14px;
+  border: 1.5px solid var(--border-strong);
   border-radius: var(--radius-xl);
   background: var(--surface);
-  color: var(--action-text);
-  font-weight: 600;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 20px;
   text-align: left;
   text-decoration: none;
 }
@@ -203,8 +266,7 @@ h1:focus-visible {
 form {
   display: flex;
   align-items: flex-end;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-4) 0;
+  padding: var(--space-3) var(--space-3) var(--space-2);
 }
 textarea {
   flex: 1;
@@ -214,7 +276,7 @@ textarea {
   padding: 11px var(--space-4);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-xl);
-  background: var(--surface);
+  background: var(--bg);
   resize: none;
   field-sizing: content;
 }
@@ -227,6 +289,7 @@ textarea::placeholder {
   place-items: center;
   width: var(--control-md);
   height: var(--control-md);
+  margin-left: var(--space-2);
   border: 1px solid var(--border);
   border-radius: var(--radius-full);
   background: var(--bot);
@@ -254,9 +317,9 @@ textarea::placeholder {
   clip-path: inset(50%);
 }
 footer {
-  padding: var(--space-2) var(--space-4) calc(var(--space-2) + env(safe-area-inset-bottom, 0px));
-  font-size: 13px;
-  line-height: 18px;
+  padding: 0 var(--space-4) calc(10px + env(safe-area-inset-bottom, 0px));
+  font-size: 12px;
+  line-height: 16px;
   text-align: center;
   color: var(--ink-muted);
 }

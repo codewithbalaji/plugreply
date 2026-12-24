@@ -22,7 +22,7 @@ async function read(botId: string): Promise<{ config: TryConfig; aDay: number } 
       .abortSignal(signal),
     db
       .from("bots")
-      .select("name, look, accounts(plans(show_powered_by, max_ai_a_day))")
+      .select("name, store_name, look, accounts(plans(show_powered_by, max_ai_a_day))")
       .eq("id", botId)
       .abortSignal(signal)
       .single(),
@@ -31,8 +31,9 @@ async function read(botId: string): Promise<{ config: TryConfig; aDay: number } 
   if (!learned.count) return null;
   const { welcome, suggestions, ...look } = readLook(bot.data.look);
   const { show_powered_by: showPoweredBy, max_ai_a_day: aDay } = bot.data.accounts.plans;
-  const { name } = bot.data;
-  return { config: { name, look, welcome, suggestedQuestions: suggestions, showPoweredBy }, aDay };
+  const { name, store_name: storeName } = bot.data;
+  const words = { name, storeName, welcome, suggestedQuestions: suggestions };
+  return { config: { ...words, look, showPoweredBy }, aDay };
 }
 
 export default function TryYourBot() {

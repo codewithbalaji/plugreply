@@ -6,9 +6,12 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/ho
 import type { Chat, Message } from "./chat";
 import type { Look } from "./config";
 import { Link, RichText, safeUrl } from "./rich-text";
+import { timeOf } from "./time";
 
 /** The counter shows from the first one. A screen reader says it only when the visitor passes one of them. */
 const steps = [100, 50, 10];
+/** So wide and high may the letters in the round mark be. The mark is 40 px. */
+const room = 32;
 
 /** While a Hindi or Tamil keyboard puts a letter together, Enter and Escape belong to it. Safari says 229. */
 export const composing = (event: KeyboardEvent) => event.isComposing || event.keyCode === 229;
@@ -67,14 +70,56 @@ function Contact({ whatsapp, email }: ContactLinks) {
   );
 }
 
+/** The first letters of the business, or the chat icon. What is wider than the mark gets smaller, never cut. */
+function Mark({ letters }: { letters: string }) {
+  const inside = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const span = inside.current as HTMLSpanElement;
+    // Also when the visitor's phone makes all text bigger. A scale doesn't change this size, so it isn't a circle.
+    const seen = new ResizeObserver(() => {
+      const size = Math.max(span.offsetWidth, span.offsetHeight);
+      span.style.transform = `scale(${Math.min(1, room / size)})`;
+    });
+    seen.observe(span);
+    return () => seen.disconnect();
+  }, []);
+  return (
+    <span class="mark" aria-hidden="true">
+      <span ref={inside}>
+        {letters || <Icon path="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1 1 21 12z" />}
+      </span>
+    </span>
+  );
+}
+
+/** Not said by itself: a screen reader would read a time after every message. Whoever goes there hears it. */
+function Time({ at }: { at: string }) {
+  // Worked out once, and again on another day: it takes long, and each key that is pressed comes here.
+  const time = useMemo(() => timeOf(at), [at, new Date().toDateString()]);
+  if (!time) return null;
+  return (
+    <time dateTime={at} aria-live="off">
+      {time}
+    </time>
+  );
+}
+
 function Bubble({ message, ownHost }: { message: Message; ownHost: string }) {
-  const { role, text, sources, contact, unsure } = message;
-  if (role === "visitor") return <div class="visitor">{text}</div>;
+  const { role, text, sources, contact, unsure, createdAt } = message;
+  if (role === "visitor") {
+    return (
+      <>
+        <div class="visitor">{text}</div>
+        <Time at={createdAt} />
+      </>
+    );
+  }
   return (
     <>
       <div class="bot">
         <RichText text={text} ownHost={ownHost} />
       </div>
+      <Time at={createdAt} />
       {!!sources?.length && <Sources items={sources} />}
       {unsure && <div class="bot">{words.checkWithUs}</div>}
       {contact && <Contact {...contact} />}
@@ -135,10 +180,13 @@ export function App({ look, chat, ownHost, offline, opens, close, humanBox }: Pr
   return (
     <main>
       <header>
-        <Icon path="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1 1 21 12z" />
-        <h1 ref={title} tabIndex={-1}>
-          {look.name}
-        </h1>
+        <Mark letters={look.letters} />
+        <div class="title">
+          <h1 ref={title} tabIndex={-1}>
+            {look.name}
+          </h1>
+          {!problem && !offline && <p class="status">{words.instant}</p>}
+        </div>
         {close && (
           <button type="button" class="close" aria-label={words.closeChat} onClick={close}>
             <Icon path="M6 6l12 12M18 6 6 18" />
