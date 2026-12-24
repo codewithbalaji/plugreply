@@ -2,6 +2,7 @@ import { workersAi } from "@plugreply/ai/index";
 import { fakeAi } from "@plugreply/ai/testing";
 import { serverClient } from "@plugreply/db/client";
 import { createFiles } from "@plugreply/shared/files";
+import { cleanUp } from "./clean-up";
 import { consume } from "./consume";
 import { env } from "./env";
 import { createSender } from "./send-email";
@@ -28,5 +29,10 @@ export default {
         testOrigin: env.TEST_SITE_ORIGIN,
       },
     });
+  },
+  // Every night at 3:00 in India: "triggers" in wrangler.jsonc.
+  scheduled: async () => {
+    const db = serverClient(env.SUPABASE_URL, env.SUPABASE_SECRET_KEY);
+    await cleanUp(db, createFiles(db));
   },
 } satisfies ExportedHandler<Bindings>;
