@@ -3,11 +3,13 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { expect, test } from "@playwright/test";
 import {
+  ask,
   checkScreen,
   direct,
   newOwner,
   openChat,
   picture,
+  reachesFile,
   visitor,
   watchForBlocked,
 } from "./helpers";
@@ -54,6 +56,28 @@ test("an owner changes the design, the colour and the name, and a visitor sees a
   await expect(preview.getByRole("heading", { name: "Asha", exact: true })).toBeVisible();
   await expect(page.getByLabel("Bot name")).toBeFocused();
   await expect(preview.getByLabel("Type your question")).toHaveValue("half a question");
+
+  // A photo that is wider than high, and called something else. The preview has it before Save, and Save waits for it.
+  const photo = await page.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 1200;
+    canvas.height = 600;
+    const pen = canvas.getContext("2d") as CanvasRenderingContext2D;
+    pen.fillStyle = "#1D4ED8";
+    pen.fillRect(0, 0, 1200, 600);
+    return canvas.toDataURL("image/jpeg").split(",")[1] ?? "";
+  });
+  const logoInput = page.getByLabel("Choose a picture for your logo");
+  const svg = Buffer.from("<svg xmlns='http://www.w3.org/2000/svg'/>");
+  await logoInput.setInputFiles({ name: "logo.png", mimeType: "image/png", buffer: svg });
+  await expect(page.getByText(/^We can't use this file/)).toBeVisible();
+  const buffer = Buffer.from(photo, "base64");
+  await logoInput.setInputFiles({ name: "photo.png", mimeType: "image/png", buffer });
+  await expect(page.getByText("The preview shows your new logo.")).toBeVisible({ timeout: 20_000 });
+  await expect(preview.locator(".mark.logo")).toBeVisible();
+  const logoUrl = await preview.locator(".mark img").getAttribute("src");
+  expect((await saved()).look).toEqual({ later: { kept: true } });
+
   await page.getByLabel("Text on the button").fill("Ask us");
   await expect(
     page.getByRole("img", { name: "The button on your website: Pink, “Ask us”, bottom right" }),
@@ -83,7 +107,7 @@ test("an owner changes the design, the colour and the name, and a visitor sees a
   await checkScreen(page, "look-error", project.name);
   for (const part of await page
     .locator("main")
-    .locator("label:has(input[type=radio]), input:not([type=radio]), textarea, button")
+    .locator("label:has(input[type=radio]), input:not([type=radio], [type=file]), textarea, button")
     .all()) {
     expect((await part.boundingBox())?.height, await part.innerHTML()).toBeGreaterThanOrEqual(48);
   }
@@ -102,6 +126,7 @@ test("an owner changes the design, the colour and the name, and a visitor sees a
       theme: "light",
       color: "#BE185D",
       buttonText: "Ask us",
+      logoUrl,
       later: { kept: true },
     },
   });
@@ -123,6 +148,7 @@ test("an owner changes the design, the colour and the name, and a visitor sees a
     const chat = await openChat(guest);
     await expect(chat.getByRole("heading", { name: "Asha", exact: true })).toBeVisible();
     await expect(chat.locator("html")).toHaveAttribute("data-design", "bold");
+    await expect(chat.locator(".mark.logo img")).toHaveAttribute("src", logoUrl ?? "");
     await expect(chat.locator("header")).toHaveCSS("border-bottom-color", pink);
     await guest.screenshot({ path: `e2e/screens/${project.name}-look-visitor.png` });
   } finally {
@@ -148,6 +174,13 @@ test("an owner changes the design, the colour and the name, and a visitor sees a
 
   // Another owner, calling the Supabase API directly with their own sign-in
   const other = await newOwner(browser);
+  const png = await fetch(`http://localhost:8787${logoUrl}`);
+  expect(png.headers.get("content-type")).toBe("image/png");
+  const evil = { botId: id, png: Buffer.from(await png.arrayBuffer()).toString("base64") };
+  expect(await ask(other, "POST", "/api/uploads/logo", evil)).toBe(404);
+  expect(
+    await reachesFile(other, "GET", `${logoUrl?.slice("/logo/".length)}`, undefined, "logos"),
+  ).toBe(false);
   const change = { method: "PATCH", body: { name: "Evil", look: {} } };
   expect((await direct(other, path, change)).body).toEqual([]);
   expect((await saved()).name).toBe("Asha");
