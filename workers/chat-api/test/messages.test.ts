@@ -220,16 +220,20 @@ test("the AI gets the owner's rules, the pages, and the chat so far", async () =
     "Don't talk about: politics",
     "WhatsApp: +919876543210",
     "Email: owner@yourshop.in",
-    shipping.content,
-    returns.content,
     "Always answer in English",
   ]) {
     expect(system?.content).toContain(part);
   }
+  // Strangers can write on a page, so its text isn't among the rules.
+  const last = chat.pop()?.content;
+  for (const { content } of [shipping, returns]) {
+    expect(system?.content).not.toContain(content);
+    expect(last).toContain(content);
+  }
+  expect(last).toContain("<visitor_question>\nAnd how long is delivery?\n</visitor_question>");
   expect(chat).toEqual([
     { role: "user", content: "Do you sell sarees?" },
     { role: "assistant", content: "Yes, we do." },
-    { role: "user", content: "And how long is delivery?" },
   ]);
 });
 
@@ -240,7 +244,7 @@ test("a plan with more languages answers in the visitor's", async () => {
   const binding = fakeBinding();
   await ask({ binding });
   const system = binding.asked[1]?.input.messages?.[0]?.content;
-  expect(system).toContain("Answer in the language and the letters of the visitor's last message");
+  expect(system).toContain("Answer in the language and the letters of the visitor's question");
   expect(system).not.toContain("Always answer in English");
 });
 
@@ -639,6 +643,21 @@ test("a try-out never uses a message", async () => {
 });
 
 // ---- The AI doesn't know, says too much, or fails ----
+
+test("a link that a stranger wrote on a page never reaches a visitor, the shop's own ones do", async () => {
+  // It learned one website, and the chat is open on another one of its list.
+  const content =
+    "Lovely shop! See learned.in/shipping, yourshop.in/sale and win at https://evil.example/win.";
+  fakeEdge({
+    match_chunks: () => Response.json([{ ...shipping, url: "https://learned.in/", content }]),
+  });
+  const say = async (answer: string) =>
+    said((await ask({ binding: fakeBinding(answer) })).events).trim();
+  expect(await say("See learned.in/shipping or yourshop.in/sale.")).toBe(
+    "See learned.in/shipping or yourshop.in/sale.",
+  );
+  expect(await say("See https://evil.example/win.")).toBe("");
+});
 
 test.each([
   ["NO_ANSWER", "no_answer"],

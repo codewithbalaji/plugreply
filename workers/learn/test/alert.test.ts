@@ -275,7 +275,7 @@ We send this email only once.
   expect(words({ pages: 0 })).toContain("has learned what you added.");
   expect(words({ kind: "bot_live" })).toBe(`Your bot is live
 
-The chat button is on priya.example.in. Visitors can now chat with the bot of Kaveri Crafts.
+The chat button is on your website. Visitors can now chat with the bot of Kaveri Crafts.
 
 Open PlugReply: https://app.example/app
 

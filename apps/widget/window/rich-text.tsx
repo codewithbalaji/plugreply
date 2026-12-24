@@ -1,17 +1,13 @@
+import { readLink, readUrl, richParts } from "@plugreply/shared/links";
 import type { ComponentChildren } from "preact";
 
-const pieces = /(\*\*[^*\n]+\*\*|\[[^[\]\n]+\]\([^()\s]+\)|https:\/\/[^\s<>"*]+)/;
 const listItem = /^\s*(?:[-*•]|(\d{1,3})[.)])\s+(.+)$/;
 const bareHost = (host: string) => host.replace(/^www\./, "");
 
 /** Only https, and no name or password before the host. */
 export function safeUrl(address: string): URL | null {
-  try {
-    const url = new URL(address);
-    return url.protocol === "https:" && !url.username && !url.password ? url : null;
-  } catch {
-    return null;
-  }
+  const url = readUrl(address);
+  return url?.protocol === "https:" ? url : null;
 }
 
 type LinkProps = { href: string; class?: string; children: ComponentChildren };
@@ -25,19 +21,16 @@ export function Link({ children, ...rest }: LinkProps) {
 
 /** Bold and links in one line. Everything else stays letters. */
 function inline(text: string, ownHost: string): ComponentChildren[] {
-  return text.split(pieces).map((piece, i) => {
+  return text.split(richParts).map((piece, i) => {
     if (i % 2 === 0) return piece; // between two matches
     if (/^\*\*.+\*\*$/.test(piece)) return <strong>{inline(piece.slice(2, -2), ownHost)}</strong>;
-    const named = /^\[(.+)\]\((.+)\)$/.exec(piece);
-    // A full stop after an address belongs to the sentence.
-    const end = named ? "" : (/[.,;:!?)\]'’]+$/.exec(piece)?.[0] ?? "");
-    const address = named?.[2] ?? piece.slice(0, piece.length - end.length);
-    const url = safeUrl(address);
-    if (!url) return piece;
-    const other = named && bareHost(url.host) !== bareHost(ownHost);
+    const link = readLink(piece);
+    if (!link) return piece;
+    const { url, name, address, end } = link;
+    const other = name && bareHost(url.host) !== bareHost(ownHost);
     return (
       <>
-        <Link href={url.href}>{named?.[1] ?? address}</Link>
+        <Link href={url.href}>{name ?? address}</Link>
         {other && ` (${url.host})`}
         {end}
       </>

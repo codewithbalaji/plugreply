@@ -1,3 +1,4 @@
+import { readUrl, splitEnd } from "./links";
 import { promptMarks } from "./prompt";
 import { saysUnknown } from "./says-unknown";
 
@@ -157,9 +158,16 @@ const isEarlier = /^(?:before|ahead|earlier|pehle|munnadi|पहले|முன
 /** "ढाई सौ" is 250, not 100. */
 const isFraction = /^(?:dedh|dhai|sadhe|saadhe|sava|savaa|डेढ़|ढाई|साढ़े|सवा|पौने|half|அரை)$/;
 const email = /(?<![\w.+-])[\w.+-]*@[a-z][\w-]*(?:\.[\w-]+)*/gi;
-// "t.me/shop" is one, "r.s.puram" isn't. Tamil and Hindi endings behind it aren't part of it.
-const link =
-  /(?:https?:\/\/|www\.)[^\s<>()[\]"'|\u0080-\uffff]+|(?<![\w.@-])(?:[a-z0-9-]+\.)*(?:[a-z0-9-]{2,}|[a-z](?=\.[a-z]+\/))\.[a-z]{2,}(?![\w@]|\.\w)(?:\/[^\s<>()[\]"'|\u0080-\uffff]*)?/gi;
+/** [a name](an address), as in links.ts. */
+const namedLink = /\[([^[\]\n]+)\]\(([^()\s]+)\)/g;
+/** What starts like an address. It is cut where links.ts cuts it. */
+const webAddress = /(?:https?:\/\/|(?<![\w.-])www\.)[!#-)+-;=?-~]*/gi;
+/** What may stand right behind one. Anything else may be there to hide where it goes. */
+const afterAddress = /^(?:$|[\s<>"*”’…–—\u0900-\u0d7f])/;
+// Words that look like one: "yourshop.in/sale", but also "Node.js" and "B.Com/BBA". The window never makes
+// links of them. "r.s.puram" is no such word.
+const webName =
+  /(?<![\w.@-])(?:[a-z0-9-]+\.)*(?:[a-z0-9-]{2,}|[a-z](?=\.[a-z]+\/))\.[a-z]{2,}(?![\w@]|\.\w)(?:\/[^\s<>()[\]"'|\u0080-\uffff]*)?/gi;
 const date = /(?<!\d)(?:(\d{4})-(\d\d?)-(\d\d?)|(\d\d?)([/.-])(\d\d?)\5(\d{4}|[23]\d))(?!\d)/g;
 // A mobile, a free number, one with an area code, and one from another country.
 const phone =
@@ -177,9 +185,13 @@ const plainLink = (text: string) =>
     .replace(/^www\./, "")
     .replace(/[.,!?;:_-]+$/, "")
     .replace(/\/$/, "");
-/** Not "in 7 days.In case", nor the "1.brass" of a list. But "Kaveri-Pay.In" is a link. */
-function isLink(found: string): boolean {
-  if (/^(?:https?:|www\.)/i.test(found)) return true;
+/** The number behind a link to a WhatsApp chat. */
+const whatsappNumber = (link: string) =>
+  /^(?:wa\.me\/\+?|api\.whatsapp\.com\/send\/?\?(?:.*&)?phone=(?:\+|%2b)?)(\d{10,13})(?!\d)/.exec(
+    link,
+  )?.[1];
+/** Not "in 7 days.In case", nor the "1.brass" of a list. But "Kaveri-Pay.In" is one. */
+function isWebName(found: string): boolean {
   const [end = "", name = ""] = (found.split("/", 1)[0] ?? "").split(".").reverse();
   if (/^(?:\d+|sq)$/i.test(name)) return false; // "600 sq.ft"
   return (
@@ -219,34 +231,63 @@ type Quantity = {
 };
 type FoundNumber = Quantity & { text: string; fromWord: boolean; start: number; end: number };
 type Facts = {
-  /** Links, emails, phone numbers and codes. */
+  /** Emails, phone numbers and codes. */
   exact: string[];
-  /** What a page with such a link allows too: its website, and the link without "?...". */
-  shorter: string[];
+  /** What starts with https://, http:// or www. */
+  links: string[];
+  /** Words like "yourshop.in" and "Node.js". */
+  names: string[];
   quantities: Quantity[];
-  /** "Umpteen rupees": an amount in words that we can't read. */
+  /** "Umpteen rupees", an amount in words that we can't read, or an address that we can't. */
   unclear: boolean;
 };
 
 function readFacts(original: string, isAnswer = false): Facts {
   const exact: string[] = [];
-  const shorter: string[] = [];
-  let text = plainText(original);
+  const links: string[] = [];
+  const names: string[] = [];
+  let isBroken = false;
   const take = (fact: string) => {
     exact.push(fact);
     return " ; ";
   };
+  /** Before plainText: it takes out signs that change where an address goes. */
+  function readAddress(found: string, behind: string): string {
+    const [address] = splitEnd(found);
+    const url = readUrl(/^www/i.test(address) ? `https://${address}` : address);
+    if (!url || !afterAddress.test(behind)) {
+      isBroken = true;
+      return " ; ";
+    }
+    const link = plainLink(`${url.host}${url.pathname}${url.search}${url.hash}`);
+    const whatsapp = whatsappNumber(link);
+    if (whatsapp) return take(whatsapp.slice(-10));
+    links.push(link);
+    return " ; ";
+  }
+  let text = original;
+  if (/https?:\/\/|www\./i.test(text)) {
+    text = text
+      .replace(namedLink, (all, name, address) => {
+        if (!/^(?:https?:\/\/|www\.)/i.test(address)) return all;
+        const [found = ""] = address.match(webAddress) ?? [];
+        // The window makes a link only of a whole address.
+        return `${name} ${readAddress(found, found === address ? "" : "?")}`;
+      })
+      .replace(webAddress, (found, at, all) => readAddress(found, all.charAt(at + found.length)));
+  }
+  text = plainText(text);
   if (text.includes("@")) {
     text = text.replace(email, (found) => take(found.toLowerCase().replace(/[.-]+$/, "")));
   }
   text = text
-    .replace(link, (found) => {
-      if (!isLink(found)) return found;
-      const address = plainLink(found);
-      const whatsapp = /^wa\.me\/(\d{10,13})$/.exec(address)?.[1];
+    .replace(webName, (found) => {
+      const name = plainLink(found);
+      const whatsapp = whatsappNumber(name);
       if (whatsapp) return take(whatsapp.slice(-10));
-      shorter.push(address.split("/", 1)[0] ?? "", plainLink(address.split("?", 1)[0] ?? ""));
-      return take(address);
+      const isName = isWebName(found);
+      if (isName || !isAnswer) names.push(name);
+      return isName ? " ; " : found;
     })
     .toLowerCase()
     .replace(date, (all, y1, m1, d1, d2, _, m2, y2) => {
@@ -430,7 +471,8 @@ function readFacts(original: string, isAnswer = false): Facts {
   const isPart = found.some((one) => one.fromWord && isFraction.test(at(skip(one.start - 1, -1))));
   const unclear =
     isAnswer &&
-    (isLong ||
+    (isBroken ||
+      isLong ||
       isPart ||
       parts.some((word, i) => {
         const isMoney = isMoneyWord.test(word);
@@ -443,7 +485,13 @@ function readFacts(original: string, isAnswer = false): Facts {
         );
       }));
   const quantities: Quantity[] = found.filter((one) => !one.fromWord || !isOpen(one));
-  return { exact, shorter, unclear, quantities: isAnswer ? quantities : quantities.concat(ones) };
+  return {
+    exact,
+    links,
+    names,
+    unclear,
+    quantities: isAnswer ? quantities : quantities.concat(ones),
+  };
 }
 
 // ---- Checking a sentence ----
@@ -456,8 +504,11 @@ const worthChecking = ({ value, kind }: Quantity) =>
 
 /** Does this text name a price, a number with a unit, a date, a phone number, an email or a link? */
 export function hasFact(text: string): boolean {
-  const { exact, quantities } = readFacts(text.replace(/^\s*\d{1,2}[.)]\s/, ""), true);
-  return exact.length > 0 || quantities.some(worthChecking);
+  const { exact, links, names, quantities } = readFacts(
+    text.replace(/^\s*\d{1,2}[.)]\s/, ""),
+    true,
+  );
+  return [...exact, ...links, ...names].length > 0 || quantities.some(worthChecking);
 }
 
 const key = (value: number, kind: string) => `${Math.round(value * 10_000)} ${kind}`;
@@ -466,10 +517,51 @@ const inSmallUnits = ({ value, kind }: Quantity): [number, string] => {
   return [value * times, unit];
 };
 
+/**
+ * A text that an answer may take its facts from. A plain one is the owner's or the visitor's own. On a
+ * page others can write too, in a review or a comment, so its links only count to the `websites` of the
+ * business: a link is how a stranger would lead visitors away. Its words like "Amazon.in" and "Node.js" do
+ * count, because nobody can tap them.
+ */
+export type Source = string | { page: string; websites: string[] };
+
 /** Everything that the sources allow, each as a short text. */
-function readSources(sources: string[]): Set<string> {
-  const { exact, shorter, quantities } = readFacts(sources.join("\n"));
-  const known = new Set([...exact, ...shorter]);
+function readSources(sources: Source[]): Set<string> {
+  const known = new Set<string>();
+  const websites = new Set<string>();
+  let own = "";
+  let pages = "";
+  for (const source of sources) {
+    if (typeof source === "string") own += `${source}\n`;
+    else {
+      pages += `${source.page}\n`;
+      for (const website of source.websites) websites.add(website);
+    }
+  }
+  const isOwn = (host: string) =>
+    [...websites].some((website) => host === website || host.endsWith(`.${website}`));
+  for (const website of websites) allowLink(known, website);
+  addFacts(known, own, () => true);
+  addFacts(known, pages, isOwn);
+  return known;
+}
+
+/** An answer may write it with https:// and without. */
+const allowLink = (known: Set<string>, link: string) =>
+  known.add(`link ${link}`).add(`name ${link}`);
+
+function addFacts(known: Set<string>, text: string, isWanted: (host: string) => boolean): void {
+  const { exact, links, names, quantities } = readFacts(text);
+  for (const fact of exact) known.add(fact);
+  for (const name of names) known.add(`name ${name}`);
+  for (const link of [...links, ...names]) {
+    const host = link.split(/[/?#]/, 1)[0] ?? "";
+    if (!isWanted(host)) continue;
+    allowLink(known, link);
+    // The website itself and the link without "?..." are fine too.
+    allowLink(known, host);
+    allowLink(known, plainLink(link.split("?", 1)[0] ?? ""));
+  }
   for (const quantity of quantities) {
     const { value, kind, written } = quantity;
     known.add(key(...inSmallUnits(quantity)));
@@ -478,7 +570,6 @@ function readSources(sources: string[]): Set<string> {
     if (quantity.isRange) known.add(key(written, "range"));
     if (kind === "price?") known.add(key(value, "money")).add(key(value, ""));
   }
-  return known;
 }
 
 function isKnown(quantity: Quantity, known: Set<string>): boolean {
@@ -521,16 +612,21 @@ function isKnown(quantity: Quantity, known: Set<string>): boolean {
 }
 
 /** Tells whether every fact in a sentence is in the sources. Reads the sources once, when needed. */
-export function factChecker(sources: string[]): (sentence: string) => boolean {
+export function factChecker(sources: Source[]): (sentence: string) => boolean {
   let known: Set<string> | undefined;
   return (sentence) => {
-    const { exact, quantities, unclear } = readFacts(sentence, true);
+    const { exact, links, names, quantities, unclear } = readFacts(sentence, true);
     if (unclear) return false;
     const facts = quantities.filter(worthChecking);
-    if (exact.length === 0 && facts.length === 0) return true;
+    const texts = [
+      ...exact,
+      ...links.map((link) => `link ${link}`),
+      ...names.map((name) => `name ${name}`),
+    ];
+    if (texts.length === 0 && facts.length === 0) return true;
     known ??= readSources(sources);
     const all = known;
-    return exact.every((fact) => all.has(fact)) && facts.every((fact) => isKnown(fact, all));
+    return texts.every((fact) => all.has(fact)) && facts.every((fact) => isKnown(fact, all));
   };
 }
 
@@ -566,7 +662,7 @@ const isThinking =
   /<\||\|>|<\/?think|^\W*(?:(?:okay|ok|so|hmm|well|now)\W+)?the (?:user|visitor)(?:'s (?:question|message)| (?:is |has |just )*(?:ask|want|say|said|need|wrote|greet))/i;
 
 /** Says why a sentence may not be shown, or nothing when it may. Give it an answer's sentences in order. */
-function sentenceChecker(sources: string[]): (sentence: string) => AnswerEnd["because"] {
+function sentenceChecker(sources: Source[]): (sentence: string) => AnswerEnd["because"] {
   const isTrue = factChecker(sources);
   let listed = 0;
   let isFirst = true;
@@ -589,11 +685,11 @@ function sentenceChecker(sources: string[]): (sentence: string) => AnswerEnd["be
 
 // The first uses are slow, about 15 ms on a laptop. This way a new Worker pays for them while it
 // starts, which has its own limit, and not in the first visitor's request.
-const sample = `Silk saree ₹12,500, 5.5 metres. Open 10:00 am to 8:00 pm, closed on 14/01/2027. a@b.co b.co/c
+const sample = `Silk saree ₹12,500, 5.5 metres. Open 10:00 am to 8:00 pm, closed on 14/01/2027. a@b.co https://b.co/c b.co/d
 | Tamil Nadu | 2 to 4 working days | 36 | 10% | Price: 80 | 90000 00001 | 641 002 | KC-S01
 तमिलनाडु में डिलीवरी 2 से 4 दिन, सुबह 10 बजे, सात दिन, ₹80। காலை 10 மணி முதல், ஏழு நாட்கள், ரூ. 80\n`;
 for (let i = 0; i < 10; i++) {
-  const problemWith = sentenceChecker([sample.repeat(4)]);
+  const problemWith = sentenceChecker([sample, { page: sample.repeat(3), websites: ["b.co"] }]);
   // It ends with a line break, so there is always a next sentence.
   for (let rest = sample; rest; rest = rest.slice(firstSentence(rest))) problemWith(rest);
 }
@@ -604,7 +700,7 @@ for (let i = 0; i < 10; i++) {
  */
 export async function* checkedAnswer(
   text: AsyncIterable<string>,
-  sources: string[],
+  sources: Source[],
 ): AsyncGenerator<string, AnswerEnd, undefined> {
   const problemWith = sentenceChecker(sources);
   let waiting = "";

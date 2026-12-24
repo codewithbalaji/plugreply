@@ -57,14 +57,16 @@ const wordsIn = (text: string) =>
   new Set(text.toLowerCase().match(/[\p{L}\p{M}\p{N}]{3,}/gu) ?? []);
 
 /** The line of the business information that shares most words with the question, or NO_ANSWER. */
-function answerFrom(system: string, question: string): string {
-  // The block of packages/shared/src/prompt.ts. The rules name it once too, so the last one counts.
-  const block = system.slice(system.lastIndexOf("<business_info>\n") + 16);
+function answerFrom(message: string): string {
+  // The two blocks of packages/shared/src/prompt.ts.
+  const inside = (name: string) => message.split(`<${name}>\n`)[1]?.split(`\n</${name}>`)[0] ?? "";
+  const block = inside("business_info");
+  const question = inside("visitor_question");
   const asked = wordsIn(question);
   let best = "NO_ANSWER";
   let most = 0;
   for (const line of block.split("\n")) {
-    if (/^(?:Page: |<\/)/.test(line)) continue;
+    if (line.startsWith("Page: ")) continue;
     const shared = [...wordsIn(line)].filter((word) => asked.has(word)).length;
     if (shared > most) [best, most] = [line, shared];
   }
@@ -84,7 +86,7 @@ export function fakeAi(): LearnAi & AnswerAi {
       return htmlToMarkdown(only ? topAndBottom(text) : text);
     },
     async generateAnswer({ messages }) {
-      const text = answerFrom(messages[0]?.content ?? "", messages.at(-1)?.content ?? "");
+      const text = answerFrom(messages.at(-1)?.content ?? "");
       const letters = messages.reduce((sum, { content }) => sum + content.length, 0);
       async function* pieces() {
         for (let at = 0; at < text.length; at += 7) yield text.slice(at, at + 7);

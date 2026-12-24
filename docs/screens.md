@@ -518,7 +518,7 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Route: transactional email
 - Phase: 1 · Build plan phase 3
 - Features: #3 Add to your website
-- Shows: The website where the button was seen.
+- Shows: That the button is on “your website”, without its address: a bot can have up to 3, and we don’t know on which one the button was seen.
 - Main action: Open PlugReply
 - Data: alerts, bots.
 - Rules: Once for each bot, also after another website address. Waits until the bot has learned something.

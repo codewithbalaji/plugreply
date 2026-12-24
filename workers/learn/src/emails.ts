@@ -1,5 +1,4 @@
 import type { Alert } from "@plugreply/db/functions";
-import { websiteHost } from "@plugreply/shared/website";
 
 export type Email = { subject: string; html: string; text: string };
 
@@ -8,10 +7,10 @@ export function writeEmail(alert: Alert, appUrl: string): Email {
   // Signs that nobody sees can turn the words around. The two that are left join letters in Hindi and Malayalam.
   const name = alert.storeName.replace(/[^\P{Cf}\u200c\u200d]/gu, "").replace(/\s+/g, " ");
   if (alert.kind === "bot_live") {
-    const host = websiteHost(alert.websiteUrl)?.replace(/^www\./, "");
     return build({
       title: "Your bot is live",
-      words: `The chat button is on ${host ?? "your website"}. Visitors can now chat with the bot of ${name}.`,
+      // Never an address: the button works on up to 3, and we don't know on which one it was seen.
+      words: `The chat button is on your website. Visitors can now chat with the bot of ${name}.`,
       button: "Open PlugReply",
       link: `${appUrl}/app`,
     });

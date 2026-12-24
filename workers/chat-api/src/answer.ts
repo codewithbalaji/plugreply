@@ -154,6 +154,7 @@ export async function answerMessage(work: Work): Promise<void> {
       contact: { whatsapp: rules.whatsappNumber, email: rules.contactEmail },
       answerLanguage: begun.languages.some((language) => language !== "en") ? "visitor" : "english",
       pieces,
+      websites: [pass.origin],
       history,
       question,
     };
