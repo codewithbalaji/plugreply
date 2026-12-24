@@ -41,3 +41,4 @@ Who it is for, what it does, and the words we use.
 | 24 Dec 2026 | An owner can delete a chat once it has been quiet for 24 hours. The day’s AI limit counts the answers of the last 24 hours, so deleting newer chats would give free answers from everybody’s share. The enquiry stays | Balaji, with the plan for chats and enquiries |
 | 24 Dec 2026 | Against spam in the form: the human check that is there already, 5 tries per chat, and 100 new enquiries per bot in 24 hours. After that it says “Please try again later” | Balaji, with the plan for chats and enquiries |
 | 24 Dec 2026 | A chat where the visitor asked nothing and left no details isn’t shown, and is deleted after 2 days | Balaji, with the plan for chats and enquiries |
+| 24 Dec 2026 | A picture for the logo may have up to 10 MB, not 1 MB as the plan first said: phone photos have 3 to 8 MB, and only a tiny copy (128 × 128) leaves the owner’s phone | Orchestrator; Balaji was told |

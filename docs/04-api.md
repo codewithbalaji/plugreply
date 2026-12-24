@@ -330,7 +330,7 @@ type CheckoutResponse = { url: string }; // Dodo hosted checkout
 type PortalResponse = { url: string };
 ```
 
-Checkout passes `metadata.account_id`, the owner’s email and a return URL of `/app/plan?status=success`. The success page never changes the plan itself; it waits for the webhook and shows “Confirming your payment…” until the plan changes (Realtime on `accounts`), up to 2 minutes, then “This is taking longer than usual. We’ll email you when it’s done.” Yearly prices are open.
+Checkout passes `metadata.account_id`, the owner’s email and a return URL of `/app/plan?status=success`. The success page never changes the plan itself; it waits for the webhook and shows “Confirming your payment…” until the plan changes (the page keeps asking, without Supabase Realtime), up to 2 minutes, then “This is taking longer than usual. We’ll email you when it’s done.” Yearly prices are open.
 
 ### POST /api/webhooks/dodo
 

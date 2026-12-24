@@ -1,18 +1,29 @@
 # Phase 4, first piece: the look
 
-Status: **approved by Balaji on 24 Dec 2026, with the four designs and all eight suggestions** · Written 24 Dec 2026
+Status: **approved by Balaji on 24 Dec 2026, with the four designs and all eight suggestions** · Written 24 Dec 2026 · **All five pull requests are merged and on dev since 24 Dec 2026** (#35 window, #36 Look screen, #37 four designs, #38 setup step, #39 logo). Six of the seven goals below are proved. Balaji hasn't closed the phase yet
 
 **Goal:** the chat window looks like our design, and every owner picks one of four designs and gives it their own colour, name, words and logo.
 
 **Done when** (feature #4 in docs/planning.md):
 
-- [ ] The chat window matches the design in `design/system/components/ChatWindow`, on a phone and on a computer, light and dark
-- [ ] An owner picks one of four designs: Classic, Clean, Friendly or Bold. The button on the website changes with it
-- [ ] An owner changes the colour, the names, the words, the questions, the corner and light or dark. The preview shows each change at once
-- [ ] After Save, the website shows it within 60 seconds
-- [ ] Any colour can be read: the text on it is white or dark by itself, in each design, light and dark
-- [ ] A new owner sees "Make it yours" as step 2 of setup, with everything already filled in
-- [ ] An owner puts in their logo from a phone, and visitors see it
+- [x] The chat window matches the design in `design/system/components/ChatWindow`, on a phone and on a computer, light and dark. **By eye: #35 was looked at in both sizes, light and dark, Balaji saw the pictures of #35 and #37, and he has the new window on his own phone. No test compares it with the design. Product cards aren't in this piece**
+- [x] An owner picks one of four designs: Classic, Clean, Friendly or Bold. The button on the website changes with it. **`e2e/look.spec.ts`, computer and phone size, run 51562048584. On dev Balaji's bot is Friendly**
+- [x] An owner changes the colour, the names, the words, the questions, the corner and light or dark. The preview shows each change at once. **`bot/look/page.test.tsx` and `e2e/look.spec.ts`**
+- [x] After Save, the website shows it within 60 seconds. **`workers/chat-api/test/config.test.ts`, with a set clock. Balaji saw his saved look on his website; nobody timed it there**
+- [x] Any colour can be read: the text on it is white or dark by itself, in each design, light and dark. **`apps/widget/color.test.ts`, with about 4,000 colours**
+- [x] A new owner sees "Make it yours" as step 2 of setup, with everything already filled in. **`e2e/website.spec.ts`**
+- [ ] An owner puts in their logo from a phone, and visitors see it. **Only in the browser test, in phone size and with a store on GitHub's computer. Never yet on dev, with the real store, or from a real phone**
+
+### What is still open
+
+| What | Who |
+| --- | --- |
+| On dev, from your phone: Your bot, Look, "Choose a picture", Save. After a minute your website shows the logo | Balaji |
+| The chat and the Look screen on a real iPhone with Safari, in Firefox, with a screen reader, and with large letters set on the phone. "Tests" below also promises each design with large letters and with long Hindi and Tamil words: there is no such test | Balaji with real phones, an agent for the tests |
+| The ready-made button and window on a dark website: only the contrast is tested, nobody has looked | Balaji, one look |
+| On computers with wide scrollbars, a long Friendly chat shows a thin light strip beside the big hello. Known since #37 | An agent, when we polish |
+
+What must be done before real visitors is in [Before the first real shop](../docs/build-plan.md#before-the-first-real-shop).
 
 ## Decisions for Balaji
 

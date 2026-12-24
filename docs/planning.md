@@ -13,7 +13,7 @@ These five docs turn the research into a build plan for a plug-and-play AI chatb
 | First customers | Shopify and WooCommerce stores, India first | Niche research |
 | Launch scope | Phase 1 + phase 2, polished; agentic actions after launch | Your call |
 | AI approach | Own RAG: Workers AI for answers and embeddings, Supabase vector search | Your call |
-| Stack | Next.js on Cloudflare, Supabase (Postgres, pgvector, Auth), Workers, Workers AI, R2 | Your call + R&D |
+| Stack | Next.js on Cloudflare, Supabase (Postgres, pgvector, Auth, Storage), Workers, Workers AI | Your call + R&D |
 | Install | Script tag and a free WordPress.org plugin first; Shopify App Store app after launch | R&D |
 | Payments | Dodo Payments first; Razorpay after GST registration | R&D |
 | Product rule | Easy to use for non-technical owners, nothing fancy | Your words |
@@ -183,7 +183,7 @@ On a phone the menu sits at the bottom; on desktop it sits on the left.
 1. A round button in the chosen corner. Tapping it opens the window with the welcome message, 3 suggested questions and the line “Answers are by AI. Privacy policy”.
 2. The shopper asks. The answer comes word by word, with a small “From: Shipping policy” link under it.
 3. If the store’s information doesn’t cover the question, the bot says so and shows “Talk to the store” (WhatsApp) or “Leave a message”.
-4. The lead form appears when the owner’s rule says (start, after a few messages, or when the bot can’t answer), and the shopper can skip it unless the owner made it required.
+4. The lead form appears when the owner’s rule says (start, after a few messages, or when the bot can’t answer), and the shopper can always skip it.
 5. If the store has used all its messages this month, the window shows only the welcome and the contact options, never an error.
 6. On the free plan a small “Powered by” link sits at the bottom.
 
@@ -229,7 +229,7 @@ start learning\
 search, save chats, count usage\
 save chunks
 
-The dashboard uses Supabase with the owner’s own login (the line on the right), so row-level security applies; the two Workers use the Supabase secret key and always filter by bot. Cloudflare R2 holds PDFs and logos and isn’t drawn.
+The dashboard uses Supabase with the owner’s own login (the line on the right), so row-level security applies; the two Workers use the Supabase secret key and always filter by bot. Supabase Storage holds PDFs and logos and isn’t drawn.
 
 ### Parts
 
@@ -241,7 +241,7 @@ The dashboard uses Supabase with the owner’s own login (the line on the right)
 | Chat API | Cloudflare Worker | Checks the bot, website and limits; searches; streams the answer |
 | Learning worker | Cloudflare Worker + Queue (check the free plan’s daily limit) | Reads sitemaps, pages and PDFs; chunks and embeds them |
 | Database | Supabase Postgres + pgvector, Auth, row-level security | All data, vector and keyword search, usage counters |
-| Files | Cloudflare R2 | PDFs, logos, backups |
+| Files | Supabase Storage | PDFs and logos. Where backups go is decided in phase 6 |
 | AI | Workers AI: Gemma 4 26B-A4B (answers), bge-m3 (embeddings, 1,024 dims), toMarkdown | Answers, embeddings, page and PDF to text |
 | Payments | Dodo Payments checkout + webhooks | Subscriptions, invoices, GST |
 | Email | A free sending tier (open question) | Sign-in, alerts, daily summary |

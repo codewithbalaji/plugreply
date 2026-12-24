@@ -21,7 +21,7 @@ All free. Each signs up with the PlugReply business email, kept separate from an
 | Service | Used for | When |
 | --- | --- | --- |
 | GitHub | Repo, CI, backups workflow | Phase 0 |
-| Cloudflare | Workers, Queues, Workers AI, R2, Turnstile, DNS | Phase 0 |
+| Cloudflare | Workers, Queues, Workers AI, Turnstile, DNS | Phase 0 |
 | Supabase | Two projects | Phase 0 (dev), phase 6 (prod) |
 | Resend (suggested, open) | Sign-in and alert emails | Phase 1 |
 | Dodo Payments | Test mode first, live at paid launch | Phase 5 (test), phase 8 (live: needs KYC) |
@@ -49,7 +49,6 @@ Every value is read through a zod-checked `env` object in each app; a missing va
 | `DODO_ENV` (`test_mode` or `live_mode`) | ✓ |  |  | No |
 | `RESEND_API_KEY` |  |  | ✓ | Yes |
 | `EMAIL_FROM` |  |  | ✓ | No |
-| `PUBLIC_FILES_URL` (from phase 4) | ✓ | ✓ |  | No |
 | `APP_URL` | ✓ | ✓ | ✓ | No |
 | `NEXT_PUBLIC_CHAT_URL` (dashboard pages), `CHAT_URL` (chat API, and the dashboard’s for its security header) | ✓ | ✓ |  | No |
 | `APP_ENV` (`local`, `dev` or `prod`) | ✓ | ✓ | ✓ | No |

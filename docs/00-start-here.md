@@ -99,14 +99,14 @@ They are in [decisions/](decisions/README.md), one file per topic.
 | When to buy `plugreply.com` (costs money). Until then `plugreply.bkads.in` is used, for emails too. Move before real businesses add the chat button, because their website holds our chat address | Phase 6 | Balaji |
 | Should a visitor’s left message reach Free owners by email? Planning feature 13 says yes, the product spec says no | Phase 7 | Balaji |
 | Answer model: Gemma 4 won the short round and stays on dev. Final after the full round, when people have read the Hindi and Tamil answers | Before the first real shop | Balaji, after the full round |
-| What phase 3 left open: all in one list, [Before the first real shop](build-plan.md#before-the-first-real-shop) | Phase 6 | Balaji |
+| What phases 3 and 4 left open: all in one list, [Before the first real shop](build-plan.md#before-the-first-real-shop) | Phase 6 | Balaji |
 | Stay on the free 10 ms CPU limit, or spend $5 a month on Workers Paid. The learning worker goes over it in most runs (23 Dec 2026: pages 11 to 14 ms in the middle, a big PDF 200), and the dashboard’s slowest 1% took 172 ms (22 Dec). No errors yet, but Cloudflare promises that only for now and then | Before real owners use it | Balaji, after a measurement of where the time goes |
 | What phase 2 left open: Shopify, shared space, old Tamil fonts, and a bot that moves to a new address. All in [the phase 2 plan](../plans/phase-2-teach-the-bot.md), “What stays open after phase 2” | Each has its own date there | Balaji |
 | Supabase region on the free plan (Mumbai or Singapore) | Phase 0 | At setup |
 
 ## Assumptions in these docs
 
-- The domain `plugreply.com` with `chat.` and `files.` subdomains; `plugreply.bkads.in` until bought.
+- The domain `plugreply.com` with a `chat.` subdomain; `plugreply.bkads.in` until bought.
 - Dodo’s subscription status values (the event names were checked on 22 Dec 2026).
 - The not-found similarity threshold of 0.5: kept after the first search score (22 Dec 2026), to check again on real websites.
 - Rate limit numbers, FAQ limits, 3-day payment grace, manual relearn once an hour.

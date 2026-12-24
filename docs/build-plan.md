@@ -137,13 +137,13 @@ Build PlugReply in 10 phases, each ending in something you can click and test, a
 
 ## Phase 4: Owner dashboard
 
+**State:** everything is merged and on dev since 24 Dec 2026 (#35 to #39, #41 and #42). Not yet closed by Balaji. What is proved, with what, and what is still open: [the look](../plans/phase-4-look.md) and [chats and enquiries](../plans/phase-4-chats-and-leads.md).
+
 **Goal:** the owner can make the bot look like their business, read every chat, and collect leads.
 
 **Features:** #4 make it yours, #6 chats, #7 leads.
 
-**First piece: the look** (Balaji, 24 Dec 2026). [The plan](../plans/phase-4-look.md) was approved the same day. The chat window comes closer to the design ([ChatWindow](../design/system/components/ChatWindow/README.md), [ChatLauncher](../design/system/components/ChatLauncher/README.md)), and owners choose its colour and look themselves. Missing today against the design:
-
-- the business’s logo in the header
+**First piece: the look** (Balaji, 24 Dec 2026). [The plan](../plans/phase-4-look.md) was approved the same day. The chat window comes closer to the design ([ChatWindow](../design/system/components/ChatWindow/README.md), [ChatLauncher](../design/system/components/ChatLauncher/README.md)), and owners choose its colour, logo and look themselves. All of it is built; product cards aren’t part of it.
 
 **Decided with the plan:** the owner chooses light or dark for the chat window, and one of four designs ([decisions](decisions/product.md)). The screen for both is built, with the colour, the logo, the names, the words, the questions and the corner ([01-product.md](01-product.md)). Step 2 of setup has the same form, shorter, without the logo.
 
@@ -229,13 +229,18 @@ The one list of what must be done before a real business of any kind uses the bo
 - [ ] A new owner’s first answer within 5 minutes of typing the address
 - [ ] The “Your bot is ready” email on dev
 - [ ] The page’s speed score (Lighthouse) drops by at most 2 points
+- [ ] A logo, chosen on a phone and seen by a visitor on dev. So far only in the browser test, with a store on GitHub’s computer
+- [ ] The file with enquiries, opened in Excel and in Google Sheets, with a Hindi and a Tamil name
+- [ ] A new chat shows in Chats within 5 seconds, on dev
+- [ ] The chat and the owner’s screens on a real iPhone with Safari, in Firefox, with a screen reader, and with large letters set on the phone
 
 **Ready for real visitors**
 
-- [ ] The nightly clean-up of old chats (phase 4)
-- [ ] The privacy page that the chat window links to
+- [ ] The nightly clean-up, seen deleting old chats on dev. It is built, and runs at 3:00 at night from 25 Dec 2026; the first real chats are 14 days old around 7 Jan 2027
+- [ ] The privacy page, and the link to it in the chat window. Neither is built
 - [ ] Deleting a bot or an account, with its own small plan ([decisions](decisions/how-we-work.md))
 - [ ] Someone who knows the law answers two questions about enquiries: visitors under 18, whose parents must say yes (at a coaching centre, for example), and keeping an enquiry until the owner deletes it
+- [ ] Balaji decides whether owners get an email about a new enquiry already in the beta. It is planned for phase 7; until then they must open PlugReply to see one
 - [ ] Our own domain in place of `bkads.in`, because every website keeps our chat address
 - [ ] The hidden test page is taken off `bkads.in`
 
