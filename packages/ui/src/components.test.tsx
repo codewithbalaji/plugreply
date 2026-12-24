@@ -7,6 +7,7 @@ import { Checkbox } from "./checkbox";
 import { EmptyState } from "./empty-state";
 import { Modal } from "./modal";
 import { Progress } from "./progress";
+import { Radio } from "./radio";
 import { Tabs } from "./tabs";
 import { TextArea, TextInput } from "./text-input";
 
@@ -52,6 +53,18 @@ test("a box is ticked by its words too, and says what is wrong", () => {
   expect(screen.getByRole("alert").textContent).toBe("Please tick the box.");
   fireEvent.click(screen.getByText("I agree"));
   expect((box as HTMLInputElement).checked).toBe(true);
+});
+
+test("a choice is made by its words too", () => {
+  const choose = vi.fn();
+  render(
+    <Radio name="tone" about="Polite" onChange={choose}>
+      Formal
+    </Radio>,
+  );
+  expect(screen.getByRole("radio", { name: /^Formal/ }).getAttribute("name")).toBe("tone");
+  fireEvent.click(screen.getByText("Polite"));
+  expect(choose).toHaveBeenCalledOnce();
 });
 
 const tabs = ["Pages", "PDFs", "Answers"].map((name) => ({ id: name, name }));
