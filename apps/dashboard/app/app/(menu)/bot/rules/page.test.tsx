@@ -92,7 +92,10 @@ test("while loading it says so, and when that fails the owner can try again", as
   );
   await screen.findByRole("heading", { name: "How your bot answers" });
   expect(screen.getByRole("status").textContent).toBe("One moment…");
-  expect(read.mock.lastCall && step(read.mock.lastCall[0], "abortSignal")).toBeDefined(); // never forever
+  // Never forever. The heading can be there before the page asks.
+  await waitFor(() =>
+    expect(read.mock.lastCall && step(read.mock.lastCall[0], "abortSignal")).toBeDefined(),
+  );
   fail({ error: {} });
   expect((await screen.findByRole("alert")).textContent).toBe(
     "We couldn't load this. Check your internet and try again.",
