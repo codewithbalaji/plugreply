@@ -153,7 +153,7 @@ The dashboard has 5 places in its menu (Home, Chats, Leads, Your bot, Settings),
 1. **Sign up.** “Start free” with Google or email. No card asked for.
 2. **Step 1 of 3: Your website.** One box: “What’s your website address?” The bot starts learning straight away and a progress bar shows “Reading your pages: 42 of 120”.
    - If the address doesn’t open: “We couldn’t open this website. Check the address, or add your information as FAQs instead.”
-3. **Step 2 of 3: Make it yours.** Bot name (defaults to the store’s name), colour (picked from the site’s logo if possible), welcome message (filled in). The live preview sits beside the form on desktop and above it on a phone, and the owner can type a test question once learning finishes.
+3. **Step 2 of 3: Make it yours.** Bot name (defaults to the store’s name), colour (one of 8, or their own; not taken from the logo for now), welcome message (filled in). The live preview sits beside the form on desktop and above it on a phone, and the owner can type a test question once learning finishes.
 4. **Step 3 of 3: Add to your website.** Three big buttons: Shopify, WordPress, Other.
    - Shopify: 4 numbered steps with screenshots for adding the code to the theme, plus a 1-minute video.
    - WordPress: “Install our plugin, then paste this key.”

@@ -17,3 +17,6 @@ export function textOn(color: string): "#FFFFFF" | "#000000" {
   const light = 0.2126 * part(1) + 0.7152 * part(3) + 0.0722 * part(5);
   return 1.05 / (light + 0.05) >= 4.5 ? "#FFFFFF" : "#000000";
 }
+
+/** The first so many letters, counted as zod and the database do. Never half an emoji, as slice would leave. */
+export const cut = (text: string, max: number): string => Array.from(text).slice(0, max).join("");

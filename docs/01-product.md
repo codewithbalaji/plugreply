@@ -70,7 +70,7 @@ Every owner screen sits under `/app`. Names match the features list and the prot
 | One chat | `/app/chats/[id]` | Chats (#6) | Full transcript, enquiry and handover details |
 | Enquiries | `/app/leads` | Leads (#7) | Names and numbers, download |
 | Your bot: What it knows | `/app/bot/knows` | Teach (#2) | Pages, PDFs, answers, learn again |
-| Your bot: Look | `/app/bot/look` | Make it yours (#4) | Colour, logo, welcome, position |
+| Your bot: Look | `/app/bot/look` | Make it yours (#4) | Colour, names, words, questions, corner, light or dark. The logo comes later |
 | Your bot: Rules | `/app/bot/rules` | Bot rules (#5), Talk to a person (#13), Leads (#7), Hindi and Tamil (#11) | How it talks, what it avoids, contact options |
 | Your bot: Add to website | `/app/bot/install` | Add to website (#3) | The line, steps for each kind of website, website addresses |
 | Your bot: Try your bot | `/app/bot/try` | Teach (#2), Bot rules (#5) | A chat with their own bot, before or after it is on the website |
@@ -81,7 +81,7 @@ Every owner screen sits under `/app`. Names match the features list and the prot
 
 With more than one bot (Growth plan), a bot switcher sits at the top of the menu and every `/app/bot/*`, Chats, Enquiries and Reports screen shows the selected bot; the choice is kept in the URL as `?bot=<botId>` so links can be shared. Starter and Free never see the switcher.
 
-A chat window preview (the real widget in an iframe with `?preview=1`) sits beside Look and Rules on wide screens and behind a Preview button on phones.
+A chat window preview (the real widget in an iframe with `?preview=1`) sits beside Look on wide screens and above it on phones. Rules doesn’t have one yet.
 
 ## Flows
 
@@ -90,7 +90,7 @@ A chat window preview (the real widget in an iframe with `?preview=1`) sits besi
 1. Landing, Start free.
 2. Sign in: Google, or email link. A new email gets an account on the free plan (no separate sign-up page).
 3. Setup step 1, “Your website”: the website address, and a box to tick: “This is my website, or I’m allowed to use it for my bot.” Next starts learning in the background and takes the business’s name from the website.
-4. Setup step 2, “Look”: bot name, colour (from the business’s logo if found, else PlugReply teal), welcome message, all filled in, Next. Learning progress shows at the top: “Reading your website: 34 of 50 pages”.
+4. Setup step 2, “Look”: bot name, colour (PlugReply teal, or one of 7 others, or their own), welcome message, all filled in, Next. Learning progress shows at the top: “Reading your website: 34 of 50 pages”.
 5. Setup step 3, “Add to website”: one line to copy, and three tabs, Shopify, WordPress, Other. Each has numbered steps (screenshots come later). “I’ll do this later” goes to Home.
 6. Home shows “Add your bot to your website” until the config endpoint sees it, then “Your bot is live”.
 
@@ -134,7 +134,7 @@ All limits live in `packages/shared/src/limits.ts`; plan numbers come from the `
 | Field | Default | Check |
 | --- | --- | --- |
 | Business name | From the website’s title | Up to 60 characters; used in the consent line and emails, and its first letters stand in the chat window while there is no logo |
-| Colour | Colour from the business’s logo if found, else `#0F766E` | Hex; if the text on it fails 4.5:1 contrast, white or dark text is picked automatically |
+| Colour | Teal, `#0F766E` | One of 8 ready colours (Teal, Green, Blue, Purple, Pink, Red, Yellow, Black), or “My own colour”: picked, or typed as a code. The text on it is white, or black where white fails 4.5:1 contrast |
 | Logo | None (the first letters of the business) | PNG, JPEG or WebP, up to 1 MB, shown at 40 px |
 | Bot name | Business name + “ Help”, cut to fit | 2 to 40 characters |
 | Welcome message | “Hi! How can I help you?” | Up to 200 characters |
@@ -284,4 +284,4 @@ The launch goals: half of sign-ups reach `bot_live` within a day, and three in f
 - “Powered by PlugReply” removal on Starter and Growth follows the plans table in the database doc.
 - Sender address `hello@plugreply.com` assumes the domain is bought.
 - Known gap: a website address in Hindi, Tamil or another Indian script shows as `xn--…` on our screens, as browsers send it. It works. Turning it back into letters needs a decoder or a package.
-- Colour taken from the business’s logo is a nice-to-have; drop it if it costs more than a day.
+- The colour isn’t taken from the business’s logo for now (Balaji, 24 Dec 2026): tapping one takes 2 seconds.

@@ -19,6 +19,24 @@ export const botLook = z.object({
 });
 export type BotLook = z.infer<typeof botLook>;
 
+/** bots.name and bots.store_name. The table has the same limits. */
+export const botNames = {
+  name: text(limits.botName).min(2, "Use 2 letters or more."),
+  storeName: text(limits.storeName),
+};
+
+/** The colours an owner can tap. Any other one is "My own colour". */
+export const lookColors = [
+  { name: "Teal", color: "#0F766E" },
+  { name: "Green", color: "#15803D" },
+  { name: "Blue", color: "#1D4ED8" },
+  { name: "Purple", color: "#7E22CE" },
+  { name: "Pink", color: "#BE185D" },
+  { name: "Red", color: "#B91C1C" },
+  { name: "Yellow", color: "#FACC15" },
+  { name: "Black", color: "#111827" },
+];
+
 export const defaultLook: BotLook = {
   color: "#0F766E",
   logoUrl: null,

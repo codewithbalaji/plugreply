@@ -2,6 +2,7 @@ import { limits } from "@plugreply/shared/limits";
 import type { BotRules } from "@plugreply/shared/schemas/bot-settings";
 import { Button } from "@plugreply/ui/button";
 import { Card } from "@plugreply/ui/card";
+import { Radio } from "@plugreply/ui/radio";
 import { TextArea, TextInput } from "@plugreply/ui/text-input";
 import { Lock, Trash2 } from "lucide-react";
 import { type FormEvent, useEffect, useRef, useState } from "react";
@@ -135,19 +136,15 @@ export function RulesForm({ botId, start }: { botId: string; start: BotRules }) 
           <fieldset className="min-w-0">
             <legend className="text-label">How it talks</legend>
             {tones.map(({ id, name, about }) => (
-              <label key={id} className="flex min-h-12 cursor-pointer items-center gap-3 py-1.5">
-                <input
-                  type="radio"
-                  name="tone"
-                  checked={typed.tone === id}
-                  onChange={() => change("tone", { tone: id })}
-                  className="size-6 shrink-0 cursor-pointer rounded-full accent-action outline-none focus-visible:shadow-focus"
-                />
-                <span>
-                  {name}
-                  <span className="block text-small text-ink-muted">{about}</span>
-                </span>
-              </label>
+              <Radio
+                key={id}
+                name="tone"
+                about={about}
+                checked={typed.tone === id}
+                onChange={() => change("tone", { tone: id })}
+              >
+                {name}
+              </Radio>
             ))}
           </fieldset>
 

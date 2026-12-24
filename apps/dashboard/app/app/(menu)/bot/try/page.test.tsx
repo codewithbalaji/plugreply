@@ -75,6 +75,7 @@ test("the real chat window opens as a try-out, with the owner's sign-in and the 
       v: 1,
       pageUrl: `${location.origin}/`,
       open: false,
+      fresh: false, // the owner can go on with it after a look at another screen
       accessToken: "first",
       config: {
         name: "A Help",
@@ -136,6 +137,7 @@ test("a new sign-in goes to the window, so a long try-out goes on", async () => 
   await say("pr:hello");
   tell("SIGNED_IN", { access_token: "same" });
   tell("TOKEN_REFRESHED", { access_token: "second" });
+  await pass();
   expect(told).toHaveBeenCalledTimes(2);
   expect(told.mock.lastCall).toMatchObject([
     { type: "pr:init", accessToken: "second" },

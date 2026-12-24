@@ -20,6 +20,8 @@ type Options = {
   origin: string;
   /** An owner tries the bot in the dashboard. The sign-in takes the place of the human check. */
   tryOut: boolean;
+  /** Neither goes on with an earlier chat nor is remembered: the preview always begins with the welcome. */
+  fresh: boolean;
   humanCheck: () => Promise<string>;
   changed: () => void;
 };
@@ -71,7 +73,7 @@ export class Chat {
     this.#options = options;
     // An owner's try-out never goes on with a real chat.
     this.#place = `plugreply:${options.tryOut ? "try:" : ""}${options.publicKey}`;
-    this.#memory = recall(this.#place);
+    this.#memory = options.fresh ? { visitorId: newId() } : recall(this.#place);
   }
 
   /** Gets the pass before the first question, so that one is answered sooner. */
@@ -119,7 +121,7 @@ export class Chat {
 
   #remember(conversationId: string | undefined) {
     this.#memory = { ...this.#memory, conversationId, at: Date.now() };
-    remember(this.#place, this.#memory);
+    if (!this.#options.fresh) remember(this.#place, this.#memory);
   }
 
   #getPass(): Promise<string> {

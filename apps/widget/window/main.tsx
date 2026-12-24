@@ -1,5 +1,5 @@
+import { textOn } from "@plugreply/shared/color";
 import { render } from "preact";
-import { textOn } from "../color";
 import type { FromWindow } from "../messages";
 import { App, composing } from "./app";
 import { Chat } from "./chat";
@@ -52,7 +52,8 @@ function start(root: HTMLElement) {
     const init = readInit(event.data, event.origin);
     if (!init) return;
     origin = event.origin;
-    look = init.look;
+    // A look that isn't saved yet comes only in a try-out. A real chat keeps the one it began with.
+    if (tryOut || !look) look = init.look;
     paint();
     if (init.open) opens++;
     page.style.setProperty("--bot", look.color);
@@ -62,6 +63,7 @@ function start(root: HTMLElement) {
       publicKey,
       origin,
       tryOut,
+      fresh: tryOut && init.fresh,
       changed: draw,
       humanCheck: () => humanCheck(humanBox.current as HTMLDivElement, turnstile),
     });

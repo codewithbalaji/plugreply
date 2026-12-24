@@ -1,0 +1,123 @@
+import { once } from "node:events";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
+import { expect, test } from "@playwright/test";
+import { checkScreen, direct, newOwner, openChat, visitor, watchForBlocked } from "./helpers";
+
+const pink = "rgb(190, 24, 93)";
+
+test("an owner changes the colour and the name, and a visitor sees both", async ({ browser }, {
+  project,
+}) => {
+  test.setTimeout(240_000);
+  const page = await newOwner(browser);
+  const nothingBlocked = watchForBlocked(page);
+  // Straight in the database: this screen needs a bot, not a website that was read.
+  const [account] = (await direct(page, "accounts?select=id")).body;
+  const bot = {
+    account_id: account.id,
+    name: "Look Help",
+    store_name: "Asha Sarees",
+    website_url: "https://look.example",
+    allowed_domains: ["look.example"],
+    look: { later: { kept: true } },
+  };
+  const made = await direct(page, "bots", { method: "POST", body: bot });
+  expect(made.status).toBe(201);
+  const { id, public_key: publicKey } = made.body[0];
+  const path = `bots?id=eq.${id}`;
+  const saved = async () => (await direct(page, `${path}&select=name,store_name,look`)).body[0];
+
+  await page.goto("/app/bot");
+  await page.getByRole("link", { name: "Look", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Look" })).toBeVisible();
+  const preview = page.locator("iframe[title='Preview of your chat']").contentFrame();
+  await expect(preview.getByRole("heading", { name: "Look Help" })).toBeVisible({
+    timeout: 20_000,
+  });
+  await expect(page.getByText(/hasn't learned anything yet/)).toBeVisible();
+  await checkScreen(page, "look", project.name);
+
+  // The preview follows, in the same window: what stands in its box stays.
+  await preview.getByLabel("Type your question").fill("half a question");
+  await page.getByText("Pink", { exact: true }).click();
+  await expect(preview.locator("header")).toHaveCSS("background-color", pink);
+  await page.getByLabel("Bot name").fill("Asha");
+  await expect(preview.getByRole("heading", { name: "Asha", exact: true })).toBeVisible();
+  await expect(page.getByLabel("Bot name")).toBeFocused();
+  await expect(preview.getByLabel("Type your question")).toHaveValue("half a question");
+  await page.getByLabel("Text on the button").fill("Ask us");
+  await expect(
+    page.getByRole("img", { name: "The button on your website: Pink, “Ask us”, bottom right" }),
+  ).toBeVisible();
+  expect((await saved()).name).toBe("Look Help");
+
+  await page.getByText("My own colour", { exact: true }).click();
+  await page.getByLabel("Colour code").fill("pink");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByLabel("Colour code")).toBeFocused();
+  await checkScreen(page, "look-error", project.name);
+  for (const part of await page
+    .locator("main")
+    .locator("label:has(input[type=radio]), input:not([type=radio]), textarea, button")
+    .all()) {
+    expect((await part.boundingBox())?.height, await part.innerHTML()).toBeGreaterThanOrEqual(48);
+  }
+
+  await page.getByText("Pink", { exact: true }).click();
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("Saved. Your website shows it within a minute.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Save" })).toBeFocused();
+  await checkScreen(page, "look-saved", project.name);
+  const now = await saved();
+  expect(now).toMatchObject({
+    name: "Asha",
+    store_name: "Asha Sarees",
+    look: { color: "#BE185D", buttonText: "Ask us", later: { kept: true } },
+  });
+
+  // The owner's website. The chat worker on this computer knows it as localhost.
+  const site = createServer((_, response) => {
+    response.setHeader("content-type", "text/html; charset=utf-8");
+    const phone = '<meta name="viewport" content="width=device-width">';
+    const script = `<script src="http://localhost:8787/v1/loader.js" data-bot="${publicKey}" async></script>`;
+    response.end(`<!doctype html>${phone}<title>Asha Sarees</title><h1>Asha Sarees</h1>${script}`);
+  }).listen(0);
+  try {
+    await once(site, "listening");
+    const guest = await visitor(browser);
+    await guest.goto(`http://localhost:${(site.address() as AddressInfo).port}/`);
+    const button = guest.getByRole("button", { name: "Open chat: Ask us" });
+    await expect(button).toHaveCSS("background-color", pink);
+    const chat = await openChat(guest);
+    await expect(chat.getByRole("heading", { name: "Asha", exact: true })).toBeVisible();
+    await expect(chat.locator("header")).toHaveCSS("background-color", pink);
+    await guest.screenshot({ path: `e2e/screens/${project.name}-look-visitor.png` });
+  } finally {
+    site.close();
+    site.closeAllConnections();
+  }
+
+  // Another phone of the same owner saves while this screen is open.
+  const blue = { ...now.look, color: "#1D4ED8" };
+  await direct(page, path, { method: "PATCH", body: { look: blue } });
+  await page.getByLabel("Bot name").fill("Mine");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText(/^This was changed somewhere else/)).toBeVisible();
+  expect(await saved()).toEqual({ ...now, look: blue });
+  await checkScreen(page, "look-changed", project.name);
+  await page.getByRole("button", { name: "Show what is saved now" }).click();
+  await expect(page.getByRole("radio", { name: "Blue" })).toBeChecked();
+  await expect(page.getByLabel("Bot name")).toHaveValue("Asha");
+
+  // The other screens have the new name without loading the page again.
+  await page.getByRole("link", { name: "Your bot", exact: true }).click();
+  await expect(page.getByRole("definition").filter({ hasText: /^Asha$/ })).toBeVisible();
+
+  // Another owner, calling the Supabase API directly with their own sign-in
+  const other = await newOwner(browser);
+  const change = { method: "PATCH", body: { name: "Evil", look: {} } };
+  expect((await direct(other, path, change)).body).toEqual([]);
+  expect((await saved()).name).toBe("Asha");
+  nothingBlocked();
+});

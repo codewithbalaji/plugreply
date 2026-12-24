@@ -1,6 +1,6 @@
+import { cut, safeColor, safeTheme } from "@plugreply/shared/color";
 import { words } from "@plugreply/shared/i18n/en";
 import { limits } from "@plugreply/shared/limits";
-import { safeColor, safeTheme } from "../color";
 import { firstLetters } from "./letters";
 
 /** What the window needs from the bot's config. */
@@ -15,13 +15,19 @@ export type Look = {
   poweredBy: boolean;
 };
 
-export type Init = { pageUrl: string; open: boolean; look: Look; accessToken: string | undefined };
+export type Init = {
+  pageUrl: string;
+  open: boolean;
+  fresh: boolean;
+  look: Look;
+  accessToken: string | undefined;
+};
 
 type Unknown = Record<string, unknown>;
 const object = (value: unknown): Unknown =>
   typeof value === "object" && value !== null ? (value as Unknown) : {};
 const text = (value: unknown, max: number) =>
-  typeof value === "string" ? value.trim().slice(0, max) : "";
+  typeof value === "string" ? cut(value.trim(), max) : "";
 
 /** The website's page sends this, not our server: whatever is wrong becomes the ready-made value. */
 export function readInit(data: unknown, origin: string): Init | null {
@@ -35,6 +41,7 @@ export function readInit(data: unknown, origin: string): Init | null {
   return {
     pageUrl: pageUrl.startsWith(`${origin}/`) ? pageUrl : `${origin}/`,
     open: message.open === true,
+    fresh: message.fresh === true,
     accessToken: typeof message.accessToken === "string" ? message.accessToken : undefined,
     look: {
       name,

@@ -164,7 +164,7 @@ The nightly database backup and the dev project’s keep-alive ping run as GitHu
 
 ### 8. Settings reach the website
 
-Owner edits in the dashboard write straight to `bots` through RLS. The config endpoint is cached for 60 seconds, the visitor’s browser included, so a saved change shows on the website within a minute; the bot’s rules are read again for each question. “Try your bot” is the same chat window with the saved settings; showing unsaved ones comes with the look screen (phase 4).
+Owner edits in the dashboard write straight to `bots` through RLS. The config endpoint is cached for 60 seconds, the visitor’s browser included, so a saved change shows on the website within a minute; the bot’s rules are read again for each question. “Try your bot” is the same chat window with the saved settings. The preview in Look is that window too, with the look that isn’t saved yet.
 
 ## Key decisions
 

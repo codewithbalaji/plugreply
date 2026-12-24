@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { act, fireEvent, screen, waitFor } from "@testing-library/preact";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
@@ -176,9 +177,9 @@ test("the header has the first letters of the business, the name and our line", 
   expect(instant()).not.toBeNull();
   // The mark is only a picture: a screen reader reads the name.
   screen.getByRole("heading", { name: "Kaveri Help" });
-  await say(init({ config: { ...config, storeName: undefined } }));
+  await open(init({ config: { ...config, storeName: undefined } }));
   expect(mark()).toBe("KH");
-  await say(init({ config: { ...config, name: "!!!", storeName: "***" } }));
+  await open(init({ config: { ...config, name: "!!!", storeName: "***" } }));
   expect(mark()).toBe("");
   expect(document.querySelector("header [aria-hidden=true] svg")).not.toBeNull();
 });
@@ -882,6 +883,171 @@ test("a try-out uses the owner's sign-in in place of the human check, and has no
   await ask("Delivery?");
   await screen.findByText("In 3 days.");
   expect(session.mock.calls[1]?.[1].authorization).toBe("Bearer owner-2");
+});
+
+const changed = {
+  ...config,
+  name: "Kaveri Friend",
+  look: { color: "#BE185D", theme: "dark" },
+  welcome: "Namaste!",
+  suggestedQuestions: ["Do you ship to Pune?"],
+};
+const looks = () => ({
+  name: screen.getByRole("heading").textContent,
+  color: document.documentElement.style.getPropertyValue("--bot"),
+  theme: document.documentElement.dataset.theme,
+});
+const before = { name: "Kaveri Help", color: "#FFE600", theme: "light" };
+
+test("a try-out shows a look that isn't saved yet, and the chat, the cursor and the pass stay", async () => {
+  await load("true");
+  await say(init({ open: false, accessToken: "owner" }));
+  expect(looks()).toEqual(before);
+  await ask("Delivery?");
+  await screen.findByText("In 3 days.");
+  type("half a quest");
+  const elsewhere = document.body.appendChild(document.createElement("button"));
+  elsewhere.focus();
+  screen.getByRole("log").scrollTop = 7;
+  const scroll = vi.spyOn(screen.getByRole("log"), "scrollTop", "set");
+  await say(init({ open: false, accessToken: "owner", config: changed }));
+  expect(looks()).toEqual({ name: "Kaveri Friend", color: "#BE185D", theme: "dark" });
+  screen.getByText("Namaste!");
+  screen.getByText("In 3 days.");
+  expect(box().value).toBe("half a quest");
+  expect(document.activeElement).toBe(elsewhere);
+  expect(scroll).not.toHaveBeenCalled();
+  expect(session).toHaveBeenCalledOnce();
+});
+
+test("each value of a look that isn't saved yet is checked too", async () => {
+  await load("true");
+  await say(init({ open: false }));
+  const look = { color: "red;background:url(https://evil.example)", theme: "<b>" };
+  const name = `<img src=x onerror=alert(1)>${"😀".repeat(40)}`;
+  await say(init({ open: false, config: { ...changed, look, name, suggestedQuestions: "x" } }));
+  expect(looks()).toEqual({
+    name: `<img src=x onerror=alert(1)>${"😀".repeat(12)}`, // 40 letters, no half emoji
+    color: "#0F766E",
+    theme: "light",
+  });
+  expect(document.querySelector("img")).toBeNull();
+});
+
+test("in a try-out, another page or another frame can't change the look", async () => {
+  await load("true");
+  const other = document.body.appendChild(document.createElement("iframe")).contentWindow;
+  await say(init({ open: false }), site, other); // the right address, but not the page around us
+  expect(screen.queryByRole("heading")).toBeNull();
+  await say(init({ open: false }));
+  await say(init({ open: false, config: changed }), "https://evil.example");
+  await say(init({ open: false, config: changed }), `${site}.evil.example`);
+  await say(init({ open: false, config: changed }), site, other);
+  expect(looks()).toEqual(before);
+});
+
+/** Where the log was scrolled to. jsdom draws nothing, so every log is 900 high here. */
+function watchScroll() {
+  const to: number[] = [];
+  vi.spyOn(Element.prototype, "scrollHeight", "get").mockReturnValue(900);
+  vi.spyOn(Element.prototype, "scrollTop", "set").mockImplementation((top) => void to.push(top));
+  return to;
+}
+
+test("a new chat stays at the start of the welcome, until there is something new at the end", async () => {
+  const scrolled = watchScroll();
+  await open();
+  await waitFor(() => expect(session).toHaveBeenCalled());
+  await pass(100); // the pass is there, with no earlier messages
+  expect(scrolled).toEqual([]);
+  messages.mockImplementation(() => new Promise(() => {}));
+  await ask("Delivery?");
+  await pass(350);
+  screen.getByRole("img", { name: "Writing an answer" });
+  expect(new Set(scrolled)).toEqual(new Set([900]));
+});
+
+test("a new chat after a full one begins at its start again", async () => {
+  const scrolled = watchScroll();
+  messages.mockResolvedValueOnce(refuse(409, "CHAT_TOO_LONG"));
+  await open();
+  await ask("Number 31");
+  await screen.findByText("This chat is full. Start a new chat to keep going.");
+  expect(scrolled.at(-1)).toBe(900);
+  fireEvent.click(screen.getByRole("button", { name: "Start a new chat" }));
+  await waitFor(() => expect(session).toHaveBeenCalledTimes(2));
+  await pass(100);
+  expect(scrolled.at(-1)).toBe(0);
+});
+
+test("a visitor who comes back sees the last message", async () => {
+  const scrolled = watchScroll();
+  session.mockImplementation(resumed);
+  await open();
+  await screen.findByText("Old answer");
+  expect(scrolled.at(-1)).toBe(900);
+});
+
+test("a problem before the first question scrolls into view, and so does being offline", async () => {
+  const scrolled = watchScroll();
+  session.mockResolvedValue(refuse(404, "BOT_NOT_FOUND"));
+  await open();
+  await screen.findByText("This chat isn’t available right now.");
+  expect(scrolled).toEqual([900]);
+
+  scrolled.length = 0;
+  session.mockResolvedValue(
+    Response.json({ token: "pass-1", expiresAt: "", conversationId: chatId, history: [] }),
+  );
+  await open();
+  expect(scrolled).toEqual([]);
+  online = false;
+  act(() => void window.dispatchEvent(new Event("offline")));
+  expect(scrolled).toEqual([900]);
+});
+
+test("only in a try-out the page behind scrolls on, so an owner reaches the form below the preview", () => {
+  const css = readFileSync(`${import.meta.dirname}/window.css`, "utf8");
+  const rules = [...css.matchAll(/^(.*) \{[^}]*overscroll-behavior: (\w+);/gm)];
+  expect(rules.map(([, who, how]) => [who, how])).toEqual([
+    [".log", "contain"],
+    ['[data-preview="true"] .log', "auto"],
+  ]);
+});
+
+test("a real chat keeps the look it began with, whatever the page sends later", async () => {
+  await open();
+  await say(init({ config: changed, fresh: true }));
+  expect(looks()).toEqual(before);
+  screen.getByText(welcome);
+  expect(screen.queryByText("Namaste!")).toBeNull();
+});
+
+test("the preview begins with the welcome, and leaves the owner's other try-out alone", async () => {
+  session.mockImplementation(resumed);
+  await load("true");
+  await say(init({ open: false, accessToken: "owner" }));
+  await screen.findByText("Old answer");
+  const remembered = JSON.stringify(localStorage);
+  session.mockImplementation(() =>
+    Response.json({ token: "pass-2", expiresAt: "", conversationId: key, history: [] }),
+  );
+  await load("true");
+  await say(init({ open: false, accessToken: "owner", fresh: true }));
+  await waitFor(() => expect(session).toHaveBeenCalledTimes(2));
+  await ask("Delivery?");
+  await screen.findByText("In 3 days.");
+  expect(session.mock.calls[1]?.[0]).not.toHaveProperty("conversationId");
+  expect(screen.queryByText("Old answer")).toBeNull();
+  expect(JSON.stringify(localStorage)).toBe(remembered);
+});
+
+test("a real chat goes on for the visitor, also when the page asks for a fresh one", async () => {
+  await open();
+  await waitFor(() => expect(localStorage.length).toBe(1));
+  session.mockImplementation(resumed);
+  await open(init({ fresh: true }));
+  await screen.findByText("Old answer");
 });
 
 test("on a website, a sign-in from the page is ignored", async () => {
