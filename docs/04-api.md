@@ -45,7 +45,7 @@ type ApiError = {
 | `NOT_CONFIRMED` | 403 | The owner hasn’t said yet that we may use this website | “We have a new question about your website. Please open this page again.” Our own screens ask first, so only a page opened before we asked shows it |
 | `JOB_RUNNING` | 409 | The bot is learning now | “Your bot is still learning. Please wait until it’s done.” |
 | `HAS_PAGES` | 409 | Changing the address after a page was learned | “Your bot has already learned this website, so its address can’t change.” |
-| `TOO_SOON` | 429 | Learning again within an hour of a run that worked or that the website refused, or an 11th run in 24 hours. For PDFs and answers: more than the day’s number | “Please try later. Your bot can learn once an hour, and 10 times a day.” PDFs and answers have their own words, below |
+| `TOO_SOON` | 429 | Learning again within an hour of a run that worked or that the website refused, or an 11th run in 24 hours. For PDFs and answers: more than the day’s number | “Please try later. Your bot can learn once an hour, and 10 times a day.” PDFs and answers have their own words, below. For the form in the chat: “We can’t take your details right now. Please try again later.” |
 | `INTERNAL` | 500 | Anything else | “Something went wrong. Please try again.” |
 
 The chat window never shows an error for AI trouble or a used-up message limit: those come back as fallbacks inside a normal reply (below).
@@ -99,7 +99,7 @@ type BotConfig = {
 };
 ```
 
-The shapes are in `packages/shared/src/schemas/chat.ts`. `leadForm` joins in phase 4.
+The shapes are in `packages/shared/src/schemas/chat.ts`. When the form for a name and phone shows is not here: it comes with the pass (`leadForm` in `POST /api/v1/session`).
 
 `Access-Control-Allow-Origin` is set to the request Origin only when that Origin is allowed; otherwise 403 `DOMAIN_NOT_ALLOWED`. The Origin must be exactly `https://` and one of the bot’s websites or its `www.` form, without a port. Saved at the edge per `publicKey` and Origin with Cloudflare’s Cache API (not “Workers Cache”, which would make our free files count as requests). A saved answer counts for 60 seconds, and the browser keeps it only for the seconds that are left. Refusals are saved only at the edge, so a website the owner just added waits a minute at most. A look stays at the edge for an hour: when the database is down, or somebody asks too often, we send the old one, because the button must not disappear (`saved_old` in the log). The Cache API does nothing on `*.workers.dev`. Side effect, after the answer is sent: `mark_bot_seen`, only for an allowed website and only when the answer wasn’t a saved one (this is how “Your bot is live” appears in the dashboard). Contact details themselves (phone, email) are not in the config; the window only learns them with a `fallback`, so scrapers can’t harvest them from a public GET.
 
@@ -121,6 +121,10 @@ type SessionResponse = {
   expiresAt: string;
   conversationId: string;
   history: ChatMessage[];  // when resuming, up to the last 30. An old fallback has its `contact` again
+  leadForm?: {             // left out: this chat has no form (the owner turned it off, or a try-out)
+    when: 'start' | 'after_3' | 'when_stuck'; // at once, after the 3rd question, or with a fallback
+    consentText: string;   // the sentence for right above the button
+  };
 };
 
 type ChatMessage = {
@@ -134,6 +138,8 @@ type ChatMessage = {
 ```
 
 Steps: the speed limit for new chats, counted before anything is read; the body (at most 32 KB); `resolve_bot(publicKey)` and at the same time Turnstile, with the secret, the client IP and an idempotency key; check `origin` against `allowed_domains` (exactly `https://` and the host or its `www.` form; `http://localhost` and `http://127.0.0.1` only when `APP_ENV` is `local`, for tests); Turnstile must say yes and name our own host (on `local` any host, because Cloudflare’s test keys name `example.com`). If Turnstile doesn’t reply or says `internal-error`, we ask once more with the same key and then refuse. Then resume the conversation only if it belongs to this bot and visitor; otherwise insert a new one. Token claims: `{ bid, aid, cid, vid, org, prv, exp }` (bot, account, conversation, visitor, origin, preview flag, expiry). Preview sessions need the owner’s Supabase access token in `Authorization: Bearer ...`, and `origin` must be `APP_URL`. We ask Supabase whether the sign-in still counts (`/auth/v1/user`) and, as that owner, for their account (`my_account_id`), which must be the bot’s: 401 `UNAUTHORIZED` without a good sign-in, 403 `FORBIDDEN` for somebody else’s bot. When Supabase itself has trouble it is 500, “Chat is busy, please try again in a minute.” They are stored with `is_preview = true` so they never count toward usage or show in Chats.
+
+`leadForm` comes from the owner’s setting `leadMode` (`readRules`) and the business’s name, each time a pass is made. So a change of the setting counts from the visitor’s next pass, and an open form can still be sent. `leadRequired` isn’t used: a visitor can always skip the form (decided 24 Dec 2026).
 
 ### POST /api/v1/messages
 
@@ -165,17 +171,27 @@ A repeat `clientMessageId` within the conversation returns the saved answer as o
 
 ```ts
 type LeadRequest = {
-  name?: string;            // max 80
-  phone?: string;           // E.164 after normalising; Indian 10-digit numbers get +91
-  email?: string;           // max 254
-  note?: string;            // max 500
-  consentText: string;      // the exact sentence shown next to the checkbox
-  consent: true;            // must be literally true
+  name?: string | null;     // max 80
+  phone?: string | null;    // an Indian mobile number, however it is written. Saved as +91 and 10 digits
+  email?: string | null;    // max 254
+  consentText: string;      // leadForm.consentText, unchanged
+  consent: true;            // the visitor pressed the button right under that sentence. There is no box to tick
 };
-type LeadResponse = { leadId: string };
+type LeadResponse = { saved: true };
 ```
 
-At least one of phone or email is required. One lead per conversation; a second call updates it. Queues a `lead` alert.
+Header `Authorization: Bearer <session token>`. The shape is `leadRequest` in `packages/shared/src/schemas/leads.ts`. An empty box is the same as one left out. Phone or email is required, the name isn’t. There is no note.
+
+Steps: the pass, before the body is read; the body (at most 8 KB) and its shape; 20 a minute for one chat; `save_lead`. Bot, account and chat come only from the pass. One enquiry per chat: sent again it corrects the first, so a double tap is safe. It isn’t counted as a message, nothing of it goes to the AI, and no email about it is sent before phase 7.
+
+| Error | When | Visitor reads |
+| --- | --- | --- |
+| 400 `VALIDATION_FAILED` | A wrong box, no yes, or an unknown field | `fields` names the box: `name`, `phone` or `email`. “Enter all 10 digits of your number.”, “Enter an email like name@gmail.com”, “Fill in your phone number or your email.” (at `phone`) |
+| 401 `SESSION_EXPIRED` | The pass is missing, false or old, the chat was deleted, or it is a try-out | Nothing: the window gets a new pass and sends once more |
+| 404 `BOT_NOT_FOUND` | The bot is paused | “We couldn’t find this chat.” |
+| 429 `TOO_SOON` | The 6th time in this chat, or the 101st new enquiry of this bot in 24 hours | “We can’t take your details right now. Please try again later.” |
+| 429 `RATE_LIMITED` | Over 20 a minute in one chat | “You’re sending messages quickly. Please wait a moment.” |
+| 500 `INTERNAL` | The database failed. Sending again is safe | “We couldn’t send your details. Please try again.” |
 
 ### POST /api/v1/handover
 
@@ -206,13 +222,16 @@ The summary is built without AI from the last 6 messages, under 500 characters, 
 | Chat windows per IP | 60 a minute | IP | 429, as a line of text |
 | Messages per bot | 30 a minute | bot | 429 |
 | Sessions per IP | 30 a minute | IP | 429 |
-| Leads and handovers per chat | 5 an hour | conversation | 429 |
+| Enquiries per chat, tries | 20 a minute | conversation, not counted with its messages | 429 `RATE_LIMITED` |
+| Enquiries per chat, saved | 5 in all | conversation | 429 `TOO_SOON` |
+| New enquiries per bot | 100 in 24 hours | bot | 429 `TOO_SOON` |
+| Handovers per chat (phase 7) | 5 an hour | conversation | 429 |
 
-The per-minute limits use the Workers rate limiting binding. It counts roughly, and in each Cloudflare place for itself. When it is missing or fails, people get through, and the log says so once (`no_speed_limit`): a chat that works matters more, and the month and the day are counted exactly in the database. IPv6 visitors count by the first half of their address (`/64`), because one phone has the whole half. Many phones in India share one IPv4 address, so each kind has its own count, and one person can’t use up the others: false bot keys and looks from a saved answer aren’t counted, and messages count only per chat and per bot. Over a limit, `RATE_LIMITED` says `retryAfter: 60`. The binding only counts over 10 or 60 seconds, so `save_lead` and `save_handover` check the hourly limit by counting rows. All values live in `packages/shared/src/limits.ts`.
+The per-minute limits use the Workers rate limiting binding. It counts roughly, and in each Cloudflare place for itself. When it is missing or fails, people get through, and the log says so once (`no_speed_limit`): a chat that works matters more, and the month and the day are counted exactly in the database. IPv6 visitors count by the first half of their address (`/64`), because one phone has the whole half. Many phones in India share one IPv4 address, so each kind has its own count, and one person can’t use up the others: false bot keys and looks from a saved answer aren’t counted, and messages count only per chat and per bot. Over a limit, `RATE_LIMITED` says `retryAfter: 60`. The binding only counts over 10 or 60 seconds, so the database checks the longer limits: `save_lead` with a number in the enquiry’s own row and by counting the bot’s new rows, `save_handover` by counting rows. All values live in `packages/shared/src/limits.ts`.
 
 ## Dashboard server routes (plugreply.com/api)
 
-These exist only for work the browser can’t do with RLS alone: anything needing a secret, a queue, a file upload or an outside service. Each checks the Supabase session from the cookie and loads the account from the database, never from the body. Mutating routes need the `Origin` header to be `https://plugreply.com` (CSRF guard) on top of the cookie being `SameSite=Lax`.
+These exist only for work the browser can’t do with RLS alone: anything needing a secret, a queue, a file upload or an outside service. Each checks the Supabase session from the cookie and loads the account from the database, never from the body. Mutating routes need the `Origin` header to be `https://plugreply.com` (CSRF guard) on top of the cookie being `SameSite=Lax`. Downloading enquiries has no route: the owner’s browser makes the file from the rows it may read anyway.
 
 | Method and path | Purpose | Plan check |
 | --- | --- | --- |
@@ -224,7 +243,6 @@ These exist only for work the browser can’t do with RLS alone: anything needin
 | `POST /api/uploads/logo` | Upload a logo | 1 MB, PNG/JPEG/WebP only |
 | `DELETE /api/sources/:sourceId` | Forget a page, an answer or a PDF | None |
 | `POST /api/sources/:sourceId/learn` | Try again to learn an answer | None |
-| `GET /api/leads.csv?botId=` | Download leads | None |
 | `POST /api/billing/checkout` | Start a Dodo checkout | Not already on that plan |
 | `POST /api/billing/portal` | Open Dodo’s customer portal | Has a subscription |
 | `POST /api/webhooks/dodo` | Dodo events | Signature, no login |
