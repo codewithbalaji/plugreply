@@ -217,6 +217,33 @@ test("where the bot didn't know, the owner adds an answer with the question fill
   expect(screen.queryByRole("button", { name: /Add an answer/ })).toBeNull();
 });
 
+test("what the visitor told about themselves isn't filled in, and the box warns about the rest", async () => {
+  messages = unknown();
+  const content = "I'm Priya,\ncall ९८७६५ ४३२१० or priya@shop.in. Leh?";
+  messages[0] = message(1, "visitor", content);
+  await open();
+  await press(/^Add an answer/);
+  const box = screen.getByRole("textbox", { name: "Question" }) as HTMLInputElement;
+  expect(box.value).toBe("I'm Priya, call or. Leh?");
+  expect(
+    screen.getByText("Other visitors can see this question. Take out names and numbers."),
+  ).toBeDefined();
+});
+
+test("an answer that is saved while the chat loads isn't missed", async () => {
+  messages = unknown().slice(0, 1);
+  conversations.mockImplementationOnce(async () => {
+    const before = chat;
+    await Promise.resolve();
+    chat = { last_message_at: ago(-1) };
+    messages = unknown().slice(0, 2);
+    return { data: before };
+  });
+  answers.messages = vi.fn(() => ({ data: messages }));
+  await open();
+  expect(shown()).toHaveLength(2);
+});
+
 test("a full plan says so before anyone types", async () => {
   messages = unknown();
   used = 20;

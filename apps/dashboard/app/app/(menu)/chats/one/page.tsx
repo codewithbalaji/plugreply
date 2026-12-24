@@ -14,6 +14,7 @@ import { useOwner } from "../../../../../components/Owner";
 import { supabase } from "../../../../../lib/supabase";
 import { AnswerBox, type AnswerText } from "../../bot/knows/AnswerBox";
 import { Time, useKept, usePoll } from "../kept";
+import { withoutContact } from "./question";
 
 const quietMs = 24 * 60 * 60_000;
 const late = () => AbortSignal.timeout(20_000);
@@ -22,15 +23,16 @@ const late = () => AbortSignal.timeout(20_000);
 async function read(botId: string, id: string) {
   const db = supabase();
   const signal = late();
-  const [chat, messages, lead, account, answers] = await Promise.all([
-    db
-      .from("conversations")
-      .select("last_message_at")
-      .eq("id", id)
-      .eq("bot_id", botId)
-      .eq("is_preview", false)
-      .abortSignal(signal)
-      .maybeSingle(),
+  // First, so that an answer that is saved after this is new, and never missed.
+  const chat = await db
+    .from("conversations")
+    .select("last_message_at")
+    .eq("id", id)
+    .eq("bot_id", botId)
+    .eq("is_preview", false)
+    .abortSignal(signal)
+    .maybeSingle();
+  const [messages, lead, account, answers] = await Promise.all([
     db
       .from("messages")
       .select("id, role, content, outcome, question_id, source_ids, created_at")
@@ -237,8 +239,8 @@ function Messages(props: Pick<Chat, "messages" | "titles"> & { isFull: boolean }
   const questions = new Map(messages.map(({ id, content }) => [id, content]));
 
   function addAnswer(messageId: number, question: string) {
-    const empty = { id: crypto.randomUUID(), isNew: true, question, answer: "" };
-    setTyping({ messageId, start: drafts[messageId] ?? empty });
+    const filled = { isNew: true, question: withoutContact(question), answer: "" };
+    setTyping({ messageId, start: drafts[messageId] ?? { id: crypto.randomUUID(), ...filled } });
   }
 
   if (messages.length === 0) return <p>This visitor didn't ask anything.</p>;
@@ -295,6 +297,7 @@ function Messages(props: Pick<Chat, "messages" | "titles"> & { isFull: boolean }
       {typing && (
         <AnswerBox
           start={typing.start}
+          note="Other visitors can see this question. Take out names and numbers."
           close={(unsaved) => {
             const { messageId } = typing;
             setTyping(undefined);
