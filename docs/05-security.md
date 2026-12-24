@@ -49,6 +49,7 @@ How PlugReply keeps each business’s data apart, keeps visitors and owners safe
 ### Only on the owner’s sites
 
 - `allowed_domains` per bot, up to 3, set by the owner. The chat window page sends `Content-Security-Policy: frame-ancestors` with only those sites, so browsers won’t show it anywhere else.
+- The owner changes the list from the browser. The database cleans it, allows at most 3 and at least one, and refuses anything that isn’t a plain host.
 - The session endpoint checks the origin from the `postMessage` handshake against the same list. The config endpoint answers CORS only for those origins.
 - This stops copying in browsers. A script calling the API directly can fake an Origin header, so the real guards for direct calls are Turnstile, the session token and rate limits.
 
@@ -145,7 +146,7 @@ The crawler fetches addresses an owner typed, so it must not become a way to rea
 
 ## HTTP headers
 
-Dashboard (`plugreply.com`): `Content-Security-Policy` with `default-src 'self'`, the Supabase host in `connect-src` (`https` and `wss`, for live updates), Turnstile in `script-src` and `frame-src`, the chat host in `frame-src` (for the preview), `frame-ancestors 'none'`; `Strict-Transport-Security: max-age=31536000; includeSubDomains`; `X-Content-Type-Options: nosniff`; `Referrer-Policy: strict-origin-when-cross-origin`; `Permissions-Policy` turning off camera, microphone and location. Chat window: see API spec.
+Dashboard (`plugreply.com`): `Content-Security-Policy` with `default-src 'self'`, the Supabase host in `connect-src` (`https` and `wss`, for live updates), Turnstile in `script-src` and `frame-src`, the chat window’s address in `frame-src` (`https://chat.../w/`, for “Try your bot”, and nothing else of that host), `frame-ancestors 'none'`; `Strict-Transport-Security: max-age=31536000; includeSubDomains`; `X-Content-Type-Options: nosniff`; `Referrer-Policy: strict-origin-when-cross-origin`; `Permissions-Policy` turning off camera, microphone and location. Chat window: see API spec.
 
 How it is done: `apps/dashboard/worker/` sits in front of Next.js and adds these headers to every answer; files get theirs from `public/_headers`. Next.js puts small inline scripts in its pages, so each inline script gets a one-time code (nonce) that is also in the header, and pages stay ready-made. Two rules follow:
 

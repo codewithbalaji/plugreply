@@ -216,7 +216,6 @@ These exist only for work the browser can’t do with RLS alone: anything needin
 | --- | --- | --- |
 | `POST /api/bots` | Create a bot and start learning | Bot count |
 | `DELETE /api/bots/:botId` | Delete a bot, its chats and its files | None |
-| `POST /api/bots/:botId/email-steps` | “Email these steps to my developer” | One email per address an hour |
 | `POST /api/bots/:botId/learn` | Learn again, or try again after a failure; can change the address first | Once an hour after a run that worked or was refused, 10 runs a day |
 | `POST /api/bots/:botId/faqs` | Add or edit an FAQ, queue it | FAQ count |
 | `POST /api/uploads/pdf` | Make room for a PDF, and give an address to send it to | PDF count, 10 MB each |
@@ -340,11 +339,11 @@ type Init = {            // after pr:hello, and each time the chat opens again
   pageUrl: string;       // without what comes after ? or #
   open: boolean;         // true: the visitor opened it, so the cursor goes there. false: data-open, or a try-out
   config: BotConfig;     // the window can’t ask for it: its own address isn’t in the owner’s list
-  accessToken?: string;  // try-out only: the owner’s sign-in. Send pr:init again with a fresh one before it ends
+  accessToken?: string;  // try-out only: the owner’s sign-in. Sent again with each fresh one
 };
 ```
 
-The loader shows the window, and holds the page behind it still, only after `pr:ready`. It gives up, takes the window away and says “The chat is busy. Please try again in a minute.” next to the button when the window isn’t ready 15 seconds after the tap, when its page has loaded but says nothing for 3 seconds (our server answered with a line of text), or when an open window doesn’t answer three `pr:ping` in a row (one every 5 seconds). The next tap starts a new window. The dashboard’s try-out can ignore `pr:ready` and needn’t send `pr:ping`.
+The loader shows the window, and holds the page behind it still, only after `pr:ready`. It gives up, takes the window away and says “The chat is busy. Please try again in a minute.” next to the button when the window isn’t ready 15 seconds after the tap, when its page has loaded but says nothing for 3 seconds (our server answered with a line of text), or when an open window doesn’t answer three `pr:ping` in a row (one every 5 seconds). The next tap starts a new window. The dashboard’s try-out (`apps/dashboard/app/app/(menu)/bot/try/TryChat.tsx`) follows the same rules: it listens only to its own frame at our chat address, sends the sign-in only there, and gives up when `pr:ready` isn’t there after 15 seconds. It sends no `pr:ping`.
 
 The config comes through the website’s page, so the window doesn’t trust it: a colour must be `#RRGGBB`, texts are cut at their limits, the logo’s address is ignored, and whatever is wrong becomes the ready-made value. The bot’s key, Turnstile’s site key and “this is a try-out” come only from the page that our own server made: `<div id="app" data-key data-turnstile data-preview>`. An `accessToken` counts only when `data-preview` is `"true"`. There the close button is hidden too. A number for new answers on a closed button (`pr:unread`) isn’t built.
 

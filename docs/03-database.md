@@ -181,7 +181,7 @@ The JSON shapes live as zod schemas in `packages/shared/src/schemas/bot-settings
 Triggers on `bots`:
 
 - `bots_enforce_limits` (after insert, so RLS has already refused other owners’ accounts): locks the account row (`for no key update`), then refuses the bot with `LIMIT_REACHED` when the account now has more than `plans.max_bots`. Without the lock, two requests at the same moment could both pass; 8 at once let exactly one through on 22 Dec 2026.
-- `bots_normalize` (before insert or update): lower-cases `allowed_domains`, strips `https://`, a leading `www.`, paths and ports, removes repeats, and refuses anything else that isn’t a plain host with `INVALID_WEBSITE`, because the chat window’s security header is built from them. Drops `languages` the plan doesn’t include.
+- `bots_normalize` (before insert or update): lower-cases `allowed_domains`, strips `https://`, a leading `www.`, paths and ports, removes repeats, and refuses anything else that isn’t a plain host with `INVALID_WEBSITE`, because the chat window’s security header is built from them. Refuses to take away the last one with `LAST_WEBSITE`. When an address is taken away it empties `last_seen_at`: we don’t know on which address the button was seen, so it has to be seen again (`first_seen_at` stays). Drops `languages` the plan doesn’t include.
 - `set_updated_at` (before update).
 
 ## What the bot knows: sources, chunks, jobs
