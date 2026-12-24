@@ -90,7 +90,7 @@ Against the local stack (`pnpm stack:start:files`, which also starts Supabase St
 
 | Test | Steps |
 | --- | --- |
-| New owner to live bot | `e2e/website.spec.ts`: type the address of the made-up shop, try the bot while it still learns (not counted for the month), add and remove a website address, copy the line, open a small website with it, ask as a visitor (counted), and see “Live” appear by itself |
+| New owner to live bot | `e2e/website.spec.ts`: type the address of the made-up shop, try the bot while it still learns (not counted for the month), give it a name in setup’s step 2 and come back to it, add and remove a website address, copy the line, open a small website with it, ask as a visitor (counted), and see “Live” appear by itself |
 | Visitor chat | On the test site: open the widget, ask a question in the seed FAQ, see the answer and a source link, see it in Chats |
 | Look | `e2e/look.spec.ts`: change the design, the colour and the name, see them in the preview at once without the chat being lost, save, see them as a visitor. Takes a picture of each design, light and dark. Another phone saved in between: nothing is overwritten. Another owner can’t |
 | Doesn’t know | Ask something absent, see the doesn’t-know text and contact buttons, see it in Reports |
@@ -160,7 +160,7 @@ Load tests never run against production or the real AI.
 | #1 Sign up and create a bot | E2E “New owner to live bot”; pgTAP account trigger |
 | #2 Teach the bot | Learning worker tests; E2E “Teach from a chat”; golden questions |
 | #3 Add to website | E2E live bot; real website tests |
-| #4 Make it yours | Component tests for Look (each value, odd saved values, two tabs, the preview’s messages); widget tests for who may change a look, for the same parts in all four designs, and for the contrast in each with 4,000 colours, light and dark; `e2e/look.spec.ts`: an owner changes the design, the colour and the name, and a visitor sees them |
+| #4 Make it yours | Component tests for Look (each value, odd saved values, two tabs, the preview’s messages) and for its shorter form in setup (Next, Skip, learning that goes on, ends or fails, and the business’s name arriving before or after the owner typed one); widget tests for who may change a look, for the same parts in all four designs, and for the contrast in each with 4,000 colours, light and dark; `e2e/look.spec.ts`: an owner changes the design, the colour and the name, and a visitor sees them |
 | #5 Bot rules | Prompt builder unit tests; injection and doesn’t-know sets |
 | #6 Chats | E2E visitor chat; 10,000-chat speed check |
 | #7 Leads | E2E lead; consent stored test |

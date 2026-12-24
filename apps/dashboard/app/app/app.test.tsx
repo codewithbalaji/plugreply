@@ -190,13 +190,22 @@ test("the progress screen names the newest pages as text, and the owner can leav
     ["limit", 5],
   ]);
   const to = (name: string) => screen.getByRole("link", { name }).getAttribute("href");
-  expect(to("Next: add it to your website")).toBe("/app/setup/install");
+  expect(to("Next: make it yours")).toBe("/app/setup/look");
   expect(to("Try your bot")).toBe("/app/bot/try");
   expect(to("Go to Home")).toBe("/app");
 });
 
 test("a bot that knows nothing yet isn't offered to try after setup", async () => {
   open("/app/setup/reading", <Reading />);
-  expect(await screen.findByRole("link", { name: "Next: add it to your website" })).toBeDefined();
+  expect(await screen.findByRole("link", { name: "Next: make it yours" })).toBeDefined();
   expect(screen.queryByRole("link", { name: "Try your bot" })).toBeNull();
+});
+
+test("a website that can't have our button has no next step in setup", async () => {
+  const job = { status: "failed", error: "google_site", updated_at: "2026-12-24T10:00:00Z" };
+  answers.jobs = () => ({ data: [job] });
+  open("/app/setup/reading", <Reading />);
+  expect(await screen.findByText(/doesn't work on websites made with Google Sites/)).toBeDefined();
+  expect(screen.queryByRole("link", { name: /^Next/ })).toBeNull();
+  expect(screen.getByRole("link", { name: "Go to Home" })).toBeDefined();
 });

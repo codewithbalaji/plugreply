@@ -18,7 +18,7 @@ const question = "Is the brass packed in bubble sheet and double boxes?";
 const answer = "waterproof cover";
 const shipping = "https://kaveri-crafts.example/pages/shipping";
 
-test("a new owner tries the bot and adds it to a website, a visitor asks, and the owner sees Live", async ({
+test("a new owner tries the bot, makes it theirs and adds it to a website, a visitor asks, and the owner sees Live", async ({
   browser,
 }, { project }) => {
   test.setTimeout(480_000); // pages are read about one a second
@@ -42,7 +42,29 @@ test("a new owner tries the bot and adds it to a website, a visitor asks, and th
   expect(chat).toEqual({ is_preview: true });
   expect((await direct(page, "usage?select=messages_used")).body).toEqual([]); // not counted for the month
 
-  await page.goto("/app/setup/install");
+  // Step 2 of setup is filled in already, with the name that learning found on the website.
+  await page.goto("/app/setup/reading");
+  await page.getByRole("link", { name: "Next: make it yours" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Make it yours" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: /^(Reading your website: |Your bot has learned )/ }),
+  ).toBeVisible();
+  await expect(page.getByLabel("Bot name")).toHaveValue("Kaveri Crafts Help");
+  const preview = page.locator("iframe[title='Preview of your chat']").contentFrame();
+  await expect(preview.getByRole("heading", { name: "Kaveri Crafts Help" })).toBeVisible({
+    timeout: 20_000,
+  });
+  await checkScreen(page, "setup-look", project.name);
+  const next = page.getByRole("button", { name: "Next: add to your website" });
+  await page.getByLabel("Bot name").fill("");
+  await next.click();
+  await expect(page.getByLabel("Bot name")).toBeFocused();
+  await page.getByLabel("Bot name").fill("Kaveri");
+  await next.click();
+  await expect(page).toHaveURL(/\/app\/setup\/install$/);
+  await page.goBack();
+  await expect(page.getByLabel("Bot name")).toHaveValue("Kaveri"); // saved
+  await page.getByRole("link", { name: "Skip this step" }).click();
   await expect(
     page.getByRole("heading", { name: "We haven't seen your button yet" }),
   ).toBeVisible();
