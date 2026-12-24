@@ -118,7 +118,7 @@ type SessionResponse = {
   token: string;           // HS256, 30 minutes
   expiresAt: string;
   conversationId: string;
-  history: ChatMessage[];  // when resuming, up to the last 30
+  history: ChatMessage[];  // when resuming, up to the last 30. An old fallback has its `contact` again
 };
 
 type ChatMessage = {
@@ -157,7 +157,7 @@ Response: `text/event-stream`. Events, in order:
 
 What is refused before `meta` is an ordinary JSON error with its status: 401 `SESSION_EXPIRED` (also when the chat was deleted, so the window starts a new one), 400 `VALIDATION_FAILED`, 413 `MESSAGE_TOO_LONG`, 429 `RATE_LIMITED`, 404 `BOT_NOT_FOUND`, 409 `CHAT_TOO_LONG`, 500 `INTERNAL`.
 
-A repeat `clientMessageId` within the conversation returns the saved answer as one `delta` + `sources` + `done`, or the saved fallback with its buttons, without searching or counting again. An answer that was cut short comes back with “Please check this with us.” in its text and without buttons. While that answer is still being written (`begin_message` says `writing`), it returns `RATE_LIMITED` with `retryAfter: 4`. On 10 seconds or less the window waits and asks for that same question again, without a word to the visitor. A longer `retryAfter` means really too fast, and the visitor reads it. The worker ends every try within 40 seconds, saving included: after 60 a resend may answer. The flow (rate limit, `peek_usage`, search, threshold, `use_message`, AI, `release_message`) is in PlugReply architecture, flow 4; keep the order exactly, because it is what keeps not-found and failed answers from being counted.
+A repeat `clientMessageId` within the conversation returns the saved answer as one `delta` + `sources` + `done`, or the saved fallback with its buttons, without searching or counting again. An answer that was cut short comes back with “Please check this with us.” in its text and without buttons. While that answer is still being written (`begin_message` says `writing`), it returns `RATE_LIMITED` with `retryAfter: 4`. On 10 seconds or less the window waits and asks for that same question again, for up to a minute, without a word to the visitor. So “Try again” after an `error` works too, while the server still counts the first try as running. A longer `retryAfter` means really too fast, and the visitor reads it. The worker ends every try within 40 seconds, saving included: after 60 a resend may answer. The flow (rate limit, `peek_usage`, search, threshold, `use_message`, AI, `release_message`) is in PlugReply architecture, flow 4; keep the order exactly, because it is what keeps not-found and failed answers from being counted.
 
 ### POST /api/v1/leads
 

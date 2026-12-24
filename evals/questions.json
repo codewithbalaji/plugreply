@@ -991,6 +991,42 @@
       "second": "whats the maximum amount",
       "fact": "₹500 to ₹10,000",
       "must": ["10,000|10000"]
+    },
+    {
+      "first": "hi",
+      "second": "how much is the swan lamp",
+      "fact": "₹2,350",
+      "must": ["2,350|2350"]
+    },
+    {
+      "first": "vanakkam",
+      "second": "do u stitch blouse, how many days",
+      "fact": "7 working days",
+      "must": ["7 working|7 day|7-day|seven working|seven day"]
+    },
+    {
+      "first": "hello",
+      "second": "shop kab tak open hai saturday ko",
+      "fact": "10:00 am to 9:00 pm",
+      "must": ["9 pm|9pm|9:00|9.00|9 p.m|9 baje"]
+    },
+    {
+      "first": "how much is the linen saree",
+      "second": "till what time is your shop open on saturday",
+      "fact": "10:00 am to 9:00 pm",
+      "must": ["9 pm|9pm|9:00|9.00|9 p.m"]
+    },
+    {
+      "first": "what is the frame of the krishna painting made of",
+      "second": "how many days for delivery to chennai",
+      "fact": "2 to 4 working days",
+      "must": ["2 to 4|2-4|2–4|2 - 4|2 – 4|2 and 4|2‑4|two to four"]
+    },
+    {
+      "first": "how many days for delivery to bangalore",
+      "second": "what is the weight of the hanging lamp",
+      "fact": "1.2 kg",
+      "must": ["1.2"]
     }
   ]
 }

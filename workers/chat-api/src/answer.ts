@@ -16,7 +16,7 @@ import { limits } from "@plugreply/shared/limits";
 import { answerSources, buildPrompt, type PromptInput } from "@plugreply/shared/prompt";
 import { readRules } from "@plugreply/shared/schemas/bot-settings";
 import type { ChatEvent } from "@plugreply/shared/schemas/chat";
-import { searchWords } from "@plugreply/shared/search-words";
+import { searchFor, searchWords } from "@plugreply/shared/search-words";
 import { checkWithUs, contactLinks, fallbackText } from "./fallback";
 import type { Pass } from "./session-pass";
 
@@ -28,10 +28,6 @@ import type { Pass } from "./session-pass";
 export const answerMs = 27_000;
 export const savingMs = 4_000;
 const embedMs = 10_000;
-
-/** Bytes of the AI's stream that we wait for: about 17 bits of a word until a sentence is out, then 70. */
-const firstBytes = 8_000;
-const nextBytes = 32_000;
 
 /** What the log says about an answer (app.ts). Never a word of it. */
 export type AnswerLog = {
@@ -105,25 +101,25 @@ export async function answerMessage(work: Work): Promise<void> {
 
   /** The order here is hard rule 5. A test holds it. */
   async function write(): Promise<Ending> {
-    if (begun.state !== "new") {
-      log.reason = begun.state;
-      return { outcome: "limit_reached" };
-    }
+    // It costs nothing, so the bot greets people also when the month or the day is used up (docs/01).
     if (isGreeting(question)) {
       log.reason = "greeting";
       const shown = greetingReply(storeName);
       send({ event: "delta", data: { text: shown } });
       return { outcome: "answered", shown };
     }
+    if (begun.state !== "new") {
+      log.reason = begun.state;
+      return { outcome: "limit_reached" };
+    }
 
     // The same search and the same prompt as evals/answers.ts, or its score says nothing about this.
     const history = begun.recent.map(({ role, text }) => ({ from: role, text }));
-    const before = history.findLast(({ from }) => from === "visitor")?.text;
-    const search = before ? `${before}\n${question}` : question;
+    const { meaning, words } = searchFor(question, history);
     let embedding: number[] | undefined;
     try {
       const until = Math.min(Date.now() + embedMs, started + answerMs);
-      [embedding] = await ai.embed([search], until);
+      [embedding] = await ai.embed([meaning], until);
     } catch (error) {
       log.reason = aiProblem(error);
       return { outcome: "ai_unavailable" };
@@ -131,7 +127,7 @@ export async function answerMessage(work: Work): Promise<void> {
     const pieces = await matchChunks(db, {
       botId,
       embedding: embedding ?? [],
-      query: searchWords(search),
+      query: words,
     });
     if (!pieces.some((piece) => piece.similarity >= limits.similar || piece.keywordMatch)) {
       log.reason = "search";
@@ -174,7 +170,7 @@ export async function answerMessage(work: Work): Promise<void> {
         model,
         messages: buildPrompt(input),
         until: started + answerMs,
-        atLeast: () => (shown ? nextBytes : firstBytes),
+        inBatches: true,
       });
       /** When the next batch is asked for, the sentences of the last one are all checked. */
       async function* batches() {

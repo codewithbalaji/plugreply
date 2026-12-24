@@ -82,7 +82,7 @@ test("counts what each net caught, what was right, and what wasn't", async () =>
     round: "full",
     questions: list,
     unseen: [{ question: "new" }],
-    search: async (text) => {
+    search: async ({ meaning: text }) => {
       asked.push(text);
       return [row("Free above ₹1,999. Tamil Nadu: 2-4 days, ₹80.", text === "far" ? 0.4 : 0.6)];
     },
@@ -138,7 +138,7 @@ test("the short round is 40 questions, and never the unseen ones", async () => {
       followUps: [{ first: "a", second: "b" }],
     },
     unseen: [{ question: "unseen" }],
-    search: async (text) => {
+    search: async ({ meaning: text }) => {
       asked.push(text);
       return [row("x")];
     },
@@ -224,7 +224,7 @@ test("the real questions run from start to end with the free stand-in", async ()
     model,
     round: "full",
     questions,
-    search: async (text) => {
+    search: async ({ meaning: text }) => {
       const [asked = []] = await ai.embed([text]);
       const alike = (vector: number[] = []) =>
         vector.reduce((sum, n, i) => sum + n * (asked[i] ?? 0), 0);
@@ -237,6 +237,25 @@ test("the real questions run from start to end with the free stand-in", async ()
   expect(result).toMatchObject({ failed: 0, usedUp: false });
   // It copies lines of the pages, so whatever the check stops here, it stops wrongly.
   expect(result.wronglyStopped).toBe(0);
+});
+
+test("a greeting is answered without the AI, and stays out of the next search", async () => {
+  const asked: unknown[] = [];
+  const result = await runAnswers({
+    model,
+    round: "full",
+    questions: {
+      ...{ known: [], unknown: [], languages: [] },
+      followUps: [{ first: "hi", second: "swan lamp price?", must: ["80"] }],
+    },
+    search: async (text) => {
+      asked.push(text);
+      return [row("₹80")];
+    },
+    ai: scripted({ "swan lamp price?": "It costs ₹80." }),
+  });
+  expect(asked).toEqual([{ meaning: "swan lamp price?", words: "swan lamp price" }]);
+  expect(result).toMatchObject({ rightSecond: 1, failed: 0 });
 });
 
 test("comparing texts", () => {

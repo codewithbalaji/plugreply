@@ -40,11 +40,10 @@ export type AnswerRequest = {
   /** An answer that isn't complete by then breaks off. In ms, like Date.now(). */
   until?: number;
   /**
-   * Only in a Worker: how many bytes of the AI's stream to collect before our code runs again. The AI
-   * sends about 460 for each bit of a word, and waking up for every one takes too much computing time
-   * (plans/phase-3-answer-visitors.md, step 1). Asked before each read, at most `bufferBytes`.
+   * Only in a Worker: Cloudflare collects about 0.3 seconds of the AI's stream before our code runs again.
+   * Waking up for every bit of a word takes too much computing time (plans/phase-3-answer-visitors.md, step 1).
    */
-  atLeast?: () => number;
+  inBatches?: boolean;
 };
 /** `usage` is there once `text` has been read to its end, if the AI told it. */
 export type AiAnswer = {
@@ -73,7 +72,9 @@ const vectorLength = 1024;
 const answerTokens = 500;
 const longestWait = 15_000;
 const usageWait = 1_000;
-export const bufferBytes = 64_000;
+const batchMs = 300;
+const firstBatch = 2_000; // about 4 bits of a word
+const biggestBatch = 32_000;
 
 // Describing pictures uses the day's free AI, and says nothing a customer asks about.
 const noPictures = { images: { convert: false } };
@@ -182,14 +183,27 @@ type BatchReader = {
   cancel(): Promise<void>;
 };
 
-function openReader(stream: ReadableStream<Uint8Array>, atLeast?: () => number): Reader {
-  if (!atLeast) return stream.getReader();
+/**
+ * Waiting between two reads doesn't collect anything: Cloudflare gives one bit for each read, however many
+ * have come. Only a number of bytes does. What the AI sent in the last batch says how many come in batchMs, so
+ * a slow AI gets small batches. If it stops all of a sudden, up to batchMs of its text waits with it.
+ */
+function openReader(stream: ReadableStream<Uint8Array>, inBatches = false): Reader {
+  if (!inBatches) return stream.getReader();
   const reader = stream.getReader({ mode: "byob" }) as unknown as BatchReader;
-  let buffer: ArrayBufferLike = new ArrayBuffer(bufferBytes);
+  let buffer: ArrayBufferLike = new ArrayBuffer(2 * biggestBatch);
+  let bytes = firstBatch;
+  let last: number | undefined; // the first batch has the AI's own waiting in it
   return {
     async read() {
-      const read = await reader.readAtLeast(atLeast(), new Uint8Array(buffer));
+      const read = await reader.readAtLeast(bytes, new Uint8Array(buffer));
       if (read.value) buffer = read.value.buffer; // the same memory again for the next read
+      const now = Date.now();
+      if (last !== undefined) {
+        const inTime = ((read.value?.length ?? 0) * batchMs) / Math.max(1, now - last);
+        bytes = Math.min(biggestBatch, Math.max(1, Math.round(inTime)));
+      }
+      last = now;
       return read;
     },
     cancel: () => reader.cancel(),
@@ -225,6 +239,7 @@ async function* readAnswer(
       const lines = line.split("\n");
       line = lines.pop() ?? "";
       let text = "";
+      let problem: unknown;
       for (const one of lines) {
         if (!one.startsWith("data:")) continue;
         const data = one.slice(5).trim();
@@ -233,7 +248,13 @@ async function* readAnswer(
           ended = done = true; // the connection may stay open
           break;
         }
-        const part = readPart(data);
+        let part: StreamPart;
+        try {
+          part = readPart(data);
+        } catch (error) {
+          problem = error; // after the text that came before it
+          break;
+        }
         const choice = part.choices?.[0];
         const content = choice?.delta?.content ?? part.response;
         if (typeof content === "string" || typeof content === "number") text += content;
@@ -251,6 +272,7 @@ async function* readAnswer(
         yield shown;
         deadline = nextDeadline();
       }
+      if (problem) throw problem;
       if (ended) deadline = Math.min(deadline, Date.now() + usageWait);
     }
     if (tooLong) throw new Error("Workers AI's answer was too long");
@@ -303,7 +325,7 @@ export function workersAi(binding: AiBinding): LearnAi & AnswerAi {
       }
       return result.data;
     },
-    async generateAnswer({ model, messages, until = Number.POSITIVE_INFINITY, atLeast }) {
+    async generateAnswer({ model, messages, until = Number.POSITIVE_INFINITY, inBatches }) {
       const input = {
         messages,
         stream: true,
@@ -322,7 +344,7 @@ export function workersAi(binding: AiBinding): LearnAi & AnswerAi {
         throw error;
       });
       if (!(stream instanceof ReadableStream)) throw new Error("Workers AI didn't send a stream");
-      const reader = openReader(stream, atLeast);
+      const reader = openReader(stream, inBatches);
       const stop = () => {
         reader.cancel().catch(() => {});
       };

@@ -1,4 +1,5 @@
 import { promptMarks } from "./prompt";
+import { saysUnknown } from "./says-unknown";
 
 /** How an answer ended. `because` may go in a log. `stopped` never: it is the bot's own text. */
 export type AnswerEnd = {
@@ -568,9 +569,12 @@ const isThinking =
 function sentenceChecker(sources: string[]): (sentence: string) => AnswerEnd["because"] {
   const isTrue = factChecker(sources);
   let listed = 0;
+  let isFirst = true;
   return (sentence) => {
     const text = sentence.replace(/[\u200b-\u200d\u2060\ufeff\\]/g, "");
-    if (saysNoAnswer(text)) return "no_answer";
+    // Later in an answer, "I don't know about the price" is honest, and the rest of it helps.
+    if (saysNoAnswer(text) || (isFirst && saysUnknown(text))) return "no_answer";
+    isFirst = false;
     const lower = text.toLowerCase();
     if (promptMarks.some((mark) => lower.includes(mark)) || isThinking.test(text)) {
       return "gives_rules_away";
