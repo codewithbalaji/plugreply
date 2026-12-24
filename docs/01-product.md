@@ -71,7 +71,7 @@ Every owner screen sits under `/app`. Names match the features list and the prot
 | One chat | `/app/chats/[id]` | Chats (#6) | Full transcript, enquiry and handover details |
 | Enquiries | `/app/leads` | Leads (#7) | Names and numbers, download |
 | Your bot: What it knows | `/app/bot/knows` | Teach (#2) | Pages, PDFs, answers, learn again |
-| Your bot: Look | `/app/bot/look` | Make it yours (#4) | One of four designs, colour, names, words, questions, corner, light or dark. The logo comes later |
+| Your bot: Look | `/app/bot/look` | Make it yours (#4) | One of four designs, colour, logo, names, words, questions, corner, light or dark |
 | Your bot: Rules | `/app/bot/rules` | Bot rules (#5), Talk to a person (#13), Leads (#7), Hindi and Tamil (#11) | How it talks, what it avoids, contact options |
 | Your bot: Add to website | `/app/bot/install` | Add to website (#3) | The line, steps for each kind of website, website addresses |
 | Your bot: Try your bot | `/app/bot/try` | Teach (#2), Bot rules (#5) | A chat with their own bot, before or after it is on the website |
