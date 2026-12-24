@@ -21,6 +21,7 @@ main {
   color: var(--ink);
   font: 16px / 24px var(--font-body);
   overflow-wrap: anywhere;
+  word-break: break-word; /* the same under its old name, for iPhones before iOS 15.4 */
 }
 button,
 textarea {
