@@ -23,6 +23,7 @@ test("an owner sets how the bot answers, and only they can", async ({ browser },
   await page.getByRole("link", { name: "How your bot answers" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "How your bot answers" })).toBeVisible();
   await expect(page.getByLabel("Business email")).toHaveValue("");
+  await expect(page.getByRole("radio", { name: "Never" })).toBeChecked();
   await checkScreen(page, "rules", project.name);
 
   const topic = page.getByLabel("Topics to avoid");
@@ -48,7 +49,7 @@ test("an owner sets how the bot answers, and only they can", async ({ browser },
 
   await page.getByLabel("WhatsApp number").fill("+91 98765 43210");
   await page.getByLabel("Business email").fill("hello@rules.example");
-  // Another tab saves something that this screen doesn't show.
+  // Another tab saves another choice, and something that this screen doesn't show.
   const meanwhile = { leadMode: "start", later: { kept: true } };
   await direct(page, path, { method: "PATCH", body: { rules: meanwhile } });
   await page.getByRole("button", { name: "Save" }).click();
@@ -64,9 +65,14 @@ test("an owner sets how the bot answers, and only they can", async ({ browser },
     contactEmail: "hello@rules.example",
   };
   expect(await saved()).toEqual(rules);
+  await expect(page.getByRole("radio", { name: "At the start" })).toBeChecked();
   await checkScreen(page, "rules-saved", project.name);
+  await page.getByText("After 3 messages").click();
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect.poll(saved).toEqual({ ...rules, leadMode: "after_3" });
 
   await page.reload();
+  await expect(page.getByRole("radio", { name: "After 3 messages" })).toBeChecked();
   await expect(page.getByRole("radio", { name: "Formal" })).toBeChecked();
   await expect(page.getByRole("listitem")).toHaveText(["politics", "other brands"]);
   await expect(page.getByLabel("WhatsApp number")).toHaveValue("9876543210");
@@ -77,6 +83,6 @@ test("an owner sets how the bot answers, and only they can", async ({ browser },
   expect((await direct(other, `${path}&select=rules`)).body).toEqual([]);
   const change = { method: "PATCH", body: { rules: { contactEmail: "bad@evil.example" } } };
   expect((await direct(other, path, change)).body).toEqual([]);
-  expect(await saved()).toEqual(rules);
+  expect(await saved()).toEqual({ ...rules, leadMode: "after_3" });
   nothingBlocked();
 });

@@ -153,7 +153,8 @@ export async function openChat(page: Page) {
 /** Asks in an open chat, and waits for an answer with these words. */
 export async function askBot(chat: FrameLocator, question: string, answer: string) {
   await chat.getByLabel("Type your question").fill(question);
-  await chat.getByRole("button", { name: "Send" }).click();
+  // Exactly: the form for a name and phone has "Send my details".
+  await chat.getByRole("button", { name: "Send", exact: true }).click();
   await expect(chat.getByText(answer)).toBeVisible({ timeout: 60_000 });
 }
 
