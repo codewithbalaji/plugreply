@@ -164,7 +164,7 @@ The JSON shapes live as zod schemas in `packages/shared/src/schemas/bot-settings
 | Field | Type | Default |
 | --- | --- | --- |
 | `look.color` | hex colour | `#0F766E` |
-| `look.logoUrl` | null until phase 4, then a URL on the public files bucket or null | null (shows the first letters of the business) |
+| `look.logoUrl` | `/logo/<bot>/<random>.png`, a path on the chat server, or null | null (shows the first letters of the business) |
 | `look.welcome` | text, max 200 | “Hi! How can I help you?” |
 | `look.suggestions` | 0 to 3 texts, max 60 each | “What do you offer?”, “What are your prices?”, “How can I contact you?” |
 | `look.position` | `right` or `left` | `right` |

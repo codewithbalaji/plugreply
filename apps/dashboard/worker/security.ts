@@ -6,6 +6,7 @@
 export function secure(response: Response, supabaseUrl: string, chatUrl: string): Response {
   const nonce = crypto.randomUUID();
   const supabase = new URL(supabaseUrl).origin;
+  const chat = new URL(chatUrl).origin;
   const secured = new Response(response.body, response);
   const { headers } = secured;
 
@@ -16,8 +17,9 @@ export function secure(response: Response, supabaseUrl: string, chatUrl: string)
       `script-src 'self' 'nonce-${nonce}' https://challenges.cloudflare.com`,
       `connect-src 'self' ${supabase} ${supabase.replace("http", "ws")}`, // ws: live updates
       "style-src 'self' 'unsafe-inline'", // Next.js sets a style on its images
+      `img-src 'self' ${chat}/logo/`, // the bot's logo, from where visitors get it
       // Turnstile, and the chat window for "Try your bot"
-      `frame-src https://challenges.cloudflare.com ${new URL(chatUrl).origin}/w/`,
+      `frame-src https://challenges.cloudflare.com ${chat}/w/`,
       "object-src 'none'",
       "base-uri 'none'",
       "form-action 'self'",

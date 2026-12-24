@@ -7,8 +7,23 @@ inputs:
 runs:
   using: composite
   steps:
+    # Usually 30 seconds. Twice the server near GitHub sent only 120 kB a second, and the job ran out of time.
+    - name: Install the system packages that the browsers need
+      run: |
+        # All of it as root, because `timeout` can't stop root's apt from outside.
+        packages() {
+          sudo timeout -k 10 "$1" "$(which node)" node_modules/@playwright/test/cli.js install-deps $BROWSERS
+        }
+        packages 120 || {
+          echo "::warning::The system packages were slow or failed. Trying again from Ubuntu's own server."
+          sudo sed -i '/azure/d' /etc/apt/apt-mirrors.txt
+          packages 400
+        }
+      shell: bash
+      env:
+        BROWSERS: ${{ inputs.browsers }}
     - name: Install the browsers
-      run: pnpm exec playwright install --with-deps $BROWSERS
+      run: pnpm exec playwright install $BROWSERS
       shell: bash
       env:
         BROWSERS: ${{ inputs.browsers }}

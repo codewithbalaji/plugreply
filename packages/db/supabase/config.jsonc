@@ -34,7 +34,7 @@
     }
   },
   "analytics": { "enabled": false, "port": 54627 },
-  // Where PDFs are kept. Dev and prod have the same bucket, made by hand (docs/07). "pnpm stack:start" doesn't run
+  // Where PDFs and logos are kept. Dev and prod have the same buckets, made by hand (docs/07). "pnpm stack:start" doesn't run
   // this part, to keep a laptop light; "pnpm stack:start:files" does.
   "storage": {
     "enabled": true,
@@ -43,6 +43,11 @@
         "public": false,
         "file_size_limit": "10MiB",
         "allowed_mime_types": ["application/pdf"]
+      },
+      "logos": {
+        "public": false,
+        "file_size_limit": "100KiB",
+        "allowed_mime_types": ["image/png"]
       }
     }
   }

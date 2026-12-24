@@ -11,10 +11,10 @@ export const called = () =>
   fetched.mock.calls.map(([url, init]) => [
     String(url).split("/rpc/")[1] ??
       `${init.method} ${String(url).split("/storage/v1/object/")[1]}`,
-    JSON.parse(String(init.body)),
+    init.body instanceof Uint8Array ? init.body : JSON.parse(String(init.body)),
   ]);
-/** How many of the next calls to the place for files fail. */
-export const storage: { broken?: number } = {};
+/** How many of the next calls to the place for files fail, or the ones whose address ends so, and the names in the folder it lists. */
+export const storage: { broken?: number; breaks?: string; names?: string[] } = {};
 
 export const ssr = { createServerClient: () => ({ auth: { getUser }, from }) };
 export const nextHeaders = { cookies: async () => ({ getAll: () => [], set: () => {} }) };
@@ -37,12 +37,16 @@ export function startServer() {
     confirm_website: null,
     files_to_remove: [],
   });
-  storage.broken = 0;
+  Object.assign(storage, { broken: 0, breaks: undefined, names: [] });
   fetched.mockReset().mockImplementation(async (url: string) => {
     const file = String(url).split("/storage/v1")[1];
     if (file) {
       if (storage.broken && storage.broken-- > 0)
         return Response.json({ message: `${file} broke` }, { status: 500 });
+      if (storage.breaks && file.endsWith(storage.breaks))
+        return Response.json({ message: `${file} broke` }, { status: 500 });
+      if (file.startsWith("/object/list/"))
+        return Response.json((storage.names ?? []).map((name) => ({ name })));
       return Response.json({ url: `${file}?token=t` });
     }
     const answer = functions[String(url).split("/rpc/")[1] ?? ""];
