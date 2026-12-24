@@ -170,6 +170,7 @@ The JSON shapes live as zod schemas in `packages/shared/src/schemas/bot-settings
 | `look.position` | `right` or `left` | `right` |
 | `look.buttonText` | text, max 20, or null | null (icon only) |
 | `look.theme` | `auto`, `light` or `dark`, for the button and the chat window | `auto` (like the visitor’s phone). Looks saved before 24 Dec 2026 don’t have it and count as `auto` |
+| `look.design` | `classic`, `clean`, `friendly` or `bold`, for the button and the chat window | `classic`. Looks saved before there were four don’t have it and count as `classic` |
 | `rules.tone` | `friendly` or `formal` | `friendly` |
 | `rules.avoidTopics` | up to 10 texts, max 60 each | empty |
 | `rules.unknownReply` | text, max 300 | “I’m not sure about that. You can ask us directly.” |

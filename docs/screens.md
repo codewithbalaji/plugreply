@@ -305,7 +305,7 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Route: /app/bot/look
 - Phase: 1 · Build plan phase 4
 - Features: #4 Make it yours
-- Shows: The preview, above the form on a phone and beside it on a computer: the real chat window, and under it the button, drawn with its colour, text and corner. Then colour (8 ready ones, or "My own colour"), business name, bot name, welcome words, up to 3 questions, corner, text on the button, light or dark. The designs and the logo come later.
+- Shows: The preview, above the form on a phone and beside it on a computer: the real chat window, and under it the button, drawn with its design, colour, text and corner. Then the design: Classic, Clean, Friendly or Bold, each a small picture in the chosen colour, light or dark, with its name and one line, two in a row. Then colour (8 ready ones, or "My own colour"), business name, bot name, welcome words, up to 3 questions, corner, text on the button, light or dark. The logo comes later.
 - Main action: Save
 - Data: bots (name, store_name, look), sources (is anything learned), plans.show_powered_by, plans.max_ai_a_day. The chat in the preview is a try-out, and starts anew each time.
 - Rules: Reached from Your bot. The preview changes at once, and nothing is saved until Save. On a phone, scrolling on the messages goes on to the form when they are at their end. What can’t be saved yet (a text that is too long, an unfinished colour code) keeps the last good one in the preview. Questions asked in the preview count for the 24 hours, as in Try your bot, and the screen says so; a bot that has learned nothing has the preview too, and the screen says that it can’t answer yet. A wrong box says why, and the first one gets the cursor. After saving: "Saved. Your website shows it within a minute." When saving fails: "We couldn’t save this. Check your internet and try again.", and what was typed stays. When the look, or a name that the owner changed here too, was saved from somewhere else after the form opened, nothing is saved: "This was changed somewhere else", with Show what is saved now, which takes the place of what was typed. When only a name is new that the owner left alone, the form takes it over and saves the rest: learning gives a new bot the business’s real name, also while this form is open. Saved values that this screen doesn’t know stay. When the chat window isn’t there after 15 seconds: "The preview isn’t there right now", with Try again; the form still works. While something is changed: "Not saved yet. Press Save." Leaving then doesn’t ask, as in the rules.
@@ -399,7 +399,7 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Route: widget loader (/v1/loader.js)
 - Phase: 1 · Build plan phase 3
 - Features: #3 Add to your website, #4 Make it yours
-- Shows: The round chat button in the chosen corner, with an optional first nudge. Its note and edges are light or dark, as the owner chose (`look.theme`).
+- Shows: The round chat button in the chosen corner, with an optional first nudge. Its note and edges are light or dark, as the owner chose (`look.theme`). Its shape follows the design (`look.design`): Classic is a circle in the owner’s colour, Clean has the colour only as its edge, Friendly is wider, and Bold is a square with a strong line.
 - Main action: Open chat
 - Data: GET bot config by public key; session token after allowed-website check + Turnstile.
 - Rules: Under 10 KB loader, shadow DOM so website styles can’t break it. Won’t start on a website that isn’t allowed.
@@ -408,10 +408,10 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Route: widget iframe
 - Phase: 1 · Build plan phase 3
 - Features: #4 Make it yours, #10 Security
-- Shows: On top, in the owner’s colour: a round mark with the first letters of the business, the bot’s name, and "Replies instantly". Then the welcome message, 3 suggested questions, "AI answers. Check important details with us.", a Privacy policy link, "Powered by" on Free.
+- Shows: On top, in the owner’s colour (Clean and Bold: on white or dark, with the colour in the mark and, in Bold, in a stripe): a mark with the first letters of the business, the bot’s name, and "Replies instantly". Then the welcome message, 3 suggested questions, "AI answers. Check important details with us.", a Privacy policy link, "Powered by" on Free.
 - Main action: Ask a question
-- Data: bots (name, store_name, welcome, suggestions, color, theme).
-- Rules: Full screen on phones, 376px wide on desktop. Light or dark as the owner chose; ready-made like the visitor’s phone. "Replies instantly" goes away while the chat has a problem or the visitor is offline. The round mark has two letters (Priya’s Sarees: PS), one for a name of one word, and one whole letter when it has signs, as in श्री or கோ. Letters that are too wide for it, or a phone with big text, make them smaller, never cut. A name with only a picture shows that; a name with neither shows the chat icon. It opens at the start of the welcome, however long that is; with messages, a problem or no internet it opens at the end.
+- Data: bots (name, store_name, welcome, suggestions, color, theme, design).
+- Rules: Full screen on phones, 376px wide on desktop. Light or dark as the owner chose; ready-made like the visitor’s phone. The four designs have the same parts in the same order, and only the styles differ. In Friendly the welcome is still the first message, drawn big in the owner’s colour, and it scrolls away with the others. "Replies instantly" goes away while the chat has a problem or the visitor is offline. The mark has two letters (Priya’s Sarees: PS), one for a name of one word, and one whole letter when it has signs, as in श्री or கோ. Letters that are too wide for it, or a phone with big text, make them smaller, never cut. A name with only a picture shows that; a name with neither shows the chat icon. It opens at the start of the welcome, however long that is; with messages, a problem or no internet it opens at the end.
 
 ### Chat: answer with its source
 - Route: widget iframe

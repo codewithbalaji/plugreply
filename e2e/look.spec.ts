@@ -2,13 +2,21 @@ import { once } from "node:events";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { expect, test } from "@playwright/test";
-import { checkScreen, direct, newOwner, openChat, visitor, watchForBlocked } from "./helpers";
+import {
+  checkScreen,
+  direct,
+  newOwner,
+  openChat,
+  picture,
+  visitor,
+  watchForBlocked,
+} from "./helpers";
 
 const pink = "rgb(190, 24, 93)";
 
-test("an owner changes the colour and the name, and a visitor sees both", async ({ browser }, {
-  project,
-}) => {
+test("an owner changes the design, the colour and the name, and a visitor sees all three", async ({
+  browser,
+}, { project }) => {
   test.setTimeout(240_000);
   const page = await newOwner(browser);
   const nothingBlocked = watchForBlocked(page);
@@ -52,6 +60,22 @@ test("an owner changes the colour and the name, and a visitor sees both", async 
   ).toBeVisible();
   expect((await saved()).name).toBe("Look Help");
 
+  // Each design with its button, in light and in dark, for a person to look at. The last one stays chosen.
+  const both = page.getByRole("region", { name: "Preview" });
+  for (const theme of ["Dark", "Light"]) {
+    await page.getByText(theme, { exact: true }).click();
+    for (const design of ["Classic", "Clean", "Friendly", "Bold"]) {
+      await page.getByText(design, { exact: true }).click();
+      const chat = preview.locator("html");
+      await expect(chat).toHaveAttribute("data-design", design.toLowerCase());
+      await expect(chat).toHaveAttribute("data-theme", theme.toLowerCase());
+      await both.evaluate((element) => element.scrollIntoView());
+      const name = `${project.name}-design-${design}-${theme}`.toLowerCase();
+      await picture(page, { path: `e2e/screens/${name}.png` });
+    }
+  }
+  await expect(preview.getByLabel("Type your question")).toHaveValue("half a question");
+
   await page.getByText("My own colour", { exact: true }).click();
   await page.getByLabel("Colour code").fill("pink");
   await page.getByRole("button", { name: "Save" }).click();
@@ -73,7 +97,13 @@ test("an owner changes the colour and the name, and a visitor sees both", async 
   expect(now).toMatchObject({
     name: "Asha",
     store_name: "Asha Sarees",
-    look: { color: "#BE185D", buttonText: "Ask us", later: { kept: true } },
+    look: {
+      design: "bold",
+      theme: "light",
+      color: "#BE185D",
+      buttonText: "Ask us",
+      later: { kept: true },
+    },
   });
 
   // The owner's website. The chat worker on this computer knows it as localhost.
@@ -89,9 +119,11 @@ test("an owner changes the colour and the name, and a visitor sees both", async 
     await guest.goto(`http://localhost:${(site.address() as AddressInfo).port}/`);
     const button = guest.getByRole("button", { name: "Open chat: Ask us" });
     await expect(button).toHaveCSS("background-color", pink);
+    await expect(button).toHaveCSS("border-radius", "6px"); // Bold
     const chat = await openChat(guest);
     await expect(chat.getByRole("heading", { name: "Asha", exact: true })).toBeVisible();
-    await expect(chat.locator("header")).toHaveCSS("background-color", pink);
+    await expect(chat.locator("html")).toHaveAttribute("data-design", "bold");
+    await expect(chat.locator("header")).toHaveCSS("border-bottom-color", pink);
     await guest.screenshot({ path: `e2e/screens/${project.name}-look-visitor.png` });
   } finally {
     site.close();

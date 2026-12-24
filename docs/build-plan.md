@@ -145,7 +145,7 @@ Build PlugReply in 10 phases, each ending in something you can click and test, a
 
 - the business’s logo in the header
 
-**Decided with the plan:** the owner chooses light or dark for the chat window, and one of four designs ([decisions](decisions/product.md)). The screen for light or dark is built, with the colour, the names, the words, the questions and the corner ([01-product.md](01-product.md)). The four designs come next.
+**Decided with the plan:** the owner chooses light or dark for the chat window, and one of four designs ([decisions](decisions/product.md)). The screen for both is built, with the colour, the names, the words, the questions and the corner ([01-product.md](01-product.md)). Setup’s step and the logo come next.
 
 **Build**
 
