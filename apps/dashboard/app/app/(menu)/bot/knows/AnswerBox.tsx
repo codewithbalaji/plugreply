@@ -24,9 +24,12 @@ export function left(text: string, max: number, near: number): string | undefine
  */
 export function AnswerBox({
   start,
+  note,
   close,
 }: {
   start: AnswerText;
+  /** What the owner should know about the question that is filled in. */
+  note?: string;
   close: (unsaved?: AnswerText) => void;
 }) {
   const { bot } = useOwner();
@@ -82,6 +85,7 @@ export function AnswerBox({
           hint={left(question, limits.question, 50)}
           error={errors.question}
         />
+        {note && <p className="text-small">{note}</p>}
         <TextArea
           label="Answer"
           value={answer}
