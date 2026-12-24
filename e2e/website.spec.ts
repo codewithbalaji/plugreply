@@ -1,0 +1,127 @@
+import { once } from "node:events";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
+import { expect, test } from "@playwright/test";
+import {
+  askBot,
+  checkScreen,
+  direct,
+  mayUse,
+  newOwner,
+  openChat,
+  visitor,
+  watchForBlocked,
+} from "./helpers";
+
+// All its words are in one line of the made-up shop's page about shipping, so the fake AI answers with that line.
+const question = "Is the brass packed in bubble sheet and double boxes?";
+const answer = "waterproof cover";
+const shipping = "https://kaveri-crafts.example/pages/shipping";
+
+test("a new owner tries the bot and adds it to a website, a visitor asks, and the owner sees Live", async ({
+  browser,
+}, { project }) => {
+  test.setTimeout(480_000); // pages are read about one a second
+  const page = await newOwner(browser);
+  const nothingBlocked = watchForBlocked(page);
+  await page.getByLabel("Website address").fill("kaveri-crafts.example");
+  await mayUse(page).check();
+  await page.getByRole("button", { name: "Start learning" }).click();
+
+  // The bot can be tried while it is still reading the other pages.
+  const known = `sources?select=id&status=eq.learned&url=eq.${shipping}`;
+  await expect(async () => {
+    expect((await direct(page, known)).body).toHaveLength(1);
+  }).toPass({ timeout: 240_000 });
+  await page.getByRole("link", { name: "Try your bot" }).click();
+  const tryOut = page.locator("iframe[title='Try your bot']").contentFrame();
+  await expect(tryOut.getByText("Hi! How can I help you?")).toBeVisible({ timeout: 20_000 });
+  await askBot(tryOut, question, answer);
+  await checkScreen(page, "try", project.name);
+  const [chat] = (await direct(page, "conversations?select=is_preview")).body;
+  expect(chat).toEqual({ is_preview: true });
+  expect((await direct(page, "usage?select=messages_used")).body).toEqual([]); // not counted for the month
+
+  await page.goto("/app/setup/install");
+  await expect(
+    page.getByRole("heading", { name: "We haven't seen your button yet" }),
+  ).toBeVisible();
+  await checkScreen(page, "setup-install", project.name);
+  await page.getByRole("link", { name: "I'll do this later" }).click();
+  await expect(page.getByRole("heading", { name: "Add your bot to your website" })).toBeVisible();
+  await page.getByRole("link", { name: "Add to your website" }).click();
+  for (const kind of ["WordPress", "Other", "Shopify"]) {
+    await page.getByRole("tab", { name: kind }).click();
+    await checkScreen(page, `install-${kind.toLowerCase()}`, project.name);
+  }
+  for (const part of await page.locator("main").locator("input, button, a").all()) {
+    expect((await part.boundingBox())?.height, await part.innerHTML()).toBeGreaterThanOrEqual(48);
+  }
+
+  // Three addresses at most, and always one, also for somebody who asks the database directly.
+  const added = page.getByRole("listitem").filter({ hasText: "blog.kaveri-crafts.example" });
+  await page.getByLabel("Another website address").fill("https://www.blog.kaveri-crafts.example/x");
+  await page.getByRole("button", { name: "Add address" }).click();
+  await expect(added).toBeVisible();
+  await page.getByRole("button", { name: "Remove blog.kaveri-crafts.example" }).click();
+  await expect(added).toBeHidden();
+  const [bot] = (await direct(page, "bots?select=id,allowed_domains")).body;
+  expect(bot.allowed_domains).toEqual(["kaveri-crafts.example"]);
+  const change = { method: "PATCH", body: { allowed_domains: [] } };
+  const refused = await direct(page, `bots?id=eq.${bot.id}`, change);
+  expect([refused.status, refused.body.message]).toEqual([400, "LAST_WEBSITE"]);
+
+  const line = await page.locator("code").innerText();
+  if (project.name === "desktop") {
+    await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+    await page.getByRole("button", { name: "Copy the line" }).click();
+    await expect(page.getByText("Copied. Now paste it into your website.")).toBeVisible();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(line);
+  }
+
+  // The owner's website. The chat worker on this computer knows it as localhost, and knows no other name of it.
+  const site = createServer((_, response) => {
+    response.setHeader("content-type", "text/html; charset=utf-8");
+    const phone = '<meta name="viewport" content="width=device-width">';
+    response.end(
+      `<!doctype html>${phone}<title>Kaveri Crafts</title><h1>Kaveri Crafts</h1>${line}`,
+    );
+  }).listen(0);
+  try {
+    await once(site, "listening");
+    const { port } = site.address() as AddressInfo;
+
+    const stranger = await visitor(browser);
+    const warned = stranger.waitForEvent("console", (message) =>
+      message.text().includes("the chat can't open on this page"),
+    );
+    await stranger.goto(`http://127.0.0.2:${port}/`);
+    await warned;
+    await expect(stranger.locator("plugreply-chat")).toHaveCount(0);
+    expect((await direct(page, "bots?select=last_seen_at")).body).toEqual([{ last_seen_at: null }]);
+
+    const guest = await visitor(browser);
+    await guest.goto(`http://localhost:${port}/`);
+    const chatWindow = await openChat(guest);
+    await askBot(chatWindow, question, answer);
+    if (project.name === "phone") {
+      const whole = { x: 0, y: 0, width: guest.viewportSize()?.width };
+      expect(await guest.locator("plugreply-chat iframe").boundingBox()).toMatchObject(whole);
+    }
+    await guest.screenshot({ path: `e2e/screens/${project.name}-visitor.png` });
+    expect((await direct(page, "usage?select=messages_used")).body).toEqual([{ messages_used: 1 }]);
+  } finally {
+    site.close();
+    site.closeAllConnections();
+  }
+
+  // By itself: this page was open all the time.
+  await expect(page.getByRole("heading", { name: "Live on kaveri-crafts.example" })).toBeVisible({
+    timeout: 60_000,
+  });
+  await checkScreen(page, "install-live", project.name);
+  await page.goto("/app");
+  await expect(page.getByRole("heading", { name: "Your bot is live" })).toBeVisible();
+  await checkScreen(page, "home-live", project.name);
+  nothingBlocked();
+});

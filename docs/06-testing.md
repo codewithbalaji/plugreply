@@ -23,7 +23,7 @@ More of the first four, fewer of the slow ones. Aim for 80% line coverage in `pa
 ## Local test stack
 
 - `supabase start` runs Postgres, Auth and Realtime in Docker with `seed.sql` (Store A and Store B).
-- `pnpm dev` starts everything with Turbo, each part on its own, so a message from the dashboard doesn’t reach the learning worker. `pnpm --filter @plugreply/dashboard preview` builds the dashboard and starts both with one `wrangler dev` and one Miniflare queue; `preview:start` does it with the build you already have. The browser tests use `preview:start`, and `evals/store/serve.mjs` for the made-up shop, `kaveri-crafts.example`. They need the local Supabase’s secret key in both Workers.
+- `pnpm dev` starts everything with Turbo, each part on its own, so a message from the dashboard doesn’t reach the learning worker. `pnpm --filter @plugreply/dashboard preview` builds the dashboard and starts both with one `wrangler dev` and one Miniflare queue; `preview:start` does it with the build you already have. The browser tests use `preview:start`, and `evals/store/serve.mjs` for the made-up shop, `kaveri-crafts.example`. They need the local Supabase’s secret key in all three Workers; `.github/actions/browser-stack` does that in CI. The chat worker runs beside them on port 8787.
 - Workers AI in tests: a fake in `packages/ai/testing` returns fixed embeddings (a hash of the text turned into a 1024-number vector) and fixed answers, so tests are fast, free and the same every run. Only `evals/` calls the real model.
 - Turnstile in tests: Cloudflare’s published test keys that always pass or always fail.
 - Dodo in tests: signed sample webhook bodies in `e2e/fixtures/dodo/` built with the test secret; Dodo’s test mode for the manual billing check.
@@ -87,7 +87,7 @@ Against the local stack (`pnpm stack:start:files`, which also starts Supabase St
 
 | Test | Steps |
 | --- | --- |
-| New owner to live bot | Sign in as a new email, complete setup with the local test site (`e2e/site/`, a static shop with a sitemap), see “Learning” then “Ready”, copy the code, load the test site with it, see “Your bot is live” |
+| New owner to live bot | `e2e/website.spec.ts`: type the address of the made-up shop, try the bot while it still learns (not counted for the month), add and remove a website address, copy the line, open a small website with it, ask as a visitor (counted), and see “Live” appear by itself |
 | Visitor chat | On the test site: open the widget, ask a question in the seed FAQ, see the answer and a source link, see it in Chats |
 | Doesn’t know | Ask something absent, see the doesn’t-know text and contact buttons, see it in Reports |
 | Lead | Answer 2 questions, fill the lead form, see it in Enquiries, download the file |
@@ -96,7 +96,7 @@ Against the local stack (`pnpm stack:start:files`, which also starts Supabase St
 | A PDF | Upload a small PDF, see it Learned, and the search finds it; a picture called .pdf is refused; remove the PDF. Another owner can’t do any of it, and no sign-in opens the file. An upload address takes one PDF, once |
 | Teach from a chat | From the doesn’t-know chat, Add an answer, ask again, get that answer |
 | Message limit | Seed usage at 99 of 100, send 2 messages, second shows contact options, Home shows the red banner |
-| Wrong site | Load the widget on a second local origin not in the list: no button |
+| Wrong site | In the same test: the same website under `127.0.0.2`, which isn’t in the list: no button, and the bot isn’t live |
 | Upgrade | Click Upgrade, intercept the Dodo redirect, post a signed `subscription.active` fixture, see Starter limits |
 | Two stores | Sign in as Store A, try Store B’s chat URL: “Not found” |
 | Phone | The visitor chat and setup tests again at 390×844 in WebKit |
@@ -132,7 +132,7 @@ The same sets pick the answer model at the start of phase 3: run them for each c
 Before each release, by a Playwright script plus a 10-minute manual check:
 
 - A Shopify development store (free with a Shopify Partner account) with the script added through the theme editor.
-- A WooCommerce site on a free local WordPress (wp-env) with the PlugReply plugin zip installed.
+- A WooCommerce site: the workflow `woocommerce.yml`, by hand. It makes a WordPress that exists only for the run, adds the line as our steps say (WPCode, Footer), and checks that the shop page keeps its size and words and that the chat answers. In phase 6 with the PlugReply plugin zip.
 - A plain HTML page.
 
 On each: the button appears within 2 seconds of page load, the page’s own layout and checkout are unchanged, the chat works, and Lighthouse performance on the website page drops by no more than 2 points with the widget added.
@@ -176,7 +176,7 @@ GitHub Actions on every pull request (the repo is private, with 2,000 free minut
 1. `pnpm install --frozen-lockfile`, Biome lint and format check, `tsc --noEmit`.
 2. Unit, component and Worker tests.
 3. When `packages/db` changed: `supabase db start`, check that `schemas/` and `migrations/` match, then the pgTAP tests.
-4. Playwright end-to-end with axe (only when `apps`, `packages`, `workers/learn`, `evals/store`, `e2e`, the lockfile or `.github` changed). It may take 20 minutes at most.
+4. Playwright end-to-end with axe (only when `apps`, `packages`, `workers`, `evals/store`, `e2e`, the lockfile or `.github` changed). It may take 20 minutes at most.
 5. Loader size check, bundle secret check, gitleaks, `pnpm audit --prod`.
 
 GitHub Free can’t protect `main` in a private repo, so the rule is ours to keep: merge only through a pull request with all checks green. The deploy also waits for CI. The nightly evaluation runs as its own workflow.

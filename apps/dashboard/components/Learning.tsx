@@ -123,6 +123,10 @@ async function read(botId: string) {
   };
 }
 
+/** False once we know that our chat button can't be put on this website. */
+export const takesButton = ({ job }: Pick<Learning, "job">) =>
+  !(job?.error && job.error in noButton);
+
 /**
  * What the bot is learning, has learned, or couldn't. `action` is the button once it is done.
  * `addAnswer` opens the box on the screen that has it. The others lead there.
@@ -238,7 +242,7 @@ export function LearningCard({
 
   const other = job?.error === "other_site" ? (job.error_detail ?? undefined) : undefined;
   // Answers would be work for nothing where our chat button can't be put.
-  const canAnswer = job && !(job.error && job.error in noButton);
+  const canAnswer = job && takesButton(learning);
   const nextSteps = (words: string) =>
     changing ? (
       <WebsiteForm start={other} save={begin} />

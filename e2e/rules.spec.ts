@@ -52,7 +52,9 @@ test("an owner sets how the bot answers, and only they can", async ({ browser },
   const meanwhile = { leadMode: "start", later: { kept: true } };
   await direct(page, path, { method: "PATCH", body: { rules: meanwhile } });
   await page.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByText("Saved.", { exact: true })).toBeVisible();
+  await expect(
+    page.getByText("Saved. Visitors get the new answers within a minute.", { exact: true }),
+  ).toBeVisible();
   await expect(page.getByRole("button", { name: "Save" })).toBeFocused();
   const rules = {
     ...meanwhile,

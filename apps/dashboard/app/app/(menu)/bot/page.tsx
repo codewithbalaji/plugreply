@@ -24,6 +24,12 @@ export default function YourBot() {
         </dl>
       </Card>
       <div className="flex flex-wrap gap-3">
+        <Link href="/app/bot/try" className={buttonClass()}>
+          Try your bot
+        </Link>
+        <Link href="/app/bot/install" className={buttonClass({ variant: "secondary" })}>
+          Add to your website
+        </Link>
         <SeePages />
         <Link href="/app/bot/rules" className={buttonClass({ variant: "secondary" })}>
           How your bot answers

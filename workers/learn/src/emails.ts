@@ -19,10 +19,9 @@ export function writeEmail(alert: Alert, appUrl: string): Email {
   const learned = alert.pages > 0 ? `read ${pages} of your website` : "learned what you added";
   return build({
     title: "Your bot is ready",
-    // When the owner can try the bot (pull request G of phase 3): "Try asking it a question.", with that screen's link.
-    words: `The bot of ${name} has ${learned}. See what it knows, and add answers of your own.`,
-    button: "See what it knows",
-    link: `${appUrl}/app/bot/knows`,
+    words: `The bot of ${name} has ${learned}. Try asking it a question.`,
+    button: "Try your bot",
+    link: `${appUrl}/app/bot/try`,
   });
 }
 

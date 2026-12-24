@@ -52,7 +52,7 @@ export function createJob(
   });
 }
 
-/** Only while no page is learned (HAS_PAGES). `host` has no https://. */
+/** Only while no page is learned (HAS_PAGES), and with room in the list of addresses (LIMIT_REACHED). `host` has no https://. */
 export async function changeWebsite(
   db: Db,
   { accountId, botId, host }: { accountId: string; botId: string; host: string },

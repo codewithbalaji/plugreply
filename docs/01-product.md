@@ -63,7 +63,8 @@ Every owner screen sits under `/app`. Names match the features list and the prot
 | Sign in | `/signin` | Sign up (#1) | Google button and email link; the same page for new and returning owners |
 | Check your email | `/signin/check-email` | Sign up (#1) | After an email link is sent |
 | Setup, 3 steps | `/app/setup` | Sign up (#1), Teach (#2), Add to website (#3) | First bot, guided |
-| Setup: reading your website | `/app/setup/reading` | Teach (#2) | Progress of the first learn, then on to Home |
+| Setup: reading your website | `/app/setup/reading` | Teach (#2) | Progress of the first learn, then on to step 3 or Home |
+| Setup: add to your website | `/app/setup/install` | Add to website (#3) | Step 3: the same as Your bot, Add to website |
 | Home | `/app` | All | Is it working, what needs you |
 | Chats | `/app/chats` | Chats (#6) | Every visitor chat, newest first |
 | One chat | `/app/chats/[id]` | Chats (#6) | Full transcript, enquiry and handover details |
@@ -71,7 +72,8 @@ Every owner screen sits under `/app`. Names match the features list and the prot
 | Your bot: What it knows | `/app/bot/knows` | Teach (#2) | Pages, PDFs, answers, learn again |
 | Your bot: Look | `/app/bot/look` | Make it yours (#4) | Colour, logo, welcome, position |
 | Your bot: Rules | `/app/bot/rules` | Bot rules (#5), Talk to a person (#13), Leads (#7), Hindi and Tamil (#11) | How it talks, what it avoids, contact options |
-| Your bot: Add to website | `/app/bot/install` | Add to website (#3) | Code, WordPress plugin, Shopify steps, website addresses |
+| Your bot: Add to website | `/app/bot/install` | Add to website (#3) | The line, steps for each kind of website, website addresses |
+| Your bot: Try your bot | `/app/bot/try` | Teach (#2), Bot rules (#5) | A chat with their own bot, before or after it is on the website |
 | Reports | `/app/insights` | Insights (#12) | Top questions, couldn’t-answer list, trends |
 | Plan and billing | `/app/plan` | Plans (#8), Billing (#9) | Usage, upgrade, invoices |
 | Settings | `/app/settings` | Alerts (#14), Security (#10) | Name, email, alerts, light or dark, delete account |
@@ -89,10 +91,10 @@ A chat window preview (the real widget in an iframe with `?preview=1`) sits besi
 2. Sign in: Google, or email link. A new email gets an account on the free plan (no separate sign-up page).
 3. Setup step 1, “Your website”: the website address, and a box to tick: “This is my website, or I’m allowed to use it for my bot.” Next starts learning in the background and takes the business’s name from the website.
 4. Setup step 2, “Look”: bot name, colour (from the business’s logo if found, else PlugReply teal), welcome message, all filled in, Next. Learning progress shows at the top: “Reading your website: 34 of 50 pages”.
-5. Setup step 3, “Add to website”: three tabs, Shopify, WooCommerce or WordPress, Any other website. Each has numbered steps with screenshots and a Copy button. “I’ll do this later” goes to Home.
-6. Home shows “Waiting for your bot to appear on your website” until the config endpoint sees it, then “Your bot is live on yourstore.in” with a celebration once.
+5. Setup step 3, “Add to website”: one line to copy, and three tabs, Shopify, WordPress, Other. Each has numbered steps (screenshots come later). “I’ll do this later” goes to Home.
+6. Home shows “Add your bot to your website” until the config endpoint sees it, then “Your bot is live”.
 
-Until steps 2 and 3 are built (phases 4 and 3), step 1 leads to the progress screen, then Home. The owner can close it; reading goes on.
+Until step 2 is built (phase 4), step 1 leads to the progress screen, and from there to step 3, Try your bot or Home. The owner can close it; reading goes on.
 
 If learning finishes before step 3, the preview on step 2 already answers real questions; that is the moment owners trust it, so suggested questions in the preview come from the website pages.
 
@@ -159,6 +161,14 @@ The last rule is part of every prompt and isn’t an owner setting; it is shown 
 
 The screen’s title is “How your bot answers”. It doesn’t show what doesn’t work yet: Ask for name and phone, and Visitors must fill it in (phase 4), Leave a message (phase 7), and Language.
 
+After saving: “Saved. Visitors get the new answers within a minute.”
+
+### Website addresses
+
+| Field | Default | Check | Error words |
+| --- | --- | --- | --- |
+| Another website address | The bot’s own website is the first one | Up to 3 in all, each with its www form. `https://`, www and a path are dropped. Free Google Sites and Wix addresses are refused. The last one can’t be removed. The database checks the number, the form and the last one again | “You can add up to 3 website addresses.”, “Your bot needs at least one website address.”, or the words of setup step 1 |
+
 ### What it knows
 
 | Item | Limit by plan (Free / Starter / Growth) | Notes |
@@ -212,7 +222,7 @@ All emails are plain, short, from “PlugReply <hello@plugreply.com>” (address
 | Email | When | Subject | Body (short) |
 | --- | --- | --- | --- |
 | Sign-in link | Email sign-in | Your PlugReply sign-in link | “Tap the button to sign in. It works once, for 1 hour.” |
-| Bot ready | The first time a bot has learned something (a page, a PDF or an answer) and no run is going | Your bot is ready | “The bot of {business} has read {n} pages of your website. See what it knows, and add answers of your own.” Without pages: “has learned what you added”. Once the owner can try the bot (pull request G of phase 3): “Try asking it a question.” |
+| Bot ready | The first time a bot has learned something (a page, a PDF or an answer) and no run is going | Your bot is ready | “The bot of {business} has read {n} pages of your website. Try asking it a question.” Without pages: “has learned what you added”. The button is “Try your bot” |
 | Bot live | The button is first seen on the website. If the bot has learned nothing yet, the email waits until it has | Your bot is live | “The chat button is on your website. Visitors can now chat with the bot of {business}.” After another website address no second one comes |
 | New enquiry | Enquiry saved | New enquiry: {name or phone} | Name, phone, email, the question, View chat |
 | Visitor wants to talk | Handover saved | A visitor wants to talk to you | Their message and contact, the chat summary |
@@ -220,7 +230,6 @@ All emails are plain, short, from “PlugReply <hello@plugreply.com>” (address
 | 100% used | Crossing 100% | This month’s messages are used up | What visitors see now, Upgrade |
 | Payment failed | Grace starts | Your payment didn’t go through | Update card by {date} |
 | Daily summary | 9 AM, opt-in | Yesterday on {business name} | Chats, enquiries, couldn’t-answer count |
-| Install steps | Owner taps “Email these steps to my developer” | How to add {business name}’s chat to the website | The steps and the code, sent on the owner’s behalf |
 | Card problem | Dodo says the card will fail next time | Your card needs an update | Update card before {date} |
 | Account deleted | Delete confirmed | Your PlugReply account is deleted | What happens in 30 days |
 
@@ -228,13 +237,13 @@ There is no email when a bot is very busy: over 30 messages a minute for one bot
 
 Enquiry and handover emails are sent at most once per chat. The first goes out at once; more enquiries in the next 5 minutes are grouped into one email.
 
-On the Free plan only sign-in, bot ready, bot live, install steps, usage and account emails are sent; new enquiry, visitor wants to talk and the daily summary need Starter (`plans.has_alerts`). Free owners still see enquiries and handovers in the dashboard. Reports on Free shows the screen with a short “Available on Starter” note (`plans.has_insights`), and “Powered by PlugReply” can be removed on Starter and Growth (`plans.show_powered_by`).
+On the Free plan only sign-in, bot ready, bot live, usage and account emails are sent; new enquiry, visitor wants to talk and the daily summary need Starter (`plans.has_alerts`). Free owners still see enquiries and handovers in the dashboard. Reports on Free shows the screen with a short “Available on Starter” note (`plans.has_insights`), and “Powered by PlugReply” can be removed on Starter and Growth (`plans.show_powered_by`).
 
 ## Home screen
 
 In order from the top: one banner if something needs the owner (waiting to go live, learning failed, 80% or 100% used, payment failed; only the most urgent shows); a “This month” card with messages used against the limit; three numbers for the last 7 days (chats, enquiries, couldn’t answer); the newest 5 chats; a “Teach it” card with the 3 most-asked questions it couldn’t answer. Empty states use the copy in the planning doc.
 
-In phase 2 Home has one card: what the bot is learning, has learned, or why it couldn’t, with the next step. A bot that never learned shows “Learn your website”. Under it: “Your bot can’t talk to visitors yet.”
+In phase 2 Home has one card: what the bot is learning, has learned, or why it couldn’t, with the next step. A bot that never learned shows “Learn your website”. From phase 3, a card above it says “Add your bot to your website”, or “Your bot is live”.
 
 ## What we measure
 
@@ -273,4 +282,5 @@ The launch goals: half of sign-ups reach `bot_live` within a day, and three in f
 - Answer limits and “manual learn again once an hour” are new here.
 - “Powered by PlugReply” removal on Starter and Growth follows the plans table in the database doc.
 - Sender address `hello@plugreply.com` assumes the domain is bought.
+- Known gap: a website address in Hindi, Tamil or another Indian script shows as `xn--…` on our screens, as browsers send it. It works. Turning it back into letters needs a decoder or a package.
 - Colour taken from the business’s logo is a nice-to-have; drop it if it costs more than a day.

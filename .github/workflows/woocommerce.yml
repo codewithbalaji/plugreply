@@ -1,0 +1,74 @@
+name: WooCommerce
+
+# Only by hand: it makes a WordPress with WooCommerce that exists only for this run, and adds our line to it as the
+# steps on our screen say. Run it when the button, those steps or the plugin they name change.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  NEXT_TELEMETRY_DISABLED: 1
+  SUPABASE_TELEMETRY_DISABLED: 1
+  TURBO_TELEMETRY_DISABLED: 1
+  NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54621
+  NEXT_PUBLIC_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
+  NEXT_PUBLIC_CHAT_URL: http://localhost:8787
+  WORDPRESS_URL: http://localhost:8880
+
+jobs:
+  button:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      # GitHub's machine may give one of our ports to another program, and then Supabase can't start.
+      - name: Keep our ports free
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54620-54629
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - uses: ./.github/actions/browser-stack
+        with:
+          browsers: chromium
+      - name: Make a WordPress with WooCommerce
+        run: |
+          password=$(openssl rand -hex 16)
+          echo "::add-mask::$password"
+          echo "WORDPRESS_PASSWORD=$password" >> "$GITHUB_ENV"
+          cat > "$RUNNER_TEMP/wordpress.env" <<END
+          MARIADB_DATABASE=wordpress
+          MARIADB_USER=wordpress
+          MARIADB_PASSWORD=$password
+          MARIADB_RANDOM_ROOT_PASSWORD=1
+          WORDPRESS_DB_HOST=wordpress-db
+          WORDPRESS_DB_NAME=wordpress
+          WORDPRESS_DB_USER=wordpress
+          WORDPRESS_DB_PASSWORD=$password
+          END
+          docker network create wordpress
+          docker run -d --name wordpress-db --network wordpress --env-file "$RUNNER_TEMP/wordpress.env" mariadb:11.8
+          docker run -d --name wordpress --network wordpress --env-file "$RUNNER_TEMP/wordpress.env" -p 8880:80 wordpress:7.2-apache
+          # 33 is the web server's user, who owns the files.
+          wp() {
+            docker run --rm --network wordpress --env-file "$RUNNER_TEMP/wordpress.env" -e HOME=/tmp \
+              --volumes-from wordpress --user 33:33 wordpress:cli php -d memory_limit=512M /usr/local/bin/wp "$@"
+          }
+          for _ in $(seq 60); do curl -fsSL -o /dev/null "$WORDPRESS_URL/wp-admin/install.php" && break; sleep 2; done
+          wp core install --url="$WORDPRESS_URL" --title="Test shop" --admin_user=admin \
+            --admin_password="$password" --admin_email=admin@example.com --skip-email
+          wp plugin install woocommerce insert-headers-and-footers --activate
+          wp option update woocommerce_coming_soon no
+          wp wc product create --name="Silk saree" --type=simple --regular_price=4650 --user=admin
+          wp plugin list --fields=name,version,status
+      - run: pnpm test:e2e --project=desktop woocommerce
+      - name: Keep pictures of the screens
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: woocommerce
+          path: |
+            e2e/screens
+            e2e/results
+          retention-days: 7

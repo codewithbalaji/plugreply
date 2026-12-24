@@ -199,5 +199,14 @@ test("the progress screen names the newest pages as text, and the owner can leav
     ["order", "last_learned_at", { ascending: false }],
     ["limit", 5],
   ]);
-  expect(screen.getByRole("link", { name: "Go to Home" }).getAttribute("href")).toBe("/app");
+  const to = (name: string) => screen.getByRole("link", { name }).getAttribute("href");
+  expect(to("Next: add it to your website")).toBe("/app/setup/install");
+  expect(to("Try your bot")).toBe("/app/bot/try");
+  expect(to("Go to Home")).toBe("/app");
+});
+
+test("a bot that knows nothing yet isn't offered to try after setup", async () => {
+  open("/app/setup/reading", <Reading />);
+  expect(await screen.findByRole("link", { name: "Next: add it to your website" })).toBeDefined();
+  expect(screen.queryByRole("link", { name: "Try your bot" })).toBeNull();
 });

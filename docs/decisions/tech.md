@@ -32,3 +32,4 @@ Tools, structure, addresses and sign-in.
 | 23 Dec 2026 | Answers appear sentence by sentence, not word by word. Each sentence is checked before the visitor sees it, and it needs less computing time | Balaji, with the phase 3 plan |
 | 23 Dec 2026 | The chat worker gets its own Supabase secret key, named `chat`, so it can be changed without stopping the learning | Balaji, with the phase 3 plan |
 | 23 Dec 2026 | Supabase Realtime moves from phase 3 to phase 4, with the Chats screen. “Live” asks every few seconds | Balaji, with the phase 3 plan |
+| 24 Dec 2026 | The WordPress steps use the free plugin WPCode (its Footer box) until our own plugin comes in phase 6. Of the five we compared it is used most (3 million websites), was updated on 3 Dec 2026, and is tested with the newest WordPress (7.2). Known drawback: it shows adverts for its paid version, so our steps say that the free one is enough. The comparison is in docs/07 | Balaji, 24 Dec |

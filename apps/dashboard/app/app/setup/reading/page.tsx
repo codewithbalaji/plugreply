@@ -3,7 +3,7 @@
 import { buttonClass } from "@plugreply/ui/button";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { LearningCard, SeePages, useLearning } from "../../../../components/Learning";
+import { LearningCard, SeePages, takesButton, useLearning } from "../../../../components/Learning";
 import { Logo } from "../../../../components/Logo";
 import { useOwner } from "../../../../components/Owner";
 import { supabase } from "../../../../lib/supabase";
@@ -45,16 +45,28 @@ export default function Reading() {
       {known > 0 && titles.length > 0 && (
         <section className="flex flex-col gap-2">
           <h2 className="text-label">Newest pages</h2>
-          <ul className="flex flex-col gap-2 break-words text-ink-muted">
+          <ul data-owner-words className="flex flex-col gap-2 break-words text-ink-muted">
             {titles.map(({ id, title, url }) => (
               <li key={id}>{title || url}</li>
             ))}
           </ul>
         </section>
       )}
-      <Link href="/app" className={buttonClass({ size: "lg" })}>
-        Go to Home
-      </Link>
+      <div className="flex flex-col gap-3">
+        {takesButton(learning) && (
+          <Link href="/app/setup/install" className={buttonClass({ size: "lg" })}>
+            Next: add it to your website
+          </Link>
+        )}
+        {known > 0 && (
+          <Link href="/app/bot/try" className={buttonClass({ variant: "secondary", size: "lg" })}>
+            Try your bot
+          </Link>
+        )}
+        <Link href="/app" className={buttonClass({ variant: "ghost", size: "lg" })}>
+          Go to Home
+        </Link>
+      </div>
     </main>
   );
 }

@@ -34,6 +34,7 @@ export default defineConfig({
             NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:54621",
             NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test",
             NEXT_PUBLIC_TURNSTILE_SITE_KEY: "1x00000000000000000000AA",
+            NEXT_PUBLIC_CHAT_URL: "https://chat.test",
           },
           globals: true, // lets Testing Library clean the page after each test
         },

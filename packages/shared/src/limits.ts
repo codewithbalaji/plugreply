@@ -6,6 +6,7 @@ export const limits = {
   answer: 2000,
   pdfBytes: 10 * 1024 * 1024, // the bucket refuses more too
   pdfName: 200,
+  websites: 3, // where one bot's button may work. The bots table has the same number, and a test compares them
 
   // How the bot looks and answers
   welcome: 200,

@@ -265,9 +265,9 @@ test("the words", () => {
     writeEmail({ ...ready, ...more }, app).text;
   expect(words()).toBe(`Your bot is ready
 
-The bot of Kaveri Crafts has read 45 pages of your website. See what it knows, and add answers of your own.
+The bot of Kaveri Crafts has read 45 pages of your website. Try asking it a question.
 
-See what it knows: https://app.example/app/bot/knows
+Try your bot: https://app.example/app/bot/try
 
 We send this email only once.
 `);

@@ -56,7 +56,7 @@ const open = async () => {
 const box = (name: string) => screen.getByRole<HTMLInputElement>("textbox", { name });
 const type = (name: string, value: string) => fireEvent.change(box(name), { target: { value } });
 const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
-const saved = () => screen.findByText("Saved.");
+const saved = () => screen.findByText("Saved. Visitors get the new answers within a minute.");
 const unsaved = () => screen.queryAllByText("Not saved yet. Press Save.").length;
 const topics = () => screen.queryAllByRole("listitem").map((item) => item.textContent);
 
@@ -145,7 +145,7 @@ test("what the owner fills in is saved, and shows when the screen opens again", 
   expect(message.getAttribute("role")).toBe("status");
   // Above the button, where the phone's menu can't hide it, and the focus is back.
   expect(message.compareDocumentPosition(busy)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-  expect(document.activeElement).toBe(busy);
+  await waitFor(() => expect(document.activeElement).toBe(busy)); // a moment after the message
   expect(unsaved()).toBe(0);
   const rules = {
     tone: "formal",
@@ -250,7 +250,8 @@ test.each(["read", "update"])("when saving fails at the %s, what was typed stays
   expect((await screen.findByRole("alert")).textContent).toBe(
     "We couldn't save your changes. Please try again.",
   );
-  expect(document.activeElement).toBe(screen.getByRole("button", { name: "Save" }));
+  const button = screen.getByRole("button", { name: "Save" });
+  await waitFor(() => expect(document.activeElement).toBe(button)); // a moment after the message
   expect(box("Topics to avoid").value).toBe("politics");
   expect(box("Business email").value).toBe("shop@a.example");
   expect(row.rules).toEqual({});
@@ -260,7 +261,7 @@ test.each(["read", "update"])("when saving fails at the %s, what was typed stays
   expect(row.rules).toEqual({ avoidTopics: ["politics"], contactEmail: "shop@a.example" });
   expect(screen.queryByRole("alert")).toBeNull();
   type("Business email", "");
-  expect(screen.queryByText("Saved.")).toBeNull(); // no longer true
+  expect(screen.queryByText("Saved. Visitors get the new answers within a minute.")).toBeNull(); // no longer true
   expect(unsaved()).toBe(1);
 });
 
