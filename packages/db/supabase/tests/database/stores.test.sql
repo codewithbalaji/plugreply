@@ -1,6 +1,6 @@
 -- Two stores that must never touch each other. Each check runs with that owner's own sign-in.
 begin;
-select plan(42);
+select plan(46);
 
 -- Runs one statement as an owner (or signed out, for null) and says how many rows it touched, or the error.
 create function pg_temp.run(owner uuid, statement text) returns text language plpgsql as $$
@@ -62,6 +62,12 @@ select is(pg_temp.run(:A, format($$insert into public.bots (account_id, name, st
 select is(pg_temp.run(:A, $$update public.bots set allowed_domains = '{a.example,b.example,c.example,d.example}'$$), '23514', 'a fourth website address is refused');
 select is(pg_temp.run(:A, $$update public.bots set allowed_domains = '{"a.example; script-src *"}'$$), 'INVALID_WEBSITE', 'nothing can be added to the security header');
 select is(pg_temp.run(:A, $$update public.bots set allowed_domains = '{NULL}'$$), 'INVALID_WEBSITE', 'an empty website address is refused');
+select is(pg_temp.run(:A, $$update public.bots set allowed_domains = '{}'$$), 'LAST_WEBSITE', 'the last website address stays');
+update public.bots set first_seen_at = now(), last_seen_at = now() where store_name = 'A';
+select is(pg_temp.run(:A, $$update public.bots set allowed_domains = '{new.example,staging.a.example,a.example}' where store_name = 'A'$$), '1 rows', 'an owner adds a website address');
+select is((select num_nulls(first_seen_at, last_seen_at) from public.bots where store_name = 'A'), 0, 'and the bot stays live');
+update public.bots set allowed_domains = '{a.example,new.example}' where store_name = 'A';
+select is((select concat_ws(' ', first_seen_at is null, last_seen_at is null) from public.bots where store_name = 'A'), 'f t', 'without one of them, the button has to be seen again, and that isn''t the first time');
 
 -- Reading
 select is(pg_temp.run(:A, 'select * from public.accounts'), '1 rows', 'Store A reads one account');

@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { noButton } from "../website";
-import { createBotRequest, learnRequest, mayUseWords } from "./bots";
+import { createBotRequest, learnRequest, mayUseWords, websiteAddress, websiteCount } from "./bots";
 
 test.each([
   ["sites.google.com", "google_site"],
@@ -45,4 +45,16 @@ test("a website is refused without the owner's word, in setup and in Change the 
     expect(words(schema, { mayUse: "yes" })).toHaveLength(1);
   }
   expect(learnRequest.parse({ mayUse: true })).toEqual({ mayUse: true }); // the same address
+});
+
+test("a website address is a bare name, and a bot has at least one and at most three", () => {
+  expect(websiteAddress.parse("https://WWW.Priya.in/sarees?x=1")).toBe("priya.in");
+  const words = (typed: string) => websiteAddress.safeParse(typed).error?.issues[0]?.message;
+  expect(words("my shop")).toBe("Enter a website like yourbusiness.in");
+  // Everybody's Google Sites have this one address.
+  expect(words("sites.google.com/view/priya")).toBe(noButton.google_site);
+  const count = (hosts: string[]) => websiteCount.safeParse(hosts).error?.issues[0]?.message;
+  expect(count([])).toBe("Your bot needs at least one website address.");
+  expect(count(["a.in", "b.in", "c.in"])).toBeUndefined();
+  expect(count(["a.in", "b.in", "c.in", "d.in"])).toBe("You can add up to 3 website addresses.");
 });

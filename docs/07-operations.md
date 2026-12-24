@@ -50,12 +50,13 @@ Every value is read through a zod-checked `env` object in each app; a missing va
 | `RESEND_API_KEY` |  |  | ✓ | Yes |
 | `EMAIL_FROM` |  |  | ✓ | No |
 | `PUBLIC_FILES_URL` (from phase 4) | ✓ | ✓ |  | No |
-| `APP_URL`, `CHAT_URL` | ✓ | ✓ | ✓ | No |
+| `APP_URL` | ✓ | ✓ | ✓ | No |
+| `NEXT_PUBLIC_CHAT_URL` (dashboard pages), `CHAT_URL` (chat API, and the dashboard’s for its security header) | ✓ | ✓ |  | No |
 | `APP_ENV` (`local`, `dev` or `prod`) | ✓ | ✓ | ✓ | No |
 | `VERSION` (the commit, set by the deploy) |  | ✓ |  | No |
 | `AI_ANSWER_MODEL`, `AI_EMBED_MODEL` |  | ✓ | ✓ | No |
 
-Supabase’s older `anon` and `service_role` keys are being phased out, so only the new publishable (`sb_publishable_...`) and secret (`sb_secret_...`) keys are used. `NEXT_PUBLIC_*` values are built into the browser code, so the deploy workflow needs them at build time, from GitHub. The dashboard refuses a publishable key that doesn’t start with `sb_publishable_`, so the secret key can’t be pasted there by mistake. Never put a `NEXT_PUBLIC_*` name in the dashboard’s `wrangler.jsonc`: OpenNext prefers that file over the real value.
+Supabase’s older `anon` and `service_role` keys are being phased out, so only the new publishable (`sb_publishable_...`) and secret (`sb_secret_...`) keys are used. `NEXT_PUBLIC_*` values are built into the browser code, so the deploy workflow needs them at build time, from GitHub. The chat’s address it takes from `CHAT_URL` in `workers/chat-api/wrangler.jsonc`, so it is written in one place, and gives it to the dashboard’s Worker too. The dashboard refuses a publishable key that doesn’t start with `sb_publishable_`, so the secret key can’t be pasted there by mistake. Never put a `NEXT_PUBLIC_*` name in the dashboard’s `wrangler.jsonc`: OpenNext prefers that file over the real value.
 
 Bindings (in `wrangler.jsonc`, not env vars): `AI` (Workers AI), `LEARN_QUEUE` producers (`ALERTS_QUEUE` from phase 7), and in the chat Worker five `ratelimits`: `REQUESTS_PER_IP`, `WINDOWS_PER_IP`, `NEW_CHATS_PER_IP`, `MESSAGES_PER_CHAT`, `MESSAGES_PER_BOT`. Their numbers must be those of `limits.ts` (a test compares them). A `namespace_id` belongs to the whole Cloudflare account, so prod needs its own, and no other website there may use the same. Secrets are set with `wrangler secret put` for Workers and the Cloudflare dashboard for the Next.js Worker; GitHub Actions gets `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD_DEV`, `SUPABASE_DB_PASSWORD_PROD`, `SUPABASE_PROJECT_REF_DEV`, `SUPABASE_PROJECT_REF_PROD`, `BACKUP_ENCRYPTION_KEY`, `R2_BACKUP_ACCESS_KEY_ID`, `R2_BACKUP_SECRET`, plus `SUPABASE_URL_DEV` and `SUPABASE_PUBLISHABLE_KEY_DEV` (public values, but kept with the secrets), `TURNSTILE_SITE_KEY_DEV` (also public; until it is set, dev uses Cloudflare’s test key), `TURNSTILE_CHAT_SITE_KEY_DEV` (public too; without it the chat Worker’s deploy fails) and the variable `WORKERS_SUBDOMAIN`. Phase 0 needs only the Cloudflare ones, `SUPABASE_ACCESS_TOKEN` and the two dev ones; the rest come in phase 6.
 
@@ -142,8 +143,25 @@ The dashboard serves pages made at build time from its static files (OpenNext’
 | `backup.yml` | Nightly 20:30 UTC (2 AM India) | `pg_dump` prod, encrypt with `age`, upload to the R2 backups bucket, keep 14 daily + 8 weekly |
 | `keepalive.yml` | Every 3 days | One query to dev so the free project isn’t paused after a week idle |
 | `evals.yml` | Manual (`workflow_dispatch`) | The search score or the answer score (docs/06), on a database that lives only for that run. It asks which score, which AI and how many questions. Needs the secret `WORKERS_AI_TOKEN`, a Cloudflare token that can only use Workers AI |
+| `woocommerce.yml` | Manual (`workflow_dispatch`) | Makes a WordPress with WooCommerce that exists only for that run, adds our line with WPCode, and chats on it |
 
 Prod stays awake from real traffic once businesses use it; before that, the uptime monitor’s deep health check (one query every 5 minutes) keeps it active.
+
+### WooCommerce, and why WPCode
+
+Run `woocommerce.yml` when the button, the steps on the screen or the plugin changes, and before a release. It always takes the newest WooCommerce and the newest WPCode, because owners do too. When it is red at the box “Footer” or at “Save Changes”, WPCode has changed its screen: change our steps too.
+
+Our steps name [WPCode](https://wordpress.org/plugins/insert-headers-and-footers/) until our own plugin comes (phase 6). Looked up on wordpress.org on 24 Dec 2026:
+
+| Plugin | In use on | Last update | Tested with WordPress |
+| --- | --- | --- | --- |
+| **WPCode** (`insert-headers-and-footers`) | 3 million websites | 3 Dec 2026 | 7.2, the newest |
+| Header Footer Code Manager | 600,000 | 26 Nov 2026 | 7.1.5 |
+| Insert Headers And Footers (`wp-headers-and-footers`) | 200,000 | 8 Dec 2026 | 7.2 |
+| Head, Footer and Post Injections | 200,000 | 28 Mar 2026 | 6.9 |
+| Head & Footer Code | 100,000 | 31 Aug 2026 | 7.1.5 |
+
+WPCode is used most by far, is kept up to date, and its free version has one box named Footer that goes on every page. Its code prints the line as it is. It also sells a paid version and shows adverts for it, so our steps say that the free one is enough.
 
 ## Deploying
 

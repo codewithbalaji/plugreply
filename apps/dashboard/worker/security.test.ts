@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { askForFullPage, secure as secureFor } from "./security";
 
-const secure = (response: Response) => secureFor(response, "https://db.test/");
+const secure = (response: Response) => secureFor(response, "https://db.test/", "https://chat.test");
 
 const page = (body: string) =>
   new Response(body, {
@@ -41,6 +41,13 @@ test("scripts can't run without the code, and no site can show ours in a frame",
   const scripts = header.split("; ").find((part) => part.startsWith("script-src"));
   expect(scripts).not.toContain("unsafe");
   expect(header).toContain("frame-ancestors 'none'");
+});
+
+test("a page of ours can show the chat window and the human check, and no other frame", () => {
+  const header = secure(page("")).headers.get("Content-Security-Policy") ?? "";
+  expect(header.split("; ").filter((part) => /^(frame|child)-src/.test(part))).toEqual([
+    "frame-src https://challenges.cloudflare.com https://chat.test/w/",
+  ]);
 });
 
 test("other answers keep their body, status and cookies", async () => {

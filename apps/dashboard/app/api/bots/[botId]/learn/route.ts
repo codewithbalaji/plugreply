@@ -1,5 +1,6 @@
 import { changeWebsite, DbError } from "@plugreply/db/functions";
 import { AppError } from "@plugreply/shared/errors";
+import { limits } from "@plugreply/shared/limits";
 import { type LearnResponse, learnRequest, mayUseWords } from "@plugreply/shared/schemas/bots";
 import { secretDb, startLearning } from "../../../../../lib/learning";
 import { ownBot, ownerRoute } from "../../../../../lib/owner-route";
@@ -13,7 +14,15 @@ export function POST(request: Request, { params }: { params: Promise<{ botId: st
     if (mayUse && !website && address !== bot.address) {
       throw new AppError("NOT_CONFIRMED", mayUseWords.reload);
     }
-    if (website) await changeWebsite(secretDb(), { accountId, botId, host: website });
+    if (website) {
+      await changeWebsite(secretDb(), { accountId, botId, host: website }).catch((error) => {
+        if (!(error instanceof DbError) || error.code !== "LIMIT_REACHED") throw error;
+        throw new AppError(
+          "LIMIT_REACHED",
+          `Your bot already has ${limits.websites} website addresses. Remove one under Your bot, Add to your website. Then change the address.`,
+        );
+      });
+    }
     const type = status === "learning" ? "learn_site" : "relearn_site";
     const jobId = await startLearning({ accountId, botId, type, mayUse }).catch((error) => {
       if (!website || !(error instanceof DbError) || error.code !== "TOO_SOON") throw error;

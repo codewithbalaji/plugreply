@@ -1,0 +1,31 @@
+name: Get ready for the browser tests
+description: Start the local Supabase, build the dashboard for it, and give the three Workers its keys
+inputs:
+  browsers:
+    description: Which browsers to install
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Install the browsers
+      run: pnpm exec playwright install --with-deps $BROWSERS
+      shell: bash
+      env:
+        BROWSERS: ${{ inputs.browsers }}
+    - run: pnpm stack:start:files
+      shell: bash
+    - name: Use the local Supabase's key
+      run: |
+        key=$(pnpm --silent --filter @plugreply/db exec supabase status -o env | sed -n 's/^PUBLISHABLE_KEY="\(.*\)"$/\1/p')
+        echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$key" >> "$GITHUB_ENV"
+      shell: bash
+    - run: pnpm --filter @plugreply/dashboard build
+      shell: bash
+    - name: Give the Workers the local secret key
+      run: |
+        key=$(pnpm --silent --filter @plugreply/db exec supabase status -o env | sed -n 's/^SECRET_KEY="\(.*\)"$/\1/p')
+        test -n "$key"
+        echo "::add-mask::$key"
+        echo "SUPABASE_SECRET_KEY=$key" | tee apps/dashboard/.env.local > workers/learn/.dev.vars
+        sed "s|^SUPABASE_SECRET_KEY=.*|SUPABASE_SECRET_KEY=$key|" workers/chat-api/.dev.vars.example > workers/chat-api/.dev.vars
+      shell: bash

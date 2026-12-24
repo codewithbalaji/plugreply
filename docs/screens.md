@@ -1,4 +1,4 @@
-# PlugReply screens (58)
+# PlugReply screens (59)
 
 Build notes for each screen in the prototype. Routes follow [01-product.md](01-product.md) and column names follow [03-database.md](03-database.md); the route labels inside the prototype are older.
 
@@ -112,9 +112,9 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Phase: 1 · Build plan phase 2
 - Features: #2 Teach the bot
 - Shows: Live progress of the first learn, and the 5 newest pages it learned.
-- Main action: Go to Home. “Next: make it yours” when setup step 2 exists (phase 4)
+- Main action: Next: add it to your website. “Next: make it yours” when setup step 2 exists (phase 4). Also Try your bot, once a page is learned, and Go to Home
 - Data: jobs (done, skipped, failed, total, paused_until), read every 3 seconds.
-- Rules: The owner can move on while learning runs. Over the plan page limit: "We read your most important pages. 70 pages were left out, because your plan is full." An Upgrade button joins in phase 5. While the run waits for the website: “Your website asked us to slow down. Next try at 4:13 PM.”, in the phone’s own time, and “We’ll go on in a moment.” once that time has passed. The count stays. A run with no change for 15 minutes shows as stopped, with Try again.
+- Rules: The owner can move on while learning runs. Over the plan page limit: "We read your most important pages. 70 pages were left out, because your plan is full." An Upgrade button joins in phase 5. While the run waits for the website: “Your website asked us to slow down. Next try at 4:13 PM.”, in the phone’s own time, and “We’ll go on in a moment.” once that time has passed. The count stays. A run with no change for 15 minutes shows as stopped, with Try again. On a Google Sites or free Wix website there is no Next: our button can’t work there.
 
 ### Setup step 2: make it yours
 - Route: /app/setup?step=look
@@ -126,60 +126,60 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Rules: Every field is already filled in. Preview sits above the form on a phone, beside it on desktop.
 
 ### Setup step 3: choose your website type
-- Route: /app/setup?step=install
+- Route: /app/setup/install
 - Phase: 1 · Build plan phase 3
 - Features: #3 Add to your website
-- Shows: Three big choices: Shopify, WordPress, Other.
-- Main action: Pick a platform
-- Data: None until a platform is picked.
-- Rules: "I’ll do it later" goes to Home in the waiting state. Platform guessed from the site and shown first.
+- Shows: Everything on one page: the line with its copy button, three tabs (Shopify, WordPress, Other) with numbered steps, if we have seen the button, “Send on WhatsApp” and “Send by email” for the developer, and the website addresses.
+- Main action: Copy the line
+- Data: bots.public_key, bots.allowed_domains, bots.last_seen_at. The line’s address is the setting NEXT_PUBLIC_CHAT_URL.
+- Rules: The line is the same for every kind of website. "I’ll do this later" goes to Home; once the bot is live it is "Go to Home". When the browser refuses to copy, the line is selected and we say so. Later: guess the kind of website and open its tab first.
 
 ### Setup step 3: Shopify steps
-- Route: /app/setup?step=install&on=shopify
+- Route: /app/setup/install, tab Shopify
 - Phase: 1 · Build plan phase 3
 - Features: #3 Add to your website
-- Shows: 4 numbered steps with the code and a copy button.
-- Main action: Copy code
-- Data: bots.public_key in the code line.
-- Rules: After the first visit from the website, this screen shows "Live on your website" and a Go to Home button.
+- Shows: 5 numbered steps: Online Store and Themes, the three dots and Edit code, theme.liquid, just above </body>, Save.
+- Main action: Copy the line
+- Data: bots.public_key in the line.
+- Rules: Also says the way in the Shopify app on a phone, that a paid theme must be bought first, and that the button doesn’t show on Shopify’s payment pages.
 
 ### Setup step 3: WordPress steps
-- Route: /app/setup?step=install&on=wordpress
-- Phase: 1 · Build plan phase 6
+- Route: /app/setup/install, tab WordPress
+- Phase: 1 · Build plan phase 3; our own plugin in phase 6
 - Features: #3 Add to your website
-- Shows: Install the plugin, then paste the key.
-- Main action: Copy key
-- Data: bots.public_key.
-- Rules: The plugin only asks for this key. Plugin zip in beta, WordPress.org listing at launch.
+- Shows: 5 numbered steps with the free plugin WPCode: Plugins and Add Plugin, install and activate, Code Snippets and Header & Footer, the box Footer, Save Changes.
+- Main action: Copy the line
+- Data: bots.public_key in the line.
+- Rules: Says that WordPress.com needs a plan with plugins. Why WPCode: docs/07, "WooCommerce". In phase 6 our own plugin takes its place and only asks for the key.
 
 ### Setup step 3: any website
-- Route: /app/setup?step=install&on=other
+- Route: /app/setup/install, tab Other
 - Phase: 1 · Build plan phase 3
 - Features: #3 Add to your website
-- Shows: The one-line code with a copy button.
-- Main action: Copy code
+- Shows: 4 general steps, and where it works and where it doesn’t: Wix, Squarespace, Webflow, GoDaddy, Google Sites, Instagram and others, and websites with strict safety rules.
+- Main action: Copy the line
 - Data: bots.public_key.
-- Rules: Code is the same for every platform.
+- Rules: The line is the same for every website.
 
 ### Email the steps to my developer
-- Route: /app/setup?step=install (dialog)
+- Route: /app/setup/install and /app/bot/install (two buttons)
 - Phase: 1 · Build plan phase 3
 - Features: #3 Add to your website
-- Shows: A dialog that sends the install steps and code to someone else.
-- Main action: Send the steps
-- Data: Sends one email (see "Steps sent to your developer" email).
-- Rules: One email per address per hour. Confirmation toast "Sent to ravi@example.com".
+- Shows: "Does somebody else take care of your website?" with Send on WhatsApp and Send by email.
+- Main action: Opens the owner’s own WhatsApp or email app with the message filled in.
+- Data: We send nothing and keep nothing.
+- Rules: The message has the line, the place for Shopify and WordPress, the website addresses, and what a website with its own Content-Security-Policy must allow: our chat address in script-src, connect-src and frame-src.
 
 ## Home
 
 ### Home: waiting to go live
 - Route: /app
-- Phase: 1 · Build plan phase 4
+- Phase: 1 · Build plan phase 3
 - Features: #1 Sign up and create a bot, #3 Add to your website
-- Shows: Not live yet, a to-do card with "Add your bot to your website" first.
+- Shows: A card "Add your bot to your website" first, with Try your bot.
 - Main action: Add to your website
-- Data: bots.last_seen_at decides Live / Waiting.
-- Rules: Flips to Live within 1 minute of the first widget load from an allowed website.
+- Data: bots.last_seen_at decides Live / Waiting. Asked every 5 seconds while somebody looks at the tab, until it is live.
+- Rules: Flips to "Your bot is live" within 1 minute of the first widget load from an allowed website. No card on a Google Sites or free Wix website.
 
 ### Home
 - Route: /app
@@ -317,16 +317,25 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Shows: "How your bot answers": how it talks, topics to avoid, what to say when it doesn’t know, WhatsApp number, business email, and the locked line "Never make up prices, stock or discounts". Later: when to ask for details (phase 4), Leave a message (phase 7), languages.
 - Main action: Save
 - Data: bots (rules; later languages).
-- Rules: Bot answers only from the business’s information. Reached from Your bot. Saving changes only what the owner changed here; other saved rules stay, also those another tab saved meanwhile. The topics are saved as one list. A topic that is typed but not added yet is saved too. With no number and no email, it says what visitors then see. When saving fails, what was typed stays. After saving: "Saved." When visitors get the new answers is said once the bot answers them (pull request F of phase 3). While something is changed: "Not saved yet. Press Save." Leaving then doesn’t ask; that is how it is now, not a decision. Languages are phase 2; Free plan sees "Upgrade to add Hindi and Tamil".
+- Rules: Bot answers only from the business’s information. Reached from Your bot. Saving changes only what the owner changed here; other saved rules stay, also those another tab saved meanwhile. The topics are saved as one list. A topic that is typed but not added yet is saved too. With no number and no email, it says what visitors then see. When saving fails, what was typed stays. After saving: "Saved. Visitors get the new answers within a minute." (The bot reads the rules again for each question.) While something is changed: "Not saved yet. Press Save." Leaving then doesn’t ask; that is how it is now, not a decision. Languages are phase 2; Free plan sees "Upgrade to add Hindi and Tamil".
 
 ### Your bot: add to website
 - Route: /app/bot/install
 - Phase: 1 · Build plan phase 3
 - Features: #3 Add to your website, #10 Security
-- Shows: Live status, platform steps, the code, and website addresses.
-- Main action: Copy code
+- Shows: The same as setup step 3: the line, the steps, if we have seen the button, the message for the developer, and website addresses.
+- Main action: Copy the line
 - Data: bots.public_key, bots.allowed_domains, bots.last_seen_at.
-- Rules: Same steps as setup step 3. Website addresses: up to 3.
+- Rules: Before the first visit: "We haven’t seen your button yet", with Open my website. It changes by itself to "Live on yourshop.in". With more than one address it says "Live on your website", because we don’t note which one it was. 2 minutes after opening the screen or copying the line there is a short list to check. Website addresses: up to 3, each saved at once, typed in any form and kept as a bare name. The last one can’t be removed. After one is removed the button has to be seen again. On a Google Sites or free Wix website there are no steps: the card about learning says why, with Change the address.
+
+### Your bot: try it
+- Route: /app/bot/try
+- Phase: 1 · Build plan phase 3
+- Features: #2 Teach the bot, #5 Bot rules
+- Shows: The same chat window that visitors get, in a frame.
+- Main action: Ask a question
+- Data: sources (is anything learned), bots (name, look), plans.show_powered_by. The chat itself goes to the chat API as a try-out with the owner’s own sign-in.
+- Rules: Works as soon as one page, PDF or answer is learned, also while the rest is still being read. Not counted for the month; it does count for the 24 hours, and the screen says so with the plan’s number (plans.max_ai_a_day). Nothing learned yet: it says so, shows the card about learning with its next step, and opens by itself later. If the chat isn’t there after 15 seconds: "The chat didn’t open. Check your internet and try again." with Try again.
 
 ## Reports, plan and settings
 
@@ -501,7 +510,7 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Phase: 1 · Build plan phase 3
 - Features: #2 Teach the bot
 - Shows: How many pages the bot read, or that it learned what the owner added.
-- Main action: See what it knows. From pull request G of phase 3: try your bot
+- Main action: Try your bot (/app/bot/try)
 - Data: alerts, bots, sources.
 - Rules: Once for each bot. No link to Settings, because there is nothing to turn off.
 
@@ -518,9 +527,8 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Route: transactional email
 - Phase: 1 · Build plan phase 3
 - Features: #3 Add to your website
-- Shows: The install steps and code, sent to someone else.
-- Main action: None (instructions)
-- Rules: From address says it was sent on Priya’s behalf.
+- Shows: Not built: the owner sends the steps from their own WhatsApp or email, see "Email the steps to my developer".
+- Main action: None
 
 ### Email: messages running low or used up
 - Route: transactional email

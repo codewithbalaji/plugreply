@@ -147,6 +147,14 @@ test("the address of a bot that knows its website stays, and no run starts", asy
   expect(queueSend).not.toHaveBeenCalled();
 });
 
+test("without room for the new address, the owner hears where to make some", async () => {
+  functions.change_website = new Error("LIMIT_REACHED");
+  const [status, error] = await problem(await learn({ website: "new.in", mayUse: true }));
+  expect([status, error.code]).toEqual([409, "LIMIT_REACHED"]);
+  expect(error.message).toMatch(/^Your bot already has 3 website addresses. Remove one/);
+  expect(called()).toHaveLength(1);
+});
+
 test.each([
   ["an account", { account_id: "account-b" }],
   ["a bot", { botId: "bot-b" }],

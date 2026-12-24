@@ -10,6 +10,7 @@ type Bot = {
   name: string;
   store_name: string;
   website_url: string;
+  public_key: string;
   confirmed_url: string | null;
 };
 type Owner = { email: string; bot?: Bot };
@@ -48,7 +49,7 @@ export function OwnerGate({ children }: { children: ReactNode }) {
       }
       const bots = await supabase()
         .from("bots")
-        .select("id, name, store_name, website_url, confirmed_url")
+        .select("id, name, store_name, website_url, public_key, confirmed_url")
         .order("created_at")
         .limit(1);
       if (stale) return;

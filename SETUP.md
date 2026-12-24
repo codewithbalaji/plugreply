@@ -25,6 +25,10 @@ cp workers/learn/.dev.vars.example workers/learn/.dev.vars
 ```
 
 ```bash
+cp workers/chat-api/.dev.vars.example workers/chat-api/.dev.vars
+```
+
+```bash
 pnpm dev
 ```
 
@@ -46,7 +50,7 @@ In another terminal, stop `pnpm dev` and start the dashboard and the learning wo
 pnpm --filter @plugreply/dashboard preview
 ```
 
-Type `kaveri-crafts.example` as the website address. With `pnpm dev` the two don’t share a queue, so learning doesn’t start there.
+Type `kaveri-crafts.example` as the website address. To try the bot, also put the secret key into `workers/chat-api/.dev.vars` and run `pnpm --filter @plugreply/chat-api dev` in a third terminal. An `.env.local` from before 24 Dec 2026 needs one more line: `NEXT_PUBLIC_CHAT_URL=http://localhost:8787`. With `pnpm dev` the two don’t share a queue, so learning doesn’t start there.
 
 The dashboard is at http://localhost:3000 and the chat API at http://localhost:8787/api/v1/health. All commands are in `docs/07-operations.md`.
 

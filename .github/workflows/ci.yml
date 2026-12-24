@@ -15,6 +15,7 @@ env:
   NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54621
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_fake
   NEXT_PUBLIC_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
+  NEXT_PUBLIC_CHAT_URL: http://localhost:8787
 
 jobs:
   checks:
@@ -35,7 +36,7 @@ jobs:
         run: |
           # When the base commit can't be compared, run the database tests to be safe.
           if git diff --quiet "$BASE" HEAD -- packages/db; then db=false; else db=true; fi
-          if git diff --quiet "$BASE" HEAD -- apps packages workers/learn evals/store e2e pnpm-lock.yaml .github; then app=false; else app=true; fi
+          if git diff --quiet "$BASE" HEAD -- apps packages workers evals/store e2e pnpm-lock.yaml .github; then app=false; else app=true; fi
           echo "db=$db" >> "$GITHUB_OUTPUT"
           echo "app=$app" >> "$GITHUB_OUTPUT"
       - name: Look for secrets
@@ -83,20 +84,9 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
-      - name: Install the browsers
-        run: pnpm exec playwright install --with-deps chromium webkit
-      - run: pnpm stack:start:files
-      - name: Use the local Supabase's key
-        run: |
-          key=$(pnpm --silent --filter @plugreply/db exec supabase status -o env | sed -n 's/^PUBLISHABLE_KEY="\(.*\)"$/\1/p')
-          echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$key" >> "$GITHUB_ENV"
-      - run: pnpm --filter @plugreply/dashboard build
-      - name: Give both Workers the local secret key
-        run: |
-          key=$(pnpm --silent --filter @plugreply/db exec supabase status -o env | sed -n 's/^SECRET_KEY="\(.*\)"$/\1/p')
-          test -n "$key"
-          echo "::add-mask::$key"
-          echo "SUPABASE_SECRET_KEY=$key" | tee apps/dashboard/.env.local > workers/learn/.dev.vars
+      - uses: ./.github/actions/browser-stack
+        with:
+          browsers: chromium webkit
       - run: pnpm test:e2e
       - name: Keep pictures of the screens
         if: always()

@@ -8,10 +8,13 @@ export const env = parseEnv(
     // Refuses the secret key, which must never be in a public setting.
     NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: z.string().startsWith("sb_publishable_"),
     NEXT_PUBLIC_TURNSTILE_SITE_KEY: z.string().min(1),
+    /** Where the chat button and the chat window come from. Only https://name, as browsers name it. */
+    NEXT_PUBLIC_CHAT_URL: z.url({ protocol: /^https?$/ }).transform((url) => new URL(url).origin),
   }),
   {
     NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
     NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
     NEXT_PUBLIC_TURNSTILE_SITE_KEY: process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY,
+    NEXT_PUBLIC_CHAT_URL: process.env.NEXT_PUBLIC_CHAT_URL,
   },
 );

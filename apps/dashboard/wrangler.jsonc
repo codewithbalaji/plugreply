@@ -9,11 +9,16 @@
   "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": false } },
   // On your computer and in CI. No real address here: with one, wrangler dev changes the Origin of every
   // request to that address, and our server routes refuse it.
-  // SUPABASE_URL isn't named NEXT_PUBLIC_..., because OpenNext would then use it instead of the build's value.
-  "vars": { "SUPABASE_URL": "http://127.0.0.1:54621", "APP_URL": "http://localhost:3000" },
+  // SUPABASE_URL and CHAT_URL aren't named NEXT_PUBLIC_..., because OpenNext would then use them instead of the
+  // build's values.
+  "vars": {
+    "SUPABASE_URL": "http://127.0.0.1:54621",
+    "APP_URL": "http://localhost:3000",
+    "CHAT_URL": "http://localhost:8787"
+  },
   "queues": { "producers": [{ "binding": "LEARN_QUEUE", "queue": "learn-pages" }] },
   "env": {
-    // Deployed as plugreply-dashboard-dev; the deploy adds SUPABASE_URL. Prod is set up in phase 6.
+    // Deployed as plugreply-dashboard-dev; the deploy adds SUPABASE_URL and CHAT_URL. Prod is set up in phase 6.
     "dev": {
       // The only address, until plugreply.com is bought.
       "routes": [{ "pattern": "plugreply.bkads.in", "custom_domain": true }],
