@@ -13,6 +13,7 @@ export const dev: Settings = {
   CHAT_URL: "https://chat.example",
   SUPABASE_URL: "https://db.example",
   TURNSTILE_SITE_KEY: "0xSITEKEY",
+  AI_ANSWER_MODEL: "@cf/google/gemma-4-26b-a4b-it",
 };
 
 export const ids = {
@@ -40,6 +41,86 @@ export const botRow = {
   show_powered_by: true,
 };
 
+/** What begin_message says about a new question. */
+export const begunRow = {
+  state: "new",
+  question_id: 42,
+  answer: null as unknown,
+  name: "Asha",
+  store_name: "Kaveri Crafts",
+  rules: botRow.rules as unknown,
+  languages: ["en"],
+  recent: [] as { role: string; text: string }[],
+  used: 7,
+  msg_limit: 100,
+};
+const piece = {
+  url: "https://yourshop.in/shipping",
+  similarity: 0.7,
+  keyword_match: false,
+  score: 0.03,
+};
+export const shipping = {
+  ...piece,
+  chunk_id: 1,
+  source_id: "aaaaaaaa-0000-4000-8000-000000000001",
+  heading: "Shipping",
+  content: "We deliver to Chennai in 3 to 5 days. Delivery costs ₹80.",
+};
+export const returns = {
+  ...piece,
+  chunk_id: 2,
+  source_id: "aaaaaaaa-0000-4000-8000-000000000002",
+  heading: "Returns",
+  content: "Send a saree back within 7 days for a refund.",
+};
+
+const encoder = new TextEncoder();
+/** One bit of an answer, as long as the real AI's: about 460 bytes. */
+export const bit = (content: string) =>
+  `data: ${JSON.stringify({ choices: [{ delta: { content } }], padding: "x".repeat(380) })}\n\n`;
+export const ending = `data: ${JSON.stringify({
+  choices: [{ delta: {}, finish_reason: "stop" }],
+  usage: { prompt_tokens: 1900, completion_tokens: 40 },
+})}\n\ndata: [DONE]\n\n`;
+
+/** Cloudflare's own kind of stream. `write` ends when the worker has read it. */
+export function aiStream() {
+  const { readable, writable } = new IdentityTransformStream();
+  const writer = writable.getWriter();
+  return {
+    readable,
+    write: (text: string) => writer.write(encoder.encode(text)).catch(() => {}),
+    close: () => writer.close().catch(() => {}),
+    fail: () => writer.abort(new Error("priya@example.com")).catch(() => {}),
+    /** Did the worker stop reading? */
+    stopped: () =>
+      writer.write(encoder.encode(" ")).then(
+        () => false,
+        () => true,
+      ),
+  };
+}
+
+/** The AI binding. A text is an answer, word by word. What it throws reaches the worker as an error. */
+export function fakeBinding(
+  answer: string | (() => unknown) = "We deliver to Chennai in 3 to 5 days. It costs ₹80.",
+  embed: () => unknown = () => ({ data: [new Array(1024).fill(0.03)] }),
+) {
+  const asked: { model: string; input: { text?: string[]; messages?: { content: string }[] } }[] =
+    [];
+  const run = async (model: string, input: never) => {
+    asked.push({ model, input });
+    if (model.includes("bge")) return embed();
+    if (typeof answer !== "string") return answer();
+    const stream = aiStream();
+    const words = answer.match(/\s*\S+\s*?/g) ?? [];
+    stream.write(words.map(bit).join("") + ending).then(stream.close);
+    return stream.readable;
+  };
+  return { asked, AI: { run } as unknown as Ai };
+}
+
 /** What Supabase and Turnstile answer, by the end of the address. A test changes what it needs. */
 export function fakeEdge(
   changes: Record<string, (body: never) => Response | Promise<Response>> = {},
@@ -50,6 +131,20 @@ export function fakeEdge(
     start_conversation: () => Response.json([{ conversation_id: ids.chat, history: [] }]),
     my_account_id: () => Response.json(ids.account),
     user: () => Response.json({ id: "owner" }),
+    begin_message: () => Response.json([begunRow]),
+    match_chunks: () => Response.json([shipping, returns]),
+    use_message: () => Response.json([{ allowed: true, used: 8, msg_limit: 100 }]),
+    release_message: () => new Response(null, { status: 204 }),
+    save_answer: (body: { p_outcome: string; p_model?: string; p_source_ids?: string[] }) =>
+      Response.json([
+        {
+          saved: true,
+          counted: body.p_outcome === "answered" && body.p_model !== undefined,
+          sources: body.p_source_ids
+            ? [{ title: "Shipping", url: "https://yourshop.in/shipping" }]
+            : [],
+        },
+      ]),
     siteverify: () => Response.json({ success: true, hostname: "chat.example" }),
     ...changes,
   };
@@ -71,12 +166,12 @@ export function fakeEdge(
   return { calls, to: (name: string) => calls.filter((call) => call.name === name) };
 }
 
-/** Sends one request and waits for what runs after the answer. */
-export async function send(
-  path: string,
-  init: { headers?: Record<string, string>; body?: unknown; ip?: string } = {},
-  { settings = dev, limits = bindings as SpeedLimits } = {},
-) {
+type Init = { headers?: Record<string, string>; body?: unknown; ip?: string };
+type Place = { settings?: Settings; limits?: SpeedLimits; AI?: Ai };
+
+/** Sends one request. `finished` waits for what runs after the headers are sent. */
+export async function open(path: string, init: Init = {}, place: Place = {}) {
+  const { settings = dev, limits = bindings as SpeedLimits, AI } = place;
   const context = createExecutionContext();
   const request = new Request(`https://chat.example${path}`, {
     method: init.body === undefined ? "GET" : "POST",
@@ -86,8 +181,13 @@ export async function send(
         ? init.body
         : JSON.stringify(init.body),
   });
-  const response = await createApp(settings).fetch(request, limits, context);
-  await waitOnExecutionContext(context);
+  const response = await createApp(settings).fetch(request, { ...limits, AI }, context);
+  return { response, finished: () => waitOnExecutionContext(context) };
+}
+/** The same, and waits until everything is done. */
+export async function send(path: string, init?: Init, place?: Place) {
+  const { response, finished } = await open(path, init, place);
+  await finished();
   return response;
 }
 export const errorCode = async (response: Response) =>

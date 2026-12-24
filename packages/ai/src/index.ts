@@ -1,7 +1,7 @@
 /** The only code that calls Workers AI (docs/02). */
 export type LearnAi = {
-  /** One list of 1,024 numbers per text, in the same order. */
-  embed(texts: string[]): Promise<number[][]>;
+  /** One list of 1,024 numbers per text, in the same order. Fails at `until`, in ms like Date.now(). */
+  embed(texts: string[], until?: number): Promise<number[][]>;
   /**
    * The text of a web page or PDF as Markdown. Cloudflare leaves out a page's `<header>` and
    * `<footer>`. `only` is a CSS selector for the parts to read instead.
@@ -37,6 +37,13 @@ export type AnswerModel = keyof typeof answerModels;
 export type AnswerRequest = {
   model: AnswerModel;
   messages: { role: "system" | "user" | "assistant"; content: string }[];
+  /** An answer that isn't complete by then breaks off. In ms, like Date.now(). */
+  until?: number;
+  /**
+   * Only in a Worker: Cloudflare collects about 0.3 seconds of the AI's stream before our code runs again.
+   * Waking up for every bit of a word takes too much computing time (plans/phase-3-answer-visitors.md, step 1).
+   */
+  inBatches?: boolean;
 };
 /** `usage` is there once `text` has been read to its end, if the AI told it. */
 export type AiAnswer = {
@@ -65,6 +72,9 @@ const vectorLength = 1024;
 const answerTokens = 500;
 const longestWait = 15_000;
 const usageWait = 1_000;
+const batchMs = 300;
+const firstBatch = 2_000; // about 4 bits of a word
+const biggestBatch = 8_000; // when a quick AI gets slow, 3 bits a second, this takes 6 seconds and not 23
 
 // Describing pictures uses the day's free AI, and says nothing a customer asks about.
 const noPictures = { images: { convert: false } };
@@ -99,7 +109,8 @@ async function call<T>(ask: () => Promise<T>): Promise<T> {
   }
 }
 
-function before<T>(deadline: number, work: Promise<T>): Promise<T> {
+function before<T>(deadline: number | undefined, work: Promise<T>): Promise<T> {
+  if (deadline === undefined) return work;
   return new Promise((resolve, reject) => {
     const timer = setTimeout(
       () => reject(new Error("Workers AI is too slow")),
@@ -164,8 +175,45 @@ function withoutThinking(): (text: string) => string {
   };
 }
 
+type Read = { done: boolean; value?: Uint8Array };
+type Reader = { read(): Promise<Read>; cancel(): Promise<void> };
+/** Cloudflare's own addition. The evals use Node's types, which don't know it. */
+type BatchReader = {
+  readAtLeast(bytes: number, buffer: Uint8Array): Promise<Read>;
+  cancel(): Promise<void>;
+};
+
+/**
+ * Waiting between two reads doesn't collect anything: Cloudflare gives one bit for each read, however many
+ * have come. Only a number of bytes does. What the AI sent in the last batch says how many come in batchMs, so
+ * a slow AI gets small batches. If it stops all of a sudden, up to batchMs of its text waits with it.
+ */
+function openReader(stream: ReadableStream<Uint8Array>, inBatches = false): Reader {
+  if (!inBatches) return stream.getReader();
+  const reader = stream.getReader({ mode: "byob" }) as unknown as BatchReader;
+  let buffer: ArrayBufferLike = new ArrayBuffer(2 * biggestBatch);
+  let bytes = firstBatch;
+  let last: number | undefined; // the first batch has the AI's own waiting in it
+  return {
+    async read() {
+      const read = await reader.readAtLeast(bytes, new Uint8Array(buffer));
+      if (read.value) buffer = read.value.buffer; // the same memory again for the next read
+      const now = Date.now();
+      if (last !== undefined) {
+        const inTime = ((read.value?.length ?? 0) * batchMs) / Math.max(1, now - last);
+        // At most double: two bits that came together look like a very quick AI.
+        bytes = Math.max(1, Math.round(Math.min(biggestBatch, 2 * bytes, inTime)));
+      }
+      last = now;
+      return read;
+    },
+    cancel: () => reader.cancel(),
+  };
+}
+
 async function* readAnswer(
-  reader: ReadableStreamDefaultReader<Uint8Array>,
+  reader: Reader,
+  nextDeadline: () => number,
   firstDeadline: number,
   maxTokens: number,
   onUsage: (usage: AiAnswer["usage"]) => void,
@@ -182,15 +230,17 @@ async function* readAnswer(
       const read = await before(
         deadline,
         call(() => reader.read()),
-      ).catch((error) => {
-        if (ended) return { done: true as const, value: undefined }; // only its tokens didn't come
+      ).catch((error): Read => {
+        if (ended) return { done: true }; // only its tokens didn't come
         throw error;
       });
       done = read.done;
-      line += read.done ? `${decoder.decode()}\n` : decoder.decode(read.value, { stream: true });
+      line += decoder.decode(read.value, { stream: !done });
+      if (done) line += "\n";
       const lines = line.split("\n");
       line = lines.pop() ?? "";
       let text = "";
+      let problem: unknown;
       for (const one of lines) {
         if (!one.startsWith("data:")) continue;
         const data = one.slice(5).trim();
@@ -199,7 +249,13 @@ async function* readAnswer(
           ended = done = true; // the connection may stay open
           break;
         }
-        const part = readPart(data);
+        let part: StreamPart;
+        try {
+          part = readPart(data);
+        } catch (error) {
+          problem = error; // after the text that came before it
+          break;
+        }
         const choice = part.choices?.[0];
         const content = choice?.delta?.content ?? part.response;
         if (typeof content === "string" || typeof content === "number") text += content;
@@ -215,8 +271,9 @@ async function* readAnswer(
       const shown = answerOnly(text);
       if (shown) {
         yield shown;
-        deadline = Date.now() + longestWait;
+        deadline = nextDeadline();
       }
+      if (problem) throw problem;
       if (ended) deadline = Math.min(deadline, Date.now() + usageWait);
     }
     if (tooLong) throw new Error("Workers AI's answer was too long");
@@ -244,10 +301,13 @@ function batches(texts: string[]): string[][] {
 
 export function workersAi(binding: AiBinding): LearnAi & AnswerAi {
   return {
-    async embed(texts) {
+    async embed(texts, until) {
       const vectors: number[][] = [];
       for (const text of batches(texts)) {
-        const answer = await call(() => binding.run(embedModel, { text }));
+        const answer = await before(
+          until,
+          call(() => binding.run(embedModel, { text })),
+        );
         const data = (answer as { data?: number[][] } | undefined)?.data;
         if (data?.length !== text.length || data.some((v) => v?.length !== vectorLength)) {
           throw new Error("Workers AI sent back the wrong number of embeddings");
@@ -266,7 +326,7 @@ export function workersAi(binding: AiBinding): LearnAi & AnswerAi {
       }
       return result.data;
     },
-    async generateAnswer({ model, messages }) {
+    async generateAnswer({ model, messages, until = Number.POSITIVE_INFINITY, inBatches }) {
       const input = {
         messages,
         stream: true,
@@ -274,7 +334,8 @@ export function workersAi(binding: AiBinding): LearnAi & AnswerAi {
         max_tokens: answerTokens,
         ...answerModels[model],
       };
-      const deadline = Date.now() + longestWait;
+      const nextDeadline = () => Math.min(Date.now() + longestWait, until);
+      const deadline = nextDeadline();
       const running = call(() => binding.run(model, input));
       const stream = await before(deadline, running).catch((error) => {
         // An answer that comes after all would go on using the day's free AI.
@@ -284,11 +345,11 @@ export function workersAi(binding: AiBinding): LearnAi & AnswerAi {
         throw error;
       });
       if (!(stream instanceof ReadableStream)) throw new Error("Workers AI didn't send a stream");
-      const reader = stream.getReader();
+      const reader = openReader(stream, inBatches);
       const stop = () => {
         reader.cancel().catch(() => {});
       };
-      const reading = readAnswer(reader, deadline, input.max_tokens, (usage) => {
+      const reading = readAnswer(reader, nextDeadline, deadline, input.max_tokens, (usage) => {
         answer.usage = usage;
       });
       // A generator that waits or never started doesn't hear "return", so we stop the AI ourselves.

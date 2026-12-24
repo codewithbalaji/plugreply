@@ -500,6 +500,8 @@ export async function startConversation(
     role: "visitor" | "bot";
     text: string;
     sources: AnswerSource[];
+    /** Null for a question. */
+    outcome: Outcome | null;
     createdAt: string;
   }[];
 }> {

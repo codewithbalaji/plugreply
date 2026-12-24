@@ -1,6 +1,7 @@
 import { parseEnv } from "@plugreply/shared/env";
 import { expect, test } from "vitest";
 import dashboard from "../../../apps/dashboard/wrangler.jsonc?raw";
+import fileHeaders from "../_headers?raw";
 import { settings } from "../src/env";
 import config from "../wrangler.jsonc?raw";
 import { dev } from "./fakes";
@@ -19,6 +20,19 @@ test("the Worker refuses to start without each setting, and names it without its
   }
 });
 
+test("the free stand-in for the AI works only on a computer or in CI", () => {
+  const fake = { ...dev, AI_ANSWER_MODEL: "fake" };
+  expect(parseEnv(settings, { ...fake, APP_ENV: "local" }).AI_ANSWER_MODEL).toBe("fake");
+  for (const APP_ENV of ["dev", "prod"]) {
+    expect(() => parseEnv(settings, { ...fake, APP_ENV })).toThrow(/: AI_ANSWER_MODEL$/);
+  }
+  expect(() => parseEnv(settings, { ...dev, AI_ANSWER_MODEL: "@cf/a/b" })).toThrow(
+    "AI_ANSWER_MODEL",
+  );
+  const [, model] = /"AI_ANSWER_MODEL": "(@cf[^"]*)"/.exec(config) ?? [];
+  expect(parseEnv(settings, { ...dev, AI_ANSWER_MODEL: model }).AI_ANSWER_MODEL).toBe(model);
+});
+
 test("a slash at the end of an address doesn't matter", () => {
   const typed = { ...dev, APP_URL: "https://app.example/" };
   expect(parseEnv(settings, typed).APP_URL).toBe("https://app.example");
@@ -32,4 +46,10 @@ test("dev's own settings have no address of a computer and no test key", () => {
 
 test("Cloudflare's own line for each request is off, here and in the dashboard", () => {
   for (const file of [config, dashboard]) expect(file).toContain('"invocation_logs": false');
+});
+
+test("Cloudflare sends the button and the window itself, for free", () => {
+  expect(config).toContain('"assets": { "directory": "../../apps/widget/dist" }');
+  expect(config).not.toMatch(/"run_worker_first"|"cache"/); // then every file would count as a request
+  expect(fileHeaders).toMatch(/\/v1\/loader\.js\n {2}Cache-Control: public, max-age=300\n/);
 });

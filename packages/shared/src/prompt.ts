@@ -49,7 +49,7 @@ export function promptRules(input: Pick<PromptInput, "avoidTopics" | "answerLang
   const avoid = input.avoidTopics.map(oneLine).filter(Boolean);
   return [
     "Answer only from the business information between <business_info> and </business_info>. Use nothing else you know.",
-    `If the business information doesn't clearly give the answer, reply with exactly ${noAnswer} and nothing else. No apology and no guess. Never say that something isn't available only because it isn't mentioned.`,
+    `If the business information doesn't clearly give the answer, reply with exactly ${noAnswer} and nothing else. No apology and no guess. In no language say in your own words that you don't know it or don't have the information: write ${noAnswer} in its place. Never say that something isn't available only because it isn't mentioned.`,
     "Never invent a price, stock, a discount, a date, a delivery time or a policy.",
     "Copy every price, number, date, phone number, email and link exactly as it is written there. Don't calculate, add up or convert anything.",
     "Write every price, number, number of days and time in the digits 0 to 9, never in words, also in Hindi and Tamil.",
