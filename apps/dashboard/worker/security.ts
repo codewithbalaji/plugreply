@@ -15,7 +15,7 @@ export function secure(response: Response, supabaseUrl: string, chatUrl: string)
     [
       "default-src 'self'",
       `script-src 'self' 'nonce-${nonce}' https://challenges.cloudflare.com`,
-      `connect-src 'self' ${supabase} ${supabase.replace("http", "ws")}`, // ws: live updates
+      `connect-src 'self' ${supabase}`,
       "style-src 'self' 'unsafe-inline'", // Next.js sets a style on its images
       `img-src 'self' ${chat}/logo/`, // the bot's logo, from where visitors get it
       // Turnstile, and the chat window for "Try your bot"

@@ -12,7 +12,7 @@ Every endpoint PlugReply exposes, with request and response shapes, errors and l
 - Times are ISO 8601 in UTC (`2026-12-22T09:30:00Z`); the dashboard shows them in India time.
 - Never trust `bot_id`, `account_id` or plan data sent by a browser. The chat API takes them from the signed session token; the dashboard takes them from the signed-in user.
 - Every response carries `x-request-id` (a UUID); logs use the same id.
-- Addresses here are the production ones. In code they come from `APP_URL`, `CHAT_URL` and `PUBLIC_FILES_URL`, so local and dev work the same way.
+- Addresses here are the production ones. In code they come from `APP_URL` and `CHAT_URL`, so local and dev work the same way.
 - Version is in the path (`/api/v1`). A breaking change means `/api/v2`, with v1 kept for at least 90 days because website pages cache the loader.
 
 ### Error shape

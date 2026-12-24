@@ -151,7 +151,7 @@ The crawler fetches addresses an owner typed, so it must not become a way to rea
 
 ## HTTP headers
 
-Dashboard (`plugreply.com`): `Content-Security-Policy` with `default-src 'self'`, the Supabase host in `connect-src` (`https`, and `wss` for live updates, which nothing uses today), Turnstile in `script-src` and `frame-src`, the chat window’s address in `frame-src` (`https://chat.../w/`, for “Try your bot”, and nothing else of that host), pictures from our own site and from `https://chat.../logo/`, `frame-ancestors 'none'`; `Strict-Transport-Security: max-age=31536000; includeSubDomains`; `X-Content-Type-Options: nosniff`; `Referrer-Policy: strict-origin-when-cross-origin`; `Permissions-Policy` turning off camera, microphone and location. Chat window: see API spec.
+Dashboard (`plugreply.com`): `Content-Security-Policy` with `default-src 'self'`, the Supabase host in `connect-src` (`https` only: we have no live updates, so no `wss`), Turnstile in `script-src` and `frame-src`, the chat window’s address in `frame-src` (`https://chat.../w/`, for “Try your bot”, and nothing else of that host), pictures from our own site and from `https://chat.../logo/`, `frame-ancestors 'none'`; `Strict-Transport-Security: max-age=31536000; includeSubDomains`; `X-Content-Type-Options: nosniff`; `Referrer-Policy: strict-origin-when-cross-origin`; `Permissions-Policy` turning off camera, microphone and location. Chat window: see API spec.
 
 How it is done: `apps/dashboard/worker/` sits in front of Next.js and adds these headers to every answer; files get theirs from `public/_headers`. Next.js puts small inline scripts in its pages, so each inline script gets a one-time code (nonce) that is also in the header, and pages stay ready-made. Two rules follow:
 
