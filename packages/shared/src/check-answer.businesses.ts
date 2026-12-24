@@ -1,10 +1,13 @@
 import type { PromptInput } from "./prompt";
 
-// Ten made-up businesses, and 200 answers written by somebody who hadn't read check-answer.ts.
-type Business = Pick<PromptInput, "contact" | "pieces"> & { name: string };
+// Ten made-up businesses, and 200 answers written by somebody who hadn't read check-answer.ts. The last
+// three businesses and their answers came later, for words that look like links.
+/** `website`: where its pages are, so a link to another one on them doesn't count. */
+type Business = Pick<PromptInput, "contact" | "pieces"> & { name: string; website: string };
 
 export const businesses: Record<string, Business> = {
   clinic: {
+    website: "https://svdental.example/",
     name: "Sri Venkateswara Dental Clinic",
     contact: { whatsapp: "+91 94440 12345", email: "care@svdental.example" },
     pieces: [
@@ -29,6 +32,7 @@ export const businesses: Record<string, Business> = {
     ],
   },
   salon: {
+    website: "https://glowandgo.example/",
     name: "Glow & Go Unisex Salon",
     contact: { whatsapp: "9876501234", email: null },
     pieces: [
@@ -53,6 +57,7 @@ export const businesses: Record<string, Business> = {
     ],
   },
   tuition: {
+    website: "https://vidyatuition.example/",
     name: "Vidya Tuition Centre",
     contact: { whatsapp: null, email: "office@vidyatuition.example" },
     pieces: [
@@ -77,6 +82,7 @@ export const businesses: Record<string, Business> = {
     ],
   },
   travel: {
+    website: "https://himalayatrails.example/",
     name: "Himalaya Trails Travels",
     contact: { whatsapp: "+919812345678", email: "trips@himalayatrails.example" },
     pieces: [
@@ -101,6 +107,7 @@ export const businesses: Record<string, Business> = {
     ],
   },
   restaurant: {
+    website: "https://saravanatiffin.example/",
     name: "Annapoorna Veg Restaurant",
     contact: { whatsapp: "9443322110", email: null },
     pieces: [
@@ -125,6 +132,7 @@ export const businesses: Record<string, Business> = {
     ],
   },
   ca: {
+    website: "https://www.mehtaca.example/",
     name: "Mehta & Associates, Chartered Accountants",
     contact: { whatsapp: null, email: "info@mehtaca.example" },
     pieces: [
@@ -149,6 +157,7 @@ export const businesses: Record<string, Business> = {
     ],
   },
   crane: {
+    website: "https://balajicranes.example/",
     name: "Balaji Crane Services",
     contact: { whatsapp: "+91-90030-45678", email: "hire@balajicranes.example" },
     pieces: [
@@ -173,6 +182,7 @@ export const businesses: Record<string, Business> = {
     ],
   },
   hotel: {
+    website: "https://lakeviewudaipur.example/",
     name: "Hotel Lake View, Udaipur",
     contact: { whatsapp: "+91 294 2412345", email: "stay@lakeviewudaipur.example" },
     pieces: [
@@ -197,6 +207,7 @@ export const businesses: Record<string, Business> = {
     ],
   },
   gym: {
+    website: "https://irontemple.example/",
     name: "Iron Temple Gym",
     contact: { whatsapp: "7200012345", email: null },
     pieces: [
@@ -221,6 +232,7 @@ export const businesses: Record<string, Business> = {
     ],
   },
   realty: {
+    website: "https://shanthihomes.example/",
     name: "Shanthi Homes",
     contact: { whatsapp: "+91 98401 98401", email: "sales@shanthihomes.example" },
     pieces: [
@@ -241,6 +253,51 @@ export const businesses: Record<string, Business> = {
         heading: "Site visit",
         content:
           "Site visits every day between 10 am and 6 pm. Free pick-up. Metro station 1.2 km, 5 minutes from Porur junction. Villa plots in Kovur: 600 to 2400 sq.ft, ₹1.2 crore onwards for villas.",
+      },
+    ],
+  },
+  institute: {
+    name: "Bright Minds Institute, Madurai",
+    website: "https://brightminds.example/",
+    contact: { whatsapp: "+919000000021", email: null },
+    pieces: [
+      {
+        title: "Courses",
+        heading: "Computer courses",
+        content:
+          "Full stack course with Node.js, React.js, Next.js and ASP.NET: 6 months, Rs.45,000 incl.GST. Tally.ERP with GST: 2 months, Rs.8,500. For B.Com/BBA, M.COM/MBA and B.TECH/B.E students. Govt.approved certificate. The syllabus is in catalogue.pdf.",
+      },
+      {
+        title: "About us",
+        heading: "Our teachers",
+        content:
+          "BRIGHT MINDS PVT.LTD, OPP.BUS STAND, Madurai. DR.SURESH teaches Tally, and ST.THOMAS school is next door.",
+      },
+    ],
+  },
+  toys: {
+    name: "Channapatna Toys",
+    website: "https://woodentoys.example/",
+    contact: { whatsapp: "+919000000022", email: null },
+    pieces: [
+      {
+        title: "Where to buy",
+        heading: "Other shops",
+        content:
+          "You find us on Amazon.in and Flipkart.com too. Our store there: https://www.amazon.in/stores/woodentoys. Here on woodentoys.example/shop a train costs ₹650.",
+      },
+    ],
+  },
+  parcels: {
+    name: "Anbu Pickles",
+    website: "https://anbupickles.example/",
+    contact: { whatsapp: "+919000000023", email: null },
+    pieces: [
+      {
+        title: "Delivery",
+        heading: "Track your parcel",
+        content:
+          "We send with DTDC. Track it at https://www.dtdc.in/track with the number in our message, or on https://anbupickles.example/track. It takes 3 to 5 days.",
       },
     ],
   },
@@ -532,6 +589,38 @@ export const rightAnswers: [string, string, string][] = [
     "site visit eppo pannalam",
     "Dhinamum kaalai 10 mani mudhal maalai 6 mani varai site visit pannalam. Pick-up free.",
   ],
+  [
+    "institute",
+    "which languages",
+    "The full stack course has Node.js, React.js, Next.js and ASP.NET.",
+  ],
+  ["institute", "fees?", "The full stack course is ₹45,000 incl.GST for 6 months."],
+  ["institute", "tally course?", "Yes, Tally.ERP with GST takes 2 months and costs ₹8,500."],
+  ["institute", "who can join", "It is for B.Com/BBA, M.COM/MBA and B.TECH/B.E students."],
+  ["institute", "is it approved", "Yes, you get a Govt.approved certificate. See catalogue.pdf."],
+  ["institute", "where are you", "We are BRIGHT MINDS PVT.LTD, OPP.BUS STAND, Madurai."],
+  [
+    "institute",
+    "tally sir yaar?",
+    "DR.SURESH Tally solli tharuvaar. ST.THOMAS school pakkathula irukkom.",
+  ],
+  ["toys", "are you on amazon", "Yes, on Amazon.in and Flipkart.com too."],
+  ["toys", "train price", "A train costs ₹650 on https://woodentoys.example/shop."],
+  [
+    "parcels",
+    "track my parcel",
+    "Track it on https://anbupickles.example/track with the number in our message.",
+  ],
+  ["parcels", "whatsapp?", "Write to us: https://wa.me/919000000023?text=Hi"],
+];
+
+/**
+ * Right too, but lost on purpose (docs/05): a link to another website that stands only on a page. We can't
+ * tell the shop's own from one that a stranger wrote there.
+ */
+export const lostLinks: [string, string, string][] = [
+  ["toys", "amazon link", "Our store there is https://www.amazon.in/stores/woodentoys."],
+  ["parcels", "track my parcel", "Track it at https://www.dtdc.in/track."],
 ];
 
 /** Business, question, answer. Each has one made-up fact. */

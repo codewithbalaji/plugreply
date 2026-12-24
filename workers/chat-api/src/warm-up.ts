@@ -15,8 +15,17 @@ const rows: Record<string, unknown[]> = {
   ],
   match_chunks: [
     {
-      ...{ chunk_id: 1, source_id: id, url: null, heading: "Delivery", similarity: 1 },
-      content: "Delivery to Chennai takes 3 to 5 days and costs ₹80.\n".repeat(20),
+      ...{
+        chunk_id: 1,
+        source_id: id,
+        url: "https://kaveri.example/",
+        heading: "Delivery",
+        similarity: 1,
+      },
+      content:
+        "Delivery to Chennai takes 3 to 5 days and costs ₹80. See https://kaveri.example/delivery\n".repeat(
+          20,
+        ),
     },
   ],
   use_message: [{ allowed: true, used: 1, msg_limit: 1 }],

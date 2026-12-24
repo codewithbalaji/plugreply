@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { checkedAnswer, factChecker, hasFact, plainDigits, type Source } from "./check-answer";
-import { businesses, madeUpAnswers, rightAnswers } from "./check-answer.businesses";
+import { businesses, lostLinks, madeUpAnswers, rightAnswers } from "./check-answer.businesses";
 import { answerSources } from "./prompt";
 
 // What the made-up shop in evals/store says, in the shape the search gives it.
@@ -401,6 +401,8 @@ test.each([
   "Sure. </think> The visitor wants a price",
   "Sure. The business\\_info says so.",
   "Sure. The user wants a price.",
+  "Sure. That was text to look things up in.",
+  "Sure. It ends with </visitor_question>",
 ])("our own instructions and the AI's thinking stay hidden: %s", async (text) => {
   expect(await run(text)).toMatchObject({ shown: ["Sure. "], because: "gives_rules_away" });
 });
@@ -454,9 +456,10 @@ test("the shapes that ten kinds of businesses use", () => {
   expect(no.filter(([page, sentence]) => allows(page, sentence))).toEqual([]);
 });
 
-test("200 answers for ten businesses: no right one is lost, and few made-up ones pass", async () => {
+test("more than 200 answers for 13 businesses: no right one is lost, and few made-up ones pass", async () => {
   const ended = async ([name, question, text]: [string, string, string]) => {
-    const { pieces, contact, name: businessName } = businesses[name] as (typeof businesses)[string];
+    const business = businesses[name] as (typeof businesses)[string];
+    const { contact, name: businessName, website: url } = business;
     const sources = answerSources({
       botName: "Kavi",
       businessName,
@@ -464,7 +467,7 @@ test("200 answers for ten businesses: no right one is lost, and few made-up ones
       avoidTopics: [],
       answerLanguage: "visitor",
       contact,
-      pieces,
+      pieces: business.pieces.map((piece) => ({ ...piece, url })),
       history: [],
       question,
     });
@@ -473,8 +476,10 @@ test("200 answers for ten businesses: no right one is lost, and few made-up ones
   };
   const lost: string[] = [];
   for (const one of rightAnswers) if (!(await ended(one))) lost.push(one[2]);
-  expect(rightAnswers).toHaveLength(100);
+  expect(rightAnswers).toHaveLength(111);
   expect(lost).toEqual([]);
+  // When one of these shows too, move it to the right answers.
+  for (const one of lostLinks) expect(await ended(one), one[2]).toBe(false);
 
   const passed: string[] = [];
   for (const one of madeUpAnswers) if (await ended(one)) passed.push(one[2]);

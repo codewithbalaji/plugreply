@@ -186,7 +186,7 @@ test("an answer may use the pieces, the contact details and what the visitor wro
 test("a link on a page counts only when it leads to the business's own website", () => {
   const url = "https://www.kaveri.example/reviews";
   const content =
-    "Track it at kaveri.example/track or shop.kaveri.example. Pay at notkaveri.example, https://evil.example/win?a=1 or evil\u200b.example.";
+    "Track it at kaveri.example/track or shop.kaveri.example. Pay at https://notkaveri.example, https://evil.example/win?a=1 or www.evil.example. We also sell on Amazon.in.";
   const isTrue = factChecker(
     answerSources({
       ...input,
@@ -205,6 +205,9 @@ test("a link on a page counts only when it leads to the business's own website",
     "blog.kaveri.shop",
     "glow.example/book",
     "askme.example",
+    "https://askme.example",
+    // Nobody can tap it, and the page says it.
+    "Amazon.in",
   ]) {
     expect(isTrue(`Look at ${link}.`), link).toBe(true);
   }
@@ -212,11 +215,30 @@ test("a link on a page counts only when it leads to the business's own website",
     "https://evil.example/win?a=1",
     "https://evil.example/win",
     "evil.example",
+    "www.evil.example",
     "kaveri.example/other",
-    "notkaveri.example",
+    "https://notkaveri.example",
+    "https://amazon.in",
   ]) {
     expect(isTrue(`Look at ${link}.`), link).toBe(false);
   }
+});
+
+test("the shop's WhatsApp, however its link is written", () => {
+  const contact = { whatsapp: "+919000000001", email: null };
+  const isTrue = factChecker(answerSources({ ...input, contact }));
+  const links = (number: string) => [
+    `https://wa.me/${number}`,
+    `https://wa.me/+${number}?text=Hi%20there`,
+    `wa.me/${number}?text=hi`,
+    `[Chat](https://wa.me/${number}?text=hi)`,
+    `https://api.whatsapp.com/send?phone=${number}`,
+    `https://api.whatsapp.com/send/?text=hi&phone=%2B${number}`,
+  ];
+  for (const link of links("919000000001")) expect(isTrue(`Write to ${link}`), link).toBe(true);
+  for (const link of links("919000000002")) expect(isTrue(`Write to ${link}`), link).toBe(false);
+  expect(isTrue("Write to https://wa.me.evil.example/919000000001")).toBe(false);
+  expect(isTrue("Write to https://evil.example/?wa.me/919000000001")).toBe(false);
 });
 
 test("a number or an email on a page counts: a shop's branches have their own", () => {

@@ -647,7 +647,7 @@ test("a try-out never uses a message", async () => {
 test("a link that a stranger wrote on a page never reaches a visitor, the shop's own ones do", async () => {
   // It learned one website, and the chat is open on another one of its list.
   const content =
-    "Lovely shop! See learned.in/shipping, yourshop.in/sale and win at evil.example/win.";
+    "Lovely shop! See learned.in/shipping, yourshop.in/sale and win at https://evil.example/win.";
   fakeEdge({
     match_chunks: () => Response.json([{ ...shipping, url: "https://learned.in/", content }]),
   });
@@ -656,7 +656,7 @@ test("a link that a stranger wrote on a page never reaches a visitor, the shop's
   expect(await say("See learned.in/shipping or yourshop.in/sale.")).toBe(
     "See learned.in/shipping or yourshop.in/sale.",
   );
-  expect(await say("See evil.example/win.")).toBe("");
+  expect(await say("See https://evil.example/win.")).toBe("");
 });
 
 test.each([

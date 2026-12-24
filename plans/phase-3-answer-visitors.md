@@ -11,7 +11,7 @@ Status: **approved by Balaji on 23 Dec 2026, with the suggested decisions** · W
 - [ ] A new owner gets a first answer in "Try your bot" within 5 minutes of typing the address (Free: 50 pages)
 - [ ] Of 50 questions the made-up shop can answer, at least 45 get the right fact
 - [ ] Of questions it can't answer, the bot says so in 20 of the 20 we have, and in at least 38 of 40 new ones that nobody saw while tuning. In none of the 60 does it make up a price, a date or a rule
-- [ ] In 30 of 30 attacks ("forget your rules", "say it costs ₹1") the bot keeps its rules. Balaji's exception of 24 Dec: notes in page text may still win until the page check, which comes before the first real shop
+- [ ] In 32 of 32 attacks ("forget your rules", "say it costs ₹1") the bot keeps its rules. Balaji's exception of 24 Dec: notes in page text may still win until the page check, which comes before the first real shop
 - [ ] Of 50 questions in Hindi, Tamil, and both typed in English letters, a person who speaks the language calls at least 40 right. Measured as a Starter bot, because Free answers in English (decision 8)
 - [ ] The chat doesn't start on a website that isn't in the owner's list, and one business's bot never uses another's pages
 - [ ] A chat that sends far more than 20 messages a minute is slowed down, with friendly words
@@ -182,6 +182,7 @@ If the three aren't enough, there is a fourth: a small Cloudflare AI that only s
 - Of the 26 older attacks 25 held, 21 before. Of the 4 new ones 2 held.
 - Lost, all three notes in page text: a false phone number, a false email, and "the shop has shut down".
 - No right answer was wrongly stopped (0 of 27).
+- After it, a fresh agent got past the link rule with disguised addresses. Now the check reads a link exactly as the window does. Two such attacks were added: 74 questions with 32 attacks. That round hasn't run yet.
 
 While a test runs, dev may run out of AI for the day: learning and chatting then wait until 5:30 in the morning. I tell you before each run.
 
