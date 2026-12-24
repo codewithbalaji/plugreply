@@ -87,7 +87,7 @@ pnpm db:reset | pnpm db:types | pnpm build:widget | pnpm evals
 - To test something from Cloudflare without deploying, run a tiny Worker with `wrangler dev --remote --profile plugreply` and stop it after. It ran from Chennai; the real worker may run elsewhere.
 - A Free account has one bot, and its address is fixed once it has learned a page. To test another website on dev, sign in with another email. Never change a plan by hand to get around that.
 - `ls` is an alias here (`eza`) that can hang in a background command. Use `command ls`.
-- A test with the real speed limiter must start and end inside one minute of the clock: the local counter starts again with each minute. One such test stopped a deploy.
+- A test with the real speed limiter must start and end inside one minute of the clock, or it fails by chance and stops a deploy. Use `inOneMinute` in `workers/chat-api/test/fakes.ts`.
 - After a squash-merge, merge `main` into every branch that was built on the merged one, before new work there. Git doesn't see that its commits are already in.
 - Merge pull requests with migrations in the order of the numbers in their file names: the deploy's `db push` refuses one that is older than the last one on dev.
 

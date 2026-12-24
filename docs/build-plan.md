@@ -212,12 +212,9 @@ The one list of what must be done before a real business of any kind uses the bo
 **Fast enough, on the free plan**
 
 - [ ] **Computing time of an answer.** Five real answers on dev took 12, 7, 11, 11 and 20 ms; the free plan allows 10. None was stopped. The first answer after a quiet time is the dear one. Three things to do: run the whole path once at start-up, check fact by fact, and log a number for each worker copy. Together perhaps 15 to 30% less, so 20 ms would still be over 10. If it isn’t enough: Workers Paid, $5 a month, and Balaji decides
-  - Started on the branch `fix/lighter-answers` (3129e1c): not finished, not reviewed
+  - Started on the branch `fix/lighter-answers` (3129e1c): not finished, not reviewed, and only on Balaji’s laptop
 - [ ] **100 answers measured on dev:** at least 95 under 10 ms, none stopped, and the first words within 2 seconds for 3 of 4. The last one took 2.3 seconds. With `workers/chat-api/scripts/measure.mjs` and Balaji’s yes; a Free bot has 50 answers a day
-- [ ] **Five tests that fail by chance** when a new minute starts. One of them stopped a deploy on 24 Dec. Repaired and checked on the branch `fix/chance-test` (0067373), not merged
 - [ ] **Computing time of learning** is over 10 ms too: [the phase 2 plan](../plans/phase-2-teach-the-bot.md#what-stays-open-after-phase-2)
-
-Both branches are only on Balaji’s laptop. They aren’t pushed.
 
 **Right and safe answers**
 
