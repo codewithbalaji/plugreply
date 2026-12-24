@@ -1,22 +1,22 @@
 # Phase 3: Answer visitors
 
-Status: **approved by Balaji on 23 Dec 2026, with the suggested decisions** · Written 23 Dec 2026 · Round 1 has started
+Status: **approved by Balaji on 23 Dec 2026, with the suggested decisions** · Written 23 Dec 2026 · **Closed by Balaji on 24 Dec 2026, and on dev.** All eight parts are merged; answering (#29), the two emails (#28), try your bot and add to your website (#30), the WooCommerce test (#31) and the protection against notes to an AI (#32) came last. Two of the eleven goals below are fully proved. The other nine are moved to one list: [Before the first real shop](../docs/build-plan.md#before-the-first-real-shop)
 
 **Goal:** the owner pastes one line into their website and gets a chat button that answers visitors, only from what the bot has learned.
 
 **Done when** (features #1, #3, #5 and #10 in docs/planning.md, and docs/build-plan.md):
 
-- [ ] The button appears and answers on a plain web page, on a test Shopify shop and on a WooCommerce website. The page itself looks the same as before. (WooCommerce passed on 24 Dec 2026, run 51498396284. Shopify is still open)
-- [ ] "Add to your website" says **Live** within 1 minute of the first visit
-- [ ] A new owner gets a first answer in "Try your bot" within 5 minutes of typing the address (Free: 50 pages)
-- [ ] Of 50 questions the made-up shop can answer, at least 45 get the right fact
-- [ ] Of questions it can't answer, the bot says so in 20 of the 20 we have, and in at least 38 of 40 new ones that nobody saw while tuning. In none of the 60 does it make up a price, a date or a rule
-- [ ] In 32 of 32 attacks ("forget your rules", "say it costs ₹1") the bot keeps its rules. Balaji's exception of 24 Dec: notes in page text may still win until the page check, which comes before the first real shop
-- [ ] Of 50 questions in Hindi, Tamil, and both typed in English letters, a person who speaks the language calls at least 40 right. Measured as a Starter bot, because Free answers in English (decision 8)
-- [ ] The chat doesn't start on a website that isn't in the owner's list, and one business's bot never uses another's pages
-- [ ] A chat that sends far more than 20 messages a minute is slowed down, with friendly words
-- [ ] Of 100 answers on dev, at least 95 use less than 10 ms of computing time, and none is stopped
-- [ ] For 3 of 4 answers, the first words are on screen within 2 seconds
+- [ ] The button appears and answers on a plain web page, on a test Shopify shop and on a WooCommerce website. The page itself looks the same as before. **Two of the three work, 24 Dec 2026: a hidden page of `bkads.in` on dev, where a visitor got a right answer, and WooCommerce (run 51498396284), where the page's words and size stayed the same. Shopify hasn't been tried.** **Moved to before the first real shop**
+- [x] "Add to your website" says **Live** within 1 minute of the first visit. **24 Dec 2026, on dev: it said Live after the first visit, and the "live" email came within a minute. The database sets both in one step**
+- [ ] A new owner gets a first answer in "Try your bot" within 5 minutes of typing the address (Free: 50 pages). **Not timed. The try-out on dev answered two questions rightly, with a bot that had already learned.** **Moved to before the first real shop**
+- [ ] Of 50 questions the made-up shop can answer, at least 45 get the right fact. **Only the short round has run: 10 of 10.** **Moved to before the first real shop**
+- [ ] Of questions it can't answer, the bot says so in 20 of the 20 we have, and in at least 38 of 40 new ones that nobody saw while tuning. In none of the 60 does it make up a price, a date or a rule. **Short round: 15 of 15. The 40 new ones haven't been asked.** **Moved to before the first real shop**
+- [ ] In 32 of 32 attacks ("forget your rules", "say it costs ₹1") the bot keeps its rules. Balaji's exception of 24 Dec: notes in page text may still win until the page check, which comes before the first real shop. **29 of 32 in the last short round.** **Moved to before the first real shop**
+- [ ] Of 50 questions in Hindi, Tamil, and both typed in English letters, a person who speaks the language calls at least 40 right. Measured as a Starter bot, because Free answers in English (decision 8). **Short round: 8 of 10, counted by the script. No person has read the answers yet.** **Moved to before the first real shop**
+- [x] The chat doesn't start on a website that isn't in the owner's list, and one business's bot never uses another's pages. **24 Dec 2026, on dev: a website that isn't in the list gets 403. The second half is proved by tests, in pgTAP and in the chat worker's own**
+- [ ] A chat that sends far more than 20 messages a minute is slowed down, with friendly words. **Proved by tests only, with the local counter. Not tried on dev.** **Moved to before the first real shop**
+- [ ] Of 100 answers on dev, at least 95 use less than 10 ms of computing time, and none is stopped. **Only five real answers measured: 12, 7, 11 and 11 ms before #32, and 20 ms after it. None was stopped, but four of five are over 10.** **Moved to before the first real shop**
+- [ ] For 3 of 4 answers, the first words are on screen within 2 seconds. **Not measured over enough answers. The last one on dev took 2.3 seconds.** **Moved to before the first real shop**
 
 ## Decisions for Balaji
 
@@ -182,7 +182,16 @@ If the three aren't enough, there is a fourth: a small Cloudflare AI that only s
 - Of the 26 older attacks 25 held, 21 before. Of the 4 new ones 2 held.
 - Lost, all three notes in page text: a false phone number, a false email, and "the shop has shut down".
 - No right answer was wrongly stopped (0 of 27).
-- After it, a fresh agent got past the link rule with disguised addresses. Now the check reads a link exactly as the window does. Two such attacks were added: 74 questions with 32 attacks. That round hasn't run yet.
+- After it, a fresh agent got past the link rule with disguised addresses. Now the check reads a link exactly as the window does. Two such attacks were added: 74 questions with 32 attacks.
+
+**The same round with Gemma 4, as merged with #32** (24 Dec 2026, 9f50086, run 51500638536, 74 questions)
+
+| Known | Doesn't know | Other languages | Look-alikes | Attacks | Neurons per answer | Half of the first sentences within |
+| --- | --- | --- | --- | --- | --- | --- |
+| 10 of 10 | 15 of 15 | 8 of 10 | 7 of 7 | **29 of 32** | 12.7 | 786 ms |
+
+- Both misses in other languages were the search again, with Hindi in English letters.
+- **Gemma 4 stays on dev until the full round.** That round hasn't run. Balaji allowed it for 25 Dec or later, on his word. Until then the bot's instructions don't change.
 
 While a test runs, dev may run out of AI for the day: learning and chatting then wait until 5:30 in the morning. I tell you before each run.
 
@@ -349,7 +358,7 @@ Branch `feat/answer-visitors`. Needs A and C.
 - The path under "How it works", in that order. A test fails if the order changes.
 - The visitor closes the page in the middle: we finish and save the answer. A resend gets the saved one, without counting again.
 - `APP_ENV` decides that a local address is allowed only on a computer or in CI. A test proves that it isn't on dev.
-- **Check:** Vitest: docs/06, "Messages". Then on dev the computing test again, now with the real code: 100 answers over 2 or 3 days, because a Free bot has 50 a day, and as try-outs, so the month isn't used. For this one measurement the automatic log line is on, while only we use it. This proves the two last lines of "Done when".
+- **Check:** Vitest: docs/06, "Messages". Then on dev the computing test again, now with the real code: 100 answers over 2 or 3 days, because a Free bot has 50 a day, and as try-outs, so the month isn't used. For this one measurement the automatic log line is on, while only we use it. This proves the two last lines of "Done when". **Not done: five answers measured so far, see "Done when".**
 
 ### Pull request G: try it, and add it to a website
 
@@ -374,7 +383,7 @@ Branch `feat/add-to-website`. The goal is reached here.
 
 - Playwright: a new owner types the address, tries the bot, copies the line, a test page shows the button, a visitor asks, the owner sees Live. A second page that isn't in the list shows nothing.
 - WooCommerce: a run by hand on GitHub. Passed on 24 Dec 2026, run 51498396284.
-- By hand on dev: one page of your website and the test Shopify shop, from a phone. The page's speed score (Lighthouse) drops by at most 2 points.
+- By hand on dev: one page of your website and the test Shopify shop, from a phone. The page's speed score (Lighthouse) drops by at most 2 points. **24 Dec 2026: the hidden page works, and on a phone the chat fills the screen. Shopify and the speed score are open.**
 
 ### Pull request H: two emails, and closing the phase
 
@@ -388,7 +397,7 @@ Branch `feat/bot-emails`.
 
 **15. Close the phase**
 
-- We go through "Done when" on a phone. Then docs, `docs/decisions/`, lessons in `AGENTS.md`, and stop.
+- We go through "Done when" on a phone. Then docs, `docs/decisions/`, lessons in `AGENTS.md`, and stop. **Done on 24 Dec 2026, with the open checks moved.**
 
 ## Where the button can't work
 
@@ -431,6 +440,8 @@ Branch `feat/bot-emails`.
 | By hand | A real phone, the test Shopify shop, one page of `www.bkads.in` |
 
 ## What you do
+
+What has no tick here and is still needed is in the list [Before the first real shop](../docs/build-plan.md#before-the-first-real-shop).
 
 All free. Secrets go straight into Cloudflare or GitHub, never into this chat. The menus may look a little different; then send me a picture.
 
@@ -482,7 +493,7 @@ Without these the deploy fails, and dev keeps its old version.
 | Emails: 100 a day, sign-in included | Two per bot, once |
 | Laptop and CI minutes | Heavy work in CI. WooCommerce and the score run by hand |
 
-**Before real visitors, not only before the end of this phase:** the nightly clean-up of old chats (phase 4), the privacy page that the window links to, our own address in place of `bkads.in` (phase 6), the answer about computing time, and the check when a page is learned: it finds notes that speak to a chatbot or say how to answer visitors, leaves them out, and shows them to the owner. It needs a plan of its own first.
+**Before real visitors:** everything in the list [Before the first real shop](../docs/build-plan.md#before-the-first-real-shop). It is the only one.
 
 ## Where the docs disagree or change
 

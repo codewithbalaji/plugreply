@@ -108,6 +108,8 @@ Build PlugReply in 10 phases, each ending in something you can click and test, a
 
 ## Phase 3: Chat API and widget
 
+**State:** closed by Balaji on 24 Dec 2026, and on dev. Not everything in “Done when” is proved: the open checks moved to [Before the first real shop](#before-the-first-real-shop). What was proved, and with what: [the plan](../plans/phase-3-answer-visitors.md).
+
 **Goal:** paste one script tag into a web page and get a working, safe chat button that answers only from the business’s information.
 
 **Features:** #1 (the “answering within 5 minutes” part), #3 add to website, #5 bot rules, #10 security (allowed websites, speed limits, human check).
@@ -138,6 +140,15 @@ Build PlugReply in 10 phases, each ending in something you can click and test, a
 **Goal:** the owner can make the bot look like their business, read every chat, and collect leads.
 
 **Features:** #4 make it yours, #6 chats, #7 leads.
+
+**First piece: the look** (Balaji, 24 Dec 2026). The chat window comes closer to the design ([ChatWindow](../design/system/components/ChatWindow/README.md), [ChatLauncher](../design/system/components/ChatLauncher/README.md)), and owners choose its colour and look themselves. Missing today against the design:
+
+- the business’s logo or initials in the header
+- “Replies instantly” under the name
+- the time under a message
+- a screen where the owner fills in the suggested questions
+
+**A wish that needs a decision:** the owner chooses light or dark for the chat window. Today it follows the visitor’s phone or computer ([01-product.md](01-product.md)). Balaji decides with the plan for this piece.
 
 **Build**
 
@@ -194,6 +205,42 @@ Build PlugReply in 10 phases, each ending in something you can click and test, a
 - Basic error tracking and logs you check daily: Cloudflare Workers logs plus a free error tracker if it stays free.
 - A feedback button in the dashboard and a short list of what to ask each owner after a week.
 
+### Before the first real shop
+
+The one list of what must be done before a real business of any kind uses the bot. Most of it moved here when phase 3 was closed on 24 Dec 2026. The numbers behind it are in [the phase 3 plan](../plans/phase-3-answer-visitors.md).
+
+**Fast enough, on the free plan**
+
+- [ ] **Computing time of an answer.** Five real answers on dev took 12, 7, 11, 11 and 20 ms; the free plan allows 10. None was stopped. The first answer after a quiet time is the dear one. Three things to do: run the whole path once at start-up, check fact by fact, and log a number for each worker copy. Together perhaps 15 to 30% less, so 20 ms would still be over 10. If it isn’t enough: Workers Paid, $5 a month, and Balaji decides
+  - Started on the branch `fix/lighter-answers` (3129e1c): not finished, not reviewed
+- [ ] **100 answers measured on dev:** at least 95 under 10 ms, none stopped, and the first words within 2 seconds for 3 of 4. The last one took 2.3 seconds. With `workers/chat-api/scripts/measure.mjs` and Balaji’s yes; a Free bot has 50 answers a day
+- [ ] **Five tests that fail by chance** when a new minute starts. One of them stopped a deploy on 24 Dec. Repaired and checked on the branch `fix/chance-test` (0067373), not merged
+- [ ] **Computing time of learning** is over 10 ms too: [the phase 2 plan](../plans/phase-2-teach-the-bot.md#what-stays-open-after-phase-2)
+
+Both branches are only on Balaji’s laptop. They aren’t pushed.
+
+**Right and safe answers**
+
+- [ ] **The page check for notes to an AI.** When a page is learned, we find notes that speak to a chatbot or say how to answer visitors, leave them out, and show them to the owner. In the last round 3 of 32 attacks still won. It needs its own plan first
+- [ ] **The full round of Gemma 4,** on Balaji’s word, on 25 Dec 2026 or later. The pass marks are under “Done when” in the phase 3 plan. Don’t change the bot’s instructions before it
+- [ ] **People read the Hindi and Tamil answers** of that round, and call at least 40 of 50 right
+- [ ] **Hindi in English letters:** the search finds the right page for only 5 of 12 questions. Balaji decides after the full round
+
+**Seen working**
+
+- [ ] The button on a Shopify test shop. Balaji makes the free Partner account. Reading a Shopify shop’s pages is a separate problem: [shopify-websites.md](../plans/shopify-websites.md)
+- [ ] More than 20 messages a minute on dev: the chat is slowed down, with friendly words
+- [ ] A new owner’s first answer within 5 minutes of typing the address
+- [ ] The “Your bot is ready” email on dev
+- [ ] The page’s speed score (Lighthouse) drops by at most 2 points
+
+**Ready for real visitors**
+
+- [ ] The nightly clean-up of old chats (phase 4)
+- [ ] The privacy page that the chat window links to
+- [ ] Our own domain in place of `bkads.in`, because every website keeps our chat address
+- [ ] The hidden test page is taken off `bkads.in`
+
 **Run the beta**
 
 1. Pick 3 to 5 small businesses of different kinds (a shop, a clinic, a coaching centre). Free plan with Growth limits for the beta.
@@ -206,7 +253,7 @@ Build PlugReply in 10 phases, each ending in something you can click and test, a
 **Best practices**
 
 - Back up the production database before inviting businesses (Supabase free has no point-in-time restore; a scheduled `pg_dump` to R2 works).
-- Have a short privacy policy and terms page live before real visitors chat.
+- Have a short terms page live before real visitors chat, next to the privacy page from the list above.
 - Write down every change you make for a beta business in a changelog, so you know what fixed what.
 
 **What you’ll learn:** user testing, reading real usage, prioritising feedback, WordPress plugin basics.
