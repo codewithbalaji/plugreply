@@ -43,7 +43,8 @@ grant update (name, store_name, allowed_domains, look, rules, languages)
   on public.bots to authenticated;
 
 -- Cleans website addresses to bare hosts and drops languages the plan doesn't have.
--- The chat window's security header is built from these hosts, so anything odd is refused.
+-- The chat window's security header is built from these hosts, so anything odd is refused. The last one stays: without
+-- any, the button works nowhere. When one goes, we don't know if the button is on the others, so it has to be seen again.
 create or replace function public.bots_normalize() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
@@ -59,6 +60,14 @@ begin
     where coalesce(host, '') !~ '^[a-z0-9-]+(\.[a-z0-9-]+)+$'
   ) then
     raise exception 'INVALID_WEBSITE';
+  end if;
+  if tg_op = 'UPDATE' then
+    if new.allowed_domains = '{}' and old.allowed_domains <> '{}' then
+      raise exception 'LAST_WEBSITE';
+    end if;
+    if not new.allowed_domains @> old.allowed_domains then
+      new.last_seen_at := null;
+    end if;
   end if;
 
   select coalesce(array_agg(lang), '{en}') into new.languages

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { limits } from "../limits";
 import { noButton, noButtonPlace, websiteHost } from "../website";
 
 /** What the owner typed. It comes out as a bare host. */
@@ -12,6 +13,20 @@ const website = z.string().transform((typed, context) => {
   });
   return z.NEVER;
 });
+
+/**
+ * bots.allowed_domains: the website addresses where the button may work, each with its www form. The owner saves
+ * them from the browser, and the database checks them again.
+ */
+export const websiteAddresses = z
+  .array(website.transform((host) => host.replace(/^www\./, "")))
+  .transform((hosts) => [...new Set(hosts)])
+  .pipe(
+    z
+      .array(z.string())
+      .min(1, "Your bot needs at least one website address.")
+      .max(limits.websites, `You can add up to ${limits.websites} website addresses.`),
+  );
 
 /** What the owner reads when the tick box is missing: on the screen, or on a page opened before we had it. */
 export const mayUseWords = {
