@@ -208,7 +208,7 @@ These limits other than messages are open, like prices; answer limits are new in
 | Not an Indian mobile number. +91, 0, spaces, and Hindi or Tamil digits are fine | “Enter all 10 digits of your number.” |
 | Not the shape of an email | “Enter an email like name@gmail.com” |
 | No internet | “You’re offline. Please check your internet.” It isn’t sent later by itself |
-| Our server is in trouble, or doesn’t reply in 20 seconds | “We couldn’t send your details. Please try again.” |
+| Our server is in trouble, or it isn’t done in 20 seconds, a new pass included | “We couldn’t send your details. Please try again.” |
 | The 6th time in one chat, 100 enquiries in 24 hours, or the owner turned the form off meanwhile | “We can’t take your details right now. Please try again later.” |
 | Over 20 tries a minute | “You’re sending messages quickly. Please wait a moment.” |
 | The bot is switched off | “This chat isn’t available right now.” |

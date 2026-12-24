@@ -298,6 +298,79 @@ test("the next chat has its own form: a day later, after a full chat, or when ou
   expect(form()).not.toBeNull();
 });
 
+test("Skip, and then a later pass begins a new chat: that one has its form, here and after a page change", async () => {
+  await open();
+  await ask("Cars?");
+  press("Skip");
+  messages.mockResolvedValueOnce(refuse(401, "SESSION_EXPIRED"));
+  const conversationId = "22222222-2222-4222-8222-222222222222";
+  session.mockImplementation(() => opened({ ...offer("when_stuck"), conversationId }, "pass-2"));
+  await ask("Cars?");
+  expect(order().at(-1)).toBe("FORM");
+  await open();
+  await ask("Cars?");
+  expect(form()).not.toBeNull();
+});
+
+test("sent, and then a later pass begins a new chat: the thanks stay on the screen", async () => {
+  await open();
+  await ask("Cars?");
+  await sendForm();
+  messages.mockResolvedValueOnce(refuse(401, "SESSION_EXPIRED"));
+  const conversationId = "22222222-2222-4222-8222-222222222222";
+  session.mockImplementation(() => opened({ ...offer("when_stuck"), conversationId }, "pass-2"));
+  await ask("Cars?");
+  expect(thanks()).not.toBeNull();
+  expect(form()).toBeNull();
+  await open();
+  await ask("Cars?");
+  expect(form()).not.toBeNull();
+});
+
+test("a new chat while the form of the old one is being sent: the details never get into the new one", async () => {
+  let old = (_: Response) => {};
+  leads.mockReturnValueOnce(new Promise<Response>((done) => (old = done)));
+  await open();
+  await ask("Cars?");
+  await sendForm();
+  messages.mockResolvedValueOnce(refuse(409, "CHAT_TOO_LONG"));
+  await ask("Number 31");
+  const conversationId = "22222222-2222-4222-8222-222222222222";
+  session.mockImplementation(() => opened({ ...offer("start"), conversationId }, "pass-2"));
+  press("Start a new chat");
+  await settle();
+  old(refuse(401, "SESSION_EXPIRED"));
+  await settle();
+  expect(leads.mock.calls.map(([, { authorization }]) => authorization)).toEqual(["Bearer pass-1"]);
+  expect(session).toHaveBeenCalledTimes(2);
+  expect(thanks()).toBeNull();
+  expect(form()).not.toBeNull();
+});
+
+test("a pass for the old chat that comes late doesn't bring the old chat back", async () => {
+  await open();
+  await ask("Cars?");
+  messages.mockResolvedValueOnce(refuse(409, "CHAT_TOO_LONG"));
+  await ask("Number 31");
+  let late = (_: Response) => {};
+  leads.mockResolvedValueOnce(refuse(401, "SESSION_EXPIRED"));
+  session.mockReturnValueOnce(new Promise<Response>((done) => (late = done)));
+  await sendForm();
+  const conversationId = "22222222-2222-4222-8222-222222222222";
+  session.mockImplementation(() => opened({ ...offer("start"), conversationId }, "pass-3"));
+  press("Start a new chat");
+  await settle();
+  late(opened(offer("when_stuck"), "pass-2"));
+  await settle();
+  // They belong to the old chat, and its own pass saves them there.
+  expect(leads.mock.calls[1]?.[1].authorization).toBe("Bearer pass-2");
+  expect(thanks()).toBeNull();
+  expect(form()).not.toBeNull();
+  expect(JSON.parse(localStorage.getItem(`plugreply:${key}`) ?? "").conversationId).toBe(
+    conversationId,
+  );
+});
+
 test("skipped in another tab: this one doesn't bring it back", async () => {
   await open();
   const place = `plugreply:${key}`;
@@ -526,6 +599,32 @@ test("a server that never answers: after 20 seconds the visitor can press again"
   screen.getByRole("button", { name: "Send my details" });
 });
 
+test("an old pass and a server that hangs: 20 seconds in all, and nothing is sent after that", async () => {
+  const seconds = (n: number) =>
+    act(async () => void (await vi.advanceTimersByTimeAsync(n * 1000)));
+  let late = (_: Response) => {};
+  leads.mockImplementationOnce(async () => {
+    await new Promise((done) => setTimeout(done, 12_000));
+    return refuse(401, "SESSION_EXPIRED");
+  });
+  await open();
+  await ask("Cars?");
+  session.mockReturnValueOnce(new Promise<Response>((done) => (late = done)));
+  await sendForm();
+  await seconds(19);
+  screen.getByRole("button", { name: "Sending…" });
+  await seconds(1.1);
+  expect(screen.getByRole("alert").textContent).toBe(notSent);
+  expect(screen.getByRole<HTMLButtonElement>("button", { name: "Skip" }).disabled).toBe(false);
+  late(opened(offer("when_stuck"), "pass-2"));
+  await settle();
+  expect(leads).toHaveBeenCalledTimes(1);
+  press("Send my details");
+  await settle();
+  expect(leads.mock.calls[1]?.[1].authorization).toBe("Bearer pass-2");
+  expect(thanks()).not.toBeNull();
+});
+
 test("offline: it says so and sends nothing by itself", async () => {
   await open();
   await ask("Cars?");
@@ -729,6 +828,21 @@ test("the thanks can be seen, though the form was much higher", async () => {
   press("Send my details");
   await settle();
   expect(scrolled).toEqual([-216]); // so far up from where it was
+});
+
+test("thanks that come late don't take the visitor away from a newer answer", async () => {
+  let save = (_: Response) => {};
+  leads.mockReturnValue(new Promise<Response>((done) => (save = done)));
+  await open();
+  await ask("Cars?");
+  await sendForm();
+  question().focus();
+  await ask("Delivery?");
+  const scrolled = draw({ log: [70, 470], card: [-130, -80] });
+  save(Response.json({ saved: true }));
+  await settle();
+  expect(thanks()).not.toBeNull();
+  expect(scrolled).toEqual([]);
 });
 
 test("a screen reader hears that the form came, not each of its boxes", async () => {

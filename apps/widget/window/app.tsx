@@ -203,11 +203,12 @@ export function App({ look, chat, ownHost, offline, opens, close, humanBox }: Pr
 
   useLayoutEffect(() => {
     if (!chat.sent || !log.current || !card.current) return;
-    // The form was much higher than the thanks, and they stand where it began.
+    // The form was much higher than the thanks, and they stand where it began. Whoever types a question by now is
+    // further down, at a newer answer.
     const above =
       log.current.getBoundingClientRect().top - card.current.getBoundingClientRect().top;
-    if (above > 0) log.current.scrollTop -= above + 16;
-    // The button that was pressed is gone, and the cursor with it. Whoever types a question by now stays there.
+    if (above > 0 && document.activeElement !== input.current) log.current.scrollTop -= above + 16;
+    // The button that was pressed is gone, and the cursor with it.
     if (document.activeElement === document.body && document.hasFocus()) focus();
   }, [chat.sent]);
 

@@ -54,14 +54,16 @@ test("a visitor leaves a name and number, and the owner sees it, opens the chat 
     await guest.goto(`http://localhost:${(site.address() as AddressInfo).port}/`);
     const chat = await openChat(guest);
     await askBot(chat, question, "I'm not sure about that.");
+    // Exactly: the form's own name has "phone number" in it too.
+    const phoneBox = chat.getByLabel("Phone number", { exact: true });
     const send = chat.getByRole("button", { name: "Send my details" });
-    await chat.getByLabel("Name (optional)").fill("பிரியா, <b>Raman</b>");
-    await chat.getByLabel("Phone number").fill("98765");
+    await chat.getByLabel("Name (optional)", { exact: true }).fill("பிரியா, <b>Raman</b>");
+    await phoneBox.fill("98765");
     await send.click();
     await expect(chat.getByText("Enter all 10 digits of your number.")).toBeVisible();
-    await expect(chat.getByLabel("Phone number")).toBeFocused();
+    await expect(phoneBox).toBeFocused();
     await picture(guest, { path: `e2e/screens/${project.name}-enquiry-form.png` });
-    await chat.getByLabel("Phone number").fill("+91 98765 43210");
+    await phoneBox.fill("+91 98765 43210");
     await send.click();
     await expect(chat.getByText("Thank you. Asha Sarees has your details now.")).toBeVisible();
     await expect(send).toBeHidden();

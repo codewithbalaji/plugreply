@@ -37,7 +37,7 @@ type Pass = { token: string; form: LeadForm | null };
 
 /** The worker ends every try within 40 seconds. */
 const patience = 50_000;
-/** No AI has a part in saving the form. The visitor sees "Sending…" and can press again. */
+/** For the form, a new pass included. The visitor sees "Sending…", and after that can press again. */
 const formPatience = 20_000;
 /** So long the server may still be writing the answer to this question. */
 const stillWriting = 60_000;
@@ -88,6 +88,8 @@ export class Chat {
   #resumed = false;
   /** The one on screen, as this chat began with it: the owner's change counts for the next. Undefined: no pass yet. */
   #form: LeadForm | null | undefined;
+  /** Goes up with each new chat, so what was asked for the one before doesn't count for this one. */
+  #chat = 0;
 
   constructor(options: Options) {
     this.#options = options;
@@ -161,24 +163,29 @@ export class Chat {
     // The sentence that stood above the button when it was pressed.
     const { consentText } = form;
     const body: LeadRequest = { name, phone, email, consentText, consent: true };
+    const end = Date.now() + formPatience;
+    const tooLate = wait(formPatience).then(() => Promise.reject(new Error("No answer.")));
+    tooLate.catch(() => {}); // when nobody waits for it any more
     for (let again = false; ; again = true) {
       if (!navigator.onLine) return { offline: true };
       const pass = this.#getPass();
       try {
-        const { token, form: offered } = await pass;
+        const { token, form: offered } = await Promise.race([pass, tooLate]);
         // A new pass, also one that a question got: the owner can have turned the form off or changed the name.
         if (!offered) return { sending: words.detailsLater };
         if (offered.consentText !== consentText) {
           // Nobody agreed to this one yet.
-          this.#form = { ...form, consentText: offered.consentText };
+          if (this.#form === form) this.#form = { ...form, consentText: offered.consentText };
           this.#options.changed();
           return { sending: words.readAgain };
         }
-        await post("/api/v1/leads", body, token, formPatience);
+        await post("/api/v1/leads", body, token, end - Date.now());
         break;
       } catch (thrown) {
         const failure = thrown instanceof Failure ? thrown : null;
         if (failure?.code !== "SESSION_EXPIRED" || again) return wrong(failure);
+        // The visitor began a new chat. Its pass would save the details there.
+        if (this.#form !== form) return null;
         // A question can have got a new one meanwhile.
         if (this.#pass === pass) this.#pass = null;
       }
@@ -197,6 +204,7 @@ export class Chat {
     this.messages = [];
     this.problem = null;
     this.#pass = null;
+    this.#chat++;
     this.#form = undefined;
     this.sent = false;
     this.#memory.noForm = undefined;
@@ -230,6 +238,7 @@ export class Chat {
 
   async #start(): Promise<Pass> {
     const { publicKey, origin, tryOut, humanCheck } = this.#options;
+    const chat = this.#chat;
     const body: SessionRequest = {
       publicKey,
       origin,
@@ -246,13 +255,12 @@ export class Chat {
       throw crowded ? new Failure("INTERNAL", words.busy) : thrown;
     });
     const session: SessionResponse = await response.json();
+    const form = (!tryOut && session.leadForm) || null;
+    if (chat !== this.#chat) return { token: session.token, form };
     // The server began a new chat in place of the one we remembered: it has its own form.
-    if (!this.#resumed && session.conversationId !== this.#memory.conversationId) {
-      this.#memory.noForm = undefined;
-    }
+    if (session.conversationId !== this.#memory.conversationId) this.#memory.noForm = undefined;
     this.#remember(session.conversationId);
     const before = this.#form;
-    const form = (!tryOut && session.leadForm) || null;
     if (before === undefined) this.#form = form;
     if (!this.#resumed) {
       this.#resumed = true;
