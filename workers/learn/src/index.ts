@@ -4,6 +4,7 @@ import { serverClient } from "@plugreply/db/client";
 import { createFiles } from "@plugreply/shared/files";
 import { consume } from "./consume";
 import { env } from "./env";
+import { createSender } from "./send-email";
 import { createStore } from "./store";
 
 function createAi(binding: Ai | undefined) {
@@ -20,6 +21,7 @@ export default {
       ai: createAi(bindings.AI),
       files: createFiles(db),
       queue: bindings.LEARN_QUEUE,
+      sendEmail: createSender(env, (...args) => fetch(...args)),
       visits: {
         fetch: (...args) => fetch(...args),
         appUrl: env.APP_URL,

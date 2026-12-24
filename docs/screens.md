@@ -505,6 +505,24 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Data: Supabase Auth.
 - Rules: The link works once, for 1 hour.
 
+### Email: your bot is ready
+- Route: transactional email
+- Phase: 1 · Build plan phase 3
+- Features: #2 Teach the bot
+- Shows: How many pages the bot read, or that it learned what the owner added.
+- Main action: See what it knows. From pull request G of phase 3: try your bot
+- Data: alerts, bots, sources.
+- Rules: Once for each bot. No link to Settings, because there is nothing to turn off.
+
+### Email: your bot is live
+- Route: transactional email
+- Phase: 1 · Build plan phase 3
+- Features: #3 Add to your website
+- Shows: The website where the button was seen.
+- Main action: Open PlugReply
+- Data: alerts, bots.
+- Rules: Once for each bot, also after another website address. Waits until the bot has learned something.
+
 ### Email: steps sent to your developer
 - Route: transactional email
 - Phase: 1 · Build plan phase 3

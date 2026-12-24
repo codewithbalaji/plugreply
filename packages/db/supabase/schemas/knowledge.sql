@@ -129,15 +129,23 @@ end $$;
 revoke all on function public.lock_account(uuid, uuid) from public, anon, authenticated;
 
 -- A bot is ready once it has learned something and no run is going, also when taught only by hand.
+-- That happens once in its life, and writes the email "Your bot is ready".
 create or replace function public.refresh_bot(p_bot_id uuid) returns void
 language plpgsql security definer set search_path = public as $$
+declare v_account uuid;
 begin
   update public.bots set status = 'ready'
   where id = p_bot_id and status = 'learning'
     and exists (select from public.sources where bot_id = p_bot_id and status = 'learned')
     and not exists (
       select from public.jobs where bot_id = p_bot_id and status in ('queued', 'running')
-    );
+    )
+  returning account_id into v_account;
+  if not found then
+    return;
+  end if;
+  perform public.add_event(v_account, p_bot_id, 'learning_done');
+  perform public.enqueue_alert(v_account, p_bot_id, 'learn_done');
 end $$;
 revoke all on function public.refresh_bot(uuid) from public, anon, authenticated;
 

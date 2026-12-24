@@ -2,6 +2,7 @@ import type { LearnAi } from "@plugreply/ai/index";
 import type { Files } from "@plugreply/shared/files";
 import type { LearnMessage } from "@plugreply/shared/schemas/learning";
 import type { VisitorOptions } from "./fetch-page";
+import type { SendEmail } from "./send-email";
 import type { Store } from "./store";
 
 /** Everything outside this Worker, so tests can pass their own. */
@@ -10,6 +11,8 @@ export type Deps = {
   ai: LearnAi;
   files: Pick<Files, "open" | "remove">;
   queue: Pick<Queue<LearnMessage>, "sendBatch">;
+  /** Undefined without a key: then emails wait, and learning goes on. */
+  sendEmail: SendEmail | undefined;
   visits: Omit<VisitorOptions, "site" | "requests">;
 };
 

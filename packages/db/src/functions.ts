@@ -469,9 +469,64 @@ export async function resolveBot(
   );
 }
 
-/** The button was seen on one of the owner's websites. Writes at most every 10 minutes. */
-export async function markBotSeen(db: Db, { botId }: { botId: string }): Promise<void> {
-  await call(db, "mark_bot_seen", { p_bot_id: botId });
+/**
+ * The button was seen on one of the owner's websites. Writes at most every 10 minutes. The result is like that
+ * of alertsToQueue: put an `alert` message in the learning queue for each.
+ */
+export async function markBotSeen(db: Db, { botId }: { botId: string }): Promise<string[]> {
+  return (await call(db, "mark_bot_seen", { p_bot_id: botId })) ?? [];
+}
+
+/** At most 10 emails, each given out once in 10 minutes. Put an `alert` message in the learning queue for each. */
+export function alertsToQueue(db: Db): Promise<string[]> {
+  return call(db, "alerts_to_queue", {});
+}
+
+export type Alert = {
+  kind: "learn_done" | "bot_live";
+  /** This try included. */
+  attempts: number;
+  /** The address the owner signs in with. Never log it. */
+  email: string | null;
+  storeName: string;
+  websiteUrl: string;
+  /** Learned pages. */
+  pages: number;
+};
+
+/**
+ * Takes an email for 5 minutes. `waitSeconds`: another worker has it, or it rests after a failure, for so long.
+ * Undefined: it is sent, or may not go now.
+ */
+export async function claimAlert(
+  db: Db,
+  { alertId }: { alertId: string },
+): Promise<Alert | { waitSeconds: number } | undefined> {
+  const [row] = await call(db, "claim_alert", { p_alert_id: alertId });
+  // The generated types don't say that it may be null.
+  if (row && (row.wait_seconds as number | null) !== null) return { waitSeconds: row.wait_seconds };
+  return (
+    row && {
+      kind: row.kind as Alert["kind"],
+      attempts: row.attempts,
+      email: row.email,
+      storeName: row.store_name,
+      websiteUrl: row.website_url,
+      pages: row.pages,
+    }
+  );
+}
+
+/** No error: sent. An error with seconds: it waits so long. An error alone: it is never tried again. */
+export async function finishAlert(
+  db: Db,
+  alert: { alertId: string; error?: string; waitSeconds?: number },
+): Promise<void> {
+  await call(db, "finish_alert", {
+    p_alert_id: alert.alertId,
+    p_error: alert.error ?? null,
+    p_wait_seconds: alert.waitSeconds ?? null,
+  });
 }
 
 /** `url` is null for a PDF and for an answer the owner typed. */

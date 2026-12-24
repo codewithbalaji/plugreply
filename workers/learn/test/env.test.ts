@@ -10,6 +10,7 @@ const dev = {
   SUPABASE_URL: "https://db.example",
   SUPABASE_SECRET_KEY: "fake",
   AI_EMBED_MODEL: "@cf/baai/bge-m3",
+  EMAIL_FROM: "PlugReply <hello@app.example>",
 };
 
 test("the fake AI and the made-up shop are impossible outside a computer or CI", () => {

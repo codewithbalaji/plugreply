@@ -1,9 +1,11 @@
 import { fakeAi } from "@plugreply/ai/testing";
+import type { Alert } from "@plugreply/db/functions";
 import type { LearnMessage } from "@plugreply/shared/schemas/learning";
 import { vi } from "vitest";
 import schema from "../../../packages/db/supabase/schemas/knowledge.sql?raw";
 import { consume } from "../src/consume";
 import type { Deps } from "../src/deps";
+import { fakeSendEmail, type SendEmail } from "../src/send-email";
 
 export const jobId = "11111111-1111-4111-8111-111111111111";
 export const botId = "22222222-2222-4222-8222-222222222222";
@@ -100,6 +102,13 @@ type Pdf = {
   chunks: Source["chunks"];
 };
 
+type FakeAlert = Alert & {
+  status: string;
+  error: string | null;
+  tryAfter: number;
+  queuedAt?: number;
+};
+
 /** The parts of the database functions' rules that the Worker depends on. */
 export function fakeDatabase(websiteUrl = "https://priya.example.in", maxPages = 50) {
   const job = {
@@ -124,6 +133,10 @@ export function fakeDatabase(websiteUrl = "https://priya.example.in", maxPages =
   const faqs = new Map<string, Faq>();
   /** The PDFs the owner uploaded. Their file key is their id. */
   const pdfs = new Map<string, Pdf>();
+  /** The emails to the owner. The database gives each out once in 10 minutes. */
+  const alerts = new Map<string, FakeAlert>();
+  const isWaiting = ({ status, tryAfter }: FakeAlert) =>
+    status === "pending" && tryAfter <= clock.seconds;
   let nextId = 1;
   const addSource = (url: string, more: Partial<Source> = {}) => {
     const sourceId = `44444444-4444-4444-8444-${String(nextId++).padStart(12, "0")}`;
@@ -300,6 +313,30 @@ export function fakeDatabase(websiteUrl = "https://priya.example.in", maxPages =
       end("done");
       return true;
     }),
+    alertsToQueue: vi.fn<Deps["store"]["alertsToQueue"]>(async () => {
+      const free = [...alerts].filter(
+        ([, alert]) => isWaiting(alert) && (alert.queuedAt ?? -600) <= clock.seconds - 600,
+      );
+      for (const [, alert] of free) alert.queuedAt = clock.seconds;
+      return free.map(([id]) => id);
+    }),
+    claimAlert: vi.fn<Deps["store"]["claimAlert"]>(async ({ alertId }) => {
+      const alert = alerts.get(alertId);
+      if (alert?.status !== "pending") return;
+      if (!isWaiting(alert)) return { waitSeconds: alert.tryAfter - clock.seconds };
+      alert.attempts++;
+      alert.tryAfter = clock.seconds + 5 * 60;
+      const { kind, attempts, email, storeName, pages } = alert;
+      return { kind, attempts, email, storeName, websiteUrl, pages };
+    }),
+    finishAlert: vi.fn<Deps["store"]["finishAlert"]>(async ({ alertId, error, waitSeconds }) => {
+      const alert = alerts.get(alertId);
+      if (alert?.status !== "pending") return;
+      alert.error = error ?? null;
+      if (!error) alert.status = "sent";
+      else if (waitSeconds === undefined) alert.status = "failed";
+      alert.tryAfter = clock.seconds + (waitSeconds ?? 0);
+    }),
   };
   /** The owner starts again. */
   const nextRun = () =>
@@ -312,7 +349,7 @@ export function fakeDatabase(websiteUrl = "https://priya.example.in", maxPages =
         pausedUntil: null,
       },
     );
-  const kit = { job, clock, sources, faqs, pdfs, names, addSource, nextRun };
+  const kit = { job, clock, sources, faqs, pdfs, alerts, names, addSource, nextRun };
   return { ...kit, store: store as unknown as Deps["store"] };
 }
 
@@ -344,6 +381,7 @@ export function setUp(
       }),
     },
     queue: { sendBatch } as unknown as Deps["queue"],
+    sendEmail: vi.fn<SendEmail>(fakeSendEmail),
     visits: {
       fetch: internet.fetch,
       appUrl: "https://app.example",

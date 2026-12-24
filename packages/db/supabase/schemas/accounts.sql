@@ -64,9 +64,12 @@ grant execute on function public.my_account_id() to authenticated;
 -- Every new sign-in user gets an account on the free plan.
 create or replace function public.handle_new_user() returns trigger
 language plpgsql security definer set search_path = public as $$
+declare v_account uuid;
 begin
   insert into public.accounts (owner_user_id, name)
-  values (new.id, left(coalesce(new.raw_user_meta_data ->> 'full_name', ''), 80));
+  values (new.id, left(coalesce(new.raw_user_meta_data ->> 'full_name', ''), 80))
+  returning id into v_account;
+  perform public.add_event(v_account, null, 'signed_up');
   return new;
 end $$;
 revoke all on function public.handle_new_user() from public, anon, authenticated;

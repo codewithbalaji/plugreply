@@ -95,6 +95,7 @@ begin
   if (select count(*) from public.bots where account_id = new.account_id) > v_max then
     raise exception 'LIMIT_REACHED';
   end if;
+  perform public.add_event(new.account_id, new.id, 'bot_created');
   return null;
 end $$;
 revoke all on function public.bots_enforce_limits() from public, anon, authenticated;
@@ -116,10 +117,29 @@ language sql stable security definer set search_path = public as $$
 $$;
 revoke all on function public.resolve_bot(text) from public, anon, authenticated;
 
--- The button was seen on one of the owner's websites. Writes at most every 10 minutes.
-create or replace function public.mark_bot_seen(p_bot_id uuid) returns void
-language sql security definer set search_path = public as $$
-  update public.bots set first_seen_at = coalesce(first_seen_at, now()), last_seen_at = now()
-  where id = p_bot_id and (last_seen_at is null or last_seen_at < now() - interval '10 minutes')
-$$;
+-- The button was seen on one of the owner's websites. Writes at most every 10 minutes. The first time also
+-- writes the email "Your bot is live". When it wrote something, it returns the emails that the caller
+-- has to put in the queue (alerts_to_queue), of any owner. So one whose message got lost goes with a later visit.
+create or replace function public.mark_bot_seen(p_bot_id uuid) returns setof uuid
+language plpgsql security definer set search_path = public as $$
+declare v_bot public.bots;
+begin
+  -- Most calls end here, without a lock.
+  if exists (select from public.bots where id = p_bot_id and last_seen_at >= now() - interval '10 minutes') then
+    return;
+  end if;
+  perform from public.accounts where id = (select account_id from public.bots where id = p_bot_id) for no key update;
+  select * into v_bot from public.bots
+  where id = p_bot_id and (last_seen_at is null or last_seen_at < now() - interval '10 minutes');
+  if not found then
+    return;
+  end if;
+
+  update public.bots set first_seen_at = coalesce(first_seen_at, now()), last_seen_at = now() where id = p_bot_id;
+  if v_bot.first_seen_at is null then
+    perform public.add_event(v_bot.account_id, p_bot_id, 'bot_live');
+    perform public.enqueue_alert(v_bot.account_id, p_bot_id, 'bot_live');
+  end if;
+  return query select public.alerts_to_queue();
+end $$;
 revoke all on function public.mark_bot_seen(uuid) from public, anon, authenticated;

@@ -58,7 +58,7 @@ Every value is read through a zod-checked `env` object in each app; a missing va
 
 Supabase’s older `anon` and `service_role` keys are being phased out, so only the new publishable (`sb_publishable_...`) and secret (`sb_secret_...`) keys are used. `NEXT_PUBLIC_*` values are built into the browser code, so the deploy workflow needs them at build time, from GitHub. The chat’s address it takes from `CHAT_URL` in `workers/chat-api/wrangler.jsonc`, so it is written in one place, and gives it to the dashboard’s Worker too. The dashboard refuses a publishable key that doesn’t start with `sb_publishable_`, so the secret key can’t be pasted there by mistake. Never put a `NEXT_PUBLIC_*` name in the dashboard’s `wrangler.jsonc`: OpenNext prefers that file over the real value.
 
-Bindings (in `wrangler.jsonc`, not env vars): `AI` (Workers AI), `LEARN_QUEUE` and `ALERTS_QUEUE` producers, and in the chat Worker five `ratelimits`: `REQUESTS_PER_IP`, `WINDOWS_PER_IP`, `NEW_CHATS_PER_IP`, `MESSAGES_PER_CHAT`, `MESSAGES_PER_BOT`. Their numbers must be those of `limits.ts` (a test compares them). A `namespace_id` belongs to the whole Cloudflare account, so prod needs its own, and no other website there may use the same. Secrets are set with `wrangler secret put` for Workers and the Cloudflare dashboard for the Next.js Worker; GitHub Actions gets `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD_DEV`, `SUPABASE_DB_PASSWORD_PROD`, `SUPABASE_PROJECT_REF_DEV`, `SUPABASE_PROJECT_REF_PROD`, `BACKUP_ENCRYPTION_KEY`, `R2_BACKUP_ACCESS_KEY_ID`, `R2_BACKUP_SECRET`, plus `SUPABASE_URL_DEV` and `SUPABASE_PUBLISHABLE_KEY_DEV` (public values, but kept with the secrets), `TURNSTILE_SITE_KEY_DEV` (also public; until it is set, dev uses Cloudflare’s test key), `TURNSTILE_CHAT_SITE_KEY_DEV` (public too; without it the chat Worker’s deploy fails) and the variable `WORKERS_SUBDOMAIN`. Phase 0 needs only the Cloudflare ones, `SUPABASE_ACCESS_TOKEN` and the two dev ones; the rest come in phase 6.
+Bindings (in `wrangler.jsonc`, not env vars): `AI` (Workers AI), `LEARN_QUEUE` producers (`ALERTS_QUEUE` from phase 7), and in the chat Worker five `ratelimits`: `REQUESTS_PER_IP`, `WINDOWS_PER_IP`, `NEW_CHATS_PER_IP`, `MESSAGES_PER_CHAT`, `MESSAGES_PER_BOT`. Their numbers must be those of `limits.ts` (a test compares them). A `namespace_id` belongs to the whole Cloudflare account, so prod needs its own, and no other website there may use the same. Secrets are set with `wrangler secret put` for Workers and the Cloudflare dashboard for the Next.js Worker; GitHub Actions gets `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD_DEV`, `SUPABASE_DB_PASSWORD_PROD`, `SUPABASE_PROJECT_REF_DEV`, `SUPABASE_PROJECT_REF_PROD`, `BACKUP_ENCRYPTION_KEY`, `R2_BACKUP_ACCESS_KEY_ID`, `R2_BACKUP_SECRET`, plus `SUPABASE_URL_DEV` and `SUPABASE_PUBLISHABLE_KEY_DEV` (public values, but kept with the secrets), `TURNSTILE_SITE_KEY_DEV` (also public; until it is set, dev uses Cloudflare’s test key), `TURNSTILE_CHAT_SITE_KEY_DEV` (public too; without it the chat Worker’s deploy fails) and the variable `WORKERS_SUBDOMAIN`. Phase 0 needs only the Cloudflare ones, `SUPABASE_ACCESS_TOKEN` and the two dev ones; the rest come in phase 6.
 
 Google sign-in and custom SMTP are set in each Supabase project’s Auth settings, with redirect URLs for that environment only. The sign-in email is `packages/db/supabase/templates/sign-in.html`: when it changes, paste it into both Supabase projects. The settings themselves are listed in `docs/sign-in-setup.md`.
 
@@ -71,6 +71,8 @@ The deploy fails until these exist, once per environment:
 
 It also needs `SUPABASE_URL`, which the deploy workflow passes in. `TEST_SITE_ORIGIN`, `AI_EMBED_MODEL=fake` and the chat Worker’s `AI_ANSWER_MODEL=fake` are for your computer and CI only.
 
+For the emails “Your bot is ready” and “Your bot is live”, once per environment: a Resend key of its own (API Keys, Create. Name `learn-dev`, permission Sending access, domain `plugreply.bkads.in`), saved on the Worker `plugreply-learn-dev` as the secret `RESEND_API_KEY`. The deploy works without it: then emails wait in `alerts`, for a week at most, and learning goes on. `EMAIL_FROM` is in `wrangler.jsonc`. Resend’s free plan sends 100 emails a day and 3,000 a month, sign-in emails included, so at most 50 of these go in 24 hours (`waiting_alerts`).
+
 ### The chat Worker before its first deploy
 
 The deploy fails until these exist, once per environment, and the old version stays online:
@@ -78,6 +80,8 @@ The deploy fails until these exist, once per environment, and the old version st
 1. Three secrets on the Worker `plugreply-chat-dev`: `SUPABASE_SECRET_KEY` (its own Supabase secret key, named `chat`), `SESSION_SIGNING_KEY` (`openssl rand -base64 32`) and `TURNSTILE_SECRET_KEY`.
 2. A Turnstile widget for the hostname `chat.plugreply.bkads.in`. Its site key is the GitHub secret `TURNSTILE_CHAT_SITE_KEY_DEV`.
 3. No DNS record for `chat.plugreply.bkads.in`: the deploy makes it, as for the dashboard. Cloudflare also makes a certificate for it, which can take minutes. The last step waits up to 10. If the first run is red only there, open the address yourself and then run the job again.
+
+It also puts messages in the queue `learn-pages-dev`, for the email “Your bot is live”. The learning worker and the dashboard need that queue already, so there is nothing new to make.
 
 The deploy passes in `VERSION`, `SUPABASE_URL` and `TURNSTILE_SITE_KEY`. `APP_URL`, `CHAT_URL` and `AI_ANSWER_MODEL` are in `wrangler.jsonc`. To measure answers on dev: `workers/chat-api/scripts/measure.mjs`, which says how at its top.
 
@@ -203,7 +207,7 @@ Commands in the root `package.json`. The ones for tests in a browser, the widget
 | Workers requests | Cloudflare dashboard | Over 70,000 in a day |
 | Queue backlog | Jobs older than 10 minutes in `jobs` | Any, from the 5-minute cron |
 | Database size | `pg_database_size` stored daily | Over 400 MB of 500 |
-| Emails | Resend dashboard, `alerts` table failures | Over 80 in a day (of 100) |
+| Emails | Resend dashboard; `alerts` with `last_error`; `"type":"alert"` with an `error` in the learning worker’s logs (400, 401 or 403: our key or domain) | Over 80 in a day (of 100) |
 | Signups and activation | `product_events` | Weekly look, no alert |
 
 Alerts to the operator are emails through the same `alerts` outbox, to an operator address in `settings`.

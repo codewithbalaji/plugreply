@@ -37,6 +37,8 @@
     },
     { "name": "MESSAGES_PER_BOT", "namespace_id": "7304", "simple": { "limit": 30, "period": 60 } }
   ],
+  // For the email "Your bot is live": the learning worker reads this queue.
+  "queues": { "producers": [{ "binding": "LEARN_QUEUE", "queue": "learn-pages" }] },
   "env": {
     // Deployed as plugreply-chat-dev. The deploy sets VERSION to the commit, and adds SUPABASE_URL and
     // TURNSTILE_SITE_KEY. Prod is set up in phase 6.
@@ -53,6 +55,7 @@
         "AI_ANSWER_MODEL": "@cf/google/gemma-4-26b-a4b-it"
       },
       "ai": { "binding": "AI" },
+      "queues": { "producers": [{ "binding": "LEARN_QUEUE", "queue": "learn-pages-dev" }] },
       "ratelimits": [
         {
           "name": "REQUESTS_PER_IP",

@@ -25,6 +25,9 @@ export const createStore = (db: Db) => ({
   learnPdf: (input: Input<typeof functions.learnPdf>) => functions.learnPdf(db, input),
   finishJobStep: (input: Input<typeof functions.finishJobStep>) =>
     functions.finishJobStep(db, input),
+  alertsToQueue: () => functions.alertsToQueue(db),
+  claimAlert: (input: Input<typeof functions.claimAlert>) => functions.claimAlert(db, input),
+  finishAlert: (input: Input<typeof functions.finishAlert>) => functions.finishAlert(db, input),
 });
 
 export type Store = ReturnType<typeof createStore>;

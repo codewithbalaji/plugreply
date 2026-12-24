@@ -16,12 +16,16 @@ export const settings = z.discriminatedUnion("APP_ENV", [
     APP_ENV: z.literal("local"),
     AI_EMBED_MODEL: z.enum(["fake", embedModel]),
     TEST_SITE_ORIGIN: z.url().optional(),
+    RESEND_API_KEY: z.undefined().optional(), // no real email from a computer or CI
   }),
   z.object({
     ...shared,
     APP_ENV: z.enum(["dev", "prod"]),
     AI_EMBED_MODEL: z.literal(embedModel),
     TEST_SITE_ORIGIN: z.undefined().optional(),
+    /** Missing or empty: emails wait in the database, and learning goes on. */
+    RESEND_API_KEY: z.string().trim().optional(),
+    EMAIL_FROM: z.string().regex(/^[^<>]+ <[^\s<>@]+@[^\s<>@]+>$/), // Name <address>
   }),
 ]);
 
