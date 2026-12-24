@@ -314,3 +314,60 @@ test("nothing is waited for longer than the caller says", async () => {
   await rest;
   expect(cancel).toHaveBeenCalled();
 });
+
+/**
+ * Cloudflare's reader, with a clock of its own. `gaps`: the ms before each bit of the answer. A read ends when
+ * it has enough bytes, and never waits for more. Gives the longest wait and how often we read.
+ */
+async function readPaced(gaps: number[]) {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  let now = Date.now();
+  const bits = gaps.map((gap, i) => {
+    now += gap;
+    const last = i === gaps.length - 1 ? finish("stop") + done : "";
+    return { at: now, bytes: bytes(openai("day ", { padding: "x".repeat(380) }) + last) };
+  });
+  let longest = 0;
+  let reads = 0;
+  const body = new ReadableStream();
+  body.getReader = (() => ({
+    cancel: async () => {},
+    async readAtLeast(least: number, buffer: Uint8Array) {
+      const start = Date.now();
+      let size = 0;
+      while (size < least && bits.length > 0) {
+        const bit = bits.shift();
+        if (!bit) break;
+        buffer.set(bit.bytes, size);
+        size += bit.bytes.length;
+        vi.setSystemTime(Math.max(Date.now(), bit.at));
+      }
+      longest = Math.max(longest, Date.now() - start);
+      reads++;
+      return { done: size === 0, value: buffer.subarray(0, size) };
+    },
+  })) as never;
+  const run = async () => body;
+  const ai = workersAi({ run, toMarkdown: vi.fn() } as never);
+  const answer = await ai.generateAnswer({ model: gemma, messages, inBatches: true });
+  for await (const _ of answer.text) {
+    // only the waiting counts here
+  }
+  return { longest, reads };
+}
+const even = (count: number, gap: number) => new Array<number>(count).fill(gap);
+
+test("two bits that come together don't make a slow AI look quick", async () => {
+  const { longest } = await readPaced([...even(20, 330), 0, ...even(60, 330)]);
+  expect(longest).toBeLessThan(2_000); // after 15 seconds without a word we would give up
+});
+
+test("an AI that gets slow halfway is still read in time", async () => {
+  const { longest } = await readPaced([...even(100, 5), ...even(60, 330)]);
+  expect(longest).toBeLessThan(7_000);
+});
+
+test("a quick AI doesn't wake us for every bit", async () => {
+  expect((await readPaced(even(100, 20))).reads).toBeLessThan(13);
+  expect((await readPaced(even(100, 5))).reads).toBeLessThan(13);
+});

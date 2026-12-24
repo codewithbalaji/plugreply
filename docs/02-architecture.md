@@ -122,7 +122,7 @@ The worker goes on when the visitor leaves (`waitUntil`), and a resend then gets
 
 An AI call that fails, or doesn’t know, counts for the account’s day all the same: it may have used the free AI. Only when the saving fails twice does the day not see it.
 
-Computing time: our code wakes up for about 0.3 seconds of the AI’s stream at a time, not for every bit of a word. Waiting between two reads doesn’t collect anything (Cloudflare gives one bit for each read), so it asks for a number of bytes and takes that from the AI’s own speed. If the AI stops all of a sudden, what came in the last 0.3 seconds waits with it. The worker uses no Supabase library, and answers one made-up question while it starts (`warm-up.ts`), because the first use of code is slow.
+Computing time: our code wakes up for about 0.3 seconds of the AI’s stream at a time, not for every bit of a word. Waiting between two reads doesn’t collect anything (Cloudflare gives one bit for each read), so it asks for a number of bytes and takes that from the AI’s own speed: at most double the last batch, and at most 8,000 bytes, so a slow AI that looks quick for a moment doesn’t keep the visitor waiting. If the AI stops all of a sudden, what came in the last 0.3 seconds waits with it. The worker uses no Supabase library, and answers one made-up question while it starts (`warm-up.ts`), because the first use of code is slow.
 
 The sources under an answer are the pages that share most words and numbers with it, at most 3: another page only counts when it adds a quarter of the answer’s words (`sourcesOf` in `workers/chat-api/src/answer.ts`). The AI isn’t asked, because that costs tokens.
 

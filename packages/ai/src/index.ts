@@ -74,7 +74,7 @@ const longestWait = 15_000;
 const usageWait = 1_000;
 const batchMs = 300;
 const firstBatch = 2_000; // about 4 bits of a word
-const biggestBatch = 32_000;
+const biggestBatch = 8_000; // when a quick AI gets slow, 3 bits a second, this takes 6 seconds and not 23
 
 // Describing pictures uses the day's free AI, and says nothing a customer asks about.
 const noPictures = { images: { convert: false } };
@@ -201,7 +201,8 @@ function openReader(stream: ReadableStream<Uint8Array>, inBatches = false): Read
       const now = Date.now();
       if (last !== undefined) {
         const inTime = ((read.value?.length ?? 0) * batchMs) / Math.max(1, now - last);
-        bytes = Math.min(biggestBatch, Math.max(1, Math.round(inTime)));
+        // At most double: two bits that came together look like a very quick AI.
+        bytes = Math.max(1, Math.round(Math.min(biggestBatch, 2 * bytes, inTime)));
       }
       last = now;
       return read;
