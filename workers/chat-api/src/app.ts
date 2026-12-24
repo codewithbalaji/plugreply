@@ -10,7 +10,7 @@ import {
 } from "@plugreply/db/functions";
 import { type ApiError, AppError, errorResponse } from "@plugreply/shared/errors";
 import { limits } from "@plugreply/shared/limits";
-import { readLook } from "@plugreply/shared/schemas/bot-settings";
+import { readLook, readRules } from "@plugreply/shared/schemas/bot-settings";
 import {
   type BotConfig,
   messageRequest,
@@ -25,6 +25,7 @@ import { type AnswerLog, answerMessage, answerMs, savingMs } from "./answer";
 import { ownerAccount, plainDb } from "./database";
 import type { Settings } from "./env";
 import { eventStream } from "./event-stream";
+import { contactLinks } from "./fallback";
 import { type Pass, sessionPasses } from "./session-pass";
 import { checkSpeed, ipKey, type SpeedLimits } from "./speed-limits";
 import { turnstileProblem } from "./turnstile";
@@ -268,7 +269,16 @@ export function createApp(env: Settings) {
         conversationId: body.conversationId, // the database looks whose it is
       });
       const pass = await passes.make({ ...ids, conversationId, origin: body.origin, isPreview });
-      return c.json({ ...pass, conversationId, history } satisfies SessionResponse);
+      // An old "I'm not sure" gets its buttons again.
+      const contact = contactLinks(readRules(bot.rules));
+      const answer: SessionResponse = {
+        ...pass,
+        conversationId,
+        history: history.map(({ outcome, ...message }) =>
+          outcome && outcome !== "answered" ? { ...message, contact } : message,
+        ),
+      };
+      return c.json(answer);
     },
   );
 

@@ -1,7 +1,7 @@
 -- Visitors' chats: whose they are, resends, the month's messages and the day's AI answers. All of this runs in one
 -- transaction, so two at the same moment are played one after the other. The locks make them take turns.
 begin;
-select plan(113);
+select plan(115);
 
 -- Runs one statement and gives its first value, or the error.
 create function pg_temp.try(statement text) returns text language plpgsql as $$
@@ -222,6 +222,10 @@ select is((select used from public.peek_usage(:'a')), 0, 'the month never goes b
 select is((select string_agg(concat_ws(' ', item ->> 'role', item ->> 'text'), ', ' order by n) from public.start_conversation(:'a', :'bot_a', 'v1', null, false, :'chat'), jsonb_array_elements(history) with ordinality h (item, n)),
   'visitor Do you deliver?, bot Yes, everywhere., visitor And abroad?, bot Answer 2', 'a chat that goes on brings its messages');
 select matches((select history -> 1 ->> 'createdAt' from public.start_conversation(:'a', :'bot_a', 'v1', null, false, :'chat')), '^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$', 'with their times in UTC');
+select is((select string_agg(coalesce(item ->> 'outcome', '-'), ' ' order by n) from public.start_conversation(:'a', :'bot_a', 'v1', null, false, :'chat'), jsonb_array_elements(history) with ordinality h (item, n)),
+  '- answered - not_found', 'and how each answer ended');
+update public.sources set status = 'skipped', status_reason = 'removed' where bot_id = :'bot_a' and title = 'Shipping';
+select is((select string_agg(source ->> 'title', ', ' order by n) from public.start_conversation(:'a', :'bot_a', 'v1', null, false, :'chat'), jsonb_array_elements(history -> 1 -> 'sources') with ordinality s (source, n)), 'Do you deliver?, https://a.example/, Fourth', 'a page that the owner removed is no source any more');
 select pg_temp.chat(:'a', :'bot_a', 'v3') as long_chat \gset
 insert into public.messages (account_id, bot_id, conversation_id, role, content)
 select :'a', :'bot_a', :'long_chat', case when n % 2 = 1 then 'visitor' else 'bot' end, 'm' || n from generate_series(1, 40) n order by n;
