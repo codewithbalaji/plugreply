@@ -6,7 +6,7 @@ Status: **approved by Balaji on 24 Dec 2026, with all seven suggestions** · Wri
 
 **Done when** (features #6 and #7 in docs/planning.md):
 
-- [ ] A visitor's chat shows in Chats within 5 seconds, while the owner has the screen open. **It asks every 3 seconds, and `e2e/chats.spec.ts` sees the chat come by itself, but that test allows 10 seconds. Not timed on dev**
+- [ ] A visitor's chat shows in Chats within 5 seconds, while the owner has the screen open. **It asks every 3 seconds. `e2e/chats.spec.ts` now measures the time from saving the question to the chat in the list, and allows 5 seconds. Tick this when that test has passed on GitHub. Not timed on dev**
 - [x] The owner opens a chat and sees every question and answer, and the page each answer came from. **`e2e/chats.spec.ts`; the page under an answer in `chats/one/page.test.tsx`, with made-up data**
 - [x] Search and filters answer within 1 second with 10,000 chats. **`leads.test.sql`, in the database on GitHub's computer with 60,000 messages, run 51559873713. Not measured on dev**
 - [x] A visitor leaves a name and a phone or email. The owner sees it in Enquiries, with a link to its chat. **`e2e/enquiry.spec.ts`, computer and phone size, run 51562048584**
@@ -23,8 +23,7 @@ Status: **approved by Balaji on 24 Dec 2026, with all seven suggestions** · Wri
 | Leave an enquiry with a Hindi or Tamil name on `www.bkads.in/chat-test`, download the file, and open it in Excel and in Google Sheets | Balaji |
 | Have Chats open on the computer, ask something new on the phone, and count: is it there within 5 seconds? | Balaji |
 | Read the log line of the clean-up on 25 Dec. Chats without a question go after 2 days, so it may delete the first ones on 26 or 27 Dec, and real chats around 7 Jan 2027 | An agent reads it, or Balaji in Cloudflare (docs/07) |
-| The form at the start and after 3 messages, and in Clean, Friendly and Bold: tested in parts, but only "when it can't answer" in Classic in a real browser | Balaji on his phone, or an agent with one more browser test |
-| Shall we start again by ourselves when a website refused us? On 23 Dec we said: look again in phase 4, with the first timer. Nobody has looked yet | Balaji decides |
+| The form at the start and after 3 messages: light tests only, never in a real browser. "When it can't answer" is in one, and `e2e/look.spec.ts` now shows that form in all four designs, on a small screen | Balaji on his phone, or an agent |
 | Deleting a bot or an account, the two questions about the law, and whether owners get an email about an enquiry | On the list below |
 
 What must be done before real visitors is in [Before the first real shop](../docs/build-plan.md#before-the-first-real-shop).

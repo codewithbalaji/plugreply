@@ -19,7 +19,8 @@ Status: **approved by Balaji on 24 Dec 2026, with the four designs and all eight
 | What | Who |
 | --- | --- |
 | On dev, from your phone: Your bot, Look, "Choose a picture", Save. After a minute your website shows the logo | Balaji |
-| The chat and the Look screen on a real iPhone with Safari, in Firefox, with a screen reader, and with large letters set on the phone. "Tests" below also promises each design with large letters and with long Hindi and Tamil words: there is no such test | Balaji with real phones, an agent for the tests |
+| The chat and the Look screen on a real iPhone with Safari, in Firefox, with a screen reader, and with large letters set on the phone. A browser test now puts long Hindi and Tamil words into all four designs, 320 px wide and with the text twice as big (`e2e/look.spec.ts`); it first runs on GitHub with the pull request that closes this phase | Balaji with real phones |
+| With text twice as big and a very long bot name, on a low phone (320 × 568), the name takes the room of the messages: only a strip of 32 px is left, and no message can be read. Friendly keeps 64 px. Smallest repair: its `min-height: 64px` for `.log` in all designs (`apps/widget/window/window.css`) | An agent |
 | The ready-made button and window on a dark website: only the contrast is tested, nobody has looked | Balaji, one look |
 | On computers with wide scrollbars, a long Friendly chat shows a thin light strip beside the big hello. Known since #37 | An agent, when we polish |
 

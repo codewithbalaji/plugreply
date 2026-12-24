@@ -58,8 +58,22 @@ test("a visitor's chat shows by itself, and the owner opens, searches and delete
     await once(site, "listening");
     const guest = await visitor(browser);
     await guest.goto(`http://localhost:${(site.address() as AddressInfo).port}/`);
+    // The page itself notes when the chat is there: the answer comes later than the question, and so would we.
+    await page.evaluate((words) => {
+      const seen = new MutationObserver(() => {
+        const links = [...document.querySelectorAll("main a")];
+        if (!links.some((link) => link.textContent?.includes(words))) return;
+        seen.disconnect();
+        Reflect.set(window, "chatSeenAt", Date.now());
+      });
+      seen.observe(document.body, { childList: true, subtree: true, characterData: true });
+    }, question);
     await askBot(await openChat(guest), question, "I'm not sure about that.");
     await expect(row).toBeVisible({ timeout: 10_000 }); // by itself: this page was open all the time
+    // Within 5 seconds of being saved. The database is on this computer, so it is the same clock.
+    const seenAt = await page.evaluate(() => Number(Reflect.get(window, "chatSeenAt")));
+    const [saved] = (await direct(page, "messages?select=created_at&role=eq.visitor")).body;
+    expect(seenAt - Date.parse(saved.created_at)).toBeLessThanOrEqual(5000);
   } finally {
     site.close();
     site.closeAllConnections();
