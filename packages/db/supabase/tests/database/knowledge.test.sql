@@ -1,6 +1,6 @@
 -- Learning a website: runs, pages, limits, and everything that can arrive twice or too late.
 begin;
-select plan(93);
+select plan(96);
 
 -- Runs one statement and gives its first value, or the error.
 create function pg_temp.try(statement text) returns text language plpgsql as $$
@@ -282,6 +282,13 @@ select is((select count(*)::int from public.jobs where bot_id = :'bot_c' and con
 insert into public.sources (account_id, bot_id, type, url, status) values (:'a', :'bot_c', 'page', 'https://www.new.example/', 'learned');
 select is(pg_temp.try(format('select public.change_website(%L, %L, %L)', :'a', :'bot_c', 'other.example')), 'HAS_PAGES', 'after a page is learned the address stays');
 select is((select website_url from public.bots where id = :'bot_c'), 'https://www.last.example', 'and nothing changed');
+delete from public.sources where bot_id = :'bot_c';
+update public.bots set allowed_domains = '{x.example,y.example,z.example}' where id = :'bot_c'; -- without its own website
+select is(pg_temp.try(format('select public.change_website(%L, %L, %L)', :'a', :'bot_c', 'www.next.example')), 'LIMIT_REACHED', 'with three other addresses there is no place for a new website');
+select is((select concat_ws(' / ', website_url, allowed_domains) from public.bots where id = :'bot_c'), 'https://www.last.example / {x.example,y.example,z.example}', 'and nothing changed');
+update public.bots set allowed_domains = '{x.example,y.example}' where id = :'bot_c';
+select public.change_website(:'a', :'bot_c', 'www.next.example');
+select is((select allowed_domains::text from public.bots where id = :'bot_c'), '{x.example,y.example,next.example}', 'a new website joins the list when the old one isn''t there');
 
 -- A deleted account
 update public.accounts set deleted_at = now() where id = :'b';
