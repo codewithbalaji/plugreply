@@ -46,6 +46,9 @@ test("a new owner tries the bot, makes it theirs and adds it to a website, a vis
   await page.goto("/app/setup/reading");
   await page.getByRole("link", { name: "Next: make it yours" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Make it yours" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: /^(Reading your website: |Your bot has learned )/ }),
+  ).toBeVisible();
   await expect(page.getByLabel("Bot name")).toHaveValue("Kaveri Crafts Help");
   const preview = page.locator("iframe[title='Preview of your chat']").contentFrame();
   await expect(preview.getByRole("heading", { name: "Kaveri Crafts Help" })).toBeVisible({
