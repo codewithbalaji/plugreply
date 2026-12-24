@@ -137,7 +137,7 @@ All limits live in `packages/shared/src/limits.ts`; plan numbers come from the `
 | Design | Classic | One of four, for the button and the chat window: Classic (coloured top, round bubbles), Clean (calm, the colour only in small places), Friendly (the welcome message big, in the colour; very round), Bold (straight edges, strong lines). It is the same chat in all four, and all four are on every plan |
 | Business name | From the website’s title | Up to 60 characters; used in the consent line and emails, and its first letters stand in the chat window while there is no logo |
 | Colour | Teal, `#0F766E` | One of 8 ready colours (Teal, Green, Blue, Purple, Pink, Red, Yellow, Black), or “My own colour”: picked, or typed as a code. The text on it is white, or black where white fails 4.5:1 contrast |
-| Logo | None (the first letters of the business) | PNG, JPEG or WebP, up to 1 MB, shown at 40 px |
+| Logo | None (the first letters of the business) | PNG, JPEG or WebP, up to 10 MB. The owner’s phone makes it small, and only the small one is sent. It stands whole on white, 34 px wide |
 | Bot name | Business name + “ Help”, cut to fit | 2 to 40 characters |
 | Welcome message | “Hi! How can I help you?” | Up to 200 characters |
 | Suggested questions | Three taken from the website’s own pages, else “What do you offer?”, “What are your prices?”, “How can I contact you?” | Up to 3, 60 characters each |

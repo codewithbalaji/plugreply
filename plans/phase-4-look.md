@@ -72,7 +72,7 @@ flowchart TD
 - **The preview** is the real chat window in the frame that "Try your bot" already uses. The screen sends it the look that isn't saved yet. The window accepts that only in a try-out, only from our own dashboard, and checks each value as it does today.
 - **Two tabs:** Save only goes through when nobody saved in between, as with the rules. Otherwise the owner reads "This was changed somewhere else".
 - **Reaching the website:** the settings are kept for 60 seconds, so a change shows within a minute. That is built.
-- **The logo:** PNG, JPEG or WebP, up to 1 MB. The browser makes it small first. The server looks at the first bytes of the file, never at its name, and refuses SVG. It gets a random name in a new public store. The window's safety rules allow pictures only from there.
+- **The logo:** PNG, JPEG or WebP, up to 10 MB, because phone photos have 3 to 8 MB. The owner’s browser makes a small PNG from it and sends only that; the picked file never leaves the phone. The server looks at the bytes, never at the name, and refuses everything else, SVG too. It gets a random name in a new store of its own that is closed to the public. Visitors get it from our chat server, which keeps copies, so the window’s safety rules stay as they are: pictures only from our own server.
 
 ## Steps
 
@@ -109,7 +109,7 @@ After 2 you can give your bot its colours on `www.bkads.in/chat-test`, after 3 i
 
 - Say yes to this plan. **Done on 24 Dec 2026, with all eight suggestions.**
 - Look at the pictures of the new window before pull requests 1 and 3 are merged.
-- For step 5: nothing to create at Cloudflare. The logos are kept in Supabase, where the PDFs already are.
+- For step 5: make the bucket `logos` in Supabase, once for dev and once for production, as for the PDFs. The steps are in SETUP.md. Nothing to create at Cloudflare.
 
 ## Not in this piece
 

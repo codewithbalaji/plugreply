@@ -59,6 +59,7 @@ Served by `workers/chat-api` with Hono. The chat window page and the API share o
 | `GET /v1/loader.js` | The widget loader | None |
 | `GET /w/:publicKey` | The chat window page (iframe) | None, CSP limits where it can be shown |
 | `GET /api/v1/config/:publicKey` | Bot look and welcome text | None, Origin checked |
+| `GET /logo/:bot/:file` | The bot’s logo | None |
 | `POST /api/v1/session` | Start or resume a chat | Turnstile token |
 | `POST /api/v1/messages` | Send a message, stream the answer | Session token |
 | `POST /api/v1/leads` | Save the lead form | Session token |
@@ -86,7 +87,7 @@ type BotConfig = {
   look: {
     color: string;              // #RRGGBB
     position: 'left' | 'right';
-    logoUrl: string | null;     // files.plugreply.com only
+    logoUrl: string | null;     // /logo/<bot>/<random>.png on this server
     buttonText: string | null;  // null = icon only
     theme: 'auto' | 'light' | 'dark'; // auto = like the visitor’s phone, also while the chat is open
     design: 'classic' | 'clean' | 'friendly' | 'bold'; // how the button and the window are drawn
@@ -102,6 +103,10 @@ type BotConfig = {
 The shapes are in `packages/shared/src/schemas/chat.ts`. `leadForm` joins in phase 4.
 
 `Access-Control-Allow-Origin` is set to the request Origin only when that Origin is allowed; otherwise 403 `DOMAIN_NOT_ALLOWED`. The Origin must be exactly `https://` and one of the bot’s websites or its `www.` form, without a port. Saved at the edge per `publicKey` and Origin with Cloudflare’s Cache API (not “Workers Cache”, which would make our free files count as requests). A saved answer counts for 60 seconds, and the browser keeps it only for the seconds that are left. Refusals are saved only at the edge, so a website the owner just added waits a minute at most. A look stays at the edge for an hour: when the database is down, or somebody asks too often, we send the old one, because the button must not disappear (`saved_old` in the log). The Cache API does nothing on `*.workers.dev`. Side effect, after the answer is sent: `mark_bot_seen`, only for an allowed website and only when the answer wasn’t a saved one (this is how “Your bot is live” appears in the dashboard). Contact details themselves (phone, email) are not in the config; the window only learns them with a `fallback`, so scrapers can’t harvest them from a public GET.
+
+### GET /logo/:bot/:file
+
+The logo that `look.logoUrl` names, from the closed bucket `logos`. The path must be exactly `/logo/<uuid>/<uuid>.png` (`packages/shared/src/logo.ts`), or nothing is asked. A name is never used for another picture, so browsers keep it for a year (`immutable`), and Cloudflare keeps a copy in each of its places: Supabase is asked once per place, not once per visitor. Only a logo without a copy counts for the speed limit. No such logo, or no bucket yet: 404, kept for a minute. Trouble at Supabase: 500, never kept. The window then shows the first letters.
 
 ### POST /api/v1/session
 
@@ -202,7 +207,7 @@ The summary is built without AI from the last 6 messages, under 500 characters, 
 | Limit | Value | Key | Over the limit |
 | --- | --- | --- | --- |
 | Messages per chat | 20 a minute | conversation | 429 `RATE_LIMITED` |
-| Looks of a bot per IP | 60 a minute | IP | An older saved look, otherwise 429 |
+| Looks of a bot, and logos, without a saved copy, per IP | 60 a minute | IP | An older saved look, otherwise 429 |
 | Chat windows per IP | 60 a minute | IP | 429, as a line of text |
 | Messages per bot | 30 a minute | bot | 429 |
 | Sessions per IP | 30 a minute | IP | 429 |
@@ -221,7 +226,7 @@ These exist only for work the browser can’t do with RLS alone: anything needin
 | `POST /api/bots/:botId/learn` | Learn again, or try again after a failure; can change the address first | Once an hour after a run that worked or was refused, 10 runs a day |
 | `POST /api/bots/:botId/faqs` | Add or edit an FAQ, queue it | FAQ count |
 | `POST /api/uploads/pdf` | Make room for a PDF, and give an address to send it to | PDF count, 10 MB each |
-| `POST /api/uploads/logo` | Upload a logo | 1 MB, PNG/JPEG/WebP only |
+| `POST /api/uploads/logo` | Keep a logo | None. A small PNG only |
 | `DELETE /api/sources/:sourceId` | Forget a page, an answer or a PDF | None |
 | `POST /api/sources/:sourceId/learn` | Try again to learn an answer | None |
 | `GET /api/leads.csv?botId=` | Download leads | None |
@@ -288,9 +293,16 @@ The file doesn’t come here. The bot is found with the owner’s own login, and
 2. Then it calls `POST /api/sources/:sourceId/learn`. The worker checks the first letters of the file, because a name or a type says nothing.
 3. If the upload fails, the browser calls `DELETE /api/sources/:sourceId`, so it doesn’t hold a place in the plan.
 
-### POST /api/uploads/logo (phase 4)
+### POST /api/uploads/logo
 
-`multipart/form-data` with `botId` and `file`. The server checks the size, then the file’s first bytes (PNG, JPEG or WebP), never just the extension or the browser’s type. SVG logos are refused because they can carry scripts. Files are stored under random names: `logo/<botId>/<uuid>.<ext>` in the public bucket. Response `{ logoUrl }`.
+```ts
+type LogoRequest = { botId: string; png: string }; // base64, at most 100 KB of picture
+type LogoResponse = { logoUrl: string };           // for bots.look.logoUrl
+```
+
+The owner picks a PNG, JPEG or WebP of up to 10 MB. Their browser draws it into a PNG of 128 × 128 (`apps/dashboard/lib/logo.ts`) and sends only that. The server reads no more than it needs, and accepts only a whole PNG of at most 128 × 128 and 100 KB, by its bytes. A name or a type is never asked for, and an SVG can’t get in.
+
+It goes into the bucket `logos` as `<botId>/<uuid>.png`. The bot doesn’t change: Save puts `logoUrl` into `bots.look`, like the rest of the look. Then the bot’s older logos are deleted, except the one that is saved now. So a bot has two files, for a moment three, and needs no clean-up job and no limit on uploads. When deleting fails, the upload still counts, and the next one tries again. Someone who uploads in two tabs and then saves the older one sees the first letters, and has to choose the logo again.
 
 ### Billing
 
@@ -350,7 +362,7 @@ The loader shows the window, and holds the page behind it still, only after `pr:
 
 **A look that isn’t saved yet** comes only in a try-out. The preview in Look is the same frame, and sends `pr:init` again with each change; the chat, the cursor and what is typed stay. A real chat keeps the look of its first `pr:init`, whatever the page sends later. Only our dashboard can show a try-out: `/w/:publicKey?preview=1` has `frame-ancestors` with our dashboard’s address alone, the window hears only the page around it, and never another address later. Each value is checked as below. In a try-out, scrolling goes on to the page around the window; a real chat keeps it to itself.
 
-The config comes through the website’s page, so the window doesn’t trust it: a colour must be `#RRGGBB`, texts are cut at their limits (an emoji counts as one letter and is never cut in half), the logo’s address is ignored, a `theme` that is missing (a config saved before we had it) or unknown is `auto`, and such a `design` is `classic`, in the loader too, and whatever else is wrong becomes the ready-made value. The bot’s key, Turnstile’s site key and “this is a try-out” come only from the page that our own server made: `<div id="app" data-key data-turnstile data-preview>`. An `accessToken` counts only when `data-preview` is `"true"`. There the close button is hidden too. A number for new answers on a closed button (`pr:unread`) isn’t built.
+The config comes through the website’s page, so the window doesn’t trust it: a colour must be `#RRGGBB`, texts are cut at their limits (an emoji counts as one letter and is never cut in half), the logo must be a path like `/logo/<uuid>/<uuid>.png` on our own server, or there is none, a `theme` that is missing (a config saved before we had it) or unknown is `auto`, and such a `design` is `classic`, in the loader too, and whatever else is wrong becomes the ready-made value. The bot’s key, Turnstile’s site key and “this is a try-out” come only from the page that our own server made: `<div id="app" data-key data-turnstile data-preview>`. An `accessToken` counts only when `data-preview` is `"true"`. There the close button is hidden too. A number for new answers on a closed button (`pr:unread`) isn’t built.
 
 Anything else is ignored.
 

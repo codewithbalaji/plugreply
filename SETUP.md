@@ -32,7 +32,7 @@ cp workers/chat-api/.dev.vars.example workers/chat-api/.dev.vars
 pnpm dev
 ```
 
-To sign in on your computer, start the small local Supabase (about 200 MB of memory) and put the publishable key it prints into `.env.local`. The sign-in emails arrive at http://localhost:54624, not in a real mailbox. `pnpm db:stop` stops it. To work on PDFs, use `pnpm stack:start:files` instead: it also starts the part that keeps files.
+To sign in on your computer, start the small local Supabase (about 200 MB of memory) and put the publishable key it prints into `.env.local`. The sign-in emails arrive at http://localhost:54624, not in a real mailbox. `pnpm db:stop` stops it. To work on PDFs or logos, use `pnpm stack:start:files` instead: it also starts the part that keeps files.
 
 ```bash
 pnpm stack:start
@@ -53,6 +53,20 @@ pnpm --filter @plugreply/dashboard preview
 Type `kaveri-crafts.example` as the website address. To try the bot, also put the secret key into `workers/chat-api/.dev.vars` and run `pnpm --filter @plugreply/chat-api dev` in a third terminal. An `.env.local` from before 24 Dec 2026 needs one more line: `NEXT_PUBLIC_CHAT_URL=http://localhost:8787`. With `pnpm dev` the two don’t share a queue, so learning doesn’t start there.
 
 The dashboard is at http://localhost:3000 and the chat API at http://localhost:8787/api/v1/health. All commands are in `docs/07-operations.md`.
+
+## Once by hand: the store for logos
+
+Do this once in the Supabase project for dev, and once more in the one for production when it exists. Your computer and CI make it by themselves.
+
+1. Open https://supabase.com/dashboard and click the PlugReply project.
+2. On the left, click **Storage**, then **New bucket**.
+3. Name: `logos`. Exactly so, in small letters.
+4. Leave **Public bucket** off.
+5. Switch on **Restrict file size** and type `100` KB.
+6. Switch on **Restrict MIME types** and type `image/png`.
+7. Click **Create**. Add no policies.
+
+Until then everything else works: visitors see the first letters of the business, and choosing a logo says "Something went wrong. Please try again."
 
 ## What's inside
 
