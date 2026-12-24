@@ -100,12 +100,12 @@ export async function teach(): Promise<string> {
   return bot.id;
 }
 
-/** What the bot finds for each of these texts. */
-export async function search(botId: string, texts: string[]) {
+/** What the bot finds for each of these texts. `words`: when the word search looks for something else. */
+export async function search(botId: string, texts: string[], words = texts.map(searchWords)) {
   const embeddings = await ai.embed(texts);
   return Promise.all(
-    texts.map((text, i) =>
-      matchChunks(db, { botId, embedding: embeddings[i] ?? [], query: searchWords(text) }),
+    texts.map((_, i) =>
+      matchChunks(db, { botId, embedding: embeddings[i] ?? [], query: words[i] ?? "" }),
     ),
   );
 }

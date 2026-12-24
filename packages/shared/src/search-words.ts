@@ -1,3 +1,6 @@
+import { isGreeting } from "./greeting";
+import type { PromptInput } from "./prompt";
+
 /**
  * Words that say nothing about what is being asked. The word search wants every word of the
  * question on the page, so these would make it miss. Tuned with `pnpm evals`.
@@ -50,4 +53,17 @@ export function searchWords(question: string): string {
     .toLowerCase()
     .match(/[\p{L}\p{N}][\p{L}\p{M}\p{N}\u200c\u200d]*/gu);
   return [...new Set(words)].filter((word) => !commonWords.has(word)).join(" ");
+}
+
+/**
+ * What to search for, by meaning and by words. The question before helps the meaning, or "and how much is
+ * it?" finds nothing. A greeting before says nothing. Its words would only get in the way, because every word
+ * must be on the page: they count only when the new question has none.
+ */
+export function searchFor(question: string, history: PromptInput["history"]) {
+  const before = history.findLast(
+    ({ from, text }) => from === "visitor" && !isGreeting(text),
+  )?.text;
+  const meaning = before ? `${before}\n${question}` : question;
+  return { meaning, words: searchWords(question) || searchWords(meaning) };
 }

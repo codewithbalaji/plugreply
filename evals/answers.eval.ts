@@ -30,7 +30,7 @@ test.skipIf(!model && process.env.SCORE !== "answers")(
     const { isComplete } = await runAnswers({
       ai,
       model,
-      search: async (text) => (await search(botId, [text]))[0] ?? [],
+      search: async ({ meaning, words }) => (await search(botId, [meaning], [words]))[0] ?? [],
       questions,
       unseen,
       round,

@@ -1,14 +1,19 @@
+import { type AnswerModel, workersAi } from "@plugreply/ai/index";
+import { fakeAi } from "@plugreply/ai/testing";
 import {
   type Bot,
+  beginMessage,
   DbError,
   markBotSeen,
   resolveBot,
   startConversation,
 } from "@plugreply/db/functions";
 import { type ApiError, AppError, errorResponse } from "@plugreply/shared/errors";
-import { readLook } from "@plugreply/shared/schemas/bot-settings";
+import { limits } from "@plugreply/shared/limits";
+import { readLook, readRules } from "@plugreply/shared/schemas/bot-settings";
 import {
   type BotConfig,
+  messageRequest,
   publicKey,
   type SessionResponse,
   sessionRequest,
@@ -16,9 +21,12 @@ import {
 import { type Context, Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { matchedRoutes } from "hono/route";
+import { type AnswerLog, answerMessage, answerMs, savingMs } from "./answer";
 import { ownerAccount, plainDb } from "./database";
 import type { Settings } from "./env";
-import { sessionPasses } from "./session-pass";
+import { eventStream } from "./event-stream";
+import { contactLinks } from "./fallback";
+import { type Pass, sessionPasses } from "./session-pass";
 import { checkSpeed, ipKey, type SpeedLimits } from "./speed-limits";
 import { turnstileProblem } from "./turnstile";
 import { isAllowed, windowHeaders } from "./websites";
@@ -27,14 +35,20 @@ import { isAllowed, windowHeaders } from "./websites";
  * What our one log line says about a request, besides its number, route, status and time. Never add what a
  * visitor or an owner typed, a phone number, an email, a pass or an internet address.
  */
-type LogLine = { botId?: string; accountId?: string; outcome: string; reason?: string };
+type LogLine = AnswerLog & { botId?: string; accountId?: string };
 type ConfigAnswer = BotConfig | { refused: "BOT_NOT_FOUND" | "DOMAIN_NOT_ALLOWED" };
 /** Only `answer` ever leaves us. `at`: when we asked the database. */
 type Saved = { at: number; botId?: string; accountId?: string; answer: ConfigAnswer };
-type App = { Bindings: SpeedLimits; Variables: { log: LogLine } };
+type App = {
+  Bindings: SpeedLimits & { AI?: Ai };
+  /** `ending`: the answer goes on after the headers are sent, until this is done. */
+  Variables: { log: LogLine; pass: Pass; ending?: Promise<void> };
+};
 
 const noBot = () => new AppError("BOT_NOT_FOUND", "We couldn't find this chat.");
 const notHere = () => new AppError("DOMAIN_NOT_ALLOWED", "This chat isn't for this website.");
+const tooLong = () =>
+  new AppError("MESSAGE_TOO_LONG", `Please use ${limits.message} letters or fewer.`);
 /** How long a saved look counts, in ms. */
 const fresh = 60_000;
 const busy = "Chat is busy, please try again in a minute.";
@@ -60,10 +74,31 @@ function later(c: Context<App>, name: string, work: Promise<unknown>) {
   );
 }
 
+/** What begin_message refuses, for the visitor. */
+function noAnswerYet(error: unknown): never {
+  if (error instanceof DbError) {
+    // The chat was deleted. With this the window starts a new one, and asks again.
+    if (error.code === "NOT_FOUND") {
+      throw new AppError("SESSION_EXPIRED", "Please open the chat again.");
+    }
+    if (error.code === "BOT_NOT_FOUND") throw noBot();
+    if (error.code === "CHAT_TOO_LONG") {
+      throw new AppError("CHAT_TOO_LONG", "This chat is full. Please start a new one.");
+    }
+  }
+  throw error;
+}
+
 export function createApp(env: Settings) {
   const app = new Hono<App>();
   const db = plainDb(env.SUPABASE_URL, env.SUPABASE_SECRET_KEY);
   const passes = sessionPasses(env.SESSION_SIGNING_KEY);
+
+  function createAi(binding: Ai | undefined) {
+    if (env.AI_ANSWER_MODEL === "fake") return fakeAi(); // env.ts allows it only on local
+    if (!binding) throw new Error("The AI binding is missing");
+    return workersAi(binding);
+  }
 
   async function findBot(c: Context<App>, key: string): Promise<Bot | undefined> {
     const bot = await resolveBot(db, { publicKey: key });
@@ -102,9 +137,14 @@ export function createApp(env: Settings) {
     const path = matchedRoutes(c).at(-1)?.path;
     const route = path === "/*" ? "unknown" : `${c.req.method} ${path}`;
     const { status } = c.res;
-    const line = JSON.stringify({ requestId, route, status, ms: Date.now() - started, ...log });
-    if (status < 500) console.log(line);
-    else console.error(line);
+    const write = () => {
+      const line = JSON.stringify({ requestId, route, status, ms: Date.now() - started, ...log });
+      if (status < 500 && log.outcome !== "INTERNAL" && !log.notSaved) console.log(line);
+      else console.error(line);
+    };
+    const { ending } = c.var;
+    if (ending) c.executionCtx.waitUntil(ending.finally(write));
+    else write();
   });
 
   app.onError(async (thrown, c) => {
@@ -229,7 +269,75 @@ export function createApp(env: Settings) {
         conversationId: body.conversationId, // the database looks whose it is
       });
       const pass = await passes.make({ ...ids, conversationId, origin: body.origin, isPreview });
-      return c.json({ ...pass, conversationId, history } satisfies SessionResponse);
+      // An old "I'm not sure" gets its buttons again.
+      const contact = contactLinks(readRules(bot.rules));
+      const answer: SessionResponse = {
+        ...pass,
+        conversationId,
+        history: history.map(({ outcome, ...message }) =>
+          outcome && outcome !== "answered" ? { ...message, contact } : message,
+        ),
+      };
+      return c.json(answer);
+    },
+  );
+
+  app.post(
+    "/api/v1/messages",
+    async (c, next) => {
+      const pass = await passes.read(c.req.header("authorization"));
+      Object.assign(c.var.log, { botId: pass.botId, accountId: pass.accountId });
+      c.set("pass", pass);
+      await next();
+    },
+    // 500 letters are at most 3,000 bytes, however they are written.
+    bodyLimit({
+      maxSize: 8 * 1024,
+      onError: () => {
+        throw tooLong();
+      },
+    }),
+    async (c) => {
+      const started = Date.now();
+      const { pass } = c.var;
+      const read = messageRequest.safeParse(await c.req.json().catch(() => undefined));
+      if (!read.success) {
+        const onlyLength = read.error.issues.every(
+          ({ code, path }) => code === "too_big" && path[0] === "text",
+        );
+        throw onlyLength ? tooLong() : read.error;
+      }
+      const { text, clientMessageId } = read.data;
+
+      // Not by internet address: many visitors share one.
+      await checkSpeed(c.env, "messagesPerChat", pass.conversationId);
+      await checkSpeed(c.env, "messagesPerBot", pass.botId);
+
+      const ai = createAi(c.env.AI);
+      const { accountId, botId, conversationId } = pass;
+      const stream = eventStream();
+      const begun = beginMessage(db, { accountId, botId, conversationId, clientMessageId, text });
+      const ending = begun.then(async (begun) => {
+        if (begun.state === "writing") return;
+        const untilSaving = () => Math.min(10_000, started + answerMs - Date.now());
+        await answerMessage({
+          ...{ pass, question: text, begun, started, ai, busy, log: c.var.log, send: stream.send },
+          model: env.AI_ANSWER_MODEL as AnswerModel,
+          db: plainDb(env.SUPABASE_URL, env.SUPABASE_SECRET_KEY, untilSaving),
+          savingDb: plainDb(env.SUPABASE_URL, env.SUPABASE_SECRET_KEY, () => savingMs),
+        }).finally(stream.close);
+      });
+      // From here on it goes on without the visitor.
+      c.executionCtx.waitUntil(ending.catch(() => {}));
+
+      const { state } = await begun.catch(noAnswerYet);
+      if (state === "writing") {
+        // The same question came twice. The window waits, and then gets the saved answer.
+        const words = "We're still writing your answer. Please wait a moment.";
+        throw new AppError("RATE_LIMITED", words, undefined, 4);
+      }
+      c.set("ending", ending);
+      return c.body(stream.body, 200, { "Content-Type": "text/event-stream" });
     },
   );
 

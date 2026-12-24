@@ -21,6 +21,10 @@ export const limits = {
   chatQuestions: 30, // begin_message has the same number, and a test compares them
   pageUrl: 2000,
 
+  // A piece less similar to the question than this doesn't answer it, unless all its words are in it (docs/03).
+  // The chat worker and the evals both use it. Tuned with `pnpm evals search.eval`.
+  similar: 0.5,
+
   // How often in one minute
   messagesPerChat: 20,
   requestsPerIp: 60, // for looks of a bot that are not a saved answer

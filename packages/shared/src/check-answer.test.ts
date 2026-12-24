@@ -310,8 +310,19 @@ test.each([
   ["with small letters", ["No_Answer"]],
   ["with something you can't see", ["NO\u200b_ANSWER"]],
   ["with more behind it", ["NO_ANSWER\n", "The price is ₹80."]],
+  ["in its own words", ["I'm sorry, I don't have information about that. ", "Please call us."]],
+  ["in Hindi, at the end of the stream", ["मुझे इसके बारे में", " पता नहीं है"]],
 ])("the AI doesn't know: %s", async (_name, chunks) => {
   expect(await run(chunks)).toMatchObject({ shown: [], ended: "not_found", because: "no_answer" });
+});
+
+test("what it doesn't know, next to what it knows, stays an answer", async () => {
+  for (const text of [
+    "I don't have the exact price, but delivery takes 2 to 4 days.",
+    "Delivery costs ₹80. I don't know about that.",
+  ]) {
+    expect((await run(text)).ended).toBe("answered");
+  }
 });
 
 test("a sentence that only talks about an answer isn't the mark", async () => {

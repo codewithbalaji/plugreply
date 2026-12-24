@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { isGreeting } from "./greeting";
+import { greetingReply, isGreeting } from "./greeting";
 
 test.each([
   "hi",
@@ -75,4 +75,10 @@ test.each([
   `hi ${"hi ".repeat(100)}`,
 ])("not only a greeting: %s", (message) => {
   expect(isGreeting(message)).toBe(false);
+});
+
+test("one answer for all of them", () => {
+  expect(greetingReply("Kaveri Crafts")).toBe(
+    "Happy to help! Ask me anything about Kaveri Crafts.",
+  );
 });

@@ -1,4 +1,4 @@
-import { z } from "zod";
+import * as z from "zod"; // this way the build leaves out zod's translations, half of the chat worker
 import { limits } from "../limits";
 
 const text = (max: number) =>

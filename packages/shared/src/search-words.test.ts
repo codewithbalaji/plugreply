@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { searchWords } from "./search-words";
+import { searchFor, searchWords } from "./search-words";
 
 test.each([
   ["What is the delivery charge to Chennai?", "delivery charge chennai"],
@@ -21,4 +21,25 @@ test("nothing in it is a command to Postgres", () => {
 
 test.each(["", "???", "what is this", 'or - "', "क्या है", "😀"])("%j leaves nothing", (question) => {
   expect(searchWords(question)).toBe("");
+});
+
+test("the question before helps the meaning, and its words stay out of the way", () => {
+  const visitor = (text: string) => ({ from: "visitor" as const, text });
+  const bot = { from: "bot" as const, text: "Yes, we have silk sarees." };
+  expect(searchFor("What are your timings?", [visitor("Do you deliver?"), bot])).toEqual({
+    meaning: "Do you deliver?\nWhat are your timings?",
+    words: "timings",
+  });
+  // Nothing to search for in the new question alone.
+  expect(searchFor("how much is it?", [visitor("Do you have the swan lamp?"), bot])).toEqual({
+    meaning: "Do you have the swan lamp?\nhow much is it?",
+    words: "swan lamp",
+  });
+  // A greeting says nothing, also between two questions.
+  expect(searchFor("What are your timings?", [visitor("hi"), bot]).meaning).toBe(
+    "What are your timings?",
+  );
+  const chat = [visitor("Swan lamp?"), bot, visitor("Thanks!"), bot];
+  expect(searchFor("how much is it?", chat).words).toBe("swan lamp");
+  expect(searchFor("Silk?", [])).toEqual({ meaning: "Silk?", words: "silk" });
 });

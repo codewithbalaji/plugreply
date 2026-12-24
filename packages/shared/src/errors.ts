@@ -1,4 +1,4 @@
-import { z } from "zod";
+import * as z from "zod"; // this way the build leaves out zod's translations, half of the chat worker
 
 // More codes from docs/04 join with the routes that use them.
 const statuses = {

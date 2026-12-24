@@ -94,6 +94,26 @@ test("an old chat goes on only when the database says it is this visitor's", asy
   });
 });
 
+test("old answers that weren't one come with their buttons", async () => {
+  const at = "2026-12-23T09:00:00Z";
+  const row = (id: string, outcome: string | null) => ({
+    ...{ id, role: outcome ? "bot" : "visitor", text: "x", sources: [], createdAt: at, outcome },
+  });
+  const history = [row("1", null), row("2", "answered"), row("3", null), row("4", "not_found")];
+  fakeEdge({
+    start_conversation: () => Response.json([{ conversation_id: ids.chat, history }]),
+  });
+  const { history: seen } = await (await start(visit)).json<{ history: unknown[] }>();
+  const message = { role: "bot", text: "x", sources: [], createdAt: at };
+  const contact = { whatsapp: "https://wa.me/919876543210", email: "mailto:owner@yourshop.in" };
+  expect(seen).toEqual([
+    { ...message, id: "1", role: "visitor" },
+    { ...message, id: "2" },
+    { ...message, id: "3", role: "visitor" },
+    { ...message, id: "4", contact },
+  ]);
+});
+
 test("an unknown or paused bot has no chat", async () => {
   const edge = fakeEdge({ resolve_bot: () => Response.json([]) });
   const response = await start(visit);
