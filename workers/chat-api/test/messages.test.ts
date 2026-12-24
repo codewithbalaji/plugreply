@@ -400,6 +400,16 @@ test("without a good pass nothing happens", async () => {
   expect(edge.calls).toEqual([]);
 });
 
+test("a pass with the form's sentence asks like any other, and nobody hears the sentence", async () => {
+  const edge = fakeEdge();
+  const binding = fakeBinding();
+  const pass = visitor({ consentText: "By sharing, you agree that K may contact you." });
+  const { events } = await ask({ pass, binding });
+  expect(names(events)).toEqual(["meta", "delta", "sources", "done"]);
+  const heard = [edge.calls.map(({ body }) => body), binding.asked, lines, events];
+  expect(JSON.stringify(heard)).not.toContain("sharing");
+});
+
 test("another bot's pass asks that bot, whatever the request says", async () => {
   const edge = fakeEdge();
   const botId = "99999999-9999-4999-8999-999999999999";
