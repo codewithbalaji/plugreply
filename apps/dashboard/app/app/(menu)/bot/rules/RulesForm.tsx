@@ -1,4 +1,5 @@
 import { limits } from "@plugreply/shared/limits";
+import { indianMobile } from "@plugreply/shared/phone";
 import type { BotRules } from "@plugreply/shared/schemas/bot-settings";
 import { Button } from "@plugreply/ui/button";
 import { Card } from "@plugreply/ui/card";
@@ -15,6 +16,14 @@ const tones = [
   { id: "formal", name: "Formal", about: "Polite and formal" },
 ] as const;
 
+/** When the chat shows the form for a name and phone. */
+const leadModes = [
+  { id: "when_stuck", name: "Only when it can't answer" },
+  { id: "start", name: "At the start" },
+  { id: "after_3", name: "After 3 messages" },
+  { id: "off", name: "Never" },
+] as const;
+
 /** The boxes as they are filled in. `topic` is the one being typed, not on the list yet. */
 const fill = (rules: BotRules) => ({
   tone: rules.tone,
@@ -23,23 +32,8 @@ const fill = (rules: BotRules) => ({
   unknownReply: rules.unknownReply,
   whatsappNumber: rules.whatsappNumber?.replace("+91", "") ?? "",
   contactEmail: rules.contactEmail ?? "",
+  leadMode: rules.leadMode,
 });
-
-/**
- * Owners write their number in many ways: +91 98765 43210, 098765-43210, wa.me/919876543210, ९८७६५ ४३२१०.
- * Only spaces and marks are dropped. Any other letter or digit stays, so that the check refuses it.
- */
-function toWhatsApp(typed: string): string | null {
-  const number = typed
-    .normalize("NFKC") // full-width digits
-    .trim()
-    // In every Indian script the digits 0 to 9 end in 6 to F.
-    .replace(/(?=[\u0900-\u0d7f])\p{Nd}/gu, (digit) => String((digit.charCodeAt(0) & 15) - 6))
-    .replace(/^(?:https?:\/\/)?wa\.me\/(\+?\d+)\/?(?:\?.*)?$/i, "$1")
-    .replace(/[^\p{L}\p{N}+]/gu, "")
-    .replace(/^(?:\+?0{0,2}91)?0?(?=\d{10}$)/, "");
-  return typed.trim() ? `+91${number}` : null;
-}
 
 type Issue = NonNullable<ReturnType<typeof shownRules.safeParse>["error"]>["issues"][number];
 /** What is wrong with a box. Two need other words here than the shared ones. */
@@ -66,6 +60,14 @@ export function RulesForm({ botId, start }: { botId: string; start: BotRules }) 
   const topicBox = useRef<HTMLInputElement>(null);
   const saveButton = useRef<HTMLButtonElement>(null);
   const emailBox = useRef<HTMLInputElement>(null);
+  const askChoice = useRef<HTMLFieldSetElement>(null);
+
+  // "Enquiry settings" on the Enquiries screen leads here. The browser looked for it before the form was there.
+  useEffect(() => {
+    if (location.hash !== "#ask") return;
+    askChoice.current?.scrollIntoView();
+    askChoice.current?.focus({ preventScroll: true });
+  }, []);
 
   // The boxes are off while saving, and that takes the focus away. The message is right above the button.
   useEffect(() => {
@@ -102,8 +104,10 @@ export function RulesForm({ botId, start }: { botId: string; start: BotRules }) 
       tone: typed.tone,
       avoidTopics: topic ? withTopic : typed.avoidTopics,
       unknownReply: typed.unknownReply,
-      whatsappNumber: toWhatsApp(typed.whatsappNumber),
+      // What isn't a number is refused as it was typed.
+      whatsappNumber: indianMobile(typed.whatsappNumber) ?? (typed.whatsappNumber.trim() || null),
       contactEmail: typed.contactEmail.trim() || null,
+      leadMode: typed.leadMode,
     });
     const issues = checked.error?.issues ?? [];
     setErrors(Object.fromEntries(issues.map((issue) => [issue.path[0], wordsFor(issue)])));
@@ -265,6 +269,29 @@ export function RulesForm({ botId, start }: { botId: string; start: BotRules }) 
               see only your words when your bot doesn't know.
             </p>
           )}
+
+          <fieldset
+            ref={askChoice}
+            tabIndex={-1}
+            aria-describedby="ask-about"
+            className="min-w-0 scroll-mt-20 outline-none"
+          >
+            <legend className="text-label">Ask for name and phone</legend>
+            <p id="ask-about" className="text-small text-ink-muted">
+              A small form in the chat, for a name, and a phone or email. Visitors can always skip
+              it. What they send shows in Enquiries.
+            </p>
+            {leadModes.map(({ id, name }) => (
+              <Radio
+                key={id}
+                name="leadMode"
+                checked={typed.leadMode === id}
+                onChange={() => change("leadMode", { leadMode: id })}
+              >
+                {name}
+              </Radio>
+            ))}
+          </fieldset>
 
           <div className="flex items-start gap-3">
             <Lock size={20} aria-hidden className="mt-0.5 shrink-0 text-ink-muted" />

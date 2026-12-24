@@ -121,6 +121,7 @@ test("no enquiries yet, and nothing to download", async () => {
   await open();
   expect(screen.getByText("No enquiries yet")).toBeDefined();
   expect(screen.queryByRole("button", { name: "Download" })).toBeNull();
+  expect(href("Enquiry settings")).toBe("/app/bot/rules#ask");
 });
 
 test("each enquiry has its name, its ways to answer and its chat", async () => {

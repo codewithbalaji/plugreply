@@ -1,7 +1,7 @@
 "use client";
 
 import { readablePhone } from "@plugreply/shared/phone";
-import { Button } from "@plugreply/ui/button";
+import { Button, buttonClass } from "@plugreply/ui/button";
 import { Card } from "@plugreply/ui/card";
 import { EmptyState } from "@plugreply/ui/empty-state";
 import { Mail, MessageCircle, MessagesSquare, Phone, Trash2, Users } from "lucide-react";
@@ -97,7 +97,15 @@ export default function Leads() {
         what="enquiries"
         empty={
           <Card>
-            <EmptyState icon={<Users size={32} aria-hidden />} title="No enquiries yet">
+            <EmptyState
+              icon={<Users size={32} aria-hidden />}
+              title="No enquiries yet"
+              action={
+                <Link href="/app/bot/rules#ask" className={buttonClass()}>
+                  Enquiry settings
+                </Link>
+              }
+            >
               When visitors share their phone or email, you'll see it here.
             </EmptyState>
           </Card>
