@@ -26,6 +26,23 @@ export async function linkFor(email: string): Promise<string> {
   return link;
 }
 
+/** The picture that is being taken of a page right now. */
+const taking = new WeakMap<Page, object>();
+
+/**
+ * Takes a picture, and tells watchForBlocked about it. In WebKit, Playwright first puts `<style>body {}</style>` into
+ * every frame and takes it out again, to make the browser draw. No option stops that. Our pages allow it, but the
+ * chat window's safety rules refuse it: one message for each picture, about nothing that we made.
+ */
+export async function picture(page: Page, options?: Parameters<Page["screenshot"]>[0]) {
+  taking.set(page, {});
+  try {
+    await page.screenshot(options);
+  } finally {
+    taking.delete(page);
+  }
+}
+
 /**
  * Switches the device to light or dark and waits until the page follows.
  * WebKit without a screen sometimes stops drawing for a while (6 of 360 tries), and it tells a page about the
@@ -34,7 +51,7 @@ export async function linkFor(email: string): Promise<string> {
 export async function switchTo(page: Page, scheme: "light" | "dark") {
   await page.emulateMedia({ colorScheme: scheme });
   await expect(async () => {
-    await page.screenshot();
+    await picture(page);
     await expect(page.locator("html")).toHaveAttribute("data-theme", scheme, { timeout: 1000 });
   }).toPass({ timeout: 30_000 });
 }
@@ -61,15 +78,34 @@ export async function checkScreen(page: Page, name: string, project: string) {
       return text.replaceAll("Online Store", ""); // the name of a button in Shopify
     });
     expect(words).not.toMatch(neverShow);
-    await page.screenshot({ path: `e2e/screens/${project}-${name}-${scheme}.png`, fullPage: true });
+    await picture(page, {
+      path: `e2e/screens/${project}-${name}-${scheme}.png`,
+      fullPage: true,
+    });
   }
 }
 
 /** Fails the test when the security header blocks something or a script breaks. Call it before opening pages. */
 export function watchForBlocked(page: Page) {
   const problems: string[] = [];
+  /** The last picture for which a chat window refused Playwright's own style. A second refusal is ours. */
+  const refused = new Map<string, object>();
   page.on("console", (message) => {
-    if (/Content Security Policy/i.test(message.text())) problems.push(message.text());
+    const text = message.text();
+    if (!/Content Security Policy/i.test(text)) return;
+    const { url } = message.location();
+    const now = taking.get(page);
+    const isWindow = URL.parse(url)?.pathname.startsWith("/w/");
+    if (
+      now &&
+      isWindow &&
+      /^Refused to apply a stylesheet /.test(text) &&
+      refused.get(url) !== now
+    ) {
+      refused.set(url, now);
+      return;
+    }
+    problems.push(text);
   });
   page.on("pageerror", (error) => problems.push(String(error)));
   return () => expect(problems).toEqual([]);
