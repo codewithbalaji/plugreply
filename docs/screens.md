@@ -112,18 +112,18 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Phase: 1 · Build plan phase 2
 - Features: #2 Teach the bot
 - Shows: Live progress of the first learn, and the 5 newest pages it learned.
-- Main action: Next: add it to your website. “Next: make it yours” when setup step 2 exists (phase 4). Also Try your bot, once a page is learned, and Go to Home
+- Main action: Next: make it yours. Also Try your bot, once a page is learned, and Go to Home
 - Data: jobs (done, skipped, failed, total, paused_until), read every 3 seconds.
 - Rules: The owner can move on while learning runs. Over the plan page limit: "We read your most important pages. 70 pages were left out, because your plan is full." An Upgrade button joins in phase 5. While the run waits for the website: “Your website asked us to slow down. Next try at 4:13 PM.”, in the phone’s own time, and “We’ll go on in a moment.” once that time has passed. The count stays. A run with no change for 15 minutes shows as stopped, with Try again. On a Google Sites or free Wix website there is no Next: our button can’t work there.
 
 ### Setup step 2: make it yours
-- Route: /app/setup?step=look
+- Route: /app/setup/look
 - Phase: 1 · Build plan phase 4
 - Features: #4 Make it yours
-- Shows: Bot name, colour, welcome message, with a live preview and a test question box.
+- Shows: On top the same card about learning as the screen before: the progress, or why it stopped, with Try again and the other ways forward. Then the form of Your bot, Look, but shorter: design, colour, bot name, welcome words, with the same live preview, in which the owner can ask something once the bot has learned.
 - Main action: Next: add to your website
-- Data: bots (name, store_name, look). The colour is teal until the owner taps another; it isn’t taken from the site logo.
-- Rules: Every field is already filled in. Preview sits above the form on a phone, beside it on desktop.
+- Data: bots (name, look), jobs (as on the screen before), the rest as in Your bot, Look. The colour is teal until the owner taps another; it isn’t taken from the site logo.
+- Rules: Every field is already filled in. Preview sits above the form on a phone, beside it on desktop. Next saves when something changed, and goes on only when that worked; an error stays here with what was typed. “Skip this step” goes on without saving, and under it stands “You can change all of this later: open Your bot, then Look.” What the form doesn’t show stays as it is saved. Learning can find the business’s name while the form is open: the name shows by itself, but not in a box that the owner is in, and a bot name that the owner typed stays and wins over it. We know a name as ours when both names were still made from the website’s address, or the address itself changed, the bot’s name is now the business’s name with “ Help”, and nothing else is new. Any other name that is new on both sides is somebody else’s work, as in Look. When the card changes its height above what the owner sees, the page moves along, so nothing jumps. Opened long after setup, it works the same.
 
 ### Setup step 3: choose your website type
 - Route: /app/setup/install
