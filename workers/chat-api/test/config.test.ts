@@ -3,7 +3,18 @@ import { afterEach, expect, test, vi } from "vitest";
 import learnConfig from "../../learn/wrangler.jsonc?raw";
 import { env as local } from "../src/env";
 import config from "../wrangler.jsonc?raw";
-import { botRow, dev, errorCode, fakeEdge, ids, newKey, open, send } from "./fakes";
+import {
+  botRow,
+  dev,
+  errorCode,
+  fakeEdge,
+  ids,
+  inOneMinute,
+  newKey,
+  open,
+  send,
+  withWaiting,
+} from "./fakes";
 
 afterEach(() => {
   vi.useRealTimers();
@@ -254,20 +265,26 @@ test("when the database is down nothing is saved, and its words stay here", asyn
   expect((await ask(key, "https://yourshop.in")).status).toBe(200);
 });
 
-test("a look asks the database 60 times a minute for one internet address, also for a whole IPv6 half", async () => {
-  fakeEdge();
-  const half = `2401:4900:${Math.floor(Math.random() * 65536).toString(16)}:12`;
-  const headers = { Origin: "https://yourshop.in" };
-  const statuses = [];
-  for (let i = 1; i <= 61; i++) {
-    const ip = `${half}::${i.toString(16)}`;
-    statuses.push((await send(`/api/v1/config/${newKey()}`, { headers, ip })).status);
-  }
-  expect(statuses).toEqual([...Array(60).fill(200), 429]);
+test(
+  "a look asks the database 60 times a minute for one internet address, also for a whole IPv6 half",
+  withWaiting,
+  async () => {
+    fakeEdge();
+    const half = `2401:4900:${Math.floor(Math.random() * 65536).toString(16)}:12`;
+    const headers = { Origin: "https://yourshop.in" };
+    const statuses: number[] = [];
+    await inOneMinute(async () => {
+      for (let i = 1; i <= 61; i++) {
+        const ip = `${half}::${i.toString(16)}`;
+        statuses.push((await send(`/api/v1/config/${newKey()}`, { headers, ip })).status);
+      }
+    });
+    expect(statuses).toEqual([...Array(60).fill(200), 429]);
 
-  // It closes nothing else for the neighbours behind the same address.
-  expect((await send(`/w/${newKey()}`, { ip: `${half}::1` })).status).toBe(200);
-});
+    // It closes nothing else for the neighbours behind the same address.
+    expect((await send(`/w/${newKey()}`, { ip: `${half}::1` })).status).toBe(200);
+  },
+);
 
 test("the button stays when we may not or can't ask the database", async () => {
   vi.useFakeTimers({ toFake: ["Date"] });

@@ -1,7 +1,17 @@
 import { afterEach, expect, test, vi } from "vitest";
 import { env as local } from "../src/env";
 import { sessionPasses } from "../src/session-pass";
-import { dev, errorCode, fakeEdge, ids, newIp, newKey, send } from "./fakes";
+import {
+  dev,
+  errorCode,
+  fakeEdge,
+  ids,
+  inOneMinute,
+  newIp,
+  newKey,
+  send,
+  withWaiting,
+} from "./fakes";
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -300,13 +310,15 @@ test("our database key goes only where Supabase wants it", async () => {
   }
 });
 
-test("requests that are too long count too", async () => {
+test("requests that are too long count too", withWaiting, async () => {
   fakeEdge();
   const ip = newIp();
-  const statuses = [];
-  for (let i = 0; i < 31; i++) {
-    statuses.push((await send("/api/v1/session", { body: "x".repeat(40_000), ip })).status);
-  }
+  const statuses: number[] = [];
+  await inOneMinute(async () => {
+    for (let i = 0; i < 31; i++) {
+      statuses.push((await send("/api/v1/session", { body: "x".repeat(40_000), ip })).status);
+    }
+  });
   expect(statuses).toEqual([...Array(30).fill(400), 429]);
 });
 
@@ -324,21 +336,27 @@ test.each([
   expect(edge.calls).toHaveLength(0);
 });
 
-test("one internet address starts 30 chats a minute, and a phone can't change its half of an IPv6 one", async () => {
-  fakeEdge();
-  const half = `2401:4900:${Math.floor(Math.random() * 65536).toString(16)}:12`;
-  const statuses = [];
-  for (let i = 1; i <= 31; i++) {
-    const response = await send("/api/v1/session", {
-      body: visit,
-      ip: `${half}::${i.toString(16)}`,
+test(
+  "one internet address starts 30 chats a minute, and a phone can't change its half of an IPv6 one",
+  withWaiting,
+  async () => {
+    fakeEdge();
+    const half = `2401:4900:${Math.floor(Math.random() * 65536).toString(16)}:12`;
+    const statuses: number[] = [];
+    await inOneMinute(async () => {
+      for (let i = 1; i <= 31; i++) {
+        const response = await send("/api/v1/session", {
+          body: visit,
+          ip: `${half}::${i.toString(16)}`,
+        });
+        statuses.push(response.status);
+        if (i === 31) {
+          expect(await response.json()).toMatchObject({
+            error: { code: "RATE_LIMITED", retryAfter: 60 },
+          });
+        }
+      }
     });
-    statuses.push(response.status);
-    if (i === 31) {
-      expect(await response.json()).toMatchObject({
-        error: { code: "RATE_LIMITED", retryAfter: 60 },
-      });
-    }
-  }
-  expect(statuses).toEqual([...Array(30).fill(200), 429]);
-});
+    expect(statuses).toEqual([...Array(30).fill(200), 429]);
+  },
+);
