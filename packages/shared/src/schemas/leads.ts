@@ -8,11 +8,14 @@ const clean = (text: string) =>
     .replace(/[^\P{Cf}\u200c\u200d]/gu, "")
     .replace(/[\p{Cc}\p{Cs}\p{Z}]+/gu, " ")
     .trim();
+/** False for a text of joiners, fillers (like Hangul's) and blanks alone. It would be an empty line in the owner's list. */
+const canBeSeen = (text: string) => /[^\p{Default_Ignorable_Code_Point}\p{Z}\u2800]/u.test(text);
 /** A box of the form. Empty is the same as left out: null. */
 const box = z
   .string()
   .max(1000) // nobody types this much, so cleaning it is never slow
-  .transform((typed) => clean(typed) || null)
+  .transform(clean)
+  .transform((text) => (canBeSeen(text) ? text : null))
   .nullish()
   .transform((typed) => typed ?? null);
 

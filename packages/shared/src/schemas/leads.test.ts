@@ -25,6 +25,18 @@ test("an empty box is the same as one that is left out", () => {
   expect(read({ phone: "", email: "p@example.com" })).toMatchObject({ phone: null });
 });
 
+test.each([
+  "\u200d\u200c",
+  "\u3164",
+  "\uffa0 \u1160",
+  "\u2800",
+  "\ufe0f",
+  "\u0000\ud83d",
+  "\u202e",
+])("a name that nobody can see is empty: %j", (name) => {
+  expect(read({ name }).name).toBeNull();
+});
+
 test("names in Hindi and Tamil stay whole, and signs that nobody sees go", () => {
   expect(read({ name: "लक्ष्\u200dमी" }).name).toBe("लक्ष्\u200dमी");
   expect(read({ name: "பிரியா" }).name).toBe("பிரியா");
