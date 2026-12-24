@@ -149,7 +149,7 @@ Build PlugReply in 10 phases, each ending in something you can click and test, a
 
 **Build**
 
-- Look settings with live preview: colour, logo (to R2), bot name, welcome message, 3 suggested questions, corner. Saved settings reach the widget within 60 seconds (short cache on the widget config).
+- Look settings with live preview: colour, logo (to Supabase Storage), bot name, welcome message, 3 suggested questions, corner. Saved settings reach the widget within 60 seconds (short cache on the widget config).
 - Chats list, newest first, with search, filters (has a lead, handed over, couldn’t answer) and the source page under each answer. Realtime updates via Supabase Realtime.
 - Lead form in the chat (start, after a few messages, or only when stuck), consent line, Indian phone check, leads list and CSV download.
 - A daily cleanup job that deletes chats older than the plan’s history limit.

@@ -12,7 +12,7 @@ The domain isn’t bought yet, so these assume `plugreply.com`. Until it is, dev
 | --- | --- | --- |
 | `plugreply.com` | Landing page, pricing, legal pages, owner dashboard under `/app`, server routes under `/api` (including the Dodo webhook) | `apps/dashboard` |
 | `chat.plugreply.com` | The widget loader (`/v1/loader.js`), the chat window page (`/w/:publicKey`), the chat API (`/api/v1/...`) | `workers/chat-api` + `apps/widget` build output |
-| `files.plugreply.com` | Public R2 bucket: bot logos only | R2 bucket `plugreply-public` |
+| `files.plugreply.com` | Bot logos only. They are kept in Supabase Storage; whether they get this address is planned with the logo | Not built yet |
 | (none) | Queue consumer and scheduled jobs | `workers/learn` |
 
 Visitor traffic lives on a different host from the owner dashboard on purpose: a bug in the chat window can’t read owner sign-in cookies, and a business can block or allow one host cleanly.
@@ -28,7 +28,7 @@ Visitor traffic lives on a different host from the owner dashboard on purpose: a
 | Learning worker (`workers/learn`) | Cloudflare Worker: Queue consumer plus Cron Triggers | Business websites (fetch), Supabase Storage, Workers AI, Supabase with the secret key, email provider | Supabase secret key, email API key |
 | Database | Supabase Postgres + pgvector, Auth, Realtime | Nobody calls out from it | n/a |
 | AI | Workers AI: Gemma 4 26B-A4B (`@cf/google/gemma-4-26b-a4b-it`) for answers (to confirm, see Open), `@cf/baai/bge-m3` for embeddings, `toMarkdown` for pages and PDFs | n/a | n/a |
-| Files | Supabase Storage: `private-files` (PDFs). Logos and backups: R2 or Supabase, decided in phases 4 and 6 | n/a | n/a |
+| Files | Supabase Storage: `private-files` (PDFs), and the logos (phase 4, not built yet). Backups: R2 or Supabase, decided in phase 6 | n/a | n/a |
 | Email | A free sending tier, Resend suggested (open) | n/a | n/a |
 | Payments | Dodo Payments: checkout, customer portal, webhooks | Dashboard webhook route | n/a |
 
@@ -193,7 +193,7 @@ Limits checked on 21 to 22 December 2026 unless marked.
 | Supabase | 500 MB database, 50,000 monthly users, pauses after a week idle, no backups | About 30 to 50 businesses | Supabase Pro, $25 a month |
 | Supabase email | 2 emails an hour, team addresses only | Not usable for real owners | Custom SMTP from day one |
 | Supabase Storage | 1 GB stored, 50 MB a file | About 100 PDFs of 10 MB that wait or failed. A learned one keeps no file | Supabase Pro |
-| R2 | 10 GB stored (R&D doc) | Encrypted dumps, maybe logos | Pay per GB |
+| R2 | 10 GB stored (R&D doc) | Encrypted dumps, if they go there (decided in phase 6) | Pay per GB |
 | Resend | 100 emails a day, 3,000 a month | Sign-in links plus alerts | Paid tier or a second provider |
 | Turnstile | Free (R&D doc) | One check per chat | n/a |
 
