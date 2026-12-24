@@ -119,6 +119,18 @@ test("the button's own words are part of its label", async () => {
   expect(button().querySelector("b")).toBeNull();
 });
 
+test.each([
+  ["dark", "dark"],
+  ["light", "light"],
+  ["auto", "auto"],
+  [undefined, "auto"], // a config from before, still kept at the edge
+  ["black", "auto"],
+])("the owner's choice %s makes the button %s", async (theme, seen) => {
+  get.mockImplementation(async () => Response.json({ ...config, look: { ...config.look, theme } }));
+  await load();
+  expect((hosts()[0] as HTMLElement).dataset.chatTheme).toBe(seen);
+});
+
 test("loaded twice, there is one button", async () => {
   await load();
   await load();
@@ -359,6 +371,12 @@ test("the button has its styles, also in browsers that can't share a style sheet
   vi.stubGlobal("CSSStyleSheet", undefined);
   await load();
   expect(root?.querySelector("style")?.textContent).toContain("button{position:fixed;");
+  // The element says which one it is, and "auto" leaves it to the phone.
+  const css = root?.querySelector("style")?.textContent;
+  expect(css).toContain(":host([data-chat-theme=dark]){--pr-paper:#263241;");
+  expect(css).toContain(
+    "@media (prefers-color-scheme:dark){:host([data-chat-theme=auto]){--pr-paper:#263241;",
+  );
 });
 
 test("data-open never covers a phone, and doesn't come again after the visitor closed it", async () => {
