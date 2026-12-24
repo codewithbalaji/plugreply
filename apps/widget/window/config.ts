@@ -1,4 +1,4 @@
-import { cut, safeColor, safeTheme } from "@plugreply/shared/color";
+import { type ChatDesign, cut, safeColor, safeDesign, safeTheme } from "@plugreply/shared/color";
 import { words } from "@plugreply/shared/i18n/en";
 import { limits } from "@plugreply/shared/limits";
 import { firstLetters } from "./letters";
@@ -10,6 +10,7 @@ export type Look = {
   letters: string;
   color: string;
   theme: "auto" | "light" | "dark";
+  design: ChatDesign;
   welcome: string;
   questions: string[];
   poweredBy: boolean;
@@ -48,6 +49,7 @@ export function readInit(data: unknown, origin: string): Init | null {
       letters: firstLetters(text(config.storeName, limits.storeName)) || firstLetters(name),
       color: safeColor(look.color),
       theme: safeTheme(look.theme),
+      design: safeDesign(look.design),
       welcome: text(config.welcome, limits.welcome) || words.welcome,
       questions: questions
         .slice(0, limits.suggestions)

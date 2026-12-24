@@ -56,6 +56,7 @@ function start(root: HTMLElement) {
     if (tryOut || !look) look = init.look;
     paint();
     if (init.open) opens++;
+    page.dataset.design = look.design;
     page.style.setProperty("--bot", look.color);
     page.style.setProperty("--on-bot", textOn(look.color));
     const first = !chat;

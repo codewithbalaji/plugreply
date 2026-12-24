@@ -1,4 +1,4 @@
-import { cut, safeColor, safeTheme, textOn } from "@plugreply/shared/color";
+import { cut, safeColor, safeDesign, safeTheme, textOn } from "@plugreply/shared/color";
 import { words } from "@plugreply/shared/i18n/en";
 import { limits } from "@plugreply/shared/limits";
 import type { BotConfig } from "@plugreply/shared/schemas/chat";
@@ -44,6 +44,7 @@ function addButton(chat: string, key: string, tag: DOMStringMap, config: BotConf
   host.style.setProperty("--back", color);
   host.style.setProperty("--text", textOn(color));
   host.dataset.chatTheme = safeTheme(config.look.theme);
+  host.dataset.chatDesign = safeDesign(config.look.design);
 
   const root = host.attachShadow({ mode: "closed" });
   try {

@@ -1,7 +1,16 @@
 import { readFileSync } from "node:fs";
-import { cut, readyColor, safeColor, safeTheme, textOn } from "@plugreply/shared/color";
+import {
+  chatDesigns,
+  cut,
+  readyColor,
+  safeColor,
+  safeDesign,
+  safeTheme,
+  textOn,
+} from "@plugreply/shared/color";
 import { defaultLook, lookColors } from "@plugreply/shared/schemas/bot-settings";
-import { expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
+import { style } from "./loader/style";
 
 const light = (color: string) => {
   const [r = 0, g = 0, b = 0] = [1, 3, 5].map((i) => {
@@ -51,6 +60,150 @@ test("what stands on the header can be read on every colour: the name, the line 
     }
   }
 });
+
+/** The rules of a style sheet, each selector by itself. */
+function rulesOf(css: string) {
+  const blocks = css.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{([^{}]*)\}/g);
+  return [...blocks].flatMap(([, selectors = "", body = ""]) => {
+    const values = body.split(";").flatMap((line): [string, string][] => {
+      const at = line.indexOf(":");
+      return at < 0 ? [] : [[line.slice(0, at).trim(), line.slice(at + 1).trim()]];
+    });
+    return selectors.split(",").map((selector) => ({ selector: selector.trim(), values }));
+  });
+}
+type Rules = ReturnType<typeof rulesOf>;
+/** What the last of these rules says about one of these names. */
+const last = (rules: Rules, selector: string, ...names: string[]) =>
+  rules
+    .filter((rule) => rule.selector === selector)
+    .flatMap(({ values }) => values.filter(([name]) => names.includes(name)))
+    .at(-1)?.[1];
+
+const file = (path: string) => rulesOf(readFileSync(`${import.meta.dirname}/${path}`, "utf8"));
+const windowRules = file("window/window.css");
+const tokens = file("../../design/system/tokens.css");
+const buttonRules = rulesOf(style);
+
+/** The worst contrast of two values like var(--ink), over every colour of an owner when one of them needs it. */
+function worst(one: string, other: string, token: (name: string) => string | undefined) {
+  const owner = `${one}${other}`.match(/--(on-)?bot|--back|--text/) ? colors : [readyColor];
+  return Math.min(
+    ...owner.map((color) => {
+      const real = (value: string) => {
+        const name = /var\((--[a-z-]+)\)/.exec(value)?.[1] ?? value;
+        if (name === "--bot" || name === "--back") return color;
+        if (name === "--on-bot" || name === "--text") return textOn(color);
+        const hex = token(name);
+        if (!hex) throw new Error(`What is ${value}?`);
+        return hex.length === 4 ? hex.replace(/[0-9a-f]/gi, "$&$&") : hex;
+      };
+      return contrast(real(one), real(other));
+    }),
+  );
+}
+
+/** Each text and icon of the window, then what is around it, from the inside to the outside. */
+const texts = [
+  ["h1", "header", "main"],
+  [".status", "header", "main"],
+  [".close", "header", "main"],
+  [".mark", "header", "main"],
+  [".welcome", ".bot", ".log", "main"],
+  [".bot", ".log", "main"],
+  ["a", ".bot", ".log", "main"],
+  [".visitor", ".log", "main"],
+  [".log > time", ".log", "main"],
+  [".sources", ".log", "main"],
+  ["a", ".sources", ".log", "main"],
+  [".pill", ".log", "main"],
+  [".pill.whatsapp", ".pill", ".log", "main"],
+  [".problem", ".log", "main"],
+  ["textarea", "form", "main"],
+  ["textarea::placeholder", "textarea", "form", "main"],
+  [".send", "form", "main"],
+  [".send:disabled", ".send", "form", "main"],
+  [".count", "main"],
+  [".count.over", ".count", "main"],
+  ["footer", "main"],
+];
+
+describe.each(chatDesigns)("%s, with every colour", (design) => {
+  /** What the design says about a part, or else what all of them have. */
+  const value = (part: string, ...names: string[]) =>
+    last(windowRules, `[data-design="${design}"] ${part}`, ...names) ??
+    last(windowRules, part, ...names);
+  const first = (parts: string[], ...names: string[]) =>
+    parts
+      .map((part) => value(part, ...names))
+      .find((found) => found && !["none", "inherit"].includes(found)) ?? "";
+  const back = (parts: string[]) => first(parts, "background");
+
+  test.each(["light", "dark"])("in %s all text can be read, and controls can be found", (theme) => {
+    const token = (name: string) => last(tokens, `[data-theme="${theme}"]`, name);
+    for (const parts of texts) {
+      const [text = "", ...around] = parts;
+      for (const part of parts) {
+        const isThere = windowRules.some(({ selector }) => selector.endsWith(part));
+        expect(isThere, part).toBe(true);
+      }
+      expect(value(text, "opacity") ?? "1", text).toBe("1");
+      const seen = worst(first(parts, "color"), back(parts), token);
+      expect(seen, `${text} on ${around}`).toBeGreaterThanOrEqual(4.5);
+    }
+    const form = ["form", "main"];
+    const controls: [string, string, string][] = [
+      ["the box's edge", first(["textarea"], "border", "border-color"), back(form)],
+      ["the ring in the header", first([".close:focus-visible"], "box-shadow"), back(["header"])],
+    ];
+    // There the owner's colour lies on the paper, and can be nearly the same.
+    if (design === "clean" || design === "bold") {
+      const edge = first([".send"], "border", "border-color");
+      controls.push(["the edge of Send", edge, back(form)]);
+    }
+    for (const [what, one, other] of controls) {
+      expect(worst(one, other, token), what).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  test.each(["light", "dark"])("in %s the button on a website can be found", (theme) => {
+    const host = theme === "dark" ? ":host([data-chat-theme=dark])" : ":host";
+    const token = (name: string) => last(buttonRules, host, name);
+    for (const [ours, theirs] of [
+      ["--pr-paper", "--surface"],
+      ["--pr-ink", "--ink"],
+      ["--pr-line", "--border"],
+      ["--pr-strong", "--border-strong"],
+    ] as const) {
+      const [short = "", long] = [token(ours), last(tokens, `[data-theme="${theme}"]`, theirs)];
+      expect(short.length === 4 ? short.replace(/[0-9a-f]/g, "$&$&") : short).toBe(
+        long?.toLowerCase(),
+      );
+    }
+    const own = (name: string) =>
+      last(buttonRules, `:host([data-chat-design=${design}]) button`, name) ??
+      last(buttonRules, "button", name) ??
+      "";
+    // The icon and the words, and the ring of the keyboard, which has their colour.
+    expect(worst(own("color"), own("background"), token)).toBeGreaterThanOrEqual(4.5);
+    expect(last(buttonRules, "button:focus-visible", "outline")).toBe("3px solid currentColor");
+    // Its edge, where the button has the colour of the paper or a line of its own.
+    if (design === "clean") {
+      expect(worst(own("box-shadow"), own("background"), token)).toBeGreaterThanOrEqual(3);
+    }
+    if (design === "bold") {
+      // One dark line and one light: one of them can be seen on every website.
+      expect(worst(own("border"), own("box-shadow"), token)).toBeGreaterThanOrEqual(3);
+    }
+  });
+});
+
+test.each([undefined, null, 4, "", "Bold", "bold;", ["bold"], {}])(
+  "the design %j is Classic",
+  (design) => {
+    expect(safeDesign(design)).toBe("classic");
+  },
+);
 
 test.each([undefined, null, 5, "black", "Dark", {}])("the theme %s is like the phone", (theme) => {
   expect(safeTheme(theme)).toBe("auto");
