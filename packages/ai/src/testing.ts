@@ -59,12 +59,13 @@ const wordsIn = (text: string) =>
 /** The line of the business information that shares most words with the question, or NO_ANSWER. */
 function answerFrom(system: string, question: string): string {
   // The block of packages/shared/src/prompt.ts. The rules name it once too, so the last one counts.
-  const block = system.slice(system.lastIndexOf("<business_info>\n") + 16);
+  const start = system.lastIndexOf("<business_info>\n") + 16;
+  const block = system.slice(start, system.lastIndexOf("</business_info>"));
   const asked = wordsIn(question);
   let best = "NO_ANSWER";
   let most = 0;
   for (const line of block.split("\n")) {
-    if (/^(?:Page: |<\/)/.test(line)) continue;
+    if (line.startsWith("Page: ")) continue;
     const shared = [...wordsIn(line)].filter((word) => asked.has(word)).length;
     if (shared > most) [best, most] = [line, shared];
   }
