@@ -141,14 +141,14 @@ Build PlugReply in 10 phases, each ending in something you can click and test, a
 
 **Features:** #4 make it yours, #6 chats, #7 leads.
 
-**First piece: the look** (Balaji, 24 Dec 2026). The chat window comes closer to the design ([ChatWindow](../design/system/components/ChatWindow/README.md), [ChatLauncher](../design/system/components/ChatLauncher/README.md)), and owners choose its colour and look themselves. Missing today against the design:
+**First piece: the look** (Balaji, 24 Dec 2026). [The plan](../plans/phase-4-look.md) was approved the same day. The chat window comes closer to the design ([ChatWindow](../design/system/components/ChatWindow/README.md), [ChatLauncher](../design/system/components/ChatLauncher/README.md)), and owners choose its colour and look themselves. Missing today against the design:
 
 - the business’s logo or initials in the header
 - “Replies instantly” under the name
 - the time under a message
 - a screen where the owner fills in the suggested questions
 
-**A wish that needs a decision:** the owner chooses light or dark for the chat window. Today it follows the visitor’s phone or computer ([01-product.md](01-product.md)). Balaji decides with the plan for this piece.
+**Decided with the plan:** the owner chooses light or dark for the chat window, and one of four designs ([decisions](decisions/product.md)). Until that is built, it follows the visitor’s phone or computer ([01-product.md](01-product.md)).
 
 **Build**
 

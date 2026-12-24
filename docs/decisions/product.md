@@ -30,3 +30,9 @@ Who it is for, what it does, and the words we use.
 | 23 Dec 2026 | When the bot doesn’t know: the owner’s words, and WhatsApp and email buttons if the owner filled them in. The sign-in email is never shown by itself | Balaji, with the phase 3 plan |
 | 23 Dec 2026 | A bot on Free understands Hindi and Tamil but answers in English. Starter and Growth answer in the visitor’s language | Balaji, with the phase 3 plan |
 | 23 Dec 2026 | The steps for the developer are sent from the owner’s own WhatsApp or email, not by us, so nobody can use us to send spam | Balaji, with the phase 3 plan |
+| 24 Dec 2026 | The owner picks one of four chat designs: Classic, Clean, Friendly or Bold. Ready-made is Classic, and all four are on every plan. Owners can’t put in styles of their own: that could hide our notes or trick visitors | Balaji, with the plan for the look |
+| 24 Dec 2026 | The owner chooses light or dark for the chat: “Same as the visitor’s phone”, “Light” or “Dark”. Ready-made is “Same as the visitor’s phone” | Balaji, with the plan for the look |
+| 24 Dec 2026 | The owner picks from 8 ready colours, or “My own colour”. We don’t take the colour from the website’s logo for now: tapping one takes 2 seconds | Balaji, with the plan for the look |
+| 24 Dec 2026 | “Replies instantly” always stands under the name in the chat. It goes away when the chat has a problem | Balaji, with the plan for the look |
+| 24 Dec 2026 | The logo comes last, as its own pull request, because it needs a new public file store. Until then the first letters of the business stand there | Balaji, with the plan for the look |
+| 24 Dec 2026 | The small tip next to the chat button (“Need help choosing? Ask me”) is not built now: it can annoy visitors, and the button can already carry a short text | Balaji, with the plan for the look |
