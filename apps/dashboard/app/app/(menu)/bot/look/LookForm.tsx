@@ -6,6 +6,7 @@ import { Radio } from "@plugreply/ui/radio";
 import { TextArea, TextInput } from "@plugreply/ui/text-input";
 import { useRouter } from "next/navigation";
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import { LogoPicker } from "../../../../../components/LogoPicker";
 import { useOwner } from "../../../../../components/Owner";
 import { left } from "../knows/AnswerBox";
 import { DesignPicture } from "./DesignPicture";
@@ -127,6 +128,8 @@ export function LookForm({ row, showPoweredBy, note, next }: Props) {
   const [errors, setErrors] = useState<Record<string, string | undefined>>({});
   const [state, setState] = useState<"typing" | "saving" | "saved" | "failed">("typing");
   const [isChanged, setIsChanged] = useState(false);
+  /** A logo is on its way. Save waits for it, or it would save without the logo. */
+  const [isSending, setIsSending] = useState(false);
   /** What somebody else saved after this form opened. */
   const [theirs, setTheirs] = useState<Row>();
   /** What may be in the database: first the row as it was seen there, then what was sent from here (saveLook). */
@@ -305,18 +308,29 @@ export function LookForm({ row, showPoweredBy, note, next }: Props) {
             </Choices>
 
             {!next && (
-              <TextInput
-                label="Business name"
-                name="storeName"
-                autoComplete="off"
-                value={typed.storeName}
-                onChange={(event) => change("storeName", { storeName: event.target.value })}
-                hint={
-                  left(typed.storeName, limits.storeName, 15) ??
-                  "The chat shows its first letters. Our emails to you use it too."
-                }
-                error={errors.storeName}
-              />
+              <>
+                <LogoPicker
+                  botId={bot?.id ?? ""}
+                  logoUrl={typed.logoUrl}
+                  storeName={typed.storeName}
+                  name={typed.name}
+                  color={preview.color}
+                  onChange={(logoUrl) => change("logoUrl", { logoUrl })}
+                  onSending={setIsSending}
+                />
+                <TextInput
+                  label="Business name"
+                  name="storeName"
+                  autoComplete="off"
+                  value={typed.storeName}
+                  onChange={(event) => change("storeName", { storeName: event.target.value })}
+                  hint={
+                    left(typed.storeName, limits.storeName, 15) ??
+                    "The chat shows its first letters when there is no logo. Our emails to you use it too."
+                  }
+                  error={errors.storeName}
+                />
+              </>
             )}
 
             <TextInput
@@ -441,8 +455,14 @@ export function LookForm({ row, showPoweredBy, note, next }: Props) {
               <p role="status">
                 {state === "saved" && !next && "Saved. Your website shows it within a minute."}
               </p>
-              <Button ref={saveButton} type="submit" className="scroll-mb-20">
-                {isBusy ? "Saving…" : next ? "Next: add to your website" : "Save"}
+              <Button ref={saveButton} type="submit" disabled={isSending} className="scroll-mb-20">
+                {isSending
+                  ? "Waiting for your logo…"
+                  : isBusy
+                    ? "Saving…"
+                    : next
+                      ? "Next: add to your website"
+                      : "Save"}
               </Button>
             </div>
           </fieldset>

@@ -50,6 +50,12 @@ test("a page of ours can show the chat window and the human check, and no other 
   ]);
 });
 
+test("pictures come from our own site, and logos from the chat server", () => {
+  expect(secure(page("")).headers.get("Content-Security-Policy")).toContain(
+    "; img-src 'self' https://chat.test/logo/;",
+  );
+});
+
 test("other answers keep their body, status and cookies", async () => {
   const response = secure(
     Response.json({ ok: true }, { status: 409, headers: { "Set-Cookie": "a=1", ETag: '"2"' } }),

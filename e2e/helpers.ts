@@ -219,8 +219,14 @@ export async function direct(
 }
 
 /** Whether this owner's own sign-in is enough to open, write or delete a file. It never is. */
-export async function reachesFile(page: Page, method: string, key: string, body?: Buffer) {
-  const response = await fetch(`${supabase}/storage/v1/object/private-files/${key}`, {
+export async function reachesFile(
+  page: Page,
+  method: string,
+  key: string,
+  body?: Buffer,
+  bucket = "private-files",
+) {
+  const response = await fetch(`${supabase}/storage/v1/object/${bucket}/${key}`, {
     method,
     headers: { ...(await signedIn(page)), ...(body && { "Content-Type": "application/pdf" }) },
     body: body && new Uint8Array(body),

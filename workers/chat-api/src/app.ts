@@ -9,7 +9,9 @@ import {
   startConversation,
 } from "@plugreply/db/functions";
 import { type ApiError, AppError, errorResponse } from "@plugreply/shared/errors";
+import { openLogo } from "@plugreply/shared/files";
 import { limits } from "@plugreply/shared/limits";
+import { safeLogo } from "@plugreply/shared/logo";
 import { readLook, readRules } from "@plugreply/shared/schemas/bot-settings";
 import {
   type BotConfig,
@@ -65,6 +67,14 @@ async function savedAnswer(place: string): Promise<Saved | undefined> {
     return;
   }
 }
+
+const logoHeaders = {
+  "Content-Type": "image/png",
+  "X-Content-Type-Options": "nosniff",
+  "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'; sandbox",
+  // A name is never used for another picture.
+  "Cache-Control": "public, max-age=31536000, immutable",
+};
 
 /** After the answer is sent. When it fails, only the log knows. */
 function later(c: Context<App>, name: string, work: Promise<unknown>) {
@@ -215,6 +225,30 @@ export function createApp(env: Settings) {
       Vary: "Origin",
       "Cache-Control": `public, max-age=${Math.max(0, Math.floor((at + fresh - Date.now()) / 1000))}`,
     });
+  });
+
+  app.get("/logo/:bot/:file", async (c) => {
+    // As it was sent, not decoded. Only an exact path goes on: what follows /logo/ names a file in the store.
+    const path = safeLogo(new URL(c.req.url).pathname);
+    if (!path) return c.notFound();
+
+    // Cloudflare keeps a copy, so the store is asked once for each of its places, not for every visitor.
+    const place = `${env.CHAT_URL}${path}`;
+    let logo = await caches.default.match(place).catch(() => undefined);
+    if (logo) c.var.log.outcome = "saved";
+    else {
+      await checkSpeed(c.env, "requestsPerIp", ipKey(visitorIp(c)));
+      const file = await openLogo(env.SUPABASE_URL, env.SUPABASE_SECRET_KEY, path);
+      // A missing one is remembered too, for a minute.
+      logo = file
+        ? new Response(file, { headers: logoHeaders })
+        : new Response(null, { status: 404, headers: { "Cache-Control": "public, max-age=60" } });
+      later(c, "save_logo", caches.default.put(place, logo.clone()));
+    }
+    if (logo.ok) return c.body(logo.body as ReadableStream, 200, logoHeaders);
+    const missing = await c.notFound();
+    missing.headers.set("Cache-Control", "public, max-age=60");
+    return missing;
   });
 
   app.get("/w/:publicKey", async (c) => {

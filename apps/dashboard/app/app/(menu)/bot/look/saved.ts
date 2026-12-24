@@ -3,8 +3,8 @@ import { botNameFor, startNames } from "../../../../../lib/names";
 import { supabase } from "../../../../../lib/supabase";
 import type { TryConfig } from "../try/TryChat";
 
-/** What this screen shows. The logo comes later, and saving here leaves it and whatever else is saved as it is. */
-export const shownLook = botLook.omit({ logoUrl: true }).extend(botNames);
+/** What this screen shows. Saving here leaves whatever else is saved as it is. */
+export const shownLook = botLook.extend(botNames);
 export type ShownLook = ReturnType<typeof shownLook.parse>;
 
 /** What setup shows of it. */
@@ -15,8 +15,7 @@ const columns = "name, store_name, look, website_url";
 export type Row = { name: string; store_name: string; look: unknown; website_url: string };
 
 export function shown({ name, store_name: storeName, look }: Row): ShownLook {
-  const { logoUrl: _, ...rest } = readLook(look);
-  return { ...rest, name, storeName };
+  return { ...readLook(look), name, storeName };
 }
 
 /** The bot's row, and what the chat window in the dashboard needs besides. */
@@ -48,7 +47,7 @@ export async function loadLook(botId: string) {
 export function tryConfig(look: ShownLook, showPoweredBy: boolean): TryConfig {
   const { name, storeName, welcome, suggestions, ...rest } = look;
   const words = { name, storeName, welcome, suggestedQuestions: suggestions };
-  return { ...words, look: { ...rest, logoUrl: null }, showPoweredBy };
+  return { ...words, look: rest, showPoweredBy };
 }
 
 /** The same text for the same names and look. The database gives the fields of a look in an order of its own. */

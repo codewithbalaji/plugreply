@@ -70,8 +70,12 @@ function Contact({ whatsapp, email }: ContactLinks) {
   );
 }
 
-/** The first letters of the business, or the chat icon. What is wider than the mark gets smaller, never cut. */
-function Mark({ letters }: { letters: string }) {
+/**
+ * The logo. Until it is there, or when it can't come, the first letters of the business, or the chat icon. Letters
+ * wider than the mark get smaller, never cut.
+ */
+function Mark({ letters, logo }: { letters: string; logo: string | null }) {
+  const [loaded, setLoaded] = useState<string | null>(null);
   const inside = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
     const span = inside.current as HTMLSpanElement;
@@ -84,10 +88,11 @@ function Mark({ letters }: { letters: string }) {
     return () => seen.disconnect();
   }, []);
   return (
-    <span class="mark" aria-hidden="true">
+    <span class={logo && loaded === logo ? "mark logo" : "mark"} aria-hidden="true">
       <span ref={inside}>
         {letters || <Icon path="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1 1 21 12z" />}
       </span>
+      {logo && <img key={logo} src={logo} alt="" onLoad={() => setLoaded(logo)} />}
     </span>
   );
 }
@@ -182,7 +187,7 @@ export function App({ look, chat, ownHost, offline, opens, close, humanBox }: Pr
   return (
     <main>
       <header>
-        <Mark letters={look.letters} />
+        <Mark letters={look.letters} logo={look.logo} />
         <div class="title">
           <h1 ref={title} tabIndex={-1}>
             {look.name}

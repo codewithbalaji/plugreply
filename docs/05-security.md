@@ -121,7 +121,8 @@ The crawler fetches addresses an owner typed, so it must not become a way to rea
 - We keep the text of a PDF, not the file: it is deleted as soon as the text is saved, or when we know that we can’t read it. A file stays only while the bot is reading it, or while Try again can help. The screen says so, and the privacy policy must say the same.
 - The browser sends a PDF to a signed address for that one name. It works for 2 hours, takes one file and never replaces one. It can’t be taken back, so a deleted file is deleted again later (`removed_files` in docs/03). One account can start or try again only so many PDFs a day (`use_pdf`), or it could fill the space that all businesses share. The security header already lets the browser talk to our Supabase project, and to nothing else.
 - Names of files and what is in them never go in a log or an error, only the `sourceId` and a code.
-- Logos: public bucket, PNG, JPEG or WebP only, 1 MB, re-encoded or at least checked by magic bytes; SVG refused. Served with `Content-Type` from the checked type and `X-Content-Type-Options: nosniff`.
+- Logos: the owner’s browser draws the picture into a small PNG, so what else was in the file (a photo’s place) never reaches us. The server accepts only such a PNG, by its bytes: at most 128 × 128 and 100 KB, nothing cut off and nothing behind it. SVG is refused. The bucket `logos` is closed like the one for PDFs. Visitors get a logo only from the chat server, by an exact path, with `Content-Type: image/png`, `nosniff` and a CSP that allows nothing. Owners can write `bots.look` by hand, so the path is checked when it is read, and again in the window.
+- Deleting a bot, once it is built, must delete its folder in `logos` too.
 - Deleting a source deletes its file and chunks.
 
 ## Payments
@@ -150,7 +151,7 @@ The crawler fetches addresses an owner typed, so it must not become a way to rea
 
 ## HTTP headers
 
-Dashboard (`plugreply.com`): `Content-Security-Policy` with `default-src 'self'`, the Supabase host in `connect-src` (`https` and `wss`, for live updates), Turnstile in `script-src` and `frame-src`, the chat window’s address in `frame-src` (`https://chat.../w/`, for “Try your bot”, and nothing else of that host), `frame-ancestors 'none'`; `Strict-Transport-Security: max-age=31536000; includeSubDomains`; `X-Content-Type-Options: nosniff`; `Referrer-Policy: strict-origin-when-cross-origin`; `Permissions-Policy` turning off camera, microphone and location. Chat window: see API spec.
+Dashboard (`plugreply.com`): `Content-Security-Policy` with `default-src 'self'`, the Supabase host in `connect-src` (`https` and `wss`, for live updates), Turnstile in `script-src` and `frame-src`, the chat window’s address in `frame-src` (`https://chat.../w/`, for “Try your bot”, and nothing else of that host), pictures from our own site and from `https://chat.../logo/`, `frame-ancestors 'none'`; `Strict-Transport-Security: max-age=31536000; includeSubDomains`; `X-Content-Type-Options: nosniff`; `Referrer-Policy: strict-origin-when-cross-origin`; `Permissions-Policy` turning off camera, microphone and location. Chat window: see API spec.
 
 How it is done: `apps/dashboard/worker/` sits in front of Next.js and adds these headers to every answer; files get theirs from `public/_headers`. Next.js puts small inline scripts in its pages, so each inline script gets a one-time code (nonce) that is also in the header, and pages stay ready-made. Two rules follow:
 

@@ -1,6 +1,7 @@
 import * as z from "zod"; // this way the build leaves out zod's translations, half of the chat worker
 import { chatDesigns } from "../color";
 import { limits } from "../limits";
+import { logoPath } from "../logo";
 
 const text = (max: number) =>
   z.string().trim().min(1, "Type something.").max(max, `Use ${max} letters or fewer.`);
@@ -8,8 +9,8 @@ const text = (max: number) =>
 /** bots.look, checked before it is saved. Read a saved one with readLook. */
 export const botLook = z.object({
   color: z.string().regex(/^#[0-9a-f]{6}$/i, "Choose a colour."),
-  /** The logo comes in phase 4. Until then there is no address that could be right. */
-  logoUrl: z.null(),
+  /** Its path on the chat server. Null: the first letters of the business. */
+  logoUrl: z.string().regex(logoPath).nullable(),
   welcome: text(limits.welcome),
   suggestions: z.array(text(limits.suggestion)).max(limits.suggestions),
   position: z.enum(["right", "left"]),

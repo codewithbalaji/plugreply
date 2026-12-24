@@ -1,13 +1,16 @@
 import { type ChatDesign, cut, safeColor, safeDesign, safeTheme } from "@plugreply/shared/color";
 import { words } from "@plugreply/shared/i18n/en";
+import { firstLetters } from "@plugreply/shared/letters";
 import { limits } from "@plugreply/shared/limits";
-import { firstLetters } from "./letters";
+import { safeLogo } from "@plugreply/shared/logo";
 
 /** What the window needs from the bot's config. */
 export type Look = {
   name: string;
   /** The first letters of the business, or "". */
   letters: string;
+  /** The logo's path on our server. */
+  logo: string | null;
   color: string;
   theme: "auto" | "light" | "dark";
   design: ChatDesign;
@@ -47,6 +50,7 @@ export function readInit(data: unknown, origin: string): Init | null {
     look: {
       name,
       letters: firstLetters(text(config.storeName, limits.storeName)) || firstLetters(name),
+      logo: safeLogo(look.logoUrl),
       color: safeColor(look.color),
       theme: safeTheme(look.theme),
       design: safeDesign(look.design),

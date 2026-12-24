@@ -64,6 +64,7 @@ header > * + * {
 }
 /* Never see-through: only these two colours together can be read, whatever the owner chose. */
 .mark {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -79,6 +80,25 @@ header > * + * {
 .mark > span {
   display: flex;
   flex: none;
+}
+/* The whole logo, never cut: so far from the edge, the round corners don't touch it. */
+.mark img {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+  visibility: hidden;
+}
+.mark.logo {
+  border-radius: var(--radius-sm);
+}
+.mark.logo > span {
+  visibility: hidden;
+}
+.mark.logo img {
+  visibility: visible;
 }
 .title {
   flex: 1;
@@ -339,6 +359,10 @@ footer {
   border-bottom: 1px solid var(--border);
   background: var(--surface);
   color: var(--ink);
+}
+/* White in every design and in the dark too: most logos are drawn for white, and many are see-through. */
+[data-design] .mark.logo {
+  background: #fff;
 }
 /* A mark in nearly the colour of the paper still has an edge. */
 [data-design="clean"] .mark,

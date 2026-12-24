@@ -953,6 +953,71 @@ test("a try-out shows a look that isn't saved yet, and the chat, the cursor and 
   expect(session).toHaveBeenCalledOnce();
 });
 
+const logo = `/logo/${chatId}/${chatId}.png`;
+const logo2 = logo.replace("1.png", "2.png");
+const withLogo = (logoUrl: unknown, design = "classic") => ({
+  ...config,
+  look: { color: "#FFE600", design, logoUrl },
+});
+const round = () => document.querySelector(".mark") as HTMLElement;
+const picture = () => document.querySelector("img") as HTMLImageElement;
+
+test.each(["classic", "clean", "friendly", "bold"])(
+  "%s: the letters stand there until the logo is loaded, and a screen reader hears neither",
+  async (design) => {
+    await open(init({ config: withLogo(logo, design) }));
+    expect(round().className).toBe("mark");
+    expect(round().textContent).toBe("PS");
+    expect(round().getAttribute("aria-hidden")).toBe("true");
+    expect(picture().getAttribute("src")).toBe(logo);
+    expect(picture().alt).toBe("");
+    fireEvent.load(picture());
+    await waitFor(() => expect(round().className).toBe("mark logo"));
+  },
+);
+
+test("a logo that can't load leaves the letters, and nothing broken", async () => {
+  await open(init({ config: withLogo(logo) }));
+  fireEvent.error(picture());
+  expect(round().className).toBe("mark");
+  expect(round().textContent).toBe("PS");
+});
+
+test("in a try-out a new logo takes the place of the old one, and without one the letters are back", async () => {
+  await load("true");
+  await say(init({ config: withLogo(logo) }));
+  fireEvent.load(picture());
+  await waitFor(() => expect(round().className).toBe("mark logo"));
+
+  await say(init({ config: withLogo(logo2) }));
+  expect(document.querySelectorAll("img")).toHaveLength(1);
+  expect(picture().getAttribute("src")).toBe(logo2);
+  expect(round().className).toBe("mark"); // the new one isn't there yet
+  fireEvent.load(picture());
+  await waitFor(() => expect(round().className).toBe("mark logo"));
+
+  await say(init({ config: withLogo(null) }));
+  expect(picture()).toBeNull();
+  expect(round().className).toBe("mark");
+  expect(round().textContent).toBe("PS");
+});
+
+test.each([
+  `https://evil.example${logo}`,
+  `//evil.example${logo}`,
+  `${logo}?x`,
+  logo.replace("png", "svg"),
+  "/logo/../api/v1/health",
+  "javascript:alert(1)",
+  "data:image/png;base64,AAAA",
+  [logo],
+  { toString: () => logo },
+])("%j from the page is no logo", async (hostile) => {
+  await open(init({ config: withLogo(hostile) }));
+  expect(picture()).toBeNull();
+  expect(round().textContent).toBe("PS");
+});
+
 test("each value of a look that isn't saved yet is checked too", async () => {
   await load("true");
   await say(init({ open: false }));

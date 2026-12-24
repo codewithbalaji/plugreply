@@ -30,7 +30,7 @@ All free. Each signs up with the PlugReply business email, kept separate from an
 | Shopify Partners | A free development store for tests | Phase 6 |
 | Domain registrar | `plugreply.com` (costs money: open) | Before the beta (phase 6), because email to real owners needs it |
 
-PDFs go in Supabase Storage (1 GB free), because R2 needs a checkout to switch on. The code reaches files only through `packages/shared/src/files.ts`, so switching is that file and `apps/dashboard/lib/upload.ts`, which sends one from the browser.
+PDFs and logos go in Supabase Storage (1 GB free), because R2 needs a checkout to switch on. The code reaches files only through `packages/shared/src/files.ts`, so switching is that file and `apps/dashboard/lib/upload.ts`, which sends one from the browser.
 
 ## Configuration
 
@@ -85,9 +85,16 @@ It also puts messages in the queue `learn-pages-dev`, for the email “Your bot 
 
 The deploy passes in `VERSION`, `SUPABASE_URL` and `TURNSTILE_SITE_KEY`. `APP_URL`, `CHAT_URL` and `AI_ANSWER_MODEL` are in `wrangler.jsonc`. To measure answers on dev: `workers/chat-api/scripts/measure.mjs`, which says how at its top.
 
-### The place for PDFs
+### The places for PDFs and logos
 
-Once per environment, in the Supabase dashboard under Storage: a bucket named `private-files`, not public, at most 10 MB a file, only `application/pdf`, no versioning and no policies. On your computer and in CI it comes from `packages/db/supabase/config.jsonc`. `pnpm stack:start` leaves Storage out, to keep a laptop light; `pnpm stack:start:files` starts it too.
+Once per environment, in the Supabase dashboard under Storage, two buckets, without versioning and without policies:
+
+| Name | Public | At most, a file | Only |
+| --- | --- | --- | --- |
+| `private-files` | No | 10 MB | `application/pdf` |
+| `logos` | No | 100 KB | `image/png` |
+
+While `logos` isn’t there, visitors see the first letters, and an owner who chooses a logo reads “Something went wrong. Please try again.” On your computer and in CI they come from `packages/db/supabase/config.jsonc`. `pnpm stack:start` leaves Storage out, to keep a laptop light; `pnpm stack:start:files` starts it too.
 
 ### The dashboard before it can start learning
 
