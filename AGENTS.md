@@ -13,7 +13,7 @@ Decided: docs/decisions/.
 - packages/shared (zod schemas, limits, prompt, i18n), packages/db
   (migrations, types, function wrappers), packages/ui (Tailwind tokens),
   packages/ai (the ONLY place that calls Workers AI)
-- Supabase Postgres + pgvector, Auth, Realtime; R2; Dodo Payments
+- Supabase Postgres + pgvector, Auth; R2; Dodo Payments
 
 ## Commands
 pnpm dev | pnpm test | pnpm test:db | pnpm test:e2e | pnpm db:new <name>
