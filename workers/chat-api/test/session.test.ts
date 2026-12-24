@@ -38,7 +38,14 @@ test("a visitor gets a pass for this bot and this chat, for 30 minutes", async (
   expect(response.headers.get("cache-control")).toBe("no-store");
   expect(response.headers.get("access-control-allow-origin")).toBeNull();
   const { token, expiresAt, ...rest } = await response.json<{ token: string; expiresAt: string }>();
-  expect(rest).toEqual({ conversationId: ids.chat, history: [] });
+  expect(rest).toEqual({
+    conversationId: ids.chat,
+    history: [],
+    leadForm: {
+      when: "when_stuck",
+      consentText: "By sharing, you agree that Kaveri Crafts may contact you about your question.",
+    },
+  });
 
   const claims = JSON.parse(atob(token.split(".")[1] ?? ""));
   expect(claims).toEqual({
@@ -48,6 +55,7 @@ test("a visitor gets a pass for this bot and this chat, for 30 minutes", async (
     vid: ids.visitor,
     org: "https://yourshop.in",
     prv: false,
+    con: "By sharing, you agree that Kaveri Crafts may contact you about your question.",
     exp: Date.parse(expiresAt) / 1000,
   });
   expect(Math.abs(Date.parse(expiresAt) - Date.now() - 30 * 60_000)).toBeLessThan(5000);

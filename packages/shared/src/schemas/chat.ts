@@ -70,6 +70,15 @@ export type SessionResponse = {
   conversationId: string;
   /** Up to the last 30, the oldest first. Empty for a new chat. */
   history: ChatMessage[];
+  /** The form for a name and phone. Left out: this chat has none, as in a try-out. */
+  leadForm?: LeadForm;
+};
+
+export type LeadForm = {
+  /** start: at once. after_3: after the 3rd question. when_stuck: with a fallback. */
+  when: "start" | "after_3" | "when_stuck";
+  /** What the visitor agrees to, for right above the button. It goes back unchanged with the form (schemas/leads). */
+  consentText: string;
 };
 
 /** POST /api/v1/messages. The worker answers MESSAGE_TOO_LONG when only the length of `text` is wrong. */

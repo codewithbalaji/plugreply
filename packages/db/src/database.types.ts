@@ -155,6 +155,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"leads": {
+                  Row: {
+                    "account_id": string,"bot_id": string,"consent_at": string,"consent_text": string,"conversation_id": string | null,"created_at": string,"email": string | null,"id": string,"name": string | null,"phone": string | null,"tries": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "account_id": string,"bot_id": string,"consent_at"?: string,"consent_text": string,"conversation_id"?: string | null,"created_at"?: string,"email"?: string | null,"id"?: string,"name"?: string | null,"phone"?: string | null,"tries"?: number
+                  }
+                  Update: {
+                    "account_id"?: string,"bot_id"?: string,"consent_at"?: string,"consent_text"?: string,"conversation_id"?: string | null,"created_at"?: string,"email"?: string | null,"id"?: string,"name"?: string | null,"phone"?: string | null,"tries"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "leads_account_id_fkey"
+      columns: ["account_id"]
+isOneToOne: false
+      referencedRelation: "accounts"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "leads_bot_id_fkey"
+      columns: ["bot_id"]
+isOneToOne: false
+      referencedRelation: "bots"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "leads_conversation_id_fkey"
+      columns: ["conversation_id"]
+isOneToOne: false
+      referencedRelation: "conversations"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"messages": {
                   Row: {
                     "account_id": string,"answering_since": string | null,"bot_id": string,"client_message_id": string | null,"content": string,"conversation_id": string,"counted": boolean,"created_at": string,"id": number,"latency_ms": number | null,"model": string | null,"outcome": string | null,"question_id": number | null,"role": string,"source_ids": (string)[],"tokens_in": number | null,"tokens_out": number | null
@@ -327,6 +359,9 @@ isOneToOne: false
 "change_website":
 { Args: { "p_account_id": string,"p_bot_id": string,"p_host": string }; Returns: undefined
                            },
+"chat_words":
+{ Args: { "p_text": string }; Returns: unknown
+                           },
 "claim_alert":
 { Args: { "p_alert_id": string }; Returns: {
               "attempts": number,"email": string,"kind": string,"pages": number,"store_name": string,"wait_seconds": number,"website_url": string
@@ -368,6 +403,9 @@ isOneToOne: false
 "finish_job_step":
 { Args: { "p_job_id": string,"p_outcome": string,"p_source_id": string }; Returns: boolean
                            },
+"forget_expired_files":
+{ Args: { "p_file_keys": (string)[] }; Returns: undefined
+                           },
 "forget_files":
 { Args: { "p_account_id": string,"p_file_keys": (string)[] }; Returns: undefined
                            },
@@ -402,6 +440,14 @@ isOneToOne: false
 "learn_pdf":
 { Args: { "p_chunks": Json,"p_embedding_model": string,"p_reason": string,"p_source_id": string }; Returns: boolean
                            },
+"list_chats":
+{ Args: { "p_before"?: string,"p_before_id"?: string,"p_bot_id": string,"p_filter"?: string,"p_search"?: string }; Returns: {
+              "first_question": string,"has_lead": boolean,"id": string,"last_message_at": string,"unanswered_count": number
+            }[]
+                           },
+"list_expired_files":
+{ Args: { "p_limit"?: number }; Returns: string[]
+                           },
 "lock_account":
 { Args: { "p_account_id": string,"p_bot_id": string }; Returns: undefined
                            },
@@ -426,6 +472,9 @@ isOneToOne: false
 { Args: { "p_account_id": string }; Returns: {
               "msg_limit": number,"used": number
             }[]
+                           },
+"purge_expired_history":
+{ Args: { "p_limit"?: number }; Returns: number
                            },
 "refresh_bot":
 { Args: { "p_bot_id": string }; Returns: undefined
@@ -460,6 +509,9 @@ isOneToOne: false
                            },
 "save_faq":
 { Args: { "p_account_id": string,"p_answer": string,"p_bot_id": string,"p_question": string,"p_source_id": string }; Returns: string
+                           },
+"save_lead":
+{ Args: { "p_account_id": string,"p_bot_id": string,"p_consent_text": string,"p_conversation_id": string,"p_email": string,"p_name": string,"p_phone": string }; Returns: undefined
                            },
 "set_source_status":
 { Args: { "p_reason": string,"p_source_id": string,"p_status": string }; Returns: undefined

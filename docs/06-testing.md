@@ -22,7 +22,7 @@ More of the first four, fewer of the slow ones. Aim for 80% line coverage in `pa
 
 ## Local test stack
 
-- `supabase start` runs Postgres, Auth and Realtime in Docker with `seed.sql` (Store A and Store B).
+- `supabase start` runs Postgres and Auth in Docker with `seed.sql` (Store A and Store B).
 - `pnpm dev` starts everything with Turbo, each part on its own, so a message from the dashboard doesn’t reach the learning worker. `pnpm --filter @plugreply/dashboard preview` builds the dashboard and starts both with one `wrangler dev` and one Miniflare queue; `preview:start` does it with the build you already have. The browser tests use `preview:start`, and `evals/store/serve.mjs` for the made-up shop, `kaveri-crafts.example`. They need the local Supabase’s secret key in all three Workers; `.github/actions/browser-stack` does that in CI. The chat worker runs beside them on port 8787.
 - Workers AI in tests: a fake in `packages/ai/testing` returns fixed embeddings (a hash of the text turned into a 1024-number vector) and fixed answers, so tests are fast, free and the same every run. Only `evals/` calls the real model.
 - Turnstile in tests: Cloudflare’s published test keys that always pass or always fail.
@@ -54,8 +54,11 @@ The most important tests in the project, because the database is the wall betwee
 6. `use_message`: counts up to the limit and then says no; 50 parallel calls at 99 used give exactly one yes (`packages/db/scripts/at-once.mjs` with 50 connections, because pgTAP runs on one. It also tries 50 questions at one below the day’s AI answers, and one question sent 50 times); a new period starts from zero; `release_message` gives one back and never goes below zero.
 7. `bots_enforce_limits`: a second bot on Free fails; a fourth website address fails.
 8. `replace_source_chunks` swaps chunks in one step (no moment with zero chunks).
-9. `purge_expired_history` deletes only chats older than the plan’s days and nothing from other accounts.
+9. `purge_expired_history`, for each plan: a chat one day older than its days goes, one a day younger stays, and so does an old one that was used today. Empty chats go after 2 days. Enquiries stay. A plan without days deletes nothing. 50 at once each delete other chats (`at-once.mjs`).
 10. `grant_beta` can’t be called by `authenticated`.
+11. `list_chats` goes around row-level security, so it has its own two-business test: another owner’s bot with and without a filter and a search, signed out, no account, a deleted account. Also the search in Hindi and Tamil and with odd signs, and pages while a new chat arrives.
+12. `save_lead`: once per chat, the 6th try, the 101st of the day, try-outs, paused and foreign bots. 50 at once with one left give one yes (`at-once.mjs`).
+13. Deleting a chat: not within 24 hours, so the day’s AI answers stay counted, also while an old question is being answered again.
 
 ## Worker tests
 
@@ -145,7 +148,7 @@ On each: the button appears within 2 seconds of page load, the page’s own layo
 | Loader size | Under 10 KB gzipped | `pnpm build` fails when it is bigger (`apps/widget/build.mjs`) |
 | First word of an answer | Under 2 s at the 75th percentile | Logged per message; reported in the operator view |
 | Config response | Under 200 ms from cache | k6 |
-| Chats list with 10,000 chats | Under 1 s | `db:seed:volume` + Playwright timing |
+| Chats list with 10,000 chats | Under 1 s | `leads.test.sql` makes 10,000 chats with 60,000 messages, and times the filters, the search and an old page |
 | 50 visitors chatting at once | No errors except rate limits | k6 against dev with the fake AI |
 
 Load tests never run against production or the real AI.

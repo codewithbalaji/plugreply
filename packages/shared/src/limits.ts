@@ -26,6 +26,13 @@ export const limits = {
   chatQuestions: 30, // begin_message has the same number, and a test compares them
   pageUrl: 2000,
 
+  // The form for a name and phone. save_lead has the same two numbers, and a test compares them
+  leadName: 80, // the leads table refuses more too
+  email: 254, // here too
+  consentText: 200,
+  leadTries: 5, // in one chat
+  leadsPerBot: 100, // new ones in 24 hours
+
   // A piece less similar to the question than this doesn't answer it, unless all its words are in it (docs/03).
   // The chat worker and the evals both use it. Tuned with `pnpm evals search.eval`.
   similar: 0.5,

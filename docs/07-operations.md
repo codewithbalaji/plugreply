@@ -73,6 +73,16 @@ It also needs `SUPABASE_URL`, which the deploy workflow passes in. `TEST_SITE_OR
 
 For the emails “Your bot is ready” and “Your bot is live”, once per environment: a Resend key of its own (API Keys, Create. Name `learn-dev`, permission Sending access, domain `plugreply.bkads.in`), saved on the Worker `plugreply-learn-dev` as the secret `RESEND_API_KEY`. The deploy works without it: then emails wait in `alerts`, for a week at most, and learning goes on. `EMAIL_FROM` is in `wrangler.jsonc`. Resend’s free plan sends 100 emails a day and 3,000 a month, sign-in emails included, so at most 50 of these go in 24 hours (`waiting_alerts`).
 
+### The timer of the nightly clean-up
+
+The learning worker’s deploy also sets its timer (docs/02, “Scheduled jobs”). A free Cloudflare account has 5 Cron Triggers for all websites together, and each environment needs one.
+
+- **Before the first deploy with it,** count them: in Cloudflare, Workers & Pages, open each Worker, Settings, Trigger Events. If 5 are in use, `wrangler` puts the new learning worker online, can’t set the timer and ends with an error. The database is changed by then, but the chat Worker and the dashboard stay on their old version.
+- **Did it run?** Workers & Pages, `plugreply-learn-dev`, Settings, Trigger Events, View events. A new timer can take 15 minutes to start working. “Success” there only means that the run ended. What it did is in the Worker’s logs: look for `clean_up`. It looks like `{"event":"clean_up","chats":12,"files":0,"ms":840}`. 4,000 chats or 900 files mean that the next night goes on.
+- **Something failed:** there is also a line `clean_up_failed` with the step (`delete_chats`, `list_files`, `delete_files` or `forget_files`) and a code. Never a file’s name. `TooSlow` means no answer within 10 seconds.
+- **Prod** gets a `triggers` line of its own under its `env`, never one at the top of `wrangler.jsonc`: every environment, and a computer too, would take that one over.
+- **To take the timer away,** deploy `"crons": []`. Leaving the line out keeps the timer that is there.
+
 ### The chat Worker before its first deploy
 
 The deploy fails until these exist, once per environment, and the old version stays online:
@@ -125,12 +135,13 @@ Worker names: `plugreply-dashboard`, `plugreply-chat`, `plugreply-learn`, each w
       { "queue": "alerts", "binding": "ALERTS_QUEUE" }
     ]
   },
-  "triggers": { "crons": ["*/5 * * * *", "30 3 * * *", "30 21 * * *"] },
-  "observability": { "enabled": true }
+  "observability": { "enabled": true },
+  // The timer stands under each environment, never up here.
+  "env": { "dev": { "triggers": { "crons": ["30 21 * * *"] } } }
 }
 ```
 
-The chat API’s config adds `assets` for the widget build (`apps/widget/dist`), which `wrangler` builds itself before every `dev` and `deploy` and gives the headers of `workers/chat-api/_headers`, the address `chat.plugreply.com` once the domain exists, and producers only. This Cloudflare account also runs Balaji’s other websites, which share its free limits; check whether they use cron triggers before phase 2 adds any. The Free plan’s 5 cron triggers are per account, so dev and prod together use 6 if both run crons: dev’s learning worker runs only `*/5` and `30 21` (no daily summary), keeping the total at 5.
+The chat API’s config adds `assets` for the widget build (`apps/widget/dist`), which `wrangler` builds itself before every `dev` and `deploy` and gives the headers of `workers/chat-api/_headers`, the address `chat.plugreply.com` once the domain exists, and producers only. This Cloudflare account also runs Balaji’s other websites, which share its free limits. Its 5 Cron Triggers too: dev uses one, and prod will use one.
 
 The dashboard serves pages made at build time from its static files (OpenNext’s static assets cache), so they use almost none of the 10 ms CPU limit. Those pages change only with a deploy; a page that must refresh by itself needs the R2 cache.
 
@@ -199,7 +210,6 @@ Commands in the root `package.json`. The ones for tests in a browser, the widget
 | `pnpm db:check` | Fails when `schemas/` and `migrations/` don’t match |
 | `pnpm db:reset` | Recreate local DB with seed |
 | `pnpm db:types` | Regenerate `database.types.ts` |
-| `pnpm db:seed:volume` | 10,000 chats for speed checks |
 | `pnpm evals search.eval` | The search score, on the local database |
 | `EVAL_MODEL=… EVAL_ROUND=short pnpm evals answers.eval` | The answer score of one AI (docs/06). Run `pnpm db:reset` between two scores |
 | `pnpm build:widget` | Build loader and window, check size |
@@ -213,6 +223,7 @@ Commands in the root `package.json`. The ones for tests in a browser, the widget
 | Workers AI daily use | Neurons per day from the AI binding’s usage, stored daily | Over 80% of the free 10,000 |
 | Workers requests | Cloudflare dashboard | Over 70,000 in a day |
 | Queue backlog | Jobs older than 10 minutes in `jobs` | Any, from the 5-minute cron |
+| Nightly clean-up | `clean_up` and `clean_up_failed` in the learning worker’s logs | It failed two nights in a row, or there is no line |
 | Database size | `pg_database_size` stored daily | Over 400 MB of 500 |
 | Emails | Resend dashboard; `alerts` with `last_error`; `"type":"alert"` with an `error` in the learning worker’s logs (400, 401 or 403: our key or domain) | Over 80 in a day (of 100) |
 | Signups and activation | `product_events` | Weekly look, no alert |

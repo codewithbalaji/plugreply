@@ -17,3 +17,16 @@ test("the database allows as many questions in one chat as we say", () => {
   const number = readFileSync(file, "utf8").match(/visitor_message_count >= (\d+) then/)?.[1];
   expect(Number(number)).toBe(limits.chatQuestions);
 });
+
+test("the database allows as many enquiries as we say, and texts as long", () => {
+  const file = new URL("../../db/supabase/schemas/chats.sql", import.meta.url);
+  const sql = readFileSync(file, "utf8");
+  const number = (pattern: RegExp) => Number(sql.match(pattern)?.[1]);
+  expect(number(/v_tries >= (\d+) then/)).toBe(limits.leadTries);
+  expect(number(/l\.created_at > now\(\) - interval '24 hours'\) >= (\d+) then/)).toBe(
+    limits.leadsPerBot,
+  );
+  expect(number(/name text check \(char_length\(name\) <= (\d+)\)/)).toBe(limits.leadName);
+  expect(number(/email text check \(char_length\(email\) <= (\d+)\)/)).toBe(limits.email);
+  expect(number(/char_length\(consent_text\) <= (\d+)\)/)).toBe(limits.consentText);
+});

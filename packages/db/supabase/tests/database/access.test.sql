@@ -17,8 +17,11 @@ select is(
     'anon:plans:SELECT',
     'authenticated:accounts:SELECT',
     'authenticated:bots:SELECT',
+    'authenticated:conversations:DELETE',
     'authenticated:conversations:SELECT',
     'authenticated:jobs:SELECT',
+    'authenticated:leads:DELETE',
+    'authenticated:leads:SELECT',
     'authenticated:messages:SELECT',
     'authenticated:plans:SELECT',
     'authenticated:sources:SELECT',
@@ -63,6 +66,7 @@ select is(
    where p.pronamespace = 'public'::regnamespace and r.rolname in ('anon', 'authenticated')
      and has_function_privilege(r.oid, p.oid, 'execute')),
   array_to_string(array[
+    'authenticated:list_chats',
     'authenticated:my_account_id'
   ], ' '),
   'browsers can call only these functions'
