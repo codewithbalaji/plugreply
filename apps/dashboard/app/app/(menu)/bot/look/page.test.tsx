@@ -12,6 +12,7 @@ vi.mock("next/navigation", () => ({
 }));
 const router = { replace: vi.fn() };
 vi.mock("../../../../../lib/supabase", () => import("../../../../../test/fake-db"));
+vi.mock("../../../../../lib/logo", () => ({ smallLogo: async () => ({ png: "AAAA" }) }));
 
 const key = `pk_${"0a".repeat(18)}`;
 type Row = { name: string; store_name: string; look: unknown };
@@ -94,6 +95,7 @@ async function chatWindow() {
 }
 
 const ready = {
+  logoUrl: null as string | null,
   color: "#0F766E",
   welcome: "Hi! How can I help you?",
   suggestions: ["What do you offer?", "What are your prices?", "How can I contact you?"],
@@ -124,7 +126,7 @@ test("a new bot shows the ready-made look, and nothing that doesn't work yet", a
   expect(box("Text on the button").value).toBe("");
   expect(unsaved()).toBe(false);
   expect(screen.queryByRole("textbox", { name: "Colour code" })).toBeNull();
-  expect(document.body.textContent).not.toMatch(/logo|hex/i);
+  expect(document.body.textContent).not.toMatch(/hex/i);
 });
 
 test("four designs with a picture each, in the owner's colour, light or dark", async () => {
@@ -188,6 +190,7 @@ test("what the owner chooses is saved, and shows when the screen opens again, an
   expect(unsaved()).toBe(false);
   expect(row).toMatchObject({ name: "Asha", store_name: "Asha Silks" });
   expect(row.look).toEqual({
+    logoUrl: null,
     color: "#BE185D",
     welcome: "Vanakkam! 🙏",
     suggestions: ["Do you ship to Pune?"],
@@ -221,11 +224,12 @@ test("what the owner chooses is saved, and shows when the screen opens again, an
 });
 
 test("a saved look with odd values opens, and saving keeps what this screen doesn't know", async () => {
-  const later = { shape: "star", logoUrl: "https://files.test/a.png", extra: { b: 1, a: [2] } };
+  const later = { shape: "star", extra: { b: 1, a: [2] } };
   change({
     look: {
       ...later,
       color: "red;}",
+      logoUrl: "https://files.test/a.png",
       welcome: 7,
       suggestions: ["x".repeat(61)],
       position: "top",
@@ -621,6 +625,95 @@ test("each change goes to the preview at once, in the same frame, and nothing is
   expect(document.activeElement).toBe(box("Bot name"));
   expect(frame()).toBe(before);
   expect(update).not.toHaveBeenCalled();
+});
+
+const logo = "/logo/0b0a3d0e-7a51-4b0e-9d4e-111111111111/0b0a3d0e-7a51-4b0e-9d4e-222222222222.png";
+const picture = () =>
+  screen.getByRole("group", { name: "Logo" }).querySelector("img")?.getAttribute("src");
+/** Picks a picture. It arrives when the test says so. */
+async function pickLogo() {
+  let arrive = (_response: Response) => {};
+  const fetched = vi.fn(() => new Promise<Response>((done) => (arrive = done)));
+  vi.stubGlobal("fetch", fetched);
+  await act(async () => {
+    const files = [new File(["x"], "logo.png")];
+    fireEvent.change(screen.getByLabelText("Choose a picture for your logo"), {
+      target: { files },
+    });
+  });
+  expect(fetched).toHaveBeenCalledOnce();
+  return (response: Response) =>
+    act(async () => {
+      arrive(response);
+    });
+}
+
+test("a new logo shows in the preview before Save, and what was typed meanwhile stays", async () => {
+  await open();
+  const { say, config } = await chatWindow();
+  await say("pr:hello");
+  await say("pr:ready");
+  const arrives = await pickLogo();
+  type("Bot name", "Asha");
+  const button = screen.getByRole<HTMLButtonElement>("button", { name: "Waiting for your logo…" });
+  expect(button.disabled).toBe(true); // or it would save without the logo
+  await arrives(Response.json({ logoUrl: logo }));
+  expect(box("Bot name").value).toBe("Asha");
+  expect(picture()).toBe(`https://chat.test${logo}`);
+  expect(config()).toMatchObject({ name: "Asha", look: { logoUrl: logo } });
+  expect(unsaved()).toBe(true);
+  expect(update).not.toHaveBeenCalled();
+
+  press("Save");
+  await saved();
+  expect(row).toMatchObject({ name: "Asha", look: { ...ready, logoUrl: logo } });
+
+  press("Remove the logo");
+  expect(picture()).toBeUndefined();
+  expect(config().look.logoUrl).toBeNull();
+  expect(row.look).toMatchObject({ logoUrl: logo }); // until Save
+  press("Save");
+  await waitFor(() => expect(row.look).toMatchObject({ logoUrl: null }));
+});
+
+test("a logo that didn't arrive changes nothing, and Save works again", async () => {
+  change({ look: { logoUrl: logo } });
+  await open();
+  const arrives = await pickLogo();
+  await arrives(Response.json({ error: { code: "INTERNAL", message: "No." } }, { status: 500 }));
+  expect(screen.getByRole("alert").textContent).toBe("No.");
+  expect(picture()).toContain(logo);
+  expect(unsaved()).toBe(false);
+  fireEvent.click(radio("Blue"));
+  press("Save");
+  await saved();
+  expect(row.look).toMatchObject({ logoUrl: logo, color: "#1D4ED8" });
+});
+
+test("a logo from another phone isn't overwritten, and shows when the owner asks for it", async () => {
+  await open();
+  const theirs = logo.replace("2.png", "3.png");
+  change({ look: { logoUrl: theirs } });
+  await (await pickLogo())(Response.json({ logoUrl: logo }));
+  press("Save");
+  await refused();
+  expect(row.look).toEqual({ logoUrl: theirs });
+  press("Show what is saved now");
+  expect(picture()).toContain(theirs);
+});
+
+test("when the reply got lost after saving a logo, it isn't somebody else's change", async () => {
+  await open();
+  await (await pickLogo())(Response.json({ logoUrl: logo }));
+  update.mockImplementationOnce((query) => {
+    change(sentIn(query));
+    return { error: { message: "gone" } };
+  });
+  press("Save");
+  await failed();
+  press("Save");
+  await saved();
+  expect(row.look).toMatchObject({ logoUrl: logo });
 });
 
 test("what can't be saved doesn't get to the preview: it keeps the last good one", async () => {

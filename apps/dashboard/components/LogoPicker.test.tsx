@@ -11,6 +11,7 @@ vi.mock("../lib/send");
 const id = "0b0a3d0e-7a51-4b0e-9d4e-111111111111";
 const logo = `/logo/${id}/${id}.png`;
 const changed = vi.fn();
+const sending = vi.fn();
 function Form({ start = null }: { start?: string | null }) {
   const [logoUrl, setLogoUrl] = useState(start);
   const onChange = (url: string | null) => {
@@ -18,11 +19,14 @@ function Form({ start = null }: { start?: string | null }) {
     setLogoUrl(url);
   };
   const names = { storeName: "Kaveri Crafts", name: "Asha", color: "#0F766E" };
-  return <LogoPicker botId={id} logoUrl={logoUrl} {...names} onChange={onChange} />;
+  return (
+    <LogoPicker botId={id} logoUrl={logoUrl} {...names} onChange={onChange} onSending={sending} />
+  );
 }
 
 beforeEach(() => {
   changed.mockReset();
+  sending.mockReset();
   vi.mocked(smallLogo).mockReset().mockResolvedValue({ png: "AAAA" });
   vi.mocked(ask)
     .mockReset()
@@ -68,11 +72,13 @@ test("a picked picture is made small and sent, and the form gets its path", asyn
   expect(screen.getByRole("status").textContent).toBe("Sending your logo…");
   expect(button("Choose a picture").disabled).toBe(true);
   expect(changed).not.toHaveBeenCalled();
+  expect(sending.mock.lastCall).toEqual([true]);
 
   button("Choose a picture").blur(); // a browser takes the focus from a button that is off
   await act(async () => arrive({ data: { logoUrl: logo } }));
   expect(changed.mock.calls).toEqual([[logo]]);
-  expect(screen.getByRole("status").textContent).toMatch(/Save to show it/);
+  expect(sending.mock.lastCall).toEqual([false]);
+  expect(screen.getByRole("status").textContent).toBe("The preview shows your new logo.");
   expect(document.activeElement).toBe(button("Choose a picture"));
   button("Remove the logo");
 });
@@ -96,6 +102,7 @@ test("a picture that can't be used: the words, no Try again, and the old logo st
   expect(picture()?.src).toContain(logo);
   expect(ask).not.toHaveBeenCalled();
   expect(changed).not.toHaveBeenCalled();
+  expect(sending.mock.lastCall).toEqual([false]);
 });
 
 test("without internet, Try again sends the same small picture", async () => {
@@ -103,6 +110,7 @@ test("without internet, Try again sends the same small picture", async () => {
   render(<Form />);
   await pick();
   expect(screen.getByRole("alert").textContent).toMatch(/Check your internet/);
+  expect(sending.mock.lastCall).toEqual([false]);
   await act(async () => fireEvent.click(button("Try again")));
   expect(smallLogo).toHaveBeenCalledOnce();
   expect(vi.mocked(ask).mock.calls[1]).toEqual(vi.mocked(ask).mock.calls[0]);

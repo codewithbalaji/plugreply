@@ -19,6 +19,8 @@ type Props = {
   color: string;
   /** The new logo, or null. Nothing is saved yet: that is the form's part. */
   onChange: (logoUrl: string | null) => void;
+  /** True from the moment a picture is picked until it has arrived or failed. */
+  onSending: (isSending: boolean) => void;
 };
 type State = {
   step: "ready" | "busy" | "failed";
@@ -29,7 +31,13 @@ type State = {
 };
 
 /** The bot's logo: choose one, or remove it. The picture is made small on this phone and sent at once. */
-export function LogoPicker({ botId, logoUrl, storeName, name, color, onChange }: Props) {
+export function LogoPicker(props: Props) {
+  const { botId, logoUrl, storeName, name, color, onChange, onSending } = props;
+  // The owner can go on typing while a picture is sent. An older onChange would bring back the form from before.
+  const latest = useRef(onChange);
+  useEffect(() => {
+    latest.current = onChange;
+  });
   const [{ step, words, png }, setState] = useState<State>({ step: "ready" });
   const [loaded, setLoaded] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -43,18 +51,22 @@ export function LogoPicker({ botId, logoUrl, storeName, name, color, onChange }:
   }, [words, isBusy]);
 
   async function send(png: string) {
+    onSending(true);
     setState({ step: "busy", words: "Sending your logo…" });
     const { data, error } = await ask<LogoResponse>("POST", "/api/uploads/logo", { botId, png });
+    onSending(false);
     if (error !== undefined) return setState({ step: "failed", words: error, png });
-    setState({ step: "ready", words: "Your logo is ready. Save to show it to visitors." });
-    onChange(data.logoUrl);
+    setState({ step: "ready", words: "The preview shows your new logo." });
+    latest.current(data.logoUrl);
   }
 
   async function choose(file: File) {
+    onSending(true);
     setState({ step: "busy", words: "Opening your picture…" });
     const small = await smallLogo(file);
-    if (small.error !== undefined) return setState({ step: "failed", words: small.error });
-    await send(small.png);
+    if (small.error === undefined) return send(small.png);
+    onSending(false);
+    setState({ step: "failed", words: small.error });
   }
 
   return (
@@ -62,7 +74,7 @@ export function LogoPicker({ botId, logoUrl, storeName, name, color, onChange }:
       <p id={title} className="text-label">
         Logo
       </p>
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex items-start gap-3">
         <span
           aria-hidden="true"
           className="relative flex size-14 shrink-0 items-center justify-center rounded-lg border border-border-strong font-heading text-body-lg font-extrabold"
@@ -76,7 +88,7 @@ export function LogoPicker({ botId, logoUrl, storeName, name, color, onChange }:
               src={`${env.NEXT_PUBLIC_CHAT_URL}${logoUrl}`}
               alt=""
               onLoad={() => setLoaded(logoUrl)}
-              className={`absolute inset-0 size-full rounded-[inherit] bg-white object-contain p-1 ${loaded === logoUrl ? "" : "invisible"}`}
+              className={`absolute inset-0 size-full rounded-[inherit] bg-[#fff] object-contain p-1 ${loaded === logoUrl ? "" : "invisible"}`}
             />
           )}
         </span>
@@ -93,27 +105,29 @@ export function LogoPicker({ botId, logoUrl, storeName, name, color, onChange }:
             if (file) choose(file);
           }}
         />
-        <Button
-          ref={chooseButton}
-          variant="secondary"
-          disabled={isBusy}
-          onClick={() => input.current?.click()}
-        >
-          Choose a picture
-        </Button>
-        {logoUrl && (
+        <div className="flex flex-wrap gap-x-3">
           <Button
-            variant="ghost"
-            aria-label="Remove the logo"
+            ref={chooseButton}
+            variant="secondary"
             disabled={isBusy}
-            onClick={() => {
-              setState({ step: "ready", words: "Logo removed. Save to change it for visitors." });
-              onChange(null);
-            }}
+            onClick={() => input.current?.click()}
           >
-            Remove
+            Choose a picture
           </Button>
-        )}
+          {logoUrl && (
+            <Button
+              variant="ghost"
+              aria-label="Remove the logo"
+              disabled={isBusy}
+              onClick={() => {
+                setState({ step: "ready", words: "Visitors will see your first letters." });
+                onChange(null);
+              }}
+            >
+              Remove
+            </Button>
+          )}
+        </div>
       </div>
       {step === "failed" && (
         <div className="flex flex-wrap items-center gap-3">
