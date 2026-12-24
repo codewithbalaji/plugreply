@@ -1,4 +1,4 @@
-import { z } from "zod";
+import * as z from "zod"; // this way the build leaves out zod's translations, half of the chat worker
 import type { ApiError } from "../errors";
 import { limits } from "../limits";
 import type { BotLook } from "./bot-settings";
