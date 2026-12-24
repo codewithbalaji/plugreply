@@ -251,6 +251,12 @@ test("a tap right after the list moved by itself opens nothing", async () => {
   await pass(600);
   fireEvent.click(row, { detail: 1 });
   expect(opened).toHaveBeenCalledOnce();
+  // Loaded again, but everything is where it was.
+  rows = [chat("a", -10, { has_lead: true }), ...rows.slice(1)];
+  await pass(3000);
+  expect(shown()[0]).toContain("Enquiry");
+  fireEvent.click(row, { detail: 1 });
+  expect(opened).toHaveBeenCalledTimes(2);
 });
 
 test("an old chat with a new question moves to the top, once", async () => {
@@ -266,9 +272,12 @@ test("an old chat with a new question moves to the top, once", async () => {
 test("search waits until the owner stops typing, and a slow old answer never wins", async () => {
   rows = many(1, 2);
   await open();
-  const slow = Promise.withResolvers<object>();
+  let answerSlow = (_: object) => {};
+  const slow = new Promise<object>((resolve) => {
+    answerSlow = resolve;
+  });
   listChats.mockImplementation((_, { p_search }) =>
-    p_search === "deli" ? slow.promise : { data: [chat(p_search || "all", 5)] },
+    p_search === "deli" ? slow : { data: [chat(p_search || "all", 5)] },
   );
   for (const text of ["d", "de", "del", " deli"]) {
     search(text);
@@ -284,7 +293,7 @@ test("search waits until the owner stops typing, and a slow old answer never win
   expect(links()).toEqual(["delivery"]);
   expect(said()).toBe("1 chat found");
   expect(signal.aborted).toBe(true);
-  slow.resolve({ data: [chat("old", 1)] });
+  answerSlow({ data: [chat("old", 1)] });
   await pass();
   expect(links()).toEqual(["delivery"]);
 });
@@ -330,8 +339,12 @@ test("back from a chat, the search, the older chats and the place are the same",
   await press("Show older chats");
   vi.stubGlobal("scrollY", 1234);
   const row = screen.getAllByRole("link")[33] as HTMLElement;
+  // The next screen starts at its top, before React has kept anything.
   row.addEventListener("click", (event) => event.preventDefault());
-  fireEvent.click(row);
+  act(() => {
+    row.click();
+    vi.stubGlobal("scrollY", 0);
+  });
   page.rerender(<Page at="one" />);
   const before = asked().length;
   page.rerender(<Page />);

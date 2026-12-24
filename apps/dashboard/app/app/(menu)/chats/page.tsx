@@ -159,10 +159,10 @@ export default function Chats() {
     if (list) scrollTo(0, y);
   }, []);
 
-  function show(found: List) {
+  function show({ found, news }: { found: List; news: News }) {
     setKept((kept) => ({ ...kept, list: kept.list && merge(found, kept.list) }));
     setWaiting(undefined);
-    moved.current = Date.now();
+    if (news.moves) moved.current = Date.now();
   }
   /** Nothing the owner looks at or is about to tap would move. */
   const isCalm = () =>
@@ -181,7 +181,7 @@ export default function Chats() {
       if (!list) return;
       const news = newsIn(found, list);
       if (news.chats && found !== waiting?.found) say(inWords(news));
-      if (!news.moves || isCalm()) show(found);
+      if (!news.moves || isCalm()) show({ found, news });
       else setWaiting({ found, news });
     },
   );
@@ -290,17 +290,17 @@ export default function Chats() {
         </Card>
       )}
       {list && list.chats.length > 0 && (
-        <div className="relative">
+        <div className="relative -mt-3">
           <p className="absolute top-0 flex h-12 items-center text-small text-ink-muted">
             Newest first
           </p>
           {/* Over the list, so that it moves nothing when it comes. */}
-          <div className="pointer-events-none sticky top-2 z-10 mb-2 flex h-12 justify-center">
+          <div className="pointer-events-none sticky top-2 z-10 flex h-12 justify-center">
             {waiting?.news.any && (
               <Button
                 className="pointer-events-auto rounded-full shadow-md"
                 onClick={() => {
-                  show(waiting.found);
+                  show(waiting);
                   rows.current?.focus({ preventScroll: true }); // this button goes
                   scrollTo(0, 0);
                 }}
@@ -326,7 +326,10 @@ export default function Chats() {
                 <Link
                   href={`/app/chats/one?id=${chat.id}`}
                   prefetch={false} // each address would ask our server for the same page
-                  onClick={() => setKept((kept) => ({ ...kept, y: scrollY, deleted: false }))}
+                  onClick={() => {
+                    const y = scrollY; // now: the next screen starts at its top
+                    setKept((kept) => ({ ...kept, y, deleted: false }));
+                  }}
                   className="flex min-h-12 flex-col gap-2 rounded-lg border border-border bg-surface p-4 outline-none hover:border-border-strong focus-visible:shadow-focus"
                 >
                   <span className="line-clamp-2 font-semibold wrap-anywhere">
