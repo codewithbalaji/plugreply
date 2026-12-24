@@ -20,7 +20,7 @@ const bot = {
   public_key: key,
   confirmed_url: "https://a.in",
   look: { welcome: "Vanakkam!", color: "broken" },
-  accounts: { plans: { show_powered_by: false } },
+  accounts: { plans: { show_powered_by: false, max_ai_a_day: 77 } },
 };
 let learned = 1;
 const sources = vi.fn<(query: Query) => { count: number; error?: unknown }>();
@@ -94,6 +94,21 @@ test("the real chat window opens as a try-out, with the owner's sign-in and the 
   expect(screen.queryByText("Opening your bot…")).toBeNull();
   await pass(60_000);
   expect(frame()).not.toBeNull();
+});
+
+test("what comes after ? or # in our own address stays with us", async () => {
+  history.replaceState(null, "", "/app/bot/try?bot=1#here");
+  await open();
+  const { told, say } = chatWindow();
+  await say("pr:hello");
+  history.replaceState(null, "", "/");
+  const pageUrl = `${location.origin}/app/bot/try`;
+  expect(told.mock.lastCall?.[0]).toMatchObject({ pageUrl });
+});
+
+test("the owner knows that trying counts for the plan's answers in 24 hours", async () => {
+  await open();
+  expect(screen.getByText(/counts for the 77 answers your plan gives in 24 hours/)).toBeDefined();
 });
 
 test("only our chat window, in our frame, gets the owner's sign-in", async () => {
