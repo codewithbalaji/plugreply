@@ -6,6 +6,8 @@ export class Failure extends Error {
     readonly code: ErrorCode,
     message = "",
     readonly retryAfter?: number,
+    /** What is wrong in which box of the form. */
+    readonly fields?: Record<string, string>,
   ) {
     super(message);
   }

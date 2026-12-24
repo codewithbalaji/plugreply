@@ -7,6 +7,8 @@ import { safeLogo } from "@plugreply/shared/logo";
 /** What the window needs from the bot's config. */
 export type Look = {
   name: string;
+  /** The business, for the thanks after the form. */
+  business: string;
   /** The first letters of the business, or "". */
   letters: string;
   /** The logo's path on our server. */
@@ -41,6 +43,7 @@ export function readInit(data: unknown, origin: string): Init | null {
   const questions = Array.isArray(config.suggestedQuestions) ? config.suggestedQuestions : [];
   const look = object(config.look);
   const name = text(config.name, limits.botName) || words.chat;
+  const business = text(config.storeName, limits.storeName);
   const pageUrl = text(message.pageUrl, limits.pageUrl);
   return {
     pageUrl: pageUrl.startsWith(`${origin}/`) ? pageUrl : `${origin}/`,
@@ -49,7 +52,8 @@ export function readInit(data: unknown, origin: string): Init | null {
     accessToken: typeof message.accessToken === "string" ? message.accessToken : undefined,
     look: {
       name,
-      letters: firstLetters(text(config.storeName, limits.storeName)) || firstLetters(name),
+      business: business || name,
+      letters: firstLetters(business) || firstLetters(name),
       logo: safeLogo(look.logoUrl),
       color: safeColor(look.color),
       theme: safeTheme(look.theme),

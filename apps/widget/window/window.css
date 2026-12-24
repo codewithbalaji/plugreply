@@ -285,6 +285,73 @@ h1:focus-visible {
   margin-top: var(--space-2);
 }
 
+/* The form for a name and phone. It stands in the chat like a message, and scrolls away with the others. */
+.card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  align-self: stretch;
+}
+.lead {
+  align-self: stretch;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  font-size: 15px;
+  line-height: 22px;
+}
+.lead > p {
+  font-weight: 700;
+}
+.lead form {
+  display: block;
+  padding: 0;
+  background: none;
+}
+.lead form > * {
+  margin-top: 10px;
+}
+.lead label {
+  display: block;
+  font-size: 14px;
+  line-height: 20px;
+}
+/* 16 px: with smaller letters an iPhone zooms in. The margins keep the label and the message in sight. */
+.lead input {
+  display: block;
+  width: 100%;
+  min-height: var(--control-md);
+  margin-top: 2px;
+  padding: 0 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+  font-size: 16px;
+  scroll-margin: 40px 0 64px;
+}
+.lead input[aria-invalid="true"] {
+  border-color: var(--error);
+}
+.wrong {
+  margin-top: 2px;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--error);
+}
+.consent {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--ink-muted);
+}
+.pill.go {
+  background: var(--bot);
+  color: var(--on-bot);
+}
+
 .human {
   padding: 0 var(--space-4);
 }
@@ -354,6 +421,11 @@ footer {
  * what looks different stands here. The owner's colour is a background only with --on-bot on it (color.test.ts).
  */
 
+/* The line can be seen on the paper, whatever the owner's colour is. */
+[data-design] .pill.go {
+  border-color: var(--border-strong);
+}
+
 /* Clean: white and calm, the owner's colour only in small places. */
 [data-design="clean"] header {
   border-bottom: 1px solid var(--border);
@@ -405,6 +477,13 @@ footer {
   border-radius: var(--radius-md);
 }
 
+[data-design="clean"] .lead {
+  border-radius: var(--radius-md);
+}
+[data-design="clean"] .lead input {
+  border-radius: 10px;
+}
+
 /* Bold: straight edges and strong lines. */
 [data-design="bold"] header {
   border-bottom: 6px solid var(--bot);
@@ -421,6 +500,8 @@ footer {
 [data-design="bold"] .visitor,
 [data-design="bold"] .pill,
 [data-design="bold"] .problem,
+[data-design="bold"] .lead,
+[data-design="bold"] .lead input,
 [data-design="bold"] textarea,
 [data-design="bold"] .send {
   border-radius: 4px;
@@ -439,6 +520,7 @@ footer {
   font-weight: 600;
 }
 [data-design="bold"] .pill,
+[data-design="bold"] .lead,
 [data-design="bold"] textarea {
   border: 2px solid var(--ink);
 }
@@ -583,6 +665,15 @@ footer {
 }
 [data-design="friendly"] .problem {
   border-radius: 18px;
+}
+[data-design="friendly"] .lead {
+  padding: 18px;
+  border: 0;
+  border-radius: 22px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+}
+[data-design="friendly"] .lead form {
+  background: none;
 }
 [data-design="friendly"] form,
 [data-design="friendly"] .human {
