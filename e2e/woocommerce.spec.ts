@@ -17,7 +17,7 @@ test("the button works on a WooCommerce website, after the steps on our screen",
   const answer = {
     sourceId: crypto.randomUUID(),
     question: "Can I park a bicycle?",
-    answer: "Yes, behind the marigold gate.",
+    answer: "Yes, park the bicycle behind the marigold gate.", // the fake AI looks for words of the question
   };
   expect(await ask(page, "POST", `/api/bots/${made.body[0].id}/faqs`, answer)).toBe(200);
   await expect(async () => {
@@ -54,8 +54,14 @@ test("the button works on a WooCommerce website, after the steps on our screen",
     const box = admin.locator("label[for=ihaf_insert_footer]");
     await expect(box).toHaveText("Footer", { timeout: 3000 });
   }).toPass({ timeout: 60_000 });
-  await admin.locator("#wpcode-global-footer .CodeMirror").click();
-  await admin.keyboard.insertText(line);
+  // Pasted, because the editor in this box takes a paste at once. Text that comes in another way it reads only
+  // 80 ms later, and a test presses Save before that.
+  await admin.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await admin.evaluate((text) => navigator.clipboard.writeText(text), line);
+  const editor = admin.locator("#wpcode-global-footer .CodeMirror");
+  await editor.click();
+  await admin.keyboard.press("ControlOrMeta+V");
+  await expect(editor).toContainText(line);
   await admin.getByRole("button", { name: "Save Changes" }).click();
   await expect(admin.getByText("Settings Saved.")).toBeVisible();
   await expect(admin.locator("#ihaf_insert_footer")).toHaveValue(line);
@@ -66,7 +72,8 @@ test("the button works on a WooCommerce website, after the steps on our screen",
   expect(await look()).toEqual(before);
   await guest.screenshot({ path: "e2e/screens/woocommerce-shop.png" });
   await guest.getByText("Silk saree").first().click();
-  await expect(guest.getByText("4,650").first()).toBeVisible();
+  await guest.waitForURL(/product=silk-saree/); // or we would open the chat on the page that is going away
+  await expect(guest.getByRole("heading", { name: "Silk saree" }).first()).toBeVisible();
   await askBot(await openChat(guest), "Can I park a bicycle?", "marigold");
   await guest.screenshot({ path: "e2e/screens/woocommerce-product.png" });
 

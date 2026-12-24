@@ -6,7 +6,7 @@ Status: **approved by Balaji on 23 Dec 2026, with the suggested decisions** · W
 
 **Done when** (features #1, #3, #5 and #10 in docs/planning.md, and docs/build-plan.md):
 
-- [ ] The button appears and answers on a plain web page, on a test Shopify shop and on a WooCommerce website. The page itself looks the same as before
+- [ ] The button appears and answers on a plain web page, on a test Shopify shop and on a WooCommerce website. The page itself looks the same as before. (WooCommerce passed on 24 Dec 2026, run 51498396284. Shopify is still open)
 - [ ] "Add to your website" says **Live** within 1 minute of the first visit
 - [ ] A new owner gets a first answer in "Try your bot" within 5 minutes of typing the address (Free: 50 pages)
 - [ ] Of 50 questions the made-up shop can answer, at least 45 get the right fact
@@ -340,7 +340,7 @@ Branch `feat/add-to-website`. The goal is reached here.
 **13. Prove it**
 
 - Playwright: a new owner types the address, tries the bot, copies the line, a test page shows the button, a visitor asks, the owner sees Live. A second page that isn't in the list shows nothing.
-- WooCommerce: a run by hand on GitHub.
+- WooCommerce: a run by hand on GitHub. Passed on 24 Dec 2026, run 51498396284.
 - By hand on dev: one page of your website and the test Shopify shop, from a phone. The page's speed score (Lighthouse) drops by at most 2 points.
 
 ### Pull request H: two emails, and closing the phase

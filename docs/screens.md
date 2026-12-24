@@ -150,7 +150,7 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Shows: 5 numbered steps with the free plugin WPCode: Plugins and Add Plugin, install and activate, Code Snippets and Header & Footer, the box Footer, Save Changes.
 - Main action: Copy the line
 - Data: bots.public_key in the line.
-- Rules: Says that WordPress.com needs a plan with plugins. Why WPCode: docs/07, "WooCommerce". In phase 6 our own plugin takes its place and only asks for the key.
+- Rules: Says "Can’t change the box? Ask the person who manages your website." (WPCode shows "read-only" to users without full rights), and that WordPress.com needs a plan with plugins. Why WPCode: docs/07, "WooCommerce". In phase 6 our own plugin takes its place and only asks for the key.
 
 ### Setup step 3: any website
 - Route: /app/setup/install, tab Other

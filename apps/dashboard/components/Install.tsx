@@ -71,7 +71,7 @@ const notes: Record<Kind, ReactNode> = {
   shopify:
     "A paid theme must be bought before you can change its code. The button doesn't show on Shopify's payment pages.",
   wordpress:
-    "Is your website on WordPress.com? Then it only works on a plan that lets you add plugins.",
+    "Can't change the box? Ask the person who manages your website. Is your website on WordPress.com? Then it only works on a plan that lets you add plugins.",
   other: (
     <>
       <p className="font-semibold">Where it works, and where it doesn't</p>
