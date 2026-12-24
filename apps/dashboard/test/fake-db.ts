@@ -35,18 +35,21 @@ export function from(table: string, steps: Query["steps"] = []): unknown {
 
 export const getSession = vi.fn();
 export const signOut = vi.fn();
-let tellGate: (event: string) => void = () => {};
+type Listener = (event: string, session: unknown) => void;
+const listeners = new Set<Listener>();
 /** Tells the page that the sign-in changed. */
-export const tell = (event: string) => tellGate(event);
+export const tell = (event: string, session: unknown = null) => {
+  for (const listener of listeners) listener(event, session);
+};
 
 /** Stands in for lib/supabase. */
 export const supabase = () => ({
   auth: {
     getSession,
     signOut,
-    onAuthStateChange: (listener: typeof tellGate) => {
-      tellGate = listener;
-      return { data: { subscription: { unsubscribe: () => {} } } };
+    onAuthStateChange: (listener: Listener) => {
+      listeners.add(listener);
+      return { data: { subscription: { unsubscribe: () => listeners.delete(listener) } } };
     },
   },
   from,

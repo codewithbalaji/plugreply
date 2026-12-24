@@ -286,7 +286,9 @@ export function RulesForm({ botId, start }: { botId: string; start: BotRules }) 
                 We couldn't save your changes. Please try again.
               </p>
             )}
-            <p role="status">{state === "saved" && "Saved."}</p>
+            <p role="status">
+              {state === "saved" && "Saved. Visitors get the new answers within a minute."}
+            </p>
             <Button ref={saveButton} type="submit" className="scroll-mb-20">
               {state === "saving" ? "Saving…" : "Save"}
             </Button>

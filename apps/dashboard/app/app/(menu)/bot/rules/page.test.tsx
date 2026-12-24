@@ -56,7 +56,7 @@ const open = async () => {
 const box = (name: string) => screen.getByRole<HTMLInputElement>("textbox", { name });
 const type = (name: string, value: string) => fireEvent.change(box(name), { target: { value } });
 const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
-const saved = () => screen.findByText("Saved.");
+const saved = () => screen.findByText("Saved. Visitors get the new answers within a minute.");
 const unsaved = () => screen.queryAllByText("Not saved yet. Press Save.").length;
 const topics = () => screen.queryAllByRole("listitem").map((item) => item.textContent);
 
@@ -260,7 +260,7 @@ test.each(["read", "update"])("when saving fails at the %s, what was typed stays
   expect(row.rules).toEqual({ avoidTopics: ["politics"], contactEmail: "shop@a.example" });
   expect(screen.queryByRole("alert")).toBeNull();
   type("Business email", "");
-  expect(screen.queryByText("Saved.")).toBeNull(); // no longer true
+  expect(screen.queryByText("Saved. Visitors get the new answers within a minute.")).toBeNull(); // no longer true
   expect(unsaved()).toBe(1);
 });
 
