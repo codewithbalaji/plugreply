@@ -145,7 +145,7 @@ test("what the owner fills in is saved, and shows when the screen opens again", 
   expect(message.getAttribute("role")).toBe("status");
   // Above the button, where the phone's menu can't hide it, and the focus is back.
   expect(message.compareDocumentPosition(busy)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-  expect(document.activeElement).toBe(busy);
+  await waitFor(() => expect(document.activeElement).toBe(busy)); // a moment after the message
   expect(unsaved()).toBe(0);
   const rules = {
     tone: "formal",
@@ -250,7 +250,8 @@ test.each(["read", "update"])("when saving fails at the %s, what was typed stays
   expect((await screen.findByRole("alert")).textContent).toBe(
     "We couldn't save your changes. Please try again.",
   );
-  expect(document.activeElement).toBe(screen.getByRole("button", { name: "Save" }));
+  const button = screen.getByRole("button", { name: "Save" });
+  await waitFor(() => expect(document.activeElement).toBe(button)); // a moment after the message
   expect(box("Topics to avoid").value).toBe("politics");
   expect(box("Business email").value).toBe("shop@a.example");
   expect(row.rules).toEqual({});
