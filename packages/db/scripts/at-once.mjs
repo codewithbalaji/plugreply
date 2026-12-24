@@ -19,12 +19,19 @@ async function sql(...statements) {
   return stdout.trim().split("\n").at(-1);
 }
 
+/** What the function raised, like TOO_SOON. Anything else is a mistake of this test. */
+function raised(error) {
+  const [, code] = /^ERROR: {2}([A-Z_]+)$/m.exec(error.stderr) ?? [];
+  if (!code) throw error;
+  return code;
+}
+
 /** Runs one statement per visitor, all in the same moment, and counts the answers: { t: 1, f: 49 } */
 async function atOnce(statement) {
   const start = new Date(Date.now() + 5000).toISOString(); // time for every psql to connect
   const answers = await Promise.all(
     Array.from({ length: visitors }, (_, i) =>
-      sql(`select pg_sleep_until('${start}')`, statement(i + 1)),
+      sql(`select pg_sleep_until('${start}')`, statement(i + 1)).catch(raised),
     ),
   );
   const counts = {};
@@ -118,6 +125,38 @@ await withAccount(async (account) => {
   const claim = (n) =>
     `select count(email) from public.claim_alert((select id from public.alerts where dedupe_key = 'at once ${n}'))`;
   check("one email left today", await atOnce(claim), { 1: 1, 0: visitors - 1 });
+});
+
+await withAccount(async (account) => {
+  const send = (n) =>
+    `select 'saved' from public.conversations c,
+       public.save_lead(c.account_id, c.bot_id, c.id, null, null, 'v@example.com', 'I agree')
+     where c.account_id = '${account}' and c.visitor_id = '${n}'`;
+  const same = await atOnce(() => send(1));
+  check("one form sent many times", same, { saved: 5, TOO_SOON: visitors - 5 });
+  const rows = await sql(`select count(*) from public.leads where account_id = '${account}'`);
+  check("is one enquiry", { [rows]: 1 }, { 1: 1 });
+
+  await sql(
+    `insert into public.leads (account_id, bot_id, email, consent_text)
+     select account_id, id, 'v@example.com', 'I agree' from public.bots, generate_series(1, 98) where account_id = '${account}'`,
+  );
+  const last = await atOnce((n) => send(n + 1)); // visitor 1 has sent one, and there is no visitor 51
+  check("one enquiry left today", last, { saved: 1, TOO_SOON: visitors - 2, "": 1 });
+});
+
+await withAccount(async (account) => {
+  await sql(
+    `insert into public.conversations (account_id, bot_id, visitor_id, visitor_message_count, started_at, last_message_at)
+     select account_id, id, 'old', 1, now() - interval '15 days', now() - interval '15 days'
+     from public.bots, generate_series(1, 200) where account_id = '${account}'`,
+  );
+  const counts = await atOnce(() => "select public.purge_expired_history(4)");
+  check("many clean-ups each delete other chats", counts, { 4: visitors });
+  const left = await sql(
+    `select count(*) from public.conversations where account_id = '${account}'`,
+  );
+  check("and only the old ones", { [left]: 1 }, { [visitors]: 1 });
 });
 
 if (failed) process.exit(1);

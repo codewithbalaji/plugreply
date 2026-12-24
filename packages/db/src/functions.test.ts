@@ -10,6 +10,7 @@ import {
   createJob,
   failFaq,
   finishAlert,
+  forgetExpiredFiles,
   forgetFiles,
   getFaq,
   getPdf,
@@ -17,15 +18,19 @@ import {
   getSource,
   learnFaq,
   learnPdf,
+  listChats,
+  listExpiredFiles,
   markBotSeen,
   matchChunks,
   pauseJob,
+  purgeExpiredHistory,
   releaseMessage,
   replaceSourceChunks,
   resolveBot,
   retryFaq,
   saveAnswer,
   saveFaq,
+  saveLead,
   startConversation,
   useMessage,
 } from "./functions";
@@ -298,4 +303,110 @@ test("an email ends as sent, waiting or failed", async () => {
   expect(sent()).toEqual({ p_alert_id: "e1", p_error: null, p_wait_seconds: null });
   await finishAlert(db, { alertId: "e1", error: "500", waitSeconds: 60 });
   expect(sent()).toEqual({ p_alert_id: "e1", p_error: "500", p_wait_seconds: 60 });
+});
+
+const listed = (n: number) => ({
+  id: `c${n}`,
+  first_question: n === 2 ? null : `Question ${n}`,
+  last_message_at: `2026-12-24T10:00:00.${String(999_999 - n)}+00:00`,
+  unanswered_count: 0,
+  has_lead: n === 2,
+});
+
+test("the first page of chats, with everything left out", async () => {
+  const { db, sent } = answering(200, [listed(1), listed(2)]);
+  expect(await listChats(db, { botId: "b1" })).toEqual({
+    chats: [
+      {
+        id: "c1",
+        firstQuestion: "Question 1",
+        lastMessageAt: "2026-12-24T10:00:00.999998+00:00",
+        unansweredCount: 0,
+        hasLead: false,
+      },
+      {
+        id: "c2",
+        firstQuestion: null,
+        lastMessageAt: "2026-12-24T10:00:00.999997+00:00",
+        unansweredCount: 0,
+        hasLead: true,
+      },
+    ],
+    older: null,
+  });
+  expect(sent()).toEqual({
+    p_bot_id: "b1",
+    p_filter: "all",
+    p_search: "",
+    p_before: null,
+    p_before_id: null,
+  });
+});
+
+test("a 31st chat only says that there are older ones, which begin after the 30th", async () => {
+  const rows = Array.from({ length: 31 }, (_, i) => listed(i + 1));
+  const { chats, older } = await listChats(answering(200, rows).db, { botId: "b1" });
+  expect(chats).toHaveLength(30);
+  // Every digit of the time counts: a Date would lose the last three, and skip chats.
+  expect(older).toEqual({ id: "c30", lastMessageAt: "2026-12-24T10:00:00.999969+00:00" });
+  const full = await listChats(answering(200, rows.slice(1)).db, { botId: "b1" });
+  expect(full.older).toBeNull();
+
+  const { db, sent } = answering(200, []);
+  const after = older ?? undefined;
+  const next = await listChats(db, { botId: "b1", filter: "lead", search: "saree", after });
+  expect(next).toEqual({ chats: [], older: null });
+  expect(sent()).toEqual({
+    p_bot_id: "b1",
+    p_filter: "lead",
+    p_search: "saree",
+    p_before: "2026-12-24T10:00:00.999969+00:00",
+    p_before_id: "c30",
+  });
+});
+
+test("a list that is given up, or of a bot that isn't theirs, is an error", async () => {
+  const { db } = answering(400, { code: "P0001", message: "NOT_FOUND" });
+  await expect(listChats(db, { botId: "b2" })).rejects.toMatchObject({ code: "NOT_FOUND" });
+  vi.stubGlobal("fetch", async (_url: unknown, init?: RequestInit) => {
+    init?.signal?.throwIfAborted();
+    return Response.json([]);
+  });
+  const gone = listChats(db, { botId: "b1" }, AbortSignal.abort());
+  await expect(gone).rejects.toMatchObject({ name: "DbError" });
+});
+
+test("an enquiry goes with its three ids, and an error never repeats what was typed", async () => {
+  const lead = {
+    accountId: "a1",
+    botId: "b1",
+    conversationId: "c1",
+    name: "Priya",
+    phone: "+919876543210",
+    email: null,
+    consentText: "I agree",
+  };
+  const { db, sent } = answering(200, null);
+  await saveLead(db, lead);
+  expect(sent()).toEqual({
+    p_account_id: "a1",
+    p_bot_id: "b1",
+    p_conversation_id: "c1",
+    p_name: "Priya",
+    p_phone: "+919876543210",
+    p_email: null,
+    p_consent_text: "I agree",
+  });
+  const full = answering(400, { code: "P0001", message: "TOO_SOON" });
+  await expect(saveLead(full.db, lead)).rejects.toMatchObject({ code: "TOO_SOON" });
+  const odd = answering(400, { code: "23514", message: "Failing row contains (Priya)" });
+  await expect(saveLead(odd.db, lead)).rejects.toThrow(/^save_lead: 23514$/);
+});
+
+test("the clean-up at night", async () => {
+  expect(await purgeExpiredHistory(answering(200, 200).db)).toBe(200);
+  expect(await listExpiredFiles(answering(200, ["pdf/a/1"]).db)).toEqual(["pdf/a/1"]);
+  const { db, sent } = answering(200, null);
+  await forgetExpiredFiles(db, { keys: ["pdf/a/1"] });
+  expect(sent()).toEqual({ p_file_keys: ["pdf/a/1"] });
 });

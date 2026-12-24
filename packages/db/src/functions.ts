@@ -23,8 +23,10 @@ async function call<Name extends keyof Functions>(
   db: Db,
   name: Name,
   args: Args<Name>,
+  signal?: AbortSignal,
 ): Promise<Functions[Name]["Returns"]> {
-  const { data, error } = await db.rpc(name, args as never);
+  const request = db.rpc(name, args as never);
+  const { data, error } = await (signal ? request.abortSignal(signal) : request);
   if (error) {
     const raised = error.code === "P0001"; // `raise exception 'CODE'`
     // No code at all means the database didn't answer.
@@ -685,4 +687,89 @@ export async function saveAnswer(
     p_latency_ms: answer.latencyMs,
   });
   return row && { saved: row.saved, counted: row.counted, sources: row.sources as never };
+}
+
+/** all: every chat. lead: with an enquiry. unanswered: the bot didn't know something. */
+export type ChatFilter = "all" | "lead" | "unanswered";
+export type ListedChat = {
+  id: string;
+  /** Up to 200 letters. Null when the visitor only left their details. */
+  firstQuestion: string | null;
+  /** The last question, answer or enquiry. Exactly as the database says it: a Date would cut it short. */
+  lastMessageAt: string;
+  unansweredCount: number;
+  hasLead: boolean;
+};
+/** Where the next 30 begin. */
+export type ChatCursor = { lastMessageAt: string; id: string };
+
+const chatsAtATime = 30; // list_chats gives one more, so that we know if there are older ones
+
+/**
+ * For the owner's browser, with their own sign-in: the only function here that isn't for a server. 30 chats, the
+ * newest first. `older` is null when these are the last ones. Raises NOT_FOUND for a bot that isn't theirs.
+ */
+export async function listChats(
+  db: Db,
+  list: { botId: string; filter?: ChatFilter; search?: string; after?: ChatCursor },
+  signal?: AbortSignal,
+): Promise<{ chats: ListedChat[]; older: ChatCursor | null }> {
+  const args: Args<"list_chats"> = {
+    p_bot_id: list.botId,
+    p_filter: list.filter ?? "all",
+    p_search: list.search ?? "",
+    p_before: list.after?.lastMessageAt ?? null,
+    p_before_id: list.after?.id ?? null,
+  };
+  const rows = await call(db, "list_chats", args, signal);
+  const chats = rows.slice(0, chatsAtATime).map((row) => ({
+    id: row.id,
+    firstQuestion: row.first_question,
+    lastMessageAt: row.last_message_at,
+    unansweredCount: row.unanswered_count,
+    hasLead: row.has_lead,
+  }));
+  const last = chats.at(-1);
+  const older = rows.length > chatsAtATime && last;
+  return { chats, older: older ? { lastMessageAt: last.lastMessageAt, id: last.id } : null };
+}
+
+/**
+ * Saves what the visitor typed in the form, once per chat: sent again, it takes the place of the first. Give it what
+ * leadRequest (shared/schemas/leads) gives. Raises NOT_FOUND (no such chat any more, or a try-out), BOT_NOT_FOUND
+ * (paused) or TOO_SOON (5 times in this chat, or 100 new ones for this bot in 24 hours).
+ */
+export async function saveLead(
+  db: Db,
+  lead: ChatIds & {
+    name: string | null;
+    phone: string | null;
+    email: string | null;
+    consentText: string;
+  },
+): Promise<void> {
+  await call(db, "save_lead", {
+    p_account_id: lead.accountId,
+    p_bot_id: lead.botId,
+    p_conversation_id: lead.conversationId,
+    p_name: lead.name,
+    p_phone: lead.phone,
+    p_email: lead.email,
+    p_consent_text: lead.consentText,
+  });
+}
+
+/** Deletes at most 200 old chats, and says how many. Call it again until it says 0. Twice at once does no harm. */
+export function purgeExpiredHistory(db: Db): Promise<number> {
+  return call(db, "purge_expired_history", {});
+}
+
+/** At most 100 files of removed PDFs, of all accounts, that can't arrive again: delete them for good. */
+export function listExpiredFiles(db: Db): Promise<string[]> {
+  return call(db, "list_expired_files", {});
+}
+
+/** Call it when these files are really gone. */
+export async function forgetExpiredFiles(db: Db, { keys }: { keys: string[] }): Promise<void> {
+  await call(db, "forget_expired_files", { p_file_keys: keys });
 }

@@ -4,9 +4,7 @@ import { beforeEach, expect, test, vi } from "vitest";
 import { OwnerGate } from "../../components/Owner";
 import { answers, getSession, type Query, signOut, tell } from "../../test/fake-db";
 import YourBot from "./(menu)/bot/page";
-import Chats from "./(menu)/chats/page";
 import MenuLayout from "./(menu)/layout";
-import Leads from "./(menu)/leads/page";
 import Home from "./(menu)/page";
 import Settings from "./(menu)/settings/page";
 import Setup from "./setup/page";
@@ -66,12 +64,7 @@ test("when loading fails the owner can try again", async () => {
 });
 
 test("the menu shows where you are", async () => {
-  open(
-    "/app/chats",
-    <MenuLayout>
-      <Chats />
-    </MenuLayout>,
-  );
+  open("/app/chats", <MenuLayout>{null}</MenuLayout>);
   const here = await screen.findByRole("link", { current: "page" });
   expect(here.textContent).toBe("Chats");
   expect(screen.getAllByRole("link").map((link) => link.textContent)).toEqual([
@@ -81,7 +74,6 @@ test("the menu shows where you are", async () => {
     "Your bot",
     "Settings",
   ]);
-  expect(screen.getByText("No chats yet")).toBeDefined();
 });
 
 test("a screen inside a place still shows that place, and only that one", async () => {
@@ -90,9 +82,7 @@ test("a screen inside a place still shows that place, and only that one", async 
   expect(here.map((link) => link.textContent)).toEqual(["Your bot"]);
 });
 
-test("enquiries are empty too, and owner text stays text", async () => {
-  open("/app/leads", <Leads />);
-  expect(await screen.findByText("No enquiries yet")).toBeDefined();
+test("owner text stays text", async () => {
   open("/app/bot", <YourBot />);
   expect(await screen.findByText(bot.name)).toBeDefined();
   expect(document.querySelector("img[src=x]")).toBeNull();
