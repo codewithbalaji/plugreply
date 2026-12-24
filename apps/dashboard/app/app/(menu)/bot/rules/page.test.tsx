@@ -79,7 +79,63 @@ test("a new bot shows the ready-made rules, and nothing that doesn't work yet", 
   expect(screen.getByText("Never make up prices, stock or discounts")).toBeDefined();
   expect(screen.getByText("Always on. You can't turn this off.")).toBeDefined();
   expect(screen.queryByRole("checkbox")).toBeNull();
-  expect(document.body.textContent).not.toMatch(/leave a message|language|ask for name/i);
+  expect(document.body.textContent).not.toMatch(/leave a message|language|must fill/i);
+});
+
+const asks = () =>
+  within(screen.getByRole("group", { name: "Ask for name and phone" }))
+    .getAllByRole<HTMLInputElement>("radio")
+    .map(({ labels, name, checked }) => [labels?.[0]?.textContent, name, checked]);
+
+test("when to ask for a name and phone: ready-made only when it can't answer, and each choice is saved", async () => {
+  change({ leadRequired: true, later: { kept: true } });
+  await open();
+  expect(asks()).toEqual([
+    ["Only when it can't answer", "leadMode", true],
+    ["At the start", "leadMode", false],
+    ["After 3 messages", "leadMode", false],
+    ["Never", "leadMode", false],
+  ]);
+  for (const [name, leadMode] of [
+    ["At the start", "start"],
+    ["After 3 messages", "after_3"],
+    ["Never", "off"],
+    ["Only when it can't answer", "when_stuck"],
+  ] as const) {
+    fireEvent.click(screen.getByRole("radio", { name }));
+    expect(unsaved()).toBe(1);
+    press("Save");
+    await saved();
+    expect(row.rules).toEqual({ leadRequired: true, later: { kept: true }, leadMode });
+  }
+  change({ leadMode: "after_3" });
+  cleanup();
+  await open();
+  expect(asks()[2]).toEqual(["After 3 messages", "leadMode", true]);
+});
+
+test("a saved choice that we don't know shows the ready-made one, and other changes leave it alone", async () => {
+  change({ leadMode: "at_noon" });
+  await open();
+  expect(asks()[0]?.[2]).toBe(true);
+  type("Business email", "shop@a.example");
+  press("Save");
+  await saved();
+  expect(row.rules).toEqual({ leadMode: "at_noon", contactEmail: "shop@a.example" });
+});
+
+test("Enquiry settings leads straight to that choice", async () => {
+  const shown = vi.fn();
+  Element.prototype.scrollIntoView = shown; // jsdom has none
+  await open();
+  expect(shown).not.toHaveBeenCalled();
+  cleanup();
+  location.hash = "#ask";
+  await open();
+  location.hash = "";
+  const choice = screen.getByRole("group", { name: "Ask for name and phone" });
+  expect(shown.mock.contexts).toEqual([choice]);
+  expect(document.activeElement).toBe(choice);
 });
 
 test("while loading it says so, and when that fails the owner can try again", async () => {

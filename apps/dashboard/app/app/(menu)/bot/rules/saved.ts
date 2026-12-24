@@ -8,6 +8,7 @@ export const shownRules = botRules.pick({
   unknownReply: true,
   whatsappNumber: true,
   contactEmail: true,
+  leadMode: true,
 });
 export type ShownRules = ReturnType<typeof shownRules.parse>;
 

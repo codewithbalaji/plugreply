@@ -1,5 +1,11 @@
 /** What this browser remembers, so the same chat goes on for 24 hours. */
-export type Memory = { visitorId: string; conversationId?: string; at?: number };
+export type Memory = {
+  visitorId: string;
+  conversationId?: string;
+  at?: number;
+  /** The visitor sent the form of this chat, or skipped it. Never what they typed. */
+  noForm?: true;
+};
 
 const uuid = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const day = 24 * 60 * 60 * 1000;

@@ -68,11 +68,11 @@ Every owner screen sits under `/app`. Names match the features list and the prot
 | Setup: add to your website | `/app/setup/install` | Add to website (#3) | Step 3: the same as Your bot, Add to website |
 | Home | `/app` | All | Is it working, what needs you |
 | Chats | `/app/chats` | Chats (#6) | Every visitor chat, newest first |
-| One chat | `/app/chats/[id]` | Chats (#6) | Full transcript, enquiry and handover details |
+| One chat | `/app/chats/one?id=` | Chats (#6) | Full transcript, enquiry and handover details |
 | Enquiries | `/app/leads` | Leads (#7) | Names and numbers, download |
 | Your bot: What it knows | `/app/bot/knows` | Teach (#2) | Pages, PDFs, answers, learn again |
 | Your bot: Look | `/app/bot/look` | Make it yours (#4) | One of four designs, colour, logo, names, words, questions, corner, light or dark |
-| Your bot: Rules | `/app/bot/rules` | Bot rules (#5), Talk to a person (#13), Leads (#7), Hindi and Tamil (#11) | How it talks, what it avoids, contact options |
+| Your bot: Rules | `/app/bot/rules` | Bot rules (#5), Talk to a person (#13), Leads (#7), Hindi and Tamil (#11) | How it talks, what it avoids, contact options, when to ask for a name and phone |
 | Your bot: Add to website | `/app/bot/install` | Add to website (#3) | The line, steps for each kind of website, website addresses |
 | Your bot: Try your bot | `/app/bot/try` | Teach (#2), Bot rules (#5) | A chat with their own bot, before or after it is on the website |
 | Reports | `/app/insights` | Insights (#12) | Top questions, couldn’t-answer list, trends |
@@ -154,7 +154,6 @@ All limits live in `packages/shared/src/limits.ts`; plan numbers come from the `
 | Topics to avoid | Empty | Up to 10, added one at a time, 60 characters each |
 | When it doesn’t know | “I’m not sure about that. You can ask us directly.” + contact buttons | Up to 300 characters |
 | Ask for name and phone | Only when it can’t answer | Only when it can’t answer, At the start, After 3 messages, Never. Asks for a name, and a phone or email |
-| Visitors must fill it in | Off | On or off |
 | WhatsApp number | Empty | Indian mobile, 10 digits, stored as +91. A pasted +91, 0, spaces, dashes or wa.me link is fine, and so are Hindi or Tamil digits. Else “Enter a 10-digit mobile number.” |
 | Business email | Empty, because visitors see it. The sign-in email is offered to tap, never filled in by itself | Valid email |
 | Leave a message | On | On or off |
@@ -162,7 +161,7 @@ All limits live in `packages/shared/src/limits.ts`; plan numbers come from the `
 
 The last rule is part of every prompt and isn’t an owner setting; it is shown so owners know it is there.
 
-The screen’s title is “How your bot answers”. It doesn’t show what doesn’t work yet: Ask for name and phone, and Visitors must fill it in (phase 4), Leave a message (phase 7), and Language.
+The screen’s title is “How your bot answers”. It doesn’t show what doesn’t work yet: Leave a message (phase 7), and Language. “Visitors must fill it in” isn’t built: a visitor can always skip the form ([decisions](decisions/product.md)). The value `leadRequired` stays in the code, unused.
 
 After saving: “Saved. Visitors get the new answers within a minute.”
 
@@ -190,7 +189,31 @@ These limits other than messages are open, like prices; answer limits are new in
 
 ### Lead form in the chat window
 
-Shows when the owner’s rule says, once per chat, and can be skipped unless the owner made it required. Phone accepts 10 digits or +91; email is checked by shape only. The consent line under the button: “By sharing, you agree that {business name} may contact you about your question.” That exact sentence is saved with the lead.
+“Want us to contact you? Leave your phone number or email.” Three boxes: Name (optional), Phone number, Email. One of the last two is needed. Then the sentence “By sharing, you agree that {business name} may contact you about your question.”, and right below it “Send my details” and “Skip”. Pressing that button is the yes, so Enter in a box only goes on to the next one, and from the last to the button. That exact sentence is saved with the enquiry.
+
+| The owner chose | The form comes |
+| --- | --- |
+| Only when it can’t answer (ready-made) | Under an answer with “doesn’t know” or “can’t answer right now”, below its buttons. Not used, and it can’t answer again: it moves to the newest one |
+| At the start | Under the welcome message and the suggested questions |
+| After 3 messages | Under the answer to the 3rd question |
+| Never, or in a try-out | Not at all |
+
+- It is part of the chat and scrolls away with it. It never takes the cursor, covers nothing, and the visitor can go on asking. When it comes with an answer, the start of that answer stays on screen.
+- After Skip or sending it doesn’t come again in this chat, also after a page change. The browser remembers only that, never what was typed. A new chat has its own form. After sending, its place says “Thank you. {business name} has your details now.” until the page changes.
+- A change of the owner’s choice counts when the visitor’s window opens anew.
+
+| What goes wrong | The visitor reads (what was typed always stays) |
+| --- | --- |
+| Neither phone nor email | “Fill in your phone number or your email.”, at the phone |
+| Not an Indian mobile number. +91, 0, spaces, and Hindi or Tamil digits are fine | “Enter all 10 digits of your number.” |
+| Not the shape of an email | “Enter an email like name@gmail.com” |
+| No internet | “You’re offline. Please check your internet.” It isn’t sent later by itself |
+| Our server is in trouble, or it isn’t done in 20 seconds, a new pass included | “We couldn’t send your details. Please try again.” |
+| The 6th time in one chat, 100 enquiries in 24 hours, or the owner turned the form off meanwhile | “We can’t take your details right now. Please try again later.” |
+| Over 20 tries a minute | “You’re sending messages quickly. Please wait a moment.” |
+| The bot is switched off | “This chat isn’t available right now.” |
+| The business got a new name while the form was open, and the pass is new | The new sentence, and above it “The next line has changed. Please read it, and press the button again.” Nothing is sent before that |
+| The pass is old | Nothing: the window gets a new one and sends again by itself |
 
 ## Chat window behaviour
 

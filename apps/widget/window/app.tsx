@@ -5,6 +5,7 @@ import type { Ref } from "preact";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import type { Chat, Message } from "./chat";
 import type { Look } from "./config";
+import { LeadForm } from "./lead-form";
 import { Link, RichText, safeUrl } from "./rich-text";
 import { timeOf } from "./time";
 
@@ -12,6 +13,8 @@ import { timeOf } from "./time";
 const steps = [100, 50, 10];
 /** So wide and high may the letters in the round mark be. The mark is 40 px. */
 const room = 32;
+/** So much of the form shows at least, when the answer above it is long. */
+const peek = 120;
 
 /** While a Hindi or Tamil keyboard puts a letter together, Enter and Escape belong to it. Safari says 229. */
 export const composing = (event: KeyboardEvent) => event.isComposing || event.keyCode === 229;
@@ -149,6 +152,9 @@ export function App({ look, chat, ownHost, offline, opens, close, humanBox }: Pr
   const title = useRef<HTMLHeadingElement>(null);
   const log = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
+  /** The form, and then the thanks. */
+  const card = useRef<HTMLDivElement>(null);
+  const cardUnder = useRef<string | null>(null);
   const { messages, busy, waiting, problem } = chat;
   const full = problem?.next === "newChat";
   const text = draft.trim();
@@ -163,6 +169,11 @@ export function App({ look, chat, ownHost, offline, opens, close, humanBox }: Pr
   // Said once for each step, not at every key.
   const spoken = useMemo(() => count, [step]);
 
+  // The thanks take the form's place. And it doesn't move away while the visitor fills it in.
+  const under = chat.formUnder;
+  const writing = card.current?.contains(document.activeElement);
+  if (!chat.sent && !(writing && under !== null)) cardUnder.current = under;
+
   /** On a phone the cursor would bring up the keyboard, over the welcome words. */
   function focus() {
     (matchMedia("(pointer:coarse)").matches ? title : input).current?.focus();
@@ -174,14 +185,66 @@ export function App({ look, chat, ownHost, offline, opens, close, humanBox }: Pr
   useLayoutEffect(() => {
     // With only the welcome and the questions there, the start is what matters.
     if (!messages.length && !problem && !offline) return;
-    if (log.current) log.current.scrollTop = log.current.scrollHeight;
-  }, [messages, waiting, problem, offline]);
+    const box = log.current as HTMLDivElement;
+    // Nor does anything move under the finger of someone who fills in the form.
+    if (card.current?.contains(document.activeElement)) return;
+    const end = box.scrollHeight;
+    if (!cardUnder.current || cardUnder.current !== messages[messages.length - 1]?.id || problem) {
+      box.scrollTop = end;
+      return;
+    }
+    // The form came with the answer. It never pushes the answer out of sight: that begins under the last question.
+    const from = box.getBoundingClientRect().top - box.scrollTop;
+    const questions = box.querySelectorAll(".visitor");
+    const answer = (questions[questions.length - 1]?.getBoundingClientRect().bottom ?? from) - from;
+    const form = (card.current?.getBoundingClientRect().top ?? from) - from;
+    box.scrollTop = Math.min(end, Math.max(answer, form - box.clientHeight + peek));
+  }, [messages, waiting, problem, offline, cardUnder.current]);
+
+  useLayoutEffect(() => {
+    if (!chat.sent || !log.current || !card.current) return;
+    // The form was much higher than the thanks, and they stand where it began. Whoever types a question by now is
+    // further down, at a newer answer.
+    const above =
+      log.current.getBoundingClientRect().top - card.current.getBoundingClientRect().top;
+    if (above > 0 && document.activeElement !== input.current) log.current.scrollTop -= above + 16;
+    // The button that was pressed is gone, and the cursor with it.
+    if (document.activeElement === document.body && document.hasFocus()) focus();
+  }, [chat.sent]);
 
   function send() {
     if (!text || left < 0 || busy || full) return;
     setDraft("");
     chat.ask(text);
     input.current?.focus();
+  }
+
+  const rows = messages.map((message) => (
+    <Bubble key={message.id} message={message} ownHost={ownHost} />
+  ));
+  const place = cardUnder.current;
+  const at = place === "" ? 0 : messages.findIndex(({ id }) => id === place) + 1;
+  if (place === "" || at) {
+    rows.splice(
+      at,
+      0,
+      <div key="form" class="card" ref={card}>
+        {chat.sent ? (
+          // As a function: a business can have $& in its name.
+          <div class="bot">{words.thanks.replace("{business}", () => look.business)}</div>
+        ) : (
+          <LeadForm
+            consentText={chat.consentText}
+            offline={offline}
+            send={(details) => chat.sendForm(details)}
+            skip={() => {
+              chat.skipForm();
+              focus();
+            }}
+          />
+        )}
+      </div>,
+    );
   }
 
   return (
@@ -227,9 +290,7 @@ export function App({ look, chat, ownHost, offline, opens, close, humanBox }: Pr
             ))}
           </div>
         )}
-        {messages.map((message) => (
-          <Bubble key={message.id} message={message} ownHost={ownHost} />
-        ))}
+        {rows}
         {waiting && !offline && <Dots />}
         {offline && <p class="problem">{waiting ? words.offlineWaiting : words.offline}</p>}
         {problem && (

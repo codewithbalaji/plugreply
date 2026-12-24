@@ -119,6 +119,12 @@ const texts = [
   [".pill", ".log", "main"],
   [".pill.whatsapp", ".pill", ".log", "main"],
   [".problem", ".log", "main"],
+  [".lead", ".log", "main"],
+  [".wrong", ".lead", ".log", "main"],
+  [".consent", ".lead", ".log", "main"],
+  [".lead input", ".lead", ".log", "main"],
+  [".pill", ".lead", ".log", "main"],
+  [".pill.go", ".pill", ".lead", ".log", "main"],
   ["textarea", "form", "main"],
   ["textarea::placeholder", "textarea", "form", "main"],
   [".send", "form", "main"],
@@ -159,6 +165,17 @@ describe.each(chatDesigns)("%s, with every colour", (design) => {
       ["the box's edge", first(["textarea"], "border", "border-color"), back(form)],
       ["the ring in the header", first([".close:focus-visible"], "box-shadow"), back(["header"])],
     ];
+    // Of the form for a name and phone. A box that is wrong has a red edge, on both of its sides.
+    const card = back([".lead"]);
+    for (const box of [".lead input", '.lead input[aria-invalid="true"]']) {
+      const edge = first([box], "border", "border-color");
+      controls.push(
+        [`the edge of ${box}`, edge, card],
+        [`${box} inside`, edge, back([".lead input"])],
+      );
+    }
+    const own = last(windowRules, "[data-design] .pill.go", "border-color") ?? "";
+    controls.push(["the edge of Send my details", own, card]);
     // There the owner's colour lies on the paper, and can be nearly the same.
     if (design === "clean" || design === "bold") {
       const edge = first([".send"], "border", "border-color");

@@ -73,9 +73,12 @@ test("the built window works on an old phone, from the first question to a new c
     Response.json({ error: { code: "INTERNAL", message: "Trouble." } }, { status: 500 }),
     Response.json({ error: { code: "CHAT_TOO_LONG" } }, { status: 409 }),
   ];
-  const session = { token: "t", expiresAt: "", conversationId: "c", history: [] };
+  const consentText = "By sharing, you agree.";
+  const leadForm = { when: "start", consentText };
+  const session = { token: "t", expiresAt: "", conversationId: "c", history: [], leadForm };
   window.fetch = async (path: string, init: { body: string }) => {
     if (path.endsWith("/session")) return Response.json(session);
+    if (path.endsWith("/leads")) return Response.json({ saved: init.body.includes(consentText) });
     asked.push(JSON.parse(init.body));
     return answers.shift();
   };
@@ -99,6 +102,13 @@ test("the built window works on an old phone, from the first question to a new c
     await vi.waitFor(() => expect(document.querySelector(".send").disabled).toBe(false));
     press("Send");
   };
+  await seen(consentText);
+  const phone = document.querySelector("input[type=tel]");
+  phone.value = "98765 43210";
+  phone.dispatchEvent(new window.Event("input", { bubbles: true }));
+  await new Promise((drawn) => setTimeout(drawn, 50));
+  press("Send my details");
+  await seen("Thank you. श्री Crafts has your details now.");
   await ask("First?");
   await seen("OneTwo");
   expect(document.querySelector("header").textContent).toBe("श्रीKaveri HelpReplies instantly");
