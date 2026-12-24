@@ -26,7 +26,7 @@ Visitor traffic lives on a different host from the owner dashboard on purpose: a
 | Chat window (`apps/widget/window`) | Preact page in an iframe on `chat.plugreply.com` | Chat API, same origin, so no CORS | None (Turnstile site key is public) |
 | Chat API (`workers/chat-api`) | Cloudflare Worker with Hono for routing | Supabase with the secret key, only through database functions; Workers AI; Turnstile; Queue producer `learn-pages`, for the email “Your bot is live” | Supabase secret key, session signing key, Turnstile secret |
 | Learning worker (`workers/learn`) | Cloudflare Worker: Queue consumer plus Cron Triggers | Business websites (fetch), Supabase Storage, Workers AI, Supabase with the secret key, email provider | Supabase secret key, email API key |
-| Database | Supabase Postgres + pgvector, Auth, Realtime | Nobody calls out from it | n/a |
+| Database | Supabase Postgres + pgvector, Auth | Nobody calls out from it | n/a |
 | AI | Workers AI: Gemma 4 26B-A4B (`@cf/google/gemma-4-26b-a4b-it`) for answers (to confirm, see Open), `@cf/baai/bge-m3` for embeddings, `toMarkdown` for pages and PDFs | n/a | n/a |
 | Files | Supabase Storage: `private-files` (PDFs), and the logos (phase 4, not built yet). Backups: R2 or Supabase, decided in phase 6 | n/a | n/a |
 | Email | A free sending tier, Resend suggested (open) | n/a | n/a |
@@ -41,7 +41,7 @@ Dashboard (Next.js) · pages, server routes\
 Dodo Payments · checkout, webhooks\
 Workers AI · answers, embeddings\
 Supabase · pgvector + RLS\
-Learning worker · queue + crons\
+Learning worker · queue + nightly clean-up\
 Files · PDFs, logos, backups\
 visitor chats\
 signed in\
@@ -66,7 +66,7 @@ plugreply/
       window/           Preact chat window
   workers/
     chat-api/           Hono routes, serves widget build as static assets
-    learn/              queue consumer + crons
+    learn/              queue consumer + nightly clean-up
   packages/
     shared/ db/ ui/ ai/
   docs/                 these docs exported as Markdown
@@ -79,7 +79,7 @@ plugreply/
 
 1. Owner signs in with Google or an email magic link (Supabase Auth). A database trigger creates their `accounts` row on the free plan.
 2. Setup step 1: the owner types the website address. The dashboard calls `POST /api/bots`, which inserts the `bots` row (RLS and the plan’s bot limit apply), creates a `jobs` row of type `learn_site`, and sends one `discover` message to the `learn-pages` queue. If learning can’t start, the bot is still saved and the owner can start it from Home.
-3. The dashboard shows progress by reading `jobs` every 3 seconds. Supabase Realtime joins in phase 3, with chats.
+3. The dashboard shows progress by reading `jobs` every 3 seconds. The list of chats asks “is there anything new?” in the same way. We don’t use Supabase Realtime.
 
 ### 2. The bot learns a website
 
@@ -144,7 +144,7 @@ The target is the first sentence on screen in under 2 seconds.
 “Your bot is ready” and “Your bot is live”, from phase 3. A queue of their own comes in phase 7, when an enquiry must arrive within a minute.
 
 1. The database writes the row in `alerts` in the same transaction as what it tells about: `refresh_bot` when the bot becomes ready, `mark_bot_seen` when the button is first seen. So it can’t get lost, and its `dedupe_key` allows one.
-2. After every message about learning, the learning worker asks `alerts_to_queue` and puts an `alert` message with the id in its own queue, `learn-pages`. `mark_bot_seen` returns the same list, and the chat Worker does the same. Each email is given out once in 10 minutes, so 20 pages don’t queue it 20 times. An email whose message got lost goes with the next bot that learns, or the next visit that is written down, after those 10 minutes. There is no timer until phase 4.
+2. After every message about learning, the learning worker asks `alerts_to_queue` and puts an `alert` message with the id in its own queue, `learn-pages`. `mark_bot_seen` returns the same list, and the chat Worker does the same. Each email is given out once in 10 minutes, so 20 pages don’t queue it 20 times. An email whose message got lost goes with the next bot that learns, or the next visit that is written down, after those 10 minutes. No timer looks for them.
 3. The learning worker takes the email with `claim_alert` (only one worker gets it, for 5 minutes), sends it with Resend, and says how it ended with `finish_alert`. The alert’s id is Resend’s idempotency key: within 24 hours the same email is never sent twice, also when the worker died after sending. The message of a worker that died comes back when the 5 minutes are over.
 4. Resend is down, slow or busy: again after 1, 5 and 25 minutes, 2 hours, then every 6 hours. Our key or domain is refused (400, 401 or 403; a malformed key is a 400), or the day’s emails are used up: after 6 hours. Resend refuses the email or its address (422): `failed`, never again. An address that Resend accepts and that later bounces isn’t seen by us. After a week an email that didn’t go isn’t news any more and stays. The week starts again when the bot becomes ready, also after a pause, and when its button is first seen, also on another address.
 5. At most 50 of these emails go in 24 hours, for all owners together. The rest wait. Sign-in emails share Resend’s 100 a day, and nobody gets in without one.
@@ -152,13 +152,22 @@ The target is the first sentence on screen in under 2 seconds.
 
 ### 7. Scheduled jobs
 
-The free plan allows 5 Cron Triggers per account; PlugReply uses 3, all on the learning worker.
+The free plan allows 5 Cron Triggers for the whole Cloudflare account, Balaji’s other websites included. PlugReply uses one, on the learning worker: `30 21 * * *` (UTC), 3:00 at night in India. `src/clean-up.ts` does this:
 
-| Cron (UTC) | India time | Does |
+1. `purge_expired_history` deletes 200 old chats a time, until it says 0, at most 20 times: 4,000 a night.
+2. `list_expired_files` names 100 files a time of removed PDFs. They are deleted from the store, and only when that worked does `forget_expired_files` take their names off the list. Until the list is empty, at most 9 times: 900 a night.
+
+What doesn’t fit, the next night does. So one run asks Supabase 47 times at most; the free plan allows 50. Each call gets 10 seconds. The first call that fails or takes longer ends its half for that night, and the other half goes on. A run that starts twice, also at the same moment, does no harm. Waiting for the database isn’t computing time, but how much a run uses isn’t measured yet.
+
+The timer starts a run of its own, so learning stays as it is. A computer has no timer: it is only under `env.dev` in `wrangler.jsonc`, and `wrangler dev` never starts one by itself.
+
+Thought of for later, not built. Each would take one more of the 5, so ask first:
+
+| Cron (UTC) | India time | Would do |
 | --- | --- | --- |
 | `*/5 * * * *` | Every 5 minutes | Re-queues stuck jobs and alerts still pending after 2 minutes; ends beta plans past `plan_expires_at`; applies payment grace endings |
 | `30 3 * * *` | 9:00 AM daily | Queues daily summary alerts for accounts that turned them on |
-| `30 21 * * *` | 3:00 AM daily | `purge_expired_history`, `purge_deleted_accounts`, old jobs, alerts and webhook events; queues weekly (Starter, Sundays) and daily (Growth) re-learn jobs. Only pages whose sitemap date changed get a message: one full Growth business (2,000 pages) would use 6,000 of the day’s 10,000 free queue operations |
+| With the clean-up | 3:00 AM daily | `purge_deleted_accounts`, old jobs, alerts and webhook events; queues weekly (Starter, Sundays) and daily (Growth) re-learn jobs. Only pages whose sitemap date changed get a message: one full Growth business (2,000 pages) would use 6,000 of the day’s 10,000 free queue operations |
 
 The nightly database backup and the dev project’s keep-alive ping run as GitHub Actions, not Workers (PlugReply deployment and operations).
 
@@ -189,7 +198,7 @@ Limits checked on 21 to 22 December 2026 unless marked.
 | Workers CPU | 10 ms per run, queue messages too. Cloudflare lets a Worker go over “infrequently”, and stops one that does so “consistently” ([limits](https://developers.cloudflare.com/workers/platform/limits/#cpu-time)) | Chat API is mostly waiting on AI and database, which doesn’t count. **The learning worker is over it:** on dev on 23 Dec 2026 a page took 11 to 14 ms in the middle and up to 45, a PDF of 9.4 MB about 200. No run was stopped. Next.js server rendering may go over too | Its message fails after 4 tries, so a page or PDF isn’t learned. Workers Paid allows 30 seconds; see Open |
 | Workers AI | 10,000 neurons a day (R&D doc) | About 480 answered messages a day | Workers Paid, then pay per use |
 | Queues | 10,000 operations a day, messages kept 24 hours | About 3 operations per message, so roughly 3,000 pages learned a day | Workers Paid |
-| Cron Triggers | 5 per account | 3 | n/a |
+| Cron Triggers | 5 per account, 10 ms of computing time and 50 calls each run | 1 on dev, 1 more on prod later | The deploy stops at the learning worker, see docs/07 |
 | Supabase | 500 MB database, 50,000 monthly users, pauses after a week idle, no backups | About 30 to 50 businesses | Supabase Pro, $25 a month |
 | Supabase email | 2 emails an hour, team addresses only | Not usable for real owners | Custom SMTP from day one |
 | Supabase Storage | 1 GB stored, 50 MB a file | About 100 PDFs of 10 MB that wait or failed. A learned one keeps no file | Supabase Pro |
