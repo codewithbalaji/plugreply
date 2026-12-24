@@ -67,6 +67,23 @@ test("a choice is made by its words too", () => {
   expect(choose).toHaveBeenCalledOnce();
 });
 
+test("a choice with a picture is one too: a tap on the picture counts", () => {
+  const choose = vi.fn();
+  render(
+    <Radio
+      name="design"
+      about="Stands out."
+      picture={<i data-testid="picture" />}
+      onChange={choose}
+    >
+      Bold
+    </Radio>,
+  );
+  expect(screen.getByRole("radio", { name: /^Bold/ }).getAttribute("name")).toBe("design");
+  fireEvent.click(screen.getByTestId("picture"));
+  expect(choose).toHaveBeenCalledOnce();
+});
+
 const tabs = ["Pages", "PDFs", "Answers"].map((name) => ({ id: name, name }));
 function TabScreen() {
   const [open, setOpen] = useState("Pages");

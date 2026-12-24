@@ -7,9 +7,28 @@ import { TextArea, TextInput } from "@plugreply/ui/text-input";
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { useOwner } from "../../../../../components/Owner";
 import { left } from "../knows/AnswerBox";
+import { DesignPicture } from "./DesignPicture";
 import { LookPreview } from "./LookPreview";
 import { type Row, type ShownLook, saveLook, shown, shownLook } from "./saved";
 
+const designs = [
+  {
+    id: "classic",
+    name: "Classic",
+    about: "Coloured top and round bubbles. Feels like WhatsApp.",
+  },
+  {
+    id: "clean",
+    name: "Clean",
+    about: "Calm, like a modern app. Your colour only in small places.",
+  },
+  {
+    id: "friendly",
+    name: "Friendly",
+    about: "A big hello in your colour, very round, soft shadows.",
+  },
+  { id: "bold", name: "Bold", about: "Straight edges and strong lines. Stands out." },
+] as const;
 const corners = [
   { id: "right", name: "Bottom right" },
   { id: "left", name: "Bottom left" },
@@ -169,6 +188,25 @@ export function LookForm({ start, showPoweredBy, note }: Props) {
       <Card>
         <form onSubmit={save} noValidate>
           <fieldset disabled={state === "saving"} className="flex min-w-0 flex-col gap-6">
+            <Choices title="Design" hint="For the chat and the button on your website.">
+              <div className="mt-3 grid grid-cols-2 gap-3">
+                {designs.map(({ id, name, about }) => (
+                  <Radio
+                    key={id}
+                    name="design"
+                    checked={typed.design === id}
+                    onChange={() => change("design", { design: id })}
+                    about={about}
+                    picture={
+                      <DesignPicture design={id} color={preview.color} theme={preview.theme} />
+                    }
+                  >
+                    {name}
+                  </Radio>
+                ))}
+              </div>
+            </Choices>
+
             <Choices title="Colour">
               <div className="grid grid-cols-[repeat(auto-fill,minmax(132px,1fr))] gap-x-3">
                 {lookColors.map(({ name, color }) => (
