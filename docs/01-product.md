@@ -133,14 +133,15 @@ All limits live in `packages/shared/src/limits.ts`; plan numbers come from the `
 
 | Field | Default | Check |
 | --- | --- | --- |
-| Business name | From the website’s title | Up to 60 characters; used in the consent line and emails |
+| Business name | From the website’s title | Up to 60 characters; used in the consent line and emails, and its first letters stand in the chat window while there is no logo |
 | Colour | Colour from the business’s logo if found, else `#0F766E` | Hex; if the text on it fails 4.5:1 contrast, white or dark text is picked automatically |
-| Logo | None (a chat icon) | PNG, JPEG or WebP, up to 1 MB, shown at 40 px |
+| Logo | None (the first letters of the business) | PNG, JPEG or WebP, up to 1 MB, shown at 40 px |
 | Bot name | Business name + “ Help”, cut to fit | 2 to 40 characters |
 | Welcome message | “Hi! How can I help you?” | Up to 200 characters |
 | Suggested questions | Three taken from the website’s own pages, else “What do you offer?”, “What are your prices?”, “How can I contact you?” | Up to 3, 60 characters each |
 | Position | Bottom right | Left or right |
 | Button text | None | Up to 20 characters |
+| Light or dark | Same as the visitor’s phone | Same as the visitor’s phone, Light, or Dark. For the button and the chat window |
 
 ### Rules
 
@@ -211,7 +212,7 @@ Shows when the owner’s rule says, once per chat, and can be skipped unless the
 | A slow phone or network | The button pulses until the window is ready, so nobody sees an empty box. After 15 seconds the button is back as before, with “The chat is busy. Please try again in a minute.” The same when our server is in trouble, or when an open window stops working |
 | The chat can’t start | “We couldn’t start the chat. Please refresh the page.” with Try again, when the safety check fails or takes longer than 15 seconds (2 minutes when it asks the visitor something). “The chat is busy. Please try again in a minute.” with Try again, when many people start a chat at once |
 | The phone’s Back button | Closes the chat, in Chrome on Android from version 126 on. Other browsers leave the page: closing the chat there would mean changing the website’s own history, and that breaks some websites |
-| Dark mode | Follows the visitor’s phone or computer, not the website |
+| Dark mode | As the owner chose: light, dark, or, ready-made, like the visitor’s phone or computer. It never follows the website |
 
 Keyboard: Tab reaches every control, and stays in the chat when it fills the screen. Enter sends, Escape closes; both belong to the keyboard while it puts a Hindi or Tamil letter together. Screen readers hear new answers through a polite live region, and the letters left only at 100, 50, 10 and when it is too long.
 
