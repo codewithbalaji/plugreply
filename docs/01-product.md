@@ -63,7 +63,8 @@ Every owner screen sits under `/app`. Names match the features list and the prot
 | Sign in | `/signin` | Sign up (#1) | Google button and email link; the same page for new and returning owners |
 | Check your email | `/signin/check-email` | Sign up (#1) | After an email link is sent |
 | Setup, 3 steps | `/app/setup` | Sign up (#1), Teach (#2), Add to website (#3) | First bot, guided |
-| Setup: reading your website | `/app/setup/reading` | Teach (#2) | Progress of the first learn, then on to step 3 or Home |
+| Setup: reading your website | `/app/setup/reading` | Teach (#2) | Progress of the first learn, then on to step 2, Try your bot or Home |
+| Setup: make it yours | `/app/setup/look` | Make it yours (#4) | Step 2: Your bot, Look, but shorter: design, colour, bot name, welcome words |
 | Setup: add to your website | `/app/setup/install` | Add to website (#3) | Step 3: the same as Your bot, Add to website |
 | Home | `/app` | All | Is it working, what needs you |
 | Chats | `/app/chats` | Chats (#6) | Every visitor chat, newest first |
@@ -90,11 +91,11 @@ A chat window preview (the real widget in an iframe with `?preview=1`) sits besi
 1. Landing, Start free.
 2. Sign in: Google, or email link. A new email gets an account on the free plan (no separate sign-up page).
 3. Setup step 1, “Your website”: the website address, and a box to tick: “This is my website, or I’m allowed to use it for my bot.” Next starts learning in the background and takes the business’s name from the website.
-4. Setup step 2, “Look”: bot name, colour (PlugReply teal, or one of 7 others, or their own), welcome message, all filled in, Next. Learning progress shows at the top: “Reading your website: 34 of 50 pages”.
+4. Setup step 2, “Make it yours”: one of four designs, colour (PlugReply teal, or one of 7 others, or their own), bot name, welcome words, all filled in, with the live preview. Next saves what changed. “Skip this step” goes on without saving. Learning goes on meanwhile, and the business’s name shows here by itself once it is found.
 5. Setup step 3, “Add to website”: one line to copy, and three tabs, Shopify, WordPress, Other. Each has numbered steps (screenshots come later). “I’ll do this later” goes to Home.
 6. Home shows “Add your bot to your website” until the config endpoint sees it, then “Your bot is live”.
 
-Until step 2 is built (phase 4), step 1 leads to the progress screen, and from there to step 3, Try your bot or Home. The owner can close it; reading goes on.
+Step 1 leads to the progress screen, and from there to step 2, Try your bot or Home. The owner can close it; reading goes on. Where our button can’t work (Google Sites, free Wix) the progress screen has no Next.
 
 If learning finishes before step 3, the preview on step 2 already answers real questions; that is the moment owners trust it, so suggested questions in the preview come from the website pages.
 

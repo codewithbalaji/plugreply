@@ -112,18 +112,18 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Phase: 1 · Build plan phase 2
 - Features: #2 Teach the bot
 - Shows: Live progress of the first learn, and the 5 newest pages it learned.
-- Main action: Next: add it to your website. “Next: make it yours” when setup step 2 exists (phase 4). Also Try your bot, once a page is learned, and Go to Home
+- Main action: Next: make it yours. Also Try your bot, once a page is learned, and Go to Home
 - Data: jobs (done, skipped, failed, total, paused_until), read every 3 seconds.
 - Rules: The owner can move on while learning runs. Over the plan page limit: "We read your most important pages. 70 pages were left out, because your plan is full." An Upgrade button joins in phase 5. While the run waits for the website: “Your website asked us to slow down. Next try at 4:13 PM.”, in the phone’s own time, and “We’ll go on in a moment.” once that time has passed. The count stays. A run with no change for 15 minutes shows as stopped, with Try again. On a Google Sites or free Wix website there is no Next: our button can’t work there.
 
 ### Setup step 2: make it yours
-- Route: /app/setup?step=look
+- Route: /app/setup/look
 - Phase: 1 · Build plan phase 4
 - Features: #4 Make it yours
-- Shows: Bot name, colour, welcome message, with a live preview and a test question box.
+- Shows: The form of Your bot, Look, but shorter: design, colour, bot name, welcome words, with the same live preview, in which the owner can ask something once the bot has learned.
 - Main action: Next: add to your website
-- Data: bots (name, store_name, look). The colour is teal until the owner taps another; it isn’t taken from the site logo.
-- Rules: Every field is already filled in. Preview sits above the form on a phone, beside it on desktop.
+- Data: bots (name, look), the rest as in Your bot, Look. The colour is teal until the owner taps another; it isn’t taken from the site logo.
+- Rules: Every field is already filled in. Preview sits above the form on a phone, beside it on desktop. Next saves when something changed, and goes on only when that worked; an error stays here with what was typed. “Skip this step” goes on without saving, and under it stands “You can change all of this later: open Your bot, then Look.” What the form doesn’t show stays as it is saved. Learning can find the business’s name while the form is open: the name shows by itself, but not in a box that the owner is in, and a bot name that the owner typed stays and wins over it. Opened long after setup, it works the same.
 
 ### Setup step 3: choose your website type
 - Route: /app/setup/install
@@ -308,7 +308,7 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Shows: The preview, above the form on a phone and beside it on a computer: the real chat window, and under it the button, drawn with its design, colour, text and corner. Then the design: Classic, Clean, Friendly or Bold, each a small picture in the chosen colour, light or dark, with its name and one line, two in a row. Then colour (8 ready ones, or "My own colour"), business name, bot name, welcome words, up to 3 questions, corner, text on the button, light or dark. The logo comes later.
 - Main action: Save
 - Data: bots (name, store_name, look), sources (is anything learned), plans.show_powered_by, plans.max_ai_a_day. The chat in the preview is a try-out, and starts anew each time.
-- Rules: Reached from Your bot. The preview changes at once, and nothing is saved until Save. On a phone, scrolling on the messages goes on to the form when they are at their end. What can’t be saved yet (a text that is too long, an unfinished colour code) keeps the last good one in the preview. Questions asked in the preview count for the 24 hours, as in Try your bot, and the screen says so; a bot that has learned nothing has the preview too, and the screen says that it can’t answer yet. A wrong box says why, and the first one gets the cursor. After saving: "Saved. Your website shows it within a minute." When saving fails: "We couldn’t save this. Check your internet and try again.", and what was typed stays. When the look, or a name that the owner changed here too, was saved from somewhere else after the form opened, nothing is saved: "This was changed somewhere else", with Show what is saved now, which takes the place of what was typed. When only a name is new that the owner left alone, the form takes it over and saves the rest: learning gives a new bot the business’s real name, also while this form is open. Saved values that this screen doesn’t know stay. When the chat window isn’t there after 15 seconds: "The preview isn’t there right now", with Try again; the form still works. While something is changed: "Not saved yet. Press Save." Leaving then doesn’t ask, as in the rules.
+- Rules: Reached from Your bot. The preview changes at once, and nothing is saved until Save. On a phone, scrolling on the messages goes on to the form when they are at their end. What can’t be saved yet (a text that is too long, an unfinished colour code) keeps the last good one in the preview. Questions asked in the preview count for the 24 hours, as in Try your bot, and the screen says so; a bot that has learned nothing has the preview too, and the screen says that it can’t answer yet. A wrong box says why, and the first one gets the cursor. After saving: "Saved. Your website shows it within a minute." When saving fails: "We couldn’t save this. Check your internet and try again.", and what was typed stays. When the look, or a name that the owner changed here too, was saved from somewhere else after the form opened, nothing is saved: "This was changed somewhere else", with Show what is saved now, which takes the place of what was typed. When only a name is new that the owner left alone, the form takes it over and saves the rest. Learning gives a new bot the business’s real name, also while this form is open: that shows by itself, and a name that the owner typed wins over it. We know that name as ours when both names were still made from the website’s address, the bot’s name is now the business’s name with “ Help”, and nothing else is new. Saved values that this screen doesn’t know stay. When the chat window isn’t there after 15 seconds: "The preview isn’t there right now", with Try again; the form still works. While something is changed: "Not saved yet. Press Save." Leaving then doesn’t ask, as in the rules.
 
 ### Your bot: rules
 - Route: /app/bot/rules
