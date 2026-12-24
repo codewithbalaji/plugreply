@@ -111,6 +111,9 @@ test("each kind of website has its own steps", async () => {
   expect(screen.getByText("theme.liquid")).toBeDefined();
   fireEvent.click(screen.getByRole("tab", { name: "WordPress" }));
   expect(screen.getByText("WPCode")).toBeDefined();
+  expect(
+    screen.getByText(/Can't change the box\? Ask the person who manages your website\./),
+  ).toBeDefined();
   expect(screen.queryByText("theme.liquid")).toBeNull();
   fireEvent.click(screen.getByRole("tab", { name: "Other" }));
   for (const place of [/^Wix/, /^Squarespace/, /^Webflow/, /^Google Sites/, /^Instagram/]) {
