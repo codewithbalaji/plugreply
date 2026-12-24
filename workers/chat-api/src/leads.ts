@@ -17,17 +17,23 @@ export function leadForm(
 ): LeadForm | undefined {
   if (isPreview || leadMode === "off") return;
   // Owners save the name straight from the browser. A line end in it would make leadRequest refuse the sentence.
-  return { when: leadMode, consentText: consentText(storeName.replace(/\s+/g, " ")) };
+  return { when: leadMode, consentText: consentText(storeName.replace(/[\s\p{Cc}]+/gu, " ")) };
 }
 
-/** Saves the form. Which chat it is comes only from the pass. It isn't a message, and nothing of it goes to the AI. */
+/**
+ * Saves the form. Which chat it is, and what the visitor agreed to, come only from the pass. So the sentence is
+ * the one we showed, also when the owner changed the name or turned the form off since.
+ * It isn't a message, and nothing of it goes to the AI.
+ */
 export async function saveEnquiry(
   db: Db,
-  { accountId, botId, conversationId, isPreview }: Pass,
-  { name, phone, email, consentText }: ReturnType<typeof leadRequest.parse>,
+  { accountId, botId, conversationId, isPreview, consentText }: Pass,
+  { name, phone, email, consentText: sent }: ReturnType<typeof leadRequest.parse>,
 ): Promise<LeadResponse> {
-  // A try-out shows no form. The database refuses it too.
-  if (isPreview) throw new AppError("SESSION_EXPIRED", "Please open the chat again.");
+  const words = "Please open the chat again.";
+  // This window was given no form. The database refuses a try-out too.
+  if (isPreview || !consentText) throw new AppError("SESSION_EXPIRED", words);
+  if (sent !== consentText) throw new AppError("VALIDATION_FAILED", words, { consentText: words });
   const lead = { accountId, botId, conversationId, name, phone, email, consentText };
   await saveLead(db, lead).catch((error) => {
     if (error instanceof DbError && error.code === "TOO_SOON") {

@@ -56,9 +56,9 @@ How PlugReply keeps each business’s data apart, keeps visitors and owners safe
 ### Bots and spam
 
 - Turnstile once per chat session (invisible in most cases). The token is checked on the server with the secret and the visitor’s IP. It is meant for one use, but several requests at the same moment can each start a chat with it; the limit on new chats per IP holds that down.
-- Session tokens: HS256 with a 32-byte secret, 30 minutes, bound to bot, conversation, visitor and origin. Only HS256 is accepted, whatever the token says. Changing the secret ends every open pass: the window then gets a new one by itself, with a new human check, and the chat goes on.
+- Session tokens: HS256 with a 32-byte secret, 30 minutes, bound to bot, conversation, visitor and origin, and with the form’s sentence when the chat has the form. Only HS256 is accepted, whatever the token says. Changing the secret ends every open pass: the window then gets a new one by itself, with a new human check, and the chat goes on.
 - Rate limits per chat, per IP and per bot (API spec). Over 30 messages a minute for one bot, visitors are asked to wait a moment. There is no email about it.
-- The form for a name and phone: only with a session token, so Turnstile already passed. At most 5 times per chat, and 100 new enquiries per bot in 24 hours, so nobody can fill an owner’s list. There is no hidden field against robots: the human check comes before it. Somebody who gets past it can use up a bot’s 100 for the day; the chat itself goes on.
+- The form for a name and phone: only with a session token that was given the form, so Turnstile already passed, and a bot whose form is off gets no enquiries. At most 5 times per chat, and 100 new enquiries per bot in 24 hours, so nobody can fill an owner’s list. There is no hidden field against robots: the human check comes before it. Somebody who gets past it can use up a bot’s 100 for the day; the chat itself goes on.
 
 ### Safe on the business’s page
 
@@ -165,7 +165,7 @@ The Digital Personal Data Protection Act 2023 and its 2025 rules apply; the main
 
 | Duty | What PlugReply does |
 | --- | --- |
-| Notice and consent | The lead form shows one sentence right above its button (“By sharing, you agree that … may contact you about your question.”). Pressing the button is the yes; there is no box to tick, and the form can always be skipped. The server makes the sentence, and it is stored as the visitor saw it, with the time; the chat window links to the business’s privacy page if the owner adds one, and to PlugReply’s. |
+| Notice and consent | The lead form shows one sentence right above its button (“By sharing, you agree that … may contact you about your question.”). Pressing the button is the yes; there is no box to tick, and the form can always be skipped. The server makes the sentence and signs it into the session token. A form with another sentence is refused, and the token’s own is stored with the time, so it is what the visitor was shown; the chat window links to the business’s privacy page if the owner adds one, and to PlugReply’s. |
 | Purpose limits | Visitor data is used only to answer and to give the business its leads; never for ads, training or other businesses. |
 | Keep only as long as needed | Chats deleted after the plan’s history days; a PDF’s file deleted once it is learned; deleted accounts purged within 30 days, except the owner’s yes for a website (the address, the date and an account number, no name or email), kept for 12 months in case somebody complains. The privacy policy must say that, and the length must be checked with someone who knows the law before deleting an account is built; logs kept 7 days. |
 | Rights | Owners can delete any chat or lead, export everything, delete the account. A visitor’s request is passed to the business; a support email handles requests that reach us. |

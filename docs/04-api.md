@@ -137,9 +137,9 @@ type ChatMessage = {
 };
 ```
 
-Steps: the speed limit for new chats, counted before anything is read; the body (at most 32 KB); `resolve_bot(publicKey)` and at the same time Turnstile, with the secret, the client IP and an idempotency key; check `origin` against `allowed_domains` (exactly `https://` and the host or its `www.` form; `http://localhost` and `http://127.0.0.1` only when `APP_ENV` is `local`, for tests); Turnstile must say yes and name our own host (on `local` any host, because Cloudflare’s test keys name `example.com`). If Turnstile doesn’t reply or says `internal-error`, we ask once more with the same key and then refuse. Then resume the conversation only if it belongs to this bot and visitor; otherwise insert a new one. Token claims: `{ bid, aid, cid, vid, org, prv, exp }` (bot, account, conversation, visitor, origin, preview flag, expiry). Preview sessions need the owner’s Supabase access token in `Authorization: Bearer ...`, and `origin` must be `APP_URL`. We ask Supabase whether the sign-in still counts (`/auth/v1/user`) and, as that owner, for their account (`my_account_id`), which must be the bot’s: 401 `UNAUTHORIZED` without a good sign-in, 403 `FORBIDDEN` for somebody else’s bot. When Supabase itself has trouble it is 500, “Chat is busy, please try again in a minute.” They are stored with `is_preview = true` so they never count toward usage or show in Chats.
+Steps: the speed limit for new chats, counted before anything is read; the body (at most 32 KB); `resolve_bot(publicKey)` and at the same time Turnstile, with the secret, the client IP and an idempotency key; check `origin` against `allowed_domains` (exactly `https://` and the host or its `www.` form; `http://localhost` and `http://127.0.0.1` only when `APP_ENV` is `local`, for tests); Turnstile must say yes and name our own host (on `local` any host, because Cloudflare’s test keys name `example.com`). If Turnstile doesn’t reply or says `internal-error`, we ask once more with the same key and then refuse. Then resume the conversation only if it belongs to this bot and visitor; otherwise insert a new one. Token claims: `{ bid, aid, cid, vid, org, prv, con, exp }` (bot, account, conversation, visitor, origin, preview flag, the form’s sentence, expiry). `con` is `leadForm.consentText`, and is left out when there is no form. Preview sessions need the owner’s Supabase access token in `Authorization: Bearer ...`, and `origin` must be `APP_URL`. We ask Supabase whether the sign-in still counts (`/auth/v1/user`) and, as that owner, for their account (`my_account_id`), which must be the bot’s: 401 `UNAUTHORIZED` without a good sign-in, 403 `FORBIDDEN` for somebody else’s bot. When Supabase itself has trouble it is 500, “Chat is busy, please try again in a minute.” They are stored with `is_preview = true` so they never count toward usage or show in Chats.
 
-`leadForm` comes from the owner’s setting `leadMode` (`readRules`) and the business’s name, each time a pass is made. So a change of the setting counts from the visitor’s next pass, and an open form can still be sent. `leadRequired` isn’t used: a visitor can always skip the form (decided 24 Dec 2026).
+`leadForm` comes from the owner’s setting `leadMode` (`readRules`) and the business’s name, each time a pass is made. So a change of the setting or the name counts from the visitor’s next pass, and an open form can still be sent with the pass it came with. `leadRequired` isn’t used: a visitor can always skip the form (decided 24 Dec 2026).
 
 ### POST /api/v1/messages
 
@@ -174,7 +174,7 @@ type LeadRequest = {
   name?: string | null;     // max 80
   phone?: string | null;    // an Indian mobile number, however it is written. Saved as +91 and 10 digits
   email?: string | null;    // max 254
-  consentText: string;      // leadForm.consentText, unchanged
+  consentText: string;      // leadForm.consentText, unchanged. It must be the one in the pass
   consent: true;            // the visitor pressed the button right under that sentence. There is no box to tick
 };
 type LeadResponse = { saved: true };
@@ -182,12 +182,12 @@ type LeadResponse = { saved: true };
 
 Header `Authorization: Bearer <session token>`. The shape is `leadRequest` in `packages/shared/src/schemas/leads.ts`. An empty box is the same as one left out. Phone or email is required, the name isn’t. There is no note.
 
-Steps: the pass, before the body is read; the body (at most 8 KB) and its shape; 20 a minute for one chat; `save_lead`. Bot, account and chat come only from the pass. One enquiry per chat: sent again it corrects the first, so a double tap is safe. It isn’t counted as a message, nothing of it goes to the AI, and no email about it is sent before phase 7.
+Steps: the pass, before the body is read; the body (at most 8 KB) and its shape; 20 a minute for one chat; `save_lead`. Bot, account, chat and the saved sentence come only from the pass, so it is always what we showed. One enquiry per chat: sent again it corrects the first, so a double tap is safe. It isn’t counted as a message, nothing of it goes to the AI, and no email about it is sent before phase 7.
 
 | Error | When | Visitor reads |
 | --- | --- | --- |
-| 400 `VALIDATION_FAILED` | A wrong box, no yes, or an unknown field | `fields` names the box: `name`, `phone` or `email`. “Enter all 10 digits of your number.”, “Enter an email like name@gmail.com”, “Fill in your phone number or your email.” (at `phone`) |
-| 401 `SESSION_EXPIRED` | The pass is missing, false or old, the chat was deleted, or it is a try-out | Nothing: the window gets a new pass and sends once more |
+| 400 `VALIDATION_FAILED` | A wrong box, no yes, another sentence than the pass’s, or an unknown field | `fields` names the box: `name`, `phone` or `email`. “Enter all 10 digits of your number.”, “Enter an email like name@gmail.com”, “Fill in your phone number or your email.” (at `phone`) |
+| 401 `SESSION_EXPIRED` | The pass is missing, false or old, or came without a `leadForm` (turned off, or a try-out), or the chat was deleted | Nothing: the window gets a new pass and sends once more |
 | 404 `BOT_NOT_FOUND` | The bot is paused | “We couldn’t find this chat.” |
 | 429 `TOO_SOON` | The 6th time in this chat, or the 101st new enquiry of this bot in 24 hours | “We can’t take your details right now. Please try again later.” |
 | 429 `RATE_LIMITED` | Over 20 a minute in one chat | “You’re sending messages quickly. Please wait a moment.” |

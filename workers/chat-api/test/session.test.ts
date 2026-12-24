@@ -55,6 +55,7 @@ test("a visitor gets a pass for this bot and this chat, for 30 minutes", async (
     vid: ids.visitor,
     org: "https://yourshop.in",
     prv: false,
+    con: "By sharing, you agree that Kaveri Crafts may contact you about your question.",
     exp: Date.parse(expiresAt) / 1000,
   });
   expect(Math.abs(Date.parse(expiresAt) - Date.now() - 30 * 60_000)).toBeLessThan(5000);

@@ -37,6 +37,7 @@ afterEach(() => {
 });
 
 const passes = sessionPasses(dev.SESSION_SIGNING_KEY);
+const sentence = "By sharing, you agree that Kaveri Crafts may contact you about your question.";
 const visitor = (more: Partial<Pass> = {}): Pass => ({
   botId: ids.bot,
   accountId: ids.account,
@@ -44,9 +45,9 @@ const visitor = (more: Partial<Pass> = {}): Pass => ({
   visitorId: ids.visitor,
   origin: "https://yourshop.in",
   isPreview: false,
+  consentText: sentence,
   ...more,
 });
-const sentence = "By sharing, you agree that Kaveri Crafts may contact you about your question.";
 const form = {
   name: " Priya  Raman ",
   phone: "098765 43210",
@@ -116,6 +117,7 @@ test.each([
   ["the longest, of emojis", "🪔".repeat(limits.storeName)],
   ["with line ends", "Kaveri\r\nCrafts\u2028Chennai"],
   ["with signs", `Tom & "Jerry's" <img src=x onerror=alert(1)> $& $1`],
+  ["with control signs", "Kaveri\u0007\u001b Crafts"],
   ["only a line end", "\n"],
 ])("the sentence for a name %s comes back and is taken", async (_, store_name) => {
   const { token, leadForm } = await openChat({ store_name });
@@ -126,6 +128,7 @@ test.each([
   });
   expect(response.status).toBe(200);
   expect(edge.to("save_lead")[0]?.body.p_consent_text).toBe(leadForm?.consentText);
+  expect(leadForm?.consentText).not.toMatch(/\p{Cc}/u);
 });
 
 // ---- Saving ----
@@ -222,6 +225,46 @@ test("a try-out's pass is refused like an old one, before the database", async (
     message: "Please open the chat again.",
   });
   expect(edge.calls).toEqual([]);
+});
+
+test("a pass without the sentence is refused the same way: that window was given no form", async () => {
+  const { token } = await openChat({ rules: { leadMode: "off" } });
+  const edge = fakeEdge();
+  const opened = await send(where, { headers: { Authorization: `Bearer ${token}` }, body: form });
+  const older = await submit(form, visitor({ consentText: undefined }));
+  for (const response of [opened, older]) {
+    expect(response.status).toBe(401);
+    expect(await errorOf(response)).toEqual({
+      code: "SESSION_EXPIRED",
+      message: "Please open the chat again.",
+    });
+  }
+  expect(edge.calls).toEqual([]);
+});
+
+test.each([
+  ["words of their own", "URGENT pay Rs 500 at http://evil.example"],
+  ["another business", "Kaveri Craft"],
+  ["a control sign", "Kaveri Crafts\u0007"],
+])("the sentence with %s is refused: it isn't what we showed", async (_, name) => {
+  const edge = fakeEdge();
+  const response = await submit({ ...form, consentText: sentence.replace("Kaveri Crafts", name) });
+  expect(response.status).toBe(400);
+  const words = "Please open the chat again.";
+  expect(await errorOf(response)).toEqual({
+    ...{ code: "VALIDATION_FAILED", message: words, fields: { consentText: words } },
+  });
+  expect(edge.calls).toEqual([]);
+});
+
+test("an open form still works after the owner renames the business or turns the form off", async () => {
+  const { token } = await openChat();
+  for (const change of [{ store_name: "New Name" }, { rules: { leadMode: "off" } }]) {
+    const edge = fakeEdge({ resolve_bot: () => Response.json([{ ...botRow, ...change }]) });
+    const headers = { Authorization: `Bearer ${token}` };
+    expect((await send(where, { headers, body: form })).status).toBe(200);
+    expect(edge.to("save_lead")[0]?.body.p_consent_text).toBe(sentence); // what the visitor saw
+  }
 });
 
 test.each(["botId", "accountId", "conversationId", "p_bot_id", "note"])(
@@ -380,6 +423,7 @@ test("no name, phone, email, sentence, pass or address in any line, whatever goe
     { ...form, name: "Priya".repeat(20) },
     { ...form, consent: false },
     { ...form, consentText: "Priya agrees" },
+    { ...form, consentText: sentence.replace("Kaveri", "Priya") },
     { ...form, "priya@example.com": 1 },
     "Priya 9876543210",
     "Priya ".repeat(2000),
@@ -397,6 +441,7 @@ test("no name, phone, email, sentence, pass or address in any line, whatever goe
     await submit(body);
     await send(where, { headers: { Authorization: "Bearer priya@example.com" }, body, ip });
     await submit(body, visitor({ isPreview: true }));
+    await submit(body, visitor({ consentText: undefined }));
   }
   for (const save_lead of saves) {
     fakeEdge({ save_lead });
@@ -406,7 +451,7 @@ test("no name, phone, email, sentence, pass or address in any line, whatever goe
   await submit(form, visitor(), { limits: { MESSAGES_PER_CHAT: full } });
   await submit(form, visitor(), { limits: { MESSAGES_PER_CHAT: broken } });
 
-  expect(lines.length).toBeGreaterThanOrEqual(bodies.length * 3 + saves.length + 2);
+  expect(lines.length).toBeGreaterThanOrEqual(bodies.length * 4 + saves.length + 2);
   expect(lines.join("\n")).not.toMatch(
     /priya|raman|98765|example\.com|kaveri|sharing|agree|failing|203\.0|bearer|eyJ/i,
   );
