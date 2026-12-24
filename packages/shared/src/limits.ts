@@ -7,6 +7,7 @@ export const limits = {
   pdfBytes: 10 * 1024 * 1024, // the bucket refuses more too
   pdfName: 200,
   // A logo, once the owner's browser has made it small. The bucket has the same size limit, and a test compares them
+  logoFileBytes: 10 * 1024 * 1024, // what the owner picks. It never leaves the phone, and photos are 3 to 8 MB
   logoBytes: 100 * 1024,
   logoPixels: 128, // wide and high. It is shown at 34
   websites: 3, // where one bot's button may work. The bots table has the same number, and a test compares them
