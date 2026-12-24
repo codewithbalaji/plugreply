@@ -1,4 +1,5 @@
 import { botLook, botNames, readLook } from "@plugreply/shared/schemas/bot-settings";
+import { botNameFor, startNames } from "../../../../../lib/names";
 import { supabase } from "../../../../../lib/supabase";
 import type { TryConfig } from "../try/TryChat";
 
@@ -6,8 +7,12 @@ import type { TryConfig } from "../try/TryChat";
 export const shownLook = botLook.omit({ logoUrl: true }).extend(botNames);
 export type ShownLook = ReturnType<typeof shownLook.parse>;
 
-const columns = "name, store_name, look";
-export type Row = { name: string; store_name: string; look: unknown };
+/** What setup shows of it. */
+export const shortLook = shownLook.pick({ design: true, color: true, name: true, welcome: true });
+type Wanted = Partial<ShownLook> & { name: string };
+
+const columns = "name, store_name, look, website_url";
+export type Row = { name: string; store_name: string; look: unknown; website_url: string };
 
 export function shown({ name, store_name: storeName, look }: Row): ShownLook {
   const { logoUrl: _, ...rest } = readLook(look);
@@ -27,7 +32,7 @@ export async function loadLook(botId: string) {
       .abortSignal(signal),
     db
       .from("bots")
-      .select("name, store_name, look, accounts(plans(show_powered_by, max_ai_a_day))")
+      .select("name, store_name, look, website_url, accounts(plans(show_powered_by, max_ai_a_day))")
       .eq("id", botId)
       .abortSignal(signal)
       .single(),
@@ -52,33 +57,63 @@ function print({ name, store_name, look }: Row): string {
   return JSON.stringify([name, store_name, fields.sort(([a], [b]) => (a < b ? -1 : 1))]);
 }
 
+const isSameLook = (a: Row, b: Row) =>
+  print({ ...a, name: b.name, store_name: b.store_name }) === print(b);
+
 /**
- * Learning gives a new bot the real name of the business, also while the form is open (name_business). A name that
- * changed in the database, and that the owner left alone, is taken over. Undefined when both changed the same name, or
- * when anything else is different: then it is somebody else's work.
+ * True when the new names since `seen` are ours, and nobody typed them. Learning (name_business) only takes the place of
+ * the names that we made from the website's address, changes both at once, and makes the bot's name from the business's.
+ * Another website address always starts with new names (change_website).
  */
-function withNewNames(look: ShownLook, seen: Row, now: Row): ShownLook | undefined {
-  if (print({ ...seen, name: now.name, store_name: now.store_name }) !== print(now)) return;
-  const isNewName = now.name !== seen.name;
-  const isNewStoreName = now.store_name !== seen.store_name;
-  if (isNewName && look.name !== seen.name) return;
-  if (isNewStoreName && look.storeName !== seen.store_name) return;
-  return {
-    ...look,
-    name: isNewName ? now.name : look.name,
-    storeName: isNewStoreName ? now.store_name : look.storeName,
-  };
+export function isNamedByUs(seen: Row, now: Row): boolean {
+  const start = startNames(seen.website_url);
+  const isStart = seen.name === start.name && seen.store_name === start.storeName;
+  return (
+    print(seen) !== print(now) &&
+    isSameLook(seen, now) &&
+    (isStart || now.website_url !== seen.website_url) &&
+    now.name === botNameFor(now.store_name)
+  );
 }
 
 /**
- * Saves only when the row is still one that this screen knows, but for new names that the owner didn't touch.
- * Otherwise somebody saved in between: nothing is saved, and `row` is theirs. Other changes of the bot, like being
- * seen on a website, don't count. `known`: the row as it was last seen, then what was sent since.
+ * The names to save when the row isn't one we know, because of its names only. A new name that the owner left alone is
+ * taken over. Undefined when both changed the same name, or when anything else is different: then it is somebody else's
+ * work. In setup nobody else is there yet, but learning is: the owner's name wins over ours (isNamedByUs).
+ */
+function withNewNames(
+  { name, storeName }: Wanted,
+  known: [Row, ...Row[]],
+  now: Row,
+  isSetup: boolean,
+) {
+  const [seen] = known;
+  const isMine = name !== seen.name;
+  const isMyStoreName = storeName !== undefined && storeName !== seen.store_name;
+  // What was sent last comes first: it can be saved although the reply got lost.
+  for (const row of isSetup ? [...known].reverse() : [seen]) {
+    if (!isSameLook(row, now)) continue;
+    const isNew = now.name !== row.name;
+    const isNewStoreName = now.store_name !== row.store_name;
+    const isClash = (isNew && isMine) || (isNewStoreName && isMyStoreName);
+    if (isClash && !(isSetup && isNamedByUs(row, now))) continue;
+    return {
+      name: isNew && !isMine ? now.name : name,
+      storeName: isNewStoreName && !isMyStoreName ? now.store_name : storeName,
+    };
+  }
+}
+
+/**
+ * Saves only when the row is still one that this screen knows, but for new names (withNewNames). Otherwise somebody
+ * saved in between: nothing is saved, and `row` is theirs. Other changes of the bot, like being seen on a website,
+ * don't count. What isn't in `look` stays as it is. `known`: the row as it was last seen, then what was sent since.
  */
 export async function saveLook(
   botId: string,
-  look: ShownLook,
+  look: Wanted,
   known: [Row, ...Row[]],
+  isSetup: boolean,
 ): Promise<{ row: Row; isSaved: boolean }> {
   const signal = AbortSignal.timeout(20_000);
   const { data: now } = await supabase()
@@ -88,13 +123,17 @@ export async function saveLook(
     .abortSignal(signal)
     .single();
   if (!now) throw new Error("Couldn't load");
+  const { name: _, storeName: __, ...rest } = look;
   const isKnown = known.some((row) => print(row) === print(now));
-  const wanted = isKnown ? look : withNewNames(look, known[0], now);
-  if (!wanted) return { row: now, isSaved: false };
-  const { name, storeName: store_name, ...rest } = wanted;
+  const names = isKnown ? look : withNewNames(look, known, now, isSetup);
+  if (!names) return { row: now, isSaved: false };
   const before = typeof now.look === "object" ? now.look : null;
-  const next = { name, store_name, look: { ...before, ...rest } };
-  known.push(next); // the reply can get lost after it was saved
+  const next = {
+    name: names.name,
+    store_name: names.storeName ?? now.store_name,
+    look: { ...before, ...rest },
+  };
+  known.push({ ...next, website_url: now.website_url }); // the reply can get lost after it was saved
   const { data } = await supabase()
     .from("bots")
     .update(next)

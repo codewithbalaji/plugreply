@@ -15,6 +15,7 @@ vi.mock("../../../../../lib/supabase", () => import("../../../../../test/fake-db
 
 const key = `pk_${"0a".repeat(18)}`;
 type Row = { name: string; store_name: string; look: unknown };
+const website_url = "https://a.in";
 /** The bot's row. Like the real one, it gets a new updated_at with every change. */
 let row: Row & { updated_at: string };
 const change = (values: Partial<Row>) => {
@@ -40,7 +41,7 @@ beforeEach(() => {
       return { data: [] };
     }
     change(sentIn(query));
-    return { data: [row] };
+    return { data: [{ ...row, website_url }] };
   });
   answers.sources = () => ({ count: learned });
   answers.bots = async (query) => {
@@ -48,9 +49,9 @@ beforeEach(() => {
     if (step(query, "single")) {
       const { data, ...rest } = await read(query);
       const accounts = { plans: { show_powered_by: true, max_ai_a_day: 77 } };
-      return { ...rest, data: data && { ...data, accounts } };
+      return { ...rest, data: data && { ...data, website_url, accounts } };
     }
-    const rest = { website_url: "https://a.in", public_key: key, confirmed_url: "https://a.in" };
+    const rest = { website_url, public_key: key, confirmed_url: website_url };
     return { data: [{ id: "bot-1", name: row.name, store_name: row.store_name, ...rest }] };
   };
 });
@@ -407,7 +408,10 @@ test("learning named the bot after the form was opened: the names are taken over
     "Kaveri Help",
     "Kaveri Crafts",
   ]);
-  expect(config()).toMatchObject({ name: "Kaveri Help", storeName: "Kaveri Crafts" });
+  // The preview hears it a moment after the form shows it.
+  await waitFor(() =>
+    expect(config()).toMatchObject({ name: "Kaveri Help", storeName: "Kaveri Crafts" }),
+  );
   type("Bot name", "Mine"); // and on from there
   press("Save");
   await saved();
@@ -447,6 +451,38 @@ test.each([
     expect(box(touched).value).toBe("Mine");
   },
 );
+
+// Only setup knows our own names from somebody's. Here another phone may have typed them.
+const start = { name: "a.in Help", store_name: "a.in" };
+test("names made like ours, from another phone, are refused too when the owner typed one", async () => {
+  change({ ...start, look: ready });
+  await open();
+  type("Bot name", "Old tab");
+  change({ name: "Asha Sarees Help", store_name: "Asha Sarees" });
+  const before = row;
+  press("Save");
+  await refused();
+  expect(row).toBe(before);
+});
+
+test("new names don't show by themselves here, and what the owner saved stays on the screen", async () => {
+  learned = 0;
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  try {
+    const ours = { name: "Kaveri Crafts Help", store_name: "Kaveri Crafts" };
+    change({ ...ours, look: ready });
+    await open();
+    type("Bot name", start.name); // the names of the address again
+    type("Business name", start.store_name);
+    press("Save");
+    await saved();
+    change(ours);
+    await act(() => vi.advanceTimersByTimeAsync(5000));
+    expect([box("Bot name").value, box("Business name").value]).toEqual(Object.values(start));
+  } finally {
+    vi.useRealTimers();
+  }
+});
 
 test("new names together with another look are somebody's work: nothing is overwritten", async () => {
   await open();

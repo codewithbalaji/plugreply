@@ -54,8 +54,8 @@ export default function Reading() {
       )}
       <div className="flex flex-col gap-3">
         {takesButton(learning) && (
-          <Link href="/app/setup/install" className={buttonClass({ size: "lg" })}>
-            Next: add it to your website
+          <Link href="/app/setup/look" className={buttonClass({ size: "lg" })}>
+            Next: make it yours
           </Link>
         )}
         {known > 0 && (
