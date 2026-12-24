@@ -8,78 +8,26 @@ import { Mail, MessageCircle, MessagesSquare, Phone, Trash2, Users } from "lucid
 import Link from "next/link";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useOwner } from "../../../../components/Owner";
-import { supabase } from "../../../../lib/supabase";
-import { useUntil } from "../../../../lib/until";
-import { ListView, pageSize, useList } from "../bot/knows/list";
+import { ListView } from "../bot/knows/list";
 import { DeleteBox } from "./DeleteBox";
 import { Download } from "./Download";
+import { type Lead, useEnquiries } from "./enquiries";
 import { dateAndTime } from "./file";
-
-const patience = () => AbortSignal.timeout(20_000);
-
-/** How many there are, and when somebody last sent the form. Both change what the list shows. */
-async function newest(botId: string) {
-  const { data, count, error } = await supabase()
-    .from("leads")
-    .select("consent_at", { count: "exact" })
-    .eq("bot_id", botId)
-    .order("consent_at", { ascending: false })
-    .limit(1)
-    .abortSignal(patience());
-  if (error) throw error;
-  return { count, at: data[0]?.consent_at };
-}
-const markOf = (count: number | null, at = "") => `${count ?? 0} ${at}`;
-
-async function read(botId: string, from: number) {
-  const [list, last] = await Promise.all([
-    supabase()
-      .from("leads")
-      .select("id, conversation_id, name, phone, email, created_at", { count: "exact" })
-      .eq("bot_id", botId)
-      .order("created_at", { ascending: false })
-      .order("id")
-      .range(from, from + pageSize - 1)
-      .abortSignal(patience()),
-    newest(botId),
-  ]);
-  // 416: past the end
-  if (from > 0 && (list.status === 416 || list.data?.length === 0)) return;
-  if (list.error) throw list.error;
-  return { from, rows: list.data, total: list.count ?? 0, mark: markOf(list.count, last.at) };
-}
-type Lead = NonNullable<Awaited<ReturnType<typeof read>>>["rows"][number];
 
 const nameOf = ({ name, phone, email }: Lead) => name ?? (phone ? readablePhone(phone) : email);
 
 export default function Leads() {
   const { bot } = useOwner();
   const botId = bot?.id ?? "";
-  const enquiries = useList((from) => read(botId, from), {});
-  const { list, reload } = enquiries;
+  const box = useRef<HTMLDivElement>(null);
+  const enquiries = useEnquiries(
+    botId,
+    () => box.current?.querySelector("ul")?.getBoundingClientRect().top,
+  );
+  const { list, reload, news } = enquiries;
   const [deleting, setDeleting] = useState<Lead>();
   const [deleted, setDeleted] = useState(0);
   const heading = useRef<HTMLHeadingElement>(null);
-
-  // Asks for what is new, and loads the list only when something is. It starts with what the list shows.
-  const news = useUntil(
-    list?.mark ?? "",
-    async (shown) => {
-      if (!shown) return {};
-      const { count, at } = await newest(botId);
-      return { mark: markOf(count, at) };
-    },
-    () => false,
-  );
-  const loading = useRef<string>(undefined);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: only when an answer comes
-  useEffect(() => {
-    const mark = news.data?.mark;
-    // Once for each change: on a slow phone, starting again would stop the loading that is going on.
-    if (!mark || mark === list?.mark || mark === loading.current) return;
-    loading.current = mark;
-    reload();
-  }, [news.data]);
 
   // The button that opened the box goes away with its enquiry, so the keyboard would lose its place.
   useEffect(() => {
@@ -92,21 +40,57 @@ export default function Leads() {
         Enquiries
       </h1>
       {list && list.total > 0 && <Download botId={botId} count={list.total} />}
-      <ListView
-        of={enquiries}
-        what="enquiries"
-        empty={
-          <Card>
-            <EmptyState icon={<Users size={32} aria-hidden />} title="No enquiries yet">
-              When visitors share their phone or email, you'll see it here.
-            </EmptyState>
-          </Card>
-        }
+      <p role="status" className="sr-only">
+        {news}
+      </p>
+      <div
+        ref={box}
+        className="relative flex flex-col gap-5"
+        onClickCapture={(event) => {
+          const isRow = event.target instanceof Element && event.target.closest("li");
+          if (!isRow || event.detail === 0 || !enquiries.justMoved()) return; // 0: a key
+          event.preventDefault();
+          event.stopPropagation();
+        }}
       >
-        {list?.rows.map((lead) => (
-          <LeadRow key={lead.id} lead={lead} remove={() => setDeleting(lead)} />
-        ))}
-      </ListView>
+        {list && list.total > 0 && (
+          <>
+            <p className="absolute top-0 flex h-12 items-center text-small text-ink-muted">
+              Newest first
+            </p>
+            {/* Over the list, so that it moves nothing when it comes. */}
+            <div className="pointer-events-none sticky top-2 z-10 -my-3 flex h-12 shrink-0 justify-center">
+              {news && (
+                <Button
+                  className="pointer-events-auto rounded-full shadow-md"
+                  onClick={() => {
+                    enquiries.showNews();
+                    heading.current?.focus({ preventScroll: true }); // this button goes
+                    scrollTo(0, 0);
+                  }}
+                >
+                  {news}
+                </Button>
+              )}
+            </div>
+          </>
+        )}
+        <ListView
+          of={enquiries}
+          what="enquiries"
+          empty={
+            <Card>
+              <EmptyState icon={<Users size={32} aria-hidden />} title="No enquiries yet">
+                When visitors share their phone or email, you'll see it here.
+              </EmptyState>
+            </Card>
+          }
+        >
+          {list?.rows.map((lead) => (
+            <LeadRow key={lead.id} lead={lead} remove={() => setDeleting(lead)} />
+          ))}
+        </ListView>
+      </div>
       {deleting && (
         <DeleteBox
           id={deleting.id}

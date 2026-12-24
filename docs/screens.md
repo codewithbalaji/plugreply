@@ -262,7 +262,7 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Shows: How many there are, and 50 at a time, newest first: name or “No name”, date, phone and email, “Open chat”. A tap on the phone calls, on “WhatsApp” or the email writes. In place of “Open chat”: “The chat is deleted”. Delete, after a question.
 - Main action: Download
 - Data: leads (name, phone, email, consent_text, consent_at, created_at, conversation_id).
-- Rules: New and corrected enquiries appear by themselves: every 5 seconds, while the owner looks, the screen asks only for the number of enquiries and the newest consent_at. When that fails, the list stays.
+- Rules: Every 3 seconds, while the owner looks, the screen asks only for the number of enquiries and the newest consent_at, and loads the list again when that changed. As in Chats, new ones go in by themselves only while the top of the list is in view and nothing was touched for 2 seconds. Otherwise a button waits over the list: “2 new enquiries”, or “Show what changed”. A tap within half a second after the list moved does nothing, so nobody calls the wrong person. When a check or loading again fails, the list stays, and the next check tries again.
 - The file: made in the browser, with all enquiries, newest first. A CSV (UTF-8 with BOM) with the date, name, phone, email, the sentence the visitor agreed to, and when. Dates are text like “24 Dec 2026 at 3:10 pm” in the owner’s time, so no program turns day and month around. A cell that begins with `=`, `+`, `-`, `@`, a tab or a new line gets a `'` in front, so nothing a stranger typed runs. After it, “Save it again” is there for phones that save only what is tapped.
 
 ### Enquiries: none yet
