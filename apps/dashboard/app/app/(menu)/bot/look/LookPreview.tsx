@@ -1,17 +1,29 @@
 import { textOn } from "@plugreply/shared/color";
 import { lookColors } from "@plugreply/shared/schemas/bot-settings";
-import { useMemo } from "react";
+import { type CSSProperties, useMemo } from "react";
 import { TryChat } from "../try/TryChat";
 import { type ShownLook, tryConfig } from "./saved";
 
+const line = "shadow-[0_0_0_1px_var(--border),var(--shadow-lg)]";
+const shapes: Record<ShownLook["design"], string> = {
+  classic: `rounded-[30px] px-4 ${line}`,
+  clean:
+    "rounded-[30px] border-3 bg-surface px-[13px] text-ink shadow-[0_0_0_1px_var(--border-strong),var(--shadow-lg)]",
+  friendly: `rounded-[30px] px-6 ${line}`,
+  bold: `rounded-[6px] border-2 border-ink px-3.5 ${line}`,
+};
+
 /**
  * The button that visitors tap, drawn here: the real one belongs to the website around the chat, not to the window.
- * It has the sizes of apps/widget/loader/style.ts, and gets as wide as on a website of this box's width: 20 px stay
+ * It has the shapes and sizes of apps/widget/loader/style.ts, and gets as wide as on a website of this box's width: 20 px stay
  * free on the side of its corner, and longer text wraps.
  */
-function ChatButton({ color, buttonText, position, theme }: ShownLook) {
+function ChatButton({ color, buttonText, position, theme, design }: ShownLook) {
   const name = lookColors.find((ready) => ready.color === color)?.name ?? "Your own colour";
   const words = buttonText ? `“${buttonText}”` : "only the icon";
+  // In Clean the owner's colour is only the edge.
+  const colors: CSSProperties =
+    design === "clean" ? { borderColor: color } : { backgroundColor: color, color: textOn(color) };
   return (
     <div
       role="img"
@@ -20,8 +32,8 @@ function ChatButton({ color, buttonText, position, theme }: ShownLook) {
     >
       <span
         data-theme={theme === "auto" ? undefined : theme}
-        className="flex h-15 min-w-15 items-center justify-center rounded-[30px] px-4 text-center font-[family-name:system-ui] leading-none font-semibold shadow-[0_0_0_1px_var(--border),var(--shadow-lg)]"
-        style={{ backgroundColor: color, color: textOn(color) }}
+        className={`flex h-15 min-w-15 items-center justify-center text-center font-[family-name:system-ui] leading-none font-semibold ${shapes[design]}`}
+        style={colors}
       >
         <svg
           viewBox="0 0 24 24"

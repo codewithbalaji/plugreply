@@ -22,7 +22,7 @@ Status: **approved by Balaji on 24 Dec 2026, with the four designs and all eight
 | 2 | How does the owner pick a colour? | 8 ready colours, and "My own colour" | Most people just tap one. The own colour is for a business with a brand |
 | 3 | Take the colour from the website's logo by itself? | Not now | Docs/01 says to drop it when it takes more than a day. The owner taps a colour in 2 seconds |
 | 4 | "Replies instantly" under the name? | Yes, always | It is in the design, and it is true: the first words come in about 2 seconds. When the chat has a problem, the line goes away |
-| 5 | Logo now, or later? | Last, as its own pull request | It needs a new public file store at Cloudflare, and one step from you. The rest doesn't wait for it. Until then the first letters of the business stand there |
+| 5 | Logo now, or later? | Last, as its own pull request | It needs a place for files that visitors may see, in Supabase Storage (Balaji, 24 Dec). The rest doesn't wait for it. Until then the first letters of the business stand there |
 | 6 | The small tip next to the button ("Need help choosing? Ask me") | Not now | It is optional in the design, and it can annoy visitors. The button can already carry a short text |
 | 7 | Which designs can the owner choose? (Balaji's wish of 24 Dec) | Four: **Classic** (round bubbles, like WhatsApp), **Clean** (calm, little colour), **Friendly** (a big hello, very round), **Bold** (straight edges, strong lines). Ready-made: Classic | See them in [chat-designs.html](../design/explorations/chat-designs.html), with colours, light and dark. Four is enough to look different, and few enough to test each one well |
 | 8 | Are all designs on every plan? | Yes | A nice chat makes a Free owner stay. If you want a reason to upgrade later, it is one line to change |
@@ -109,7 +109,7 @@ After 2 you can give your bot its colours on `www.bkads.in/chat-test`, after 3 i
 
 - Say yes to this plan. **Done on 24 Dec 2026, with all eight suggestions.**
 - Look at the pictures of the new window before pull requests 1 and 3 are merged.
-- For step 5: one new file store in Cloudflare. I give you the exact steps.
+- For step 5: nothing to create at Cloudflare. The logos are kept in Supabase, where the PDFs already are.
 
 ## Not in this piece
 

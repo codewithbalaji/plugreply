@@ -86,6 +86,7 @@ test("the real chat window opens as a try-out, with the owner's sign-in and the 
           position: "right",
           buttonText: null,
           theme: "auto",
+          design: "classic",
         },
         welcome: "Vanakkam!",
         suggestedQuestions: [

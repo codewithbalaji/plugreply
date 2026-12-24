@@ -205,7 +205,7 @@ export function App({ look, chat, ownHost, offline, opens, close, humanBox }: Pr
         tabIndex={0}
         ref={log}
       >
-        <div class="bot">{look.welcome}</div>
+        <div class="bot welcome">{look.welcome}</div>
         {messages.length === 0 && look.questions.length > 0 && (
           <div class="questions">
             {look.questions.map((question) => (

@@ -359,13 +359,14 @@ export function createApp(env: Settings) {
 }
 
 function botConfig(env: Settings, key: string, bot: Bot): BotConfig {
-  const { color, position, logoUrl, buttonText, theme, welcome, suggestions } = readLook(bot.look);
+  const look = readLook(bot.look);
+  const { color, position, logoUrl, buttonText, theme, design, welcome, suggestions } = look;
   return {
     publicKey: key,
     name: bot.name,
     storeName: bot.storeName,
     language: bot.languages.some((language) => language !== "en") ? "auto" : "en",
-    look: { color, position, logoUrl, buttonText, theme },
+    look: { color, position, logoUrl, buttonText, theme, design },
     welcome,
     suggestedQuestions: suggestions,
     showPoweredBy: bot.showPoweredBy,

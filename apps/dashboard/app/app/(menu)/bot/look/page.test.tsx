@@ -99,7 +99,11 @@ const ready = {
   position: "right",
   buttonText: null,
   theme: "auto",
+  design: "classic",
 };
+/** Its name is followed by its line. */
+const design = (name: string) =>
+  screen.getByRole<HTMLInputElement>("radio", { name: new RegExp(`^${name}`) });
 
 test("a new bot shows the ready-made look, and nothing that doesn't work yet", async () => {
   await open();
@@ -119,7 +123,30 @@ test("a new bot shows the ready-made look, and nothing that doesn't work yet", a
   expect(box("Text on the button").value).toBe("");
   expect(unsaved()).toBe(false);
   expect(screen.queryByRole("textbox", { name: "Colour code" })).toBeNull();
-  expect(document.body.textContent).not.toMatch(/logo|design|hex/i);
+  expect(document.body.textContent).not.toMatch(/logo|hex/i);
+});
+
+test("four designs with a picture each, in the owner's colour, light or dark", async () => {
+  await open();
+  const four = within(screen.getByRole("group", { name: "Design" })).getAllByRole("radio");
+  const names = four.map((one) => one.closest("label")?.textContent);
+  expect(names.map((name) => name?.match(/^(Classic|Clean|Friendly|Bold)[A-Z].+\.$/)?.[1])).toEqual(
+    ["Classic", "Clean", "Friendly", "Bold"],
+  );
+  expect(four.map((one) => (one as HTMLInputElement).checked)).toEqual([true, false, false, false]);
+  const pictures = () =>
+    four.map((one) => one.closest("label")?.querySelector("[aria-hidden=true]") as HTMLElement);
+  const colors = () => pictures().map(({ style }) => style.getPropertyValue("--bot"));
+  expect(colors()).toEqual(Array(4).fill("#0F766E"));
+  expect(pictures()[0]?.dataset.theme).toBeUndefined();
+  fireEvent.click(radio("Yellow"));
+  fireEvent.click(radio("Dark"));
+  expect(colors()).toEqual(Array(4).fill("#FACC15"));
+  expect(pictures().map(({ dataset }) => dataset.theme)).toEqual(Array(4).fill("dark"));
+  // A code that isn't finished doesn't change them.
+  fireEvent.click(radio("My own colour"));
+  type("Colour code", "#1D4");
+  expect(colors()).toEqual(Array(4).fill("#FACC15"));
 });
 
 test("while loading it says so, and when that fails the owner can try again", async () => {
@@ -138,6 +165,7 @@ test("while loading it says so, and when that fails the owner can try again", as
 
 test("what the owner chooses is saved, and shows when the screen opens again, and elsewhere", async () => {
   await open();
+  fireEvent.click(design("Bold"));
   fireEvent.click(radio("Pink"));
   type("Business name", " Asha Silks ");
   type("Bot name", "Asha");
@@ -165,6 +193,7 @@ test("what the owner chooses is saved, and shows when the screen opens again, an
     position: "left",
     buttonText: "Ask us",
     theme: "dark",
+    design: "bold",
   });
   // Only these columns: the rest of the bot can't change here.
   expect(Object.keys(sentIn(update.mock.calls[0]?.[0] as Query))).toEqual([
@@ -180,6 +209,7 @@ test("what the owner chooses is saved, and shows when the screen opens again, an
   cleanup();
   await open();
   for (const name of ["Pink", "Bottom left", "Dark"]) expect(radio(name).checked, name).toBe(true);
+  expect(design("Bold").checked).toBe(true);
   expect(box("Business name").value).toBe("Asha Silks");
   expect([1, 2, 3].map((n) => box(`Question ${n}`).value)).toEqual([
     "Do you ship to Pune?",
@@ -190,7 +220,7 @@ test("what the owner chooses is saved, and shows when the screen opens again, an
 });
 
 test("a saved look with odd values opens, and saving keeps what this screen doesn't know", async () => {
-  const later = { design: "bold", logoUrl: "https://files.test/a.png", extra: { b: 1, a: [2] } };
+  const later = { shape: "star", logoUrl: "https://files.test/a.png", extra: { b: 1, a: [2] } };
   change({
     look: {
       ...later,
@@ -200,10 +230,12 @@ test("a saved look with odd values opens, and saving keeps what this screen does
       position: "top",
       buttonText: "x".repeat(21),
       theme: "black",
+      design: "BOLD",
     },
   });
   await open();
   expect(radio("Teal").checked).toBe(true);
+  expect(design("Classic").checked).toBe(true);
   expect(box("Question 1").value).toBe("What do you offer?");
   fireEvent.click(radio("Blue"));
   press("Save");
@@ -529,6 +561,7 @@ test("each change goes to the preview at once, in the same frame, and nothing is
           position: "right",
           buttonText: null,
           theme: "auto",
+          design: "classic",
         },
       },
     },
@@ -542,11 +575,12 @@ test("each change goes to the preview at once, in the same frame, and nothing is
   type("Welcome words", "Namaste");
   type("Question 2", "");
   fireEvent.click(radio("Light"));
+  fireEvent.click(design("Friendly"));
   expect(config()).toMatchObject({
     storeName: "Zari",
     welcome: "Namaste",
     suggestedQuestions: ["What do you offer?", "How can I contact you?"],
-    look: { theme: "light" },
+    look: { theme: "light", design: "friendly" },
   });
   expect(document.activeElement).toBe(box("Bot name"));
   expect(frame()).toBe(before);
@@ -606,6 +640,13 @@ test("the button is drawn with its colour, text, corner and edges", async () => 
   expect(drawn().dataset.theme).toBe("dark");
   expect(drawn().className).not.toContain("nowrap"); // long text wraps, as on the website
   expect(drawn().style.color).toBe("rgb(0, 0, 0)"); // black on yellow
+  const round = drawn().className;
+  fireEvent.click(design("Bold"));
+  expect(drawn().style.backgroundColor).toBe("rgb(250, 204, 21)");
+  expect(drawn().className).not.toBe(round);
+  // In Clean the owner's colour is only the edge, and the words have the normal colour.
+  fireEvent.click(design("Clean"));
+  expect(drawn().getAttribute("style")).toBe("border-color: rgb(250, 204, 21);");
 });
 
 test("the preview can't load: the form still works, and the preview can come back", async () => {

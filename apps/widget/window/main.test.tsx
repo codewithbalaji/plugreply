@@ -199,6 +199,33 @@ test.each([
   expect(document.documentElement.dataset.theme).toBe(after);
 });
 
+test("a config without a design, or with one we don't know, is Classic", async () => {
+  await open(); // a button's code from before, or a config still kept at the edge
+  expect(document.documentElement.dataset.design).toBe("classic");
+  leave();
+  const look = { ...config.look, design: 'bold"] * {}' };
+  await open(init({ config: { ...config, look } }));
+  expect(document.documentElement.dataset.design).toBe("classic");
+});
+
+test("all four designs are the same chat: the same parts in the same order, each said once", async () => {
+  const seen = new Set<string>();
+  for (const design of ["classic", "clean", "friendly", "bold"]) {
+    localStorage.clear();
+    await open(init({ config: { ...config, look: { ...config.look, design } } }));
+    expect(document.documentElement.dataset.design).toBe(design);
+    expect(screen.getAllByText(welcome)).toHaveLength(1);
+    expect(screen.getByRole("log").firstElementChild?.textContent).toBe(welcome);
+    vi.setSystemTime(new Date(2026, 11, 24, 10, 42));
+    await ask("Delivery?");
+    await screen.findByText("In 3 days.");
+    await waitFor(() => expect(screen.getByRole("log").getAttribute("aria-busy")).toBe("false"));
+    seen.add(document.body.innerHTML.replace(/datetime="[^"]*"/g, ""));
+    leave();
+  }
+  expect(seen.size).toBe(1);
+});
+
 test("a time under the question and the answer, none under the welcome, and it isn't said aloud", async () => {
   await open();
   expect(times()).toEqual([]);
@@ -888,7 +915,7 @@ test("a try-out uses the owner's sign-in in place of the human check, and has no
 const changed = {
   ...config,
   name: "Kaveri Friend",
-  look: { color: "#BE185D", theme: "dark" },
+  look: { color: "#BE185D", theme: "dark", design: "bold" },
   welcome: "Namaste!",
   suggestedQuestions: ["Do you ship to Pune?"],
 };
@@ -896,8 +923,9 @@ const looks = () => ({
   name: screen.getByRole("heading").textContent,
   color: document.documentElement.style.getPropertyValue("--bot"),
   theme: document.documentElement.dataset.theme,
+  design: document.documentElement.dataset.design,
 });
-const before = { name: "Kaveri Help", color: "#FFE600", theme: "light" };
+const before = { name: "Kaveri Help", color: "#FFE600", theme: "light", design: "classic" };
 
 test("a try-out shows a look that isn't saved yet, and the chat, the cursor and the pass stay", async () => {
   await load("true");
@@ -911,7 +939,12 @@ test("a try-out shows a look that isn't saved yet, and the chat, the cursor and 
   screen.getByRole("log").scrollTop = 7;
   const scroll = vi.spyOn(screen.getByRole("log"), "scrollTop", "set");
   await say(init({ open: false, accessToken: "owner", config: changed }));
-  expect(looks()).toEqual({ name: "Kaveri Friend", color: "#BE185D", theme: "dark" });
+  expect(looks()).toEqual({
+    name: "Kaveri Friend",
+    color: "#BE185D",
+    theme: "dark",
+    design: "bold",
+  });
   screen.getByText("Namaste!");
   screen.getByText("In 3 days.");
   expect(box().value).toBe("half a quest");
@@ -923,13 +956,14 @@ test("a try-out shows a look that isn't saved yet, and the chat, the cursor and 
 test("each value of a look that isn't saved yet is checked too", async () => {
   await load("true");
   await say(init({ open: false }));
-  const look = { color: "red;background:url(https://evil.example)", theme: "<b>" };
+  const look = { color: "red;background:url(https://evil.example)", theme: "<b>", design: 4 };
   const name = `<img src=x onerror=alert(1)>${"😀".repeat(40)}`;
   await say(init({ open: false, config: { ...changed, look, name, suggestedQuestions: "x" } }));
   expect(looks()).toEqual({
     name: `<img src=x onerror=alert(1)>${"😀".repeat(12)}`, // 40 letters, no half emoji
     color: "#0F766E",
     theme: "light",
+    design: "classic",
   });
   expect(document.querySelector("img")).toBeNull();
 });

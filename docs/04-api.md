@@ -89,6 +89,7 @@ type BotConfig = {
     logoUrl: string | null;     // files.plugreply.com only
     buttonText: string | null;  // null = icon only
     theme: 'auto' | 'light' | 'dark'; // auto = like the visitor’s phone, also while the chat is open
+    design: 'classic' | 'clean' | 'friendly' | 'bold'; // how the button and the window are drawn
   };
   welcome: string;              // max 200 chars
   suggestedQuestions: string[]; // up to 3
@@ -349,7 +350,7 @@ The loader shows the window, and holds the page behind it still, only after `pr:
 
 **A look that isn’t saved yet** comes only in a try-out. The preview in Look is the same frame, and sends `pr:init` again with each change; the chat, the cursor and what is typed stay. A real chat keeps the look of its first `pr:init`, whatever the page sends later. Only our dashboard can show a try-out: `/w/:publicKey?preview=1` has `frame-ancestors` with our dashboard’s address alone, the window hears only the page around it, and never another address later. Each value is checked as below. In a try-out, scrolling goes on to the page around the window; a real chat keeps it to itself.
 
-The config comes through the website’s page, so the window doesn’t trust it: a colour must be `#RRGGBB`, texts are cut at their limits (an emoji counts as one letter and is never cut in half), the logo’s address is ignored, a `theme` that is missing (a config saved before we had it) or unknown is `auto`, in the loader too, and whatever else is wrong becomes the ready-made value. The bot’s key, Turnstile’s site key and “this is a try-out” come only from the page that our own server made: `<div id="app" data-key data-turnstile data-preview>`. An `accessToken` counts only when `data-preview` is `"true"`. There the close button is hidden too. A number for new answers on a closed button (`pr:unread`) isn’t built.
+The config comes through the website’s page, so the window doesn’t trust it: a colour must be `#RRGGBB`, texts are cut at their limits (an emoji counts as one letter and is never cut in half), the logo’s address is ignored, a `theme` that is missing (a config saved before we had it) or unknown is `auto`, and such a `design` is `classic`, in the loader too, and whatever else is wrong becomes the ready-made value. The bot’s key, Turnstile’s site key and “this is a try-out” come only from the page that our own server made: `<div id="app" data-key data-turnstile data-preview>`. An `accessToken` counts only when `data-preview` is `"true"`. There the close button is hidden too. A number for new answers on a closed button (`pr:unread`) isn’t built.
 
 Anything else is ignored.
 

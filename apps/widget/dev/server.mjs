@@ -30,7 +30,19 @@ const looks = {
   wide: { storeName: "ஹோட்டல் சரவணா", name: "ஹோட்டல் சரவணா உதவி", buttonText: "Need help?" },
   picture: { storeName: "🌸", name: "🌸" },
 };
-const lookKeys = Object.keys(looks).map((name, i) => [key(String(i + 1)), name]);
+/** Each design, like /bold-dark-white: light or dark, then a very light and a very dark colour, and long words. */
+for (const design of ["classic", "clean", "friendly", "bold"]) {
+  for (const theme of ["light", "dark"]) {
+    looks[`${design}-${theme}`] = { design, theme };
+    looks[`${design}-${theme}-white`] = { design, theme, color: "#FFFFFF" };
+    looks[`${design}-${theme}-black`] = { design, theme, color: "#111827" };
+  }
+  looks[`${design}-tamil`] = { ...looks.tamil, design, buttonText: "எங்களிடம் கேளுங்கள்" };
+}
+const lookKeys = Object.keys(looks).map((name, i) => [
+  `pk_${(i + 1).toString(16).padStart(36, "0")}`,
+  name,
+]);
 for (const [bot] of lookKeys) turnstile[bot] = "1x00000000000000000000BB";
 
 const answers = {
@@ -134,6 +146,7 @@ for (const [bot, name] of lookKeys) {
 function config(publicKey) {
   const {
     theme = "auto",
+    design,
     color = "#0F766E",
     buttonText = null,
     ...names
@@ -144,7 +157,7 @@ function config(publicKey) {
     storeName: "Kaveri Crafts",
     ...names,
     language: "auto",
-    look: { color, position: "right", logoUrl: null, buttonText, theme },
+    look: { color, position: "right", logoUrl: null, buttonText, theme, design },
     welcome: "Hi! How can I help you?",
     suggestedQuestions: [
       "How long is delivery?",

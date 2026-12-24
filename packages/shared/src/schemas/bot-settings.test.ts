@@ -23,6 +23,7 @@ test("only the wrong values fall back, and unknown ones are dropped", () => {
     position: "left",
     buttonText: "x".repeat(21),
     theme: "black",
+    design: "Bold",
     extra: 1,
   };
   expect(readLook(saved)).toEqual({ ...defaultLook, welcome: "Vanakkam!", position: "left" });
@@ -34,6 +35,17 @@ test("light or dark: a look from before we asked is like the visitor's phone", (
   const { theme: _, ...before } = defaultLook;
   expect(readLook(before).theme).toBe("auto");
   for (const theme of ["auto", "light", "dark"]) expect(readLook({ theme }).theme).toBe(theme);
+});
+
+test("the design: a look from before there were four is Classic", () => {
+  const { design: _, ...before } = defaultLook;
+  expect(readLook(before)).toEqual(defaultLook);
+  for (const design of ["classic", "clean", "friendly", "bold"]) {
+    expect(readLook({ design }).design).toBe(design);
+  }
+  for (const design of [null, 4, "", "own", ["bold"], "bold;color:red"]) {
+    expect(readLook({ design }).design).toBe("classic");
+  }
 });
 
 test.each([

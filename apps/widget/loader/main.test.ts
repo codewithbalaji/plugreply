@@ -140,6 +140,22 @@ test.each([
   expect((hosts()[0] as HTMLElement).dataset.chatTheme).toBe(seen);
 });
 
+test.each([
+  ["classic", "classic"],
+  ["clean", "clean"],
+  ["friendly", "friendly"],
+  ["bold", "bold"],
+  [undefined, "classic"], // a config from before, still kept at the edge
+  ["Bold", "classic"],
+  ["bold]){}*{display:none", "classic"],
+])("the owner's design %s makes the button %s", async (design, seen) => {
+  get.mockImplementation(async () =>
+    Response.json({ ...config, look: { ...config.look, design } }),
+  );
+  await load();
+  expect((hosts()[0] as HTMLElement).dataset.chatDesign).toBe(seen);
+});
+
 test("loaded twice, there is one button", async () => {
   await load();
   await load();
@@ -386,6 +402,16 @@ test("the button has its styles, also in browsers that can't share a style sheet
   expect(css).toContain(
     "@media (prefers-color-scheme:dark){:host([data-chat-theme=auto]){--pr-paper:#263241;",
   );
+  // The chat has the round corners of its design, but none on a phone's whole screen.
+  for (const [design, round] of [
+    ["clean", 16],
+    ["friendly", 32],
+    ["bold", 6],
+  ]) {
+    expect(css).toContain(`:host([data-chat-design=${design}]){--pr-round:${round}px`);
+  }
+  expect(css).toMatch(/\ndiv\{[^}]*;border-radius:var\(--pr-round\);/);
+  expect(css).toMatch(/\ndiv\.full\{[^}]*;border-radius:0\}/);
 });
 
 test("data-open never covers a phone, and doesn't come again after the visitor closed it", async () => {
