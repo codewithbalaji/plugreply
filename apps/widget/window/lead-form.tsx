@@ -41,17 +41,14 @@ export function LeadForm({ consentText, offline, send, skip }: Props) {
   const form = useRef<HTMLFormElement>(null);
   const problem = wrong.offline ? offline && words.offline : wrong.sending;
 
-  // To the first wrong box, unless the visitor went on to something else while we were sending.
   useLayoutEffect(() => {
-    if (!refused) return;
-    const active = document.activeElement;
-    if (active !== document.body && !form.current?.contains(active)) return;
-    form.current?.querySelector<HTMLElement>("[aria-invalid=true]")?.focus();
+    if (refused) form.current?.querySelector<HTMLElement>("[aria-invalid=true]")?.focus();
   }, [refused]);
 
   async function submit() {
     if (sending) return;
     let found = check(typed);
+    const waited = !found;
     if (!found) {
       setWrong({});
       setSending(true);
@@ -60,7 +57,10 @@ export function LeadForm({ consentText, offline, send, skip }: Props) {
       setSending(false);
     }
     setWrong(found);
-    setRefused(refused + 1);
+    // To the first wrong box, unless the visitor went on to something else while we were sending.
+    const active = document.activeElement;
+    const away = waited && active !== document.body && !form.current?.contains(active);
+    if (!away) setRefused(refused + 1);
   }
 
   return (

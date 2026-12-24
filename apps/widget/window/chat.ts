@@ -32,6 +32,9 @@ type Options = {
   changed: () => void;
 };
 
+/** What our server gave us. It takes the form only with the sentence that came with the same pass. */
+type Pass = { token: string; form: LeadForm | null };
+
 /** The worker ends every try within 40 seconds. */
 const patience = 50_000;
 /** No AI has a part in saving the form. The visitor sees "Sending…" and can press again. */
@@ -81,9 +84,9 @@ export class Chat {
   #options: Options;
   #place: string;
   #memory: Memory;
-  #pass: Promise<string> | null = null;
+  #pass: Promise<Pass> | null = null;
   #resumed = false;
-  /** As this chat began with it: the owner's change counts for the next one. Undefined: no pass yet. */
+  /** The one on screen, as this chat began with it: the owner's change counts for the next. Undefined: no pass yet. */
   #form: LeadForm | null | undefined;
 
   constructor(options: Options) {
@@ -154,13 +157,24 @@ export class Chat {
   /** Gives back what is wrong, or null when the details are saved. The chat goes on meanwhile. */
   async sendForm({ name, phone, email }: Details): Promise<Wrong | null> {
     const form = this.#form;
-    // The sentence as it stood above the button when it was pressed.
-    const body: LeadRequest = { name, phone, email, consentText: this.consentText, consent: true };
+    if (!form) return null;
+    // The sentence that stood above the button when it was pressed.
+    const { consentText } = form;
+    const body: LeadRequest = { name, phone, email, consentText, consent: true };
     for (let again = false; ; again = true) {
       if (!navigator.onLine) return { offline: true };
       const pass = this.#getPass();
       try {
-        await post("/api/v1/leads", body, await pass, formPatience);
+        const { token, form: offered } = await pass;
+        // A new pass, also one that a question got: the owner can have turned the form off or changed the name.
+        if (!offered) return { sending: words.detailsLater };
+        if (offered.consentText !== consentText) {
+          // Nobody agreed to this one yet.
+          this.#form = { ...form, consentText: offered.consentText };
+          this.#options.changed();
+          return { sending: words.readAgain };
+        }
+        await post("/api/v1/leads", body, token, formPatience);
         break;
       } catch (thrown) {
         const failure = thrown instanceof Failure ? thrown : null;
@@ -206,7 +220,7 @@ export class Chat {
     if (!this.#options.fresh) remember(this.#place, this.#memory);
   }
 
-  #getPass(): Promise<string> {
+  #getPass(): Promise<Pass> {
     this.#pass ??= this.#start().catch((thrown) => {
       this.#pass = null;
       throw thrown;
@@ -214,7 +228,7 @@ export class Chat {
     return this.#pass;
   }
 
-  async #start(): Promise<string> {
+  async #start(): Promise<Pass> {
     const { publicKey, origin, tryOut, humanCheck } = this.#options;
     const body: SessionRequest = {
       publicKey,
@@ -238,13 +252,14 @@ export class Chat {
     }
     this.#remember(session.conversationId);
     const before = this.#form;
-    if (before === undefined) this.#form = (!tryOut && session.leadForm) || null;
+    const form = (!tryOut && session.leadForm) || null;
+    if (before === undefined) this.#form = form;
     if (!this.#resumed) {
       this.#resumed = true;
       this.messages = [...session.history, ...this.messages];
       this.#options.changed();
     } else if (before === undefined) this.#options.changed();
-    return session.token;
+    return { token: session.token, form };
   }
 
   /** Until it is answered, or until there is something to tell the visitor. */
@@ -296,9 +311,9 @@ export class Chat {
   }
 
   async #answer(question: Message) {
-    const pass = await this.#getPass();
+    const { token } = await this.#getPass();
     const body: MessageRequest = { text: question.text, clientMessageId: question.id };
-    const response = await post("/api/v1/messages", body, pass);
+    const response = await post("/api/v1/messages", body, token);
     if (!response.body) throw new Error("No answer.");
 
     let answer: Message = { id: `${question.id}:answer`, role: "bot", text: "", createdAt: "" };

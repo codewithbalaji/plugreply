@@ -285,6 +285,63 @@ h1:focus-visible {
   margin-top: var(--space-2);
 }
 
+.human {
+  padding: 0 var(--space-4);
+}
+form {
+  display: flex;
+  align-items: flex-end;
+  padding: var(--space-3) var(--space-3) var(--space-2);
+}
+textarea {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--control-md);
+  max-height: 120px;
+  padding: 11px var(--space-4);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-xl);
+  background: var(--bg);
+  resize: none;
+  field-sizing: content;
+}
+textarea::placeholder {
+  color: var(--ink-muted);
+  opacity: 1;
+}
+.send {
+  display: grid;
+  place-items: center;
+  width: var(--control-md);
+  height: var(--control-md);
+  margin-left: var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  background: var(--bot);
+  color: var(--on-bot);
+}
+.send:disabled {
+  background: var(--surface-sunken);
+  color: var(--ink-muted);
+  cursor: default;
+}
+.count {
+  padding: 0 var(--space-4);
+  font-size: 14px;
+  text-align: right;
+  color: var(--ink-muted);
+}
+.count.over {
+  color: var(--error);
+}
+.spoken {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
 /* The form for a name and phone. It stands in the chat like a message, and scrolls away with the others. */
 .card {
   display: flex;
@@ -352,62 +409,6 @@ h1:focus-visible {
   color: var(--on-bot);
 }
 
-.human {
-  padding: 0 var(--space-4);
-}
-form {
-  display: flex;
-  align-items: flex-end;
-  padding: var(--space-3) var(--space-3) var(--space-2);
-}
-textarea {
-  flex: 1;
-  min-width: 0;
-  min-height: var(--control-md);
-  max-height: 120px;
-  padding: 11px var(--space-4);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-xl);
-  background: var(--bg);
-  resize: none;
-  field-sizing: content;
-}
-textarea::placeholder {
-  color: var(--ink-muted);
-  opacity: 1;
-}
-.send {
-  display: grid;
-  place-items: center;
-  width: var(--control-md);
-  height: var(--control-md);
-  margin-left: var(--space-2);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-full);
-  background: var(--bot);
-  color: var(--on-bot);
-}
-.send:disabled {
-  background: var(--surface-sunken);
-  color: var(--ink-muted);
-  cursor: default;
-}
-.count {
-  padding: 0 var(--space-4);
-  font-size: 14px;
-  text-align: right;
-  color: var(--ink-muted);
-}
-.count.over {
-  color: var(--error);
-}
-.spoken {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
 footer {
   padding: 0 var(--space-4) calc(10px + env(safe-area-inset-bottom, 0px));
   font-size: 12px;
@@ -672,13 +673,13 @@ footer {
   border-radius: 22px;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
 }
-[data-design="friendly"] .lead form {
-  background: none;
-}
 [data-design="friendly"] form,
 [data-design="friendly"] .human {
   background: var(--bg);
 }
 [data-design="friendly"] textarea {
   background: var(--surface);
+}
+[data-design="friendly"] .lead form {
+  background: none;
 }

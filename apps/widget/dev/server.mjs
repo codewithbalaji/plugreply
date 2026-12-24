@@ -62,6 +62,16 @@ const looks = {
   long: { storeName: "Venkateswara Electricals", name: "Venkateswaraelectricalsandhardwares Help" },
   wide: { storeName: "ஹோட்டல் சரவணா", name: "ஹோட்டல் சரவணா உதவி", buttonText: "Need help?" },
   picture: { storeName: "🌸", name: "🌸" },
+  // When the form for a name and phone comes. Everywhere else: only when the bot can't answer
+  "form-start": { when: "start" },
+  "form-after-3": { when: "after_3" },
+  "form-never": { when: null },
+  "form-hindi": { storeName: "श्री गणेश मिठाई भंडार", when: "start" },
+  "form-tamil": { storeName: "கோமளா பட்டுப் புடவைகள்", when: "start" },
+  "form-long": {
+    storeName: "Venkateswaraelectricalsandhardwares and Sons, Madurai 625001",
+    when: "start",
+  },
 };
 /** Each design, like /bold-dark-white: light or dark, then a very light and a very dark colour, logos, and long words. */
 for (const design of ["classic", "clean", "friendly", "bold"]) {
@@ -99,6 +109,21 @@ const answers = {
   yesterday: "an answer from yesterday: load the page again to see the day next to the time",
 };
 
+/** What our server says to the form, by the name that is typed into it. */
+const formAnswers = {
+  "any other name": "saved",
+  slow: "3 seconds of Sending…",
+  lost: "the connection breaks",
+  error: "our server is in trouble",
+  later: "too many tries, or 100 in a day",
+  fast: "over 20 in a minute",
+  closed: "the bot is switched off",
+  wrong: "only our server finds the name too long",
+  expired: "the pass is too old once, then it is saved",
+  renamed: "the pass is too old, and the business has a new name: read again, press again",
+  off: "the pass is too old, and the owner turned the form off",
+};
+
 const script = (more = "", bot = key("a")) =>
   `<script src="${chat}/v1/loader.js" data-bot="${bot}" async ${more}></script>`;
 const lorem =
@@ -129,6 +154,9 @@ const pages = {
     .map((name) => `<li><a href="/${name}">${name}</a></li>`)
     .join("")}</ul>
 <h2>Type in the chat</h2><dl>${Object.entries(answers)
+    .map(([word, what]) => `<dt><b>${word}</b></dt><dd>${what}</dd>`)
+    .join("")}</dl>
+<h2>Type as the name in the form (ask "unknown" first)</h2><dl>${Object.entries(formAnswers)
     .map(([word, what]) => `<dt><b>${word}</b></dt><dd>${what}</dd>`)
     .join("")}</dl>${lorem}${script()}`),
   // A website that styles everything hard, with something of its own on top
@@ -186,6 +214,7 @@ function config(publicKey) {
     color = "#0F766E",
     buttonText = null,
     logoUrl = null,
+    when: _,
     ...names
   } = looks[lookKeys.find(([bot]) => bot === publicKey)?.[1]] ?? {};
   return {
@@ -208,6 +237,12 @@ function config(publicKey) {
 }
 
 const chats = new Map(); // conversation -> history
+const forms = new Map(); // conversation -> the form that its newest pass came with
+function form(publicKey, storeName = config(publicKey).storeName) {
+  const { when = "when_stuck" } = looks[lookKeys.find(([bot]) => bot === publicKey)?.[1]] ?? {};
+  const consentText = `By sharing, you agree that ${storeName} may contact you about your question.`;
+  return when ? { when, consentText } : undefined;
+}
 let refusedStarts = 0;
 const seen = new Set(); // what happens only once
 const once = (name) => !seen.has(name) && Boolean(seen.add(name));
@@ -267,6 +302,13 @@ const refusals = {
   error: [500, "INTERNAL", "Chat is busy, please try again in a minute."],
 };
 
+const formRefusals = {
+  error: [500, "INTERNAL", "We couldn't send your details. Please try again."],
+  later: [429, "TOO_SOON", "We can't take your details right now. Please try again later."],
+  fast: [429, "RATE_LIMITED", "Too fast."],
+  closed: [404, "BOT_NOT_FOUND", "We couldn't find this chat."],
+};
+
 async function chatServer(request, response) {
   const { pathname, searchParams } = new URL(request.url, chat);
   const json = (status, body, headers = {}) =>
@@ -313,7 +355,8 @@ async function chatServer(request, response) {
   let raw = "";
   for await (const piece of request) raw += piece;
   const body = JSON.parse(raw);
-  console.log(pathname, raw.slice(0, 400));
+  // As on our real server, no details in the log.
+  console.log(pathname, pathname === "/api/v1/leads" ? "" : raw.slice(0, 400));
 
   if (pathname === "/api/v1/session") {
     if (body.publicKey === key("0") && refusedStarts++ < 2) {
@@ -324,7 +367,20 @@ async function chatServer(request, response) {
     const id = chats.has(body.conversationId) ? body.conversationId : randomUUID();
     if (!chats.has(id)) chats.set(id, []);
     const expiresAt = new Date(Date.now() + 30 * 60_000).toISOString();
-    return json(200, { token: id, expiresAt, conversationId: id, history: chats.get(id) });
+    // "renamed" and "off" have put another form here.
+    const leadForm = body.preview
+      ? undefined
+      : forms.has(id)
+        ? forms.get(id)
+        : form(body.publicKey);
+    forms.set(id, leadForm);
+    return json(200, {
+      token: id,
+      expiresAt,
+      conversationId: id,
+      history: chats.get(id),
+      leadForm,
+    });
   }
 
   const id = request.headers.authorization?.slice(7);
@@ -332,6 +388,30 @@ async function chatServer(request, response) {
   const { text, clientMessageId } = body;
   if (!history || (text === "expired" && once(clientMessageId))) {
     return refuse(401, "SESSION_EXPIRED", "Old.");
+  }
+  if (pathname === "/api/v1/leads") {
+    const old = () => refuse(401, "SESSION_EXPIRED", "Please open the chat again.");
+    const offered = forms.get(id);
+    if (!offered) return old();
+    if (body.name === "expired" && once(`${id} expired`)) return old();
+    if (body.name === "renamed" && once(`${id} renamed`)) {
+      const consentText =
+        "By sharing, you agree that Kaveri Silks may contact you about your question.";
+      forms.set(id, { ...offered, consentText });
+      return old();
+    }
+    if (body.name === "off") {
+      forms.set(id, undefined);
+      return old();
+    }
+    if (body.name === "slow") await wait(3000);
+    if (body.name === "lost") return response.destroy();
+    if (body.name === "wrong") {
+      const fields = { name: "Use 80 letters or fewer." };
+      return json(400, { error: { code: "VALIDATION_FAILED", message: fields.name, fields } });
+    }
+    if (formRefusals[body.name]) return refuse(...formRefusals[body.name]);
+    return json(200, { saved: true });
   }
   if (refusals[text]) return refuse(...refusals[text]);
 
