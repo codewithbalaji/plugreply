@@ -144,9 +144,8 @@ Build PlugReply in 10 phases, each ending in something you can click and test, a
 **First piece: the look** (Balaji, 24 Dec 2026). [The plan](../plans/phase-4-look.md) was approved the same day. The chat window comes closer to the design ([ChatWindow](../design/system/components/ChatWindow/README.md), [ChatLauncher](../design/system/components/ChatLauncher/README.md)), and owners choose its colour and look themselves. Missing today against the design:
 
 - the business’s logo in the header
-- a screen where the owner fills in the suggested questions
 
-**Decided with the plan:** the owner chooses light or dark for the chat window, and one of four designs ([decisions](decisions/product.md)). Until that is built, it follows the visitor’s phone or computer ([01-product.md](01-product.md)).
+**Decided with the plan:** the owner chooses light or dark for the chat window, and one of four designs ([decisions](decisions/product.md)). The screen for light or dark is built, with the colour, the names, the words, the questions and the corner ([01-product.md](01-product.md)). The four designs come next.
 
 **Build**
 
