@@ -6,6 +6,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/ho
 import type { Chat, Message } from "./chat";
 import type { Look } from "./config";
 import { Link, RichText, safeUrl } from "./rich-text";
+import { timeOf } from "./time";
 
 /** The counter shows from the first one. A screen reader says it only when the visitor passes one of them. */
 const steps = [100, 50, 10];
@@ -67,14 +68,33 @@ function Contact({ whatsapp, email }: ContactLinks) {
   );
 }
 
+/** Not said by itself: a screen reader would read a time after every message. Whoever goes there hears it. */
+function Time({ at }: { at: string }) {
+  const time = timeOf(at);
+  if (!time) return null;
+  return (
+    <time dateTime={at} aria-live="off">
+      {time}
+    </time>
+  );
+}
+
 function Bubble({ message, ownHost }: { message: Message; ownHost: string }) {
-  const { role, text, sources, contact, unsure } = message;
-  if (role === "visitor") return <div class="visitor">{text}</div>;
+  const { role, text, sources, contact, unsure, createdAt } = message;
+  if (role === "visitor") {
+    return (
+      <>
+        <div class="visitor">{text}</div>
+        <Time at={createdAt} />
+      </>
+    );
+  }
   return (
     <>
       <div class="bot">
         <RichText text={text} ownHost={ownHost} />
       </div>
+      <Time at={createdAt} />
       {!!sources?.length && <Sources items={sources} />}
       {unsure && <div class="bot">{words.checkWithUs}</div>}
       {contact && <Contact {...contact} />}
@@ -135,10 +155,17 @@ export function App({ look, chat, ownHost, offline, opens, close, humanBox }: Pr
   return (
     <main>
       <header>
-        <Icon path="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1 1 21 12z" />
-        <h1 ref={title} tabIndex={-1}>
-          {look.name}
-        </h1>
+        <span class="mark" aria-hidden="true">
+          {look.letters || (
+            <Icon path="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1 1 21 12z" />
+          )}
+        </span>
+        <div class="title">
+          <h1 ref={title} tabIndex={-1}>
+            {look.name}
+          </h1>
+          {!problem && !offline && <p class="status">{words.instant}</p>}
+        </div>
         {close && (
           <button type="button" class="close" aria-label={words.closeChat} onClick={close}>
             <Icon path="M6 6l12 12M18 6 6 18" />

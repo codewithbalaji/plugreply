@@ -18,6 +18,19 @@ const turnstile = {
   [key("f")]: "1x00000000000000000000BB",
   [key("0")]: "1x00000000000000000000BB",
 };
+/** What the owner chose, for a page each. /light and /dark stay so, whatever the computer has. */
+const looks = {
+  light: { theme: "light" },
+  dark: { theme: "dark" },
+  "dark-yellow": { theme: "dark", color: "#FACC15" },
+  white: { theme: "light", color: "#FFFFFF" },
+  hindi: { storeName: "श्री गणेश मिठाई भंडार", name: "श्री गणेश मिठाई भंडार सहायता" },
+  tamil: { storeName: "கோமளா பட்டுப் புடவைகள்", name: "கோமளா பட்டுப் புடவைகள் உதவி" },
+  long: { storeName: "Venkateswara Electricals", name: "Venkateswaraelectricalsandhardwares Help" },
+  picture: { storeName: "🌸", name: "🌸" },
+};
+const lookKeys = Object.keys(looks).map((name, i) => [key(String(i + 1)), name]);
+for (const [bot] of lookKeys) turnstile[bot] = "1x00000000000000000000BB";
 
 const answers = {
   hello: "asks how to help",
@@ -34,6 +47,7 @@ const answers = {
   fast: "too many messages",
   full: "the chat is full",
   error: "our server is in trouble",
+  yesterday: "an answer from yesterday: load the page again to see the day next to the time",
 };
 
 const script = (more = "", bot = key("a")) =>
@@ -61,6 +75,7 @@ const pages = {
     "crowd",
     "none",
     "tryout",
+    ...Object.keys(looks),
   ]
     .map((name) => `<li><a href="/${name}">${name}</a></li>`)
     .join("")}</ul>
@@ -111,13 +126,23 @@ body{transform:translateX(0);filter:none}.top{z-index:2147483647}</style>`,
 })</script>`),
 };
 
+for (const [bot, name] of lookKeys) {
+  pages[`/${name}`] = page(`<h1>${name}</h1>${lorem}${script("", bot)}`);
+}
+
 function config(publicKey) {
+  const {
+    theme = "auto",
+    color = "#0F766E",
+    ...names
+  } = looks[lookKeys.find(([bot]) => bot === publicKey)?.[1]] ?? {};
   return {
     publicKey,
     name: "Kaveri Crafts Help",
     storeName: "Kaveri Crafts",
+    ...names,
     language: "auto",
-    look: { color: "#0F766E", position: "right", logoUrl: null, buttonText: null },
+    look: { color, position: "right", logoUrl: null, buttonText: null, theme },
     welcome: "Hi! How can I help you?",
     suggestedQuestions: [
       "How long is delivery?",
@@ -262,7 +287,8 @@ async function chatServer(request, response) {
   await wait(600);
   const said = await answer(text, clientMessageId, send);
   if (said === null) return response.destroy();
-  const createdAt = new Date().toISOString();
+  const ago = text === "yesterday" ? 24 * 60 * 60_000 : 0;
+  const createdAt = new Date(Date.now() - ago).toISOString();
   history.push({ id: clientMessageId, role: "visitor", text, createdAt });
   const buttons = ["unknown", "limit", "partial"].includes(text) ? { contact } : {};
   history.push({ id: randomUUID(), role: "bot", text: said, ...buttons, createdAt });

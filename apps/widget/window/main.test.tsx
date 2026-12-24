@@ -9,6 +9,7 @@ const welcome = "Vanakkam! What are you looking for?";
 const config = {
   publicKey: key,
   name: "Kaveri Help",
+  storeName: "Priya's Sarees",
   look: { color: "#FFE600" },
   welcome,
   suggestedQuestions: ["How long is delivery?", "What are your prices?"],
@@ -26,6 +27,8 @@ const cloudflare = vi.fn<(script: HTMLScriptElement) => void>();
 const told = vi.fn();
 let listeners: [string, EventListener][] = [];
 let online = true;
+let darkPhone = false;
+let phoneChanged = () => {};
 
 const refuse = (status: number, code: string, message = "", retryAfter?: number) =>
   Response.json({ error: { code, message, retryAfter } }, { status });
@@ -57,7 +60,15 @@ beforeEach(() => {
       Promise.resolve(door?.(JSON.parse(init.body), init.headers)).then(answered, fail);
     });
   });
-  vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener: () => {} }));
+  darkPhone = false;
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    get matches() {
+      return query.includes("dark") && darkPhone;
+    },
+    addEventListener: (_name: string, changed: () => void) => {
+      phoneChanged = changed;
+    },
+  }));
   vi.spyOn(navigator, "onLine", "get").mockImplementation(() => online);
   vi.spyOn(window, "postMessage").mockImplementation(told as never);
   delete window.turnstile;
@@ -140,6 +151,70 @@ test("says hello, then shows the welcome, the questions and our own lines", asyn
   screen.getByText("Powered by PlugReply");
   await waitFor(() => expect(document.activeElement).toBe(box()));
   expect(document.documentElement.style.getPropertyValue("--on-bot")).toBe("#000000");
+});
+
+const instant = () => screen.queryByText("Replies instantly");
+const mark = () => document.querySelector("header [aria-hidden=true]")?.textContent;
+const times = () =>
+  [...document.querySelectorAll("time")].map((time) => time.textContent?.replace(/\s/g, " "));
+
+test("the header has the first letters of the business, the name and our line", async () => {
+  await open();
+  expect(mark()).toBe("PS");
+  expect(instant()).not.toBeNull();
+  // The mark is only a picture: a screen reader reads the name.
+  screen.getByRole("heading", { name: "Kaveri Help" });
+  await say(init({ config: { ...config, storeName: undefined } }));
+  expect(mark()).toBe("KH");
+  await say(init({ config: { ...config, name: "!!!", storeName: "***" } }));
+  expect(mark()).toBe("");
+  expect(document.querySelector("header [aria-hidden=true] svg")).not.toBeNull();
+});
+
+test.each([
+  ["light", true, "light", "light"],
+  ["dark", false, "dark", "dark"],
+  ["auto", true, "dark", "light"],
+  [undefined, true, "dark", "light"], // a config from before, still kept at the edge
+  ["black", false, "light", "dark"],
+])("the owner chose %s, the phone is dark: %s", async (theme, dark, before, after) => {
+  darkPhone = dark;
+  await open(init({ config: { ...config, look: { ...config.look, theme } } }));
+  expect(document.documentElement.dataset.theme).toBe(before);
+  darkPhone = !dark; // while the chat is open
+  phoneChanged();
+  expect(document.documentElement.dataset.theme).toBe(after);
+});
+
+test("a time under the question and the answer, none under the welcome, and it isn't said aloud", async () => {
+  await open();
+  expect(times()).toEqual([]);
+  vi.setSystemTime(new Date(2026, 11, 24, 10, 42));
+  messages.mockResolvedValueOnce(refuse(429, "RATE_LIMITED"));
+  await ask("Delivery?");
+  await screen.findByText("You’re sending messages quickly. Please wait a moment.");
+  expect(times()).toEqual(["10:42 am"]);
+  vi.setSystemTime(new Date(2026, 11, 24, 10, 45));
+  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+  await screen.findByText("In 3 days.");
+  expect(times()).toEqual(["10:42 am", "10:45 am"]);
+  for (const time of document.querySelectorAll("time"))
+    expect(time.getAttribute("aria-live")).toBe("off");
+});
+
+test("after a page change a message has its own time, or none when we don't know it", async () => {
+  vi.setSystemTime(new Date(2026, 11, 24, 10, 42));
+  const history = [
+    { id: "1", role: "visitor", text: "One", createdAt: new Date(2026, 11, 23, 21, 5) },
+    { id: "2", role: "bot", text: "Two", createdAt: new Date(2026, 11, 24, 9, 0) },
+    { id: "3", role: "visitor", text: "Three" },
+  ];
+  session.mockImplementation(() =>
+    Response.json({ token: "pass-1", expiresAt: "", conversationId: chatId, history }),
+  );
+  await open();
+  await screen.findByText("Three");
+  expect(times()).toEqual(["23 Dec, 9:05 pm", "9:00 am"]);
 });
 
 test("a tapped question starts one chat and shows the answer with its pages", async () => {
@@ -463,9 +538,11 @@ test("the start of the chat is refused: we don't blame the visitor, and Try agai
   session.mockImplementationOnce(() => refuse(500, "INTERNAL", "Our server's words."));
   fireEvent.click(screen.getByRole("button", { name: "Try again" }));
   await screen.findByText("Our server's words.");
+  expect(instant()).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Try again" }));
   await waitFor(() => expect(session).toHaveBeenCalledTimes(3));
   expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+  expect(instant()).not.toBeNull();
   await ask("Delivery?");
   await screen.findByText("In 3 days.");
   expect(session).toHaveBeenCalledTimes(3);
@@ -515,6 +592,7 @@ test("offline, the question waits and goes when the internet is back", async () 
   online = false;
   fireEvent(window, new Event("offline"));
   await screen.findByText("You’re offline. Please check your internet.");
+  expect(instant()).toBeNull();
   await ask("Delivery?");
   await screen.findByText("You’re offline. We’ll send your message when you’re back.");
   expect(messages).not.toHaveBeenCalled();
@@ -522,6 +600,7 @@ test("offline, the question waits and goes when the internet is back", async () 
   fireEvent(window, new Event("online"));
   await screen.findByText("In 3 days.");
   expect(screen.queryByText(/offline/)).toBeNull();
+  expect(instant()).not.toBeNull();
 });
 
 test("the human check fails: we say so at once, and the next question tries again", async () => {
@@ -708,6 +787,7 @@ test("a config with bad values can't do harm", async () => {
     init({
       pageUrl: "https://evil.example/",
       config: {
+        storeName: { evil: "<b>x</b>" },
         name: `<img src=x onerror=alert(1)>${"n".repeat(100)}`,
         look: {
           color: "red;background:url(https://evil.example)",

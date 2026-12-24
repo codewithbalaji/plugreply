@@ -12,13 +12,14 @@ function start(root: HTMLElement) {
   const page = document.documentElement;
   const humanBox = { current: null as HTMLDivElement | null };
   let origin = "";
-  let look: Look;
+  let look: Look | undefined;
   let chat: Chat | undefined;
   let opens = 0;
 
   const dark = matchMedia("(prefers-color-scheme:dark)");
   const paint = () => {
-    page.dataset.theme = dark.matches ? "dark" : "light";
+    const theme = look?.theme ?? "auto";
+    page.dataset.theme = theme === "auto" ? (dark.matches ? "dark" : "light") : theme;
   };
   paint();
   dark.addEventListener("change", paint);
@@ -38,7 +39,7 @@ function start(root: HTMLElement) {
   }
 
   function draw() {
-    if (!chat) return;
+    if (!chat || !look) return;
     const props = { look, chat, opens, humanBox, close: tryOut ? null : close };
     render(<App {...props} ownHost={new URL(origin).host} offline={!navigator.onLine} />, root);
   }
@@ -52,6 +53,7 @@ function start(root: HTMLElement) {
     if (!init) return;
     origin = event.origin;
     look = init.look;
+    paint();
     if (init.open) opens++;
     page.style.setProperty("--bot", look.color);
     page.style.setProperty("--on-bot", textOn(look.color));

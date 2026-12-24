@@ -9,7 +9,7 @@ import { readEvents } from "./events";
 import { Failure } from "./failure";
 import { type Memory, newId, recall, remember } from "./memory";
 
-export type Message = Omit<ChatMessage, "createdAt"> & {
+export type Message = ChatMessage & {
   /** The answer broke off after a sentence was shown. */
   unsure?: boolean;
 };
@@ -30,6 +30,7 @@ const patience = 50_000;
 const stillWriting = 60_000;
 /** A longer wait than this isn't about an answer that is nearly there. In seconds. */
 const shortWait = 10;
+const now = () => new Date().toISOString();
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
 async function post(path: string, body: unknown, bearer?: string): Promise<Response> {
@@ -86,7 +87,7 @@ export class Chat {
   }
 
   ask(text: string) {
-    const question: Message = { id: newId(), role: "visitor", text };
+    const question: Message = { id: newId(), role: "visitor", text, createdAt: now() };
     this.messages = [...this.messages, question];
     return this.#deliver(question);
   }
@@ -210,10 +211,10 @@ export class Chat {
     const response = await post("/api/v1/messages", body, pass);
     if (!response.body) throw new Error("No answer.");
 
-    let answer: Message = { id: `${question.id}:answer`, role: "bot", text: "" };
+    let answer: Message = { id: `${question.id}:answer`, role: "bot", text: "", createdAt: "" };
     // The first piece takes the place of what an earlier try showed.
     const show = (more: Partial<Message>) => {
-      answer = { ...answer, ...more };
+      answer = { ...answer, ...more, createdAt: answer.createdAt || now() };
       this.waiting = false;
       this.messages = [...this.messages.filter(({ id }) => id !== answer.id), answer];
       this.#options.changed();
