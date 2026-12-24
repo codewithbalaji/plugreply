@@ -145,8 +145,8 @@ export function LogoPicker(props: Props) {
         {step === "failed" ? "" : words}
       </p>
       <p className="text-small text-ink-muted">
-        It stands at the top of the chat. Without one, visitors see your first letters. PNG, JPEG or
-        WebP, up to 10 MB.
+        It stands at the top of the chat, on white, so a white logo can't be seen. Without a logo,
+        visitors see your first letters. PNG, JPEG or WebP, up to 10 MB.
       </p>
     </fieldset>
   );
