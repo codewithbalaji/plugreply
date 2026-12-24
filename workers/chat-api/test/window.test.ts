@@ -16,6 +16,14 @@ test("only the owner's websites and their www forms may show the window", async 
   );
 });
 
+test("opening the window, on a website or as a try-out, doesn't make the bot live", async () => {
+  const edge = fakeEdge();
+  await send(`/w/${newKey()}`);
+  await send(`/w/${newKey()}?preview=1`);
+  expect(edge.to("resolve_bot")).toHaveLength(2);
+  expect(edge.to("mark_bot_seen")).toHaveLength(0);
+});
+
 test("a try-out shows only in our dashboard", async () => {
   fakeEdge();
   const response = await send(`/w/${newKey()}?preview=1`);

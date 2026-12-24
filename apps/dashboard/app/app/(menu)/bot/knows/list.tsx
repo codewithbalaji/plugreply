@@ -72,7 +72,11 @@ export function ListView(props: {
         </p>
       )}
       {list?.total === 0 && props.empty}
-      {list && list.total > 0 && <ul className="flex flex-col gap-3">{props.children}</ul>}
+      {list && list.total > 0 && (
+        <ul data-owner-words className="flex flex-col gap-3">
+          {props.children}
+        </ul>
+      )}
       {list && list.total > pageSize && (
         <nav aria-label={`More ${props.what}`} className="flex items-center justify-between gap-3">
           <Button

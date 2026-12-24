@@ -45,7 +45,7 @@ export default function Reading() {
       {known > 0 && titles.length > 0 && (
         <section className="flex flex-col gap-2">
           <h2 className="text-label">Newest pages</h2>
-          <ul className="flex flex-col gap-2 break-words text-ink-muted">
+          <ul data-owner-words className="flex flex-col gap-2 break-words text-ink-muted">
             {titles.map(({ id, title, url }) => (
               <li key={id}>{title || url}</li>
             ))}

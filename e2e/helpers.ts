@@ -50,13 +50,15 @@ export async function checkScreen(page: Page, name: string, project: string) {
       () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
     );
     expect(sideways, "the page scrolls sideways").toBe(false);
-    // Lists hold the pages of the owner's website, which may use any word.
+    // These lists hold the pages, PDFs and answers of the owner, which may use any word.
     const words = await page.evaluate(() => {
       // biome-ignore lint/performance/useDomNodeTextContent: only the words that show
       let text = document.body.innerText;
-      // biome-ignore lint/performance/useDomNodeTextContent: only the words that show
-      for (const item of document.querySelectorAll("li")) text = text.replace(item.innerText, "");
-      return text;
+      for (const item of document.querySelectorAll<HTMLElement>("[data-owner-words] li")) {
+        // biome-ignore lint/performance/useDomNodeTextContent: only the words that show
+        text = text.replace(item.innerText, "");
+      }
+      return text.replaceAll("Online Store", ""); // the name of a button in Shopify
     });
     expect(words).not.toMatch(neverShow);
     await page.screenshot({ path: `e2e/screens/${project}-${name}-${scheme}.png`, fullPage: true });
