@@ -78,7 +78,14 @@ test("the real chat window opens as a try-out, with the owner's sign-in and the 
       accessToken: "first",
       config: {
         name: "A Help",
-        look: { color: "#0F766E", logoUrl: null, position: "right", buttonText: null },
+        storeName: "A",
+        look: {
+          color: "#0F766E",
+          logoUrl: null,
+          position: "right",
+          buttonText: null,
+          theme: "auto",
+        },
         welcome: "Vanakkam!",
         suggestedQuestions: [
           "What do you offer?",
