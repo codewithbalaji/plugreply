@@ -408,7 +408,10 @@ test("learning named the bot after the form was opened: the names are taken over
     "Kaveri Help",
     "Kaveri Crafts",
   ]);
-  expect(config()).toMatchObject({ name: "Kaveri Help", storeName: "Kaveri Crafts" });
+  // The preview hears it a moment after the form shows it.
+  await waitFor(() =>
+    expect(config()).toMatchObject({ name: "Kaveri Help", storeName: "Kaveri Crafts" }),
+  );
   type("Bot name", "Mine"); // and on from there
   press("Save");
   await saved();
