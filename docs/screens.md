@@ -232,28 +232,28 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Route: /app/chats
 - Phase: 1 · Build plan phase 4
 - Features: #6 Chats
-- Shows: Every chat, newest first, with search and filters.
+- Shows: Every chat, newest first, 30 at a time: the first question, the time of the last message, and a mark for “Enquiry” or “Couldn’t answer”. A search box, and three choices: All, With an enquiry, Couldn’t answer.
 - Main action: Open a chat
-- Data: conversations (has_lead, handed_over, language, started_at) + first message.
-- Rules: New chats appear within 5 seconds (Realtime). Must stay fast at 10,000 chats: paginate 30 at a time.
+- Data: list_chats() (first question, last_message_at, unanswered_count, has_lead); the newest conversations.last_message_at.
+- Rules: New chats appear within 5 seconds: the screen asks every 3 seconds for the time of the newest chat, not while the tab is hidden, and loads the list only when that changed. The list never moves while the owner is busy with it: scrolled down, a finger down, or anything touched in the last 2 seconds. Then a button lies over it, “2 new chats”, and pressing it goes to the top. A tap within half a second after the list moved by itself opens nothing. Older chats that were loaded stay. The search waits until the owner stops typing, and what they typed is never in the address. Back from a chat, the search, the choice, the older chats and the place are the same, until the owner leaves Chats. When a check for new ones fails, the list stays. Nothing found: “No chats found”, with Show all chats. Must stay fast at 10,000 chats.
 
 ### Chats: none yet
 - Route: /app/chats
 - Phase: 1 · Build plan phase 4
 - Features: #6 Chats, #15 Polish for production
-- Shows: Empty state with what to do next.
+- Shows: Empty state with what to do next. No search box yet.
 - Main action: Add to website
 - Data: None.
-- Rules: Every empty screen says what to do next.
+- Rules: Every empty screen says what to do next. The first chat comes by itself.
 
 ### One chat
-- Route: /app/chats/[id]
+- Route: /app/chats/one?id=<id>, so that the page is ready-made like all others
 - Phase: 1 · Build plan phase 4
 - Features: #6 Chats, #7 Leads, #13 Talk to a person
-- Shows: The whole conversation, which page each answer came from, the enquiry, and quick ways to reply outside the app.
-- Main action: Reply on WhatsApp
-- Data: messages (role, content, source_ids), leads, conversations.
-- Rules: Owner can’t type into the chat window at launch (no live chat). "Add an answer" pre-fills the answer dialog with the question.
+- Shows: The enquiry on top, then every question and answer with its time, “From: Shipping policy” under an answer (up to 3), and “Couldn’t answer” with Add an answer where the bot didn’t know.
+- Main action: Reply on WhatsApp, or Send an email
+- Data: conversations (last_message_at), messages (role, content, outcome, question_id, source_ids), sources (title), leads, plans (history_days, max_faqs).
+- Rules: Owner can’t type into the chat window at launch (no live chat). All text is shown as text: bold words are bold, links can’t be tapped. New questions appear by themselves. A page or PDF that was removed has no “From:”. “Add an answer” opens the box with the question filled in; closed without saving, the text is there again until the owner leaves the chat. On a full plan the reason stands in its place. “Delete this chat” asks first, and the enquiry stays. Before 24 hours have passed: “You can delete this chat 24 hours after its last message.” Not there, or somebody else’s: “We couldn’t find this chat. Old chats are deleted after 14 days.”, with the plan’s number.
 
 ### Enquiries
 - Route: /app/leads
