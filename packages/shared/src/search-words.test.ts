@@ -13,6 +13,45 @@ test.each([
   expect(searchWords(question)).toBe(words);
 });
 
+test.each([
+  "what is your email id",
+  "What's your Email ID?",
+  "email id",
+  "mail id",
+  "e-mail id",
+  "e mail id",
+  "email-id please",
+  "emailid",
+  "mailid",
+  "gmail id",
+  "gmailid",
+  "ur mail ids",
+  "mail id enna",
+  "unga mail id enna",
+  "unga email id sollunga",
+  "email id kya hai",
+  "aapka mail id batao",
+  "email or email id?",
+])("%s: only the word email", (question) => {
+  expect(searchWords(question)).toBe("email");
+});
+
+test.each([
+  ["which email id for complaints", "email complaints"],
+  ["where is my order id", "order id"],
+  ["id", "id"],
+  ["do you need id proof", "id proof"],
+  ["do you print id cards", "print id cards"],
+  ["can i email id proof", "email id proof"],
+  ["can i mail id-cards", "mail id cards"],
+  ["is the mail identical", "mail identical"],
+  ["hotmail id", "hotmail id"],
+  ["can you mail it", "mail"],
+  ["what is your email", "email"],
+])("%s: every other id stays", (question, words) => {
+  expect(searchWords(question)).toBe(words);
+});
+
 test("nothing in it is a command to Postgres", () => {
   expect(searchWords(`"silk saree" OR -cotton & (gift | lamp):* <-> 'box' \\`)).toBe(
     "silk saree cotton gift lamp box",
@@ -42,4 +81,9 @@ test("the question before helps the meaning, and its words stay out of the way",
   const chat = [visitor("Swan lamp?"), bot, visitor("Thanks!"), bot];
   expect(searchFor("how much is it?", chat).words).toBe("swan lamp");
   expect(searchFor("Silk?", [])).toEqual({ meaning: "Silk?", words: "silk" });
+  // Only the words change: the meaning is what the visitor wrote.
+  expect(searchFor("what is your email id", [visitor("who is the owner"), bot])).toEqual({
+    meaning: "who is the owner\nwhat is your email id",
+    words: "email",
+  });
 });

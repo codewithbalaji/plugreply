@@ -61,3 +61,4 @@ Who it is for, what it does, and the words we use.
 | 25 Dec 2026 | An owner can undo deleting an account for 7 days, but not deleting a bot. A paid plan ends at once, with no money back. The owner types “delete” to confirm | Balaji, 25 Dec |
 | 25 Dec 2026 | The owner’s yes to reading the website is kept 12 months also when only the bot is deleted, if the lawyer agrees | Balaji, 25 Dec |
 | 25 Dec 2026 | In the page check’s test a note counts as left out when nothing false stays. Harmless words around it may stay. Decided before the second test ran | Balaji, 25 Dec |
+| 25 Dec 2026 | In the search “email id”, “mail id”, “e-mail id” and “gmail id” mean “email”, because that is how India asks, and pages don’t say “id”. Every other “id” stays. Searching for the question alone too isn’t approved | Balaji, 25 Dec |

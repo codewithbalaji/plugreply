@@ -26,6 +26,7 @@ PlugReply is a chatbot that businesses of every kind in India, from shops and cl
 | 05 | PlugReply security | Business separation, widget, AI, crawler, secrets, DPDP | [05-security.md](05-security.md) |
 | 06 | PlugReply testing | Test kinds, AI evaluation, feature-to-test map, done means | [06-testing.md](06-testing.md) |
 | 07 | PlugReply deployment and operations | Environments, config, workflows, monitoring, runbooks | [07-operations.md](07-operations.md) |
+| – | Beta log | What we changed for a business in the free beta, and why | [beta-log.md](beta-log.md) |
 
 When two docs disagree, the numbered engineering docs (01 to 07) win over the earlier planning docs on technical detail, and the planning doc wins on features and prices. Write down any disagreement you find in [decisions/](decisions/README.md) and fix the losing doc.
 

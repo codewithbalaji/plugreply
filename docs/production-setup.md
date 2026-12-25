@@ -1,21 +1,25 @@
 # Production, step by step
 
-What Balaji does by hand, once, in this order. Plan an hour or two; all free. An agent can sit next to you, but only you type secrets.
+What Balaji did by hand on 25 Dec 2026, in this order. It is kept for the day we need a new project: then every tick starts again. Plan an hour or two; all free. An agent can sit next to you, but only you type secrets.
 
 **Rules for secrets:** copy each one straight from where it is made to where it goes. Never into a chat, a file or an email. (The one exception is the backup key in step 1.) Commands that need one ask for it: paste it there and press Enter, nothing is shown. Production gets its own keys for everything; don’t use one of dev’s.
 
-Menu names are from December 2026. A button may be called slightly differently on your screen. Nothing here has been done yet, so tell the agent when something looks different.
+Menu names are from December 2026. A button may be called slightly differently on your screen. Tell the agent when something looks different.
+
+**Production runs since 25 Dec 2026** (run 51811569660, version cf7c573). **Still open:** the points without a tick in steps 11 and 12, and the watcher in step 13.
 
 **Before you start**
 
-- [ ] The pull request for production is merged, and dev has moved: steps 1 to 6 of “Dev moves to its new address” in [07-operations.md](07-operations.md). Until then the deploy refuses
-- [ ] On your computer: the newest `main` (`git switch main && git pull && pnpm install`), and Docker runs
-- [ ] Supabase, signed in as for `plugreply-dev`: GitHub’s key for Supabase must reach both projects. It shows room for one more active project (the free plan has 2 for you as a person)
-- [ ] Cloudflare: at most 4 timers in use. Workers & Pages → each Worker → Settings → Trigger Events
+- [x] The pull request for production is merged, and dev has moved: steps 1 to 6 of “Dev moves to its new address” in [07-operations.md](07-operations.md). Until then the deploy refuses
+- [x] On your computer: the newest `main` (`git switch main && git pull && pnpm install`), and Docker runs. The install sets git’s `core.hooksPath` to `.githooks`. In the main folder that is right, so leave it
+- [x] Supabase, signed in as for `plugreply-dev`: GitHub’s key for Supabase must reach both projects. It shows room for one more active project (the free plan has 2 for you as a person)
+- [x] Cloudflare: at most 4 timers in use. Workers & Pages → each Worker → Settings → Trigger Events
 
 All commands are for the main folder of the repo.
 
 ## 1. The backup key
+
+**First of all, and before the first deploy.** Deploy to production makes a backup before it changes anything, and stops when the public key isn’t at GitHub (step 9).
 
 ```sh
 sudo apt install age
@@ -117,6 +121,8 @@ It asks for a new Supabase key named `dashboard`. **Nothing from Dodo:** so nobo
 
 ## 7. An email address that somebody reads
 
+- [x] An address is set for now, 25 Dec 2026. Whether a test email to it arrived isn’t written down
+
 **A must before the first business.** Our pages tell people to write to us: for an invitation, about their data (`/privacy`, `/terms`), and about our page reader (`/bot`). Without a setting they name `hello@plugreply.bkads.in`, and **nobody receives those emails.**
 
 Choose an address that you read, and that everybody may see. It goes into step 9 as the variable `CONTACT_EMAIL`. Then write to it from another account: does it arrive?
@@ -151,11 +157,13 @@ Settings → Secrets and variables → Actions.
 | --- | --- |
 | `CONTACT_EMAIL` | The address from step 7. Production refuses to deploy without it. Dev shows it too, from its next deploy on |
 | `FEEDBACK_WHATSAPP` | The WhatsApp number that owners may see, only digits, with 91 in front. Leave it out for now if you haven’t decided: then there is no button |
-| `BACKUP_PUBLIC_KEY` | The public key from step 1. **Set this one last:** from then on the backup runs each night |
+| `BACKUP_PUBLIC_KEY` | The public key from step 1. **It must be there before the first deploy,** which refuses without it. From then on the backup also runs each night. Before step 2 is done a night’s run is red, so set it on the same day |
 
 ## 10. The first deploy
 
-GitHub → Actions → **Deploy to production** → Run workflow → branch `main`, type `prod`. About 10 minutes.
+- [x] Done on 25 Dec 2026: run 51811569660, version cf7c573
+
+Everything in step 9 must be set, the backup key too. Then GitHub → Actions → **Deploy to production** → Run workflow → branch `main`, type `prod`. About 10 minutes.
 
 Red at “Check that this version is live”? Cloudflare may still be making the certificates. Wait 10 minutes and run it again. Red somewhere else: tell the agent.
 
@@ -174,22 +182,29 @@ select public.grant_beta(
 
 It says `NOT_FOUND`? Then the email is written differently under Users: there it has only small letters.
 
-Then try all of this:
+Balaji’s own account has Starter this way, until 25 March 2027.
+
+Then try all of this. A tick means: seen on production on 25 Dec 2026.
 
 - [ ] Sign in by email with your invited address
-- [ ] Sign in with Google with your invited address
-- [ ] Both ways with an address you didn’t invite. You read “PlugReply is by invitation for now, and this email isn’t invited.”
-- [ ] Set up a bot for our own website, on your phone
-- [ ] Ask it something on the website, and leave an enquiry. The email comes within a minute
+- [x] Sign in with Google with your invited address
+- [x] With Google, with an address you didn’t invite. You read “PlugReply is by invitation for now, and this email isn’t invited.”
+- [ ] The same by email
+- [x] Set up a bot for our own website. Whether on a phone isn’t written down
+- [x] Ask it something on the website, and leave an enquiry. It is in Enquiries
+- [x] The email about it comes within a minute: sent after 3 seconds, and delivered, says Resend
 - [ ] Next morning: the morning email is there
 
 ## 12. The backups
 
-- [ ] GitHub → Actions → **Backup** → Run workflow. It is green, and there is a file under Artifacts
-- [ ] GitHub → Actions → **Restore rehearsal** → Run workflow → `prod`. It is green
+- [x] The first backup is there, a file under Artifacts. Deploy to production made it on 25 Dec 2026. By hand: GitHub → Actions → **Backup** → Run workflow
+- [x] GitHub → Actions → **Restore rehearsal** → Run workflow → `prod`. Green on 25 Dec 2026: run 51814148803. For dev: run 51812088868. Both times 45 of 45 counts were the same, and the bots’ search worked
+- [ ] The first run by itself at night
 - [ ] Your own key opens a backup: “Look into a backup” in [07-operations.md](07-operations.md)
 
 ## 13. The watcher
+
+- [ ] Set up. Not done yet
 
 [UptimeRobot](https://uptimerobot.com), free account, two monitors of the kind HTTP(s), every 5 minutes, with an email to you:
 
@@ -200,4 +215,4 @@ The second one also keeps the database awake.
 
 ## Later
 
-A week after production works: take the old addresses out of dev’s settings (step 7 of “Dev moves to its new address”).
+A week after production works, so from 1 Jan 2027: take the old addresses out of dev’s settings (step 7 of “Dev moves to its new address”).
