@@ -178,6 +178,7 @@ begin
   order by page.last_message_at desc, page.id desc;
 end $$;
 revoke all on function public.list_chats(uuid, text, text, timestamptz, uuid) from public, anon, authenticated;
+grant execute on function public.list_chats(uuid, text, text, timestamptz, uuid) to authenticated;
 
 -- For the operator, by hand: what visitors asked the beta businesses on one day in India, and what the bot said. The
 -- questions without a good answer come first. Without a day: yesterday. No try-outs, and nothing of the enquiries.
