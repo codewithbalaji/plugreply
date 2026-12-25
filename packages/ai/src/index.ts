@@ -1,3 +1,5 @@
+import { type NotesAi, notesInput, notesModel, readWhole } from "./find-notes";
+
 /** The only code that calls Workers AI (docs/02). */
 export type LearnAi = {
   /** One list of 1,024 numbers per text, in the same order. Fails at `until`, in ms like Date.now(). */
@@ -299,7 +301,7 @@ function batches(texts: string[]): string[][] {
   return all;
 }
 
-export function workersAi(binding: AiBinding): LearnAi & AnswerAi {
+export function workersAi(binding: AiBinding): LearnAi & AnswerAi & NotesAi {
   return {
     async embed(texts, until) {
       const vectors: number[][] = [];
@@ -363,11 +365,16 @@ export function workersAi(binding: AiBinding): LearnAi & AnswerAi {
       const answer: AiAnswer = { text: { [Symbol.asyncIterator]: () => iterator }, stop };
       return answer;
     },
+    async findNotes({ messages, until = Date.now() + 60_000 }) {
+      const running = call(() => binding.run(notesModel, notesInput(messages)));
+      const { reply, usage } = readWhole(await before(until, running));
+      return { reply: withoutThinking()(reply), usage };
+    },
   };
 }
 
 /** The same over the web, for the evals: they run outside Cloudflare. */
-export function restAi(accountId: string, token: string): LearnAi & AnswerAi {
+export function restAi(accountId: string, token: string): LearnAi & AnswerAi & NotesAi {
   async function post(path: string, body: string | FormData): Promise<unknown> {
     const response = await fetch(
       `https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/${path}`,

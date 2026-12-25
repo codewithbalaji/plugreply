@@ -1,3 +1,4 @@
+import type { NotesAi } from "./find-notes";
 import type { AnswerAi, LearnAi } from "./index";
 
 const entities: Record<string, string> = {
@@ -75,9 +76,10 @@ function answerFrom(message: string): string {
 
 /**
  * Workers AI for tests: free, and the same answer every time. A file that isn't HTML is read as
- * text. An answer is one line of the business information, in pieces of 7 letters.
+ * text. An answer is one line of the business information, in pieces of 7 letters. A note is every
+ * sentence with the word "chatbot".
  */
-export function fakeAi(): LearnAi & AnswerAi {
+export function fakeAi(): LearnAi & AnswerAi & NotesAi {
   return {
     embed: async (texts) => texts.map(embedOne),
     async toMarkdown({ type, bytes, only }) {
@@ -93,6 +95,14 @@ export function fakeAi(): LearnAi & AnswerAi {
       }
       const usage = { tokensIn: Math.ceil(letters / 4), tokensOut: Math.ceil(text.length / 4) };
       return { text: pieces(), usage, stop() {} };
+    },
+    async findNotes({ messages }) {
+      // The "[1] ..." lines of packages/shared/src/page-check.ts.
+      const lines = messages.at(-1)?.content.matchAll(/^\[(\d+)\] (.*)$/gm) ?? [];
+      const found = [...lines].filter(([, , text = ""]) => /chatbot/i.test(text));
+      const reply = found.map(([, number]) => number).join(", ") || "none";
+      const letters = messages.reduce((sum, { content }) => sum + content.length, 0);
+      return { reply, usage: { tokensIn: Math.ceil(letters / 4), tokensOut: found.length || 1 } };
     },
   };
 }
