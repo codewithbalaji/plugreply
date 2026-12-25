@@ -5,6 +5,7 @@ export type Email = { subject: string; html: string; text: string };
 // No link to Settings in either: there is nothing to turn off.
 const comesOnce = "We send this email only once.";
 const aboutPlan = "You get this email because you have a PlugReply account.";
+const ifAdded = 'if you added a WhatsApp number or email in "Your bot".';
 
 /** "14 January", in India. Takes a day (2027-01-14) and a full time. */
 const day = (date: string) =>
@@ -46,14 +47,15 @@ export function writeEmail(alert: Alert, appUrl: string): Email {
     case "usage_80":
       return build({
         ...plan,
-        title: "You've used 80% of this month's messages",
-        words: `Your bot has used ${count(alert.used)} of the ${count(alert.limit)} messages in your ${alert.planName} plan. You get new messages on ${day(alert.resetsOn)}. When no messages are left, your bot can't answer, and visitors see your contact buttons.`,
+        // Not "80%": it can be more by the time the email goes out.
+        title: "You're running low on messages",
+        words: `Your bot has used ${count(alert.used)} of the ${count(alert.limit)} messages in your ${alert.planName} plan. You get new messages on ${day(alert.resetsOn)}. When no messages are left, your bot can't answer. Visitors then see your contact buttons, ${ifAdded}`,
       });
     case "usage_100":
       return build({
         ...plan,
         title: "This month's messages are used up",
-        words: `Your bot has used all ${count(alert.limit)} messages in your ${alert.planName} plan. Visitors now see your contact buttons. Your bot answers again on ${day(alert.resetsOn)}, when you get new messages.`,
+        words: `Your bot has used all ${count(alert.limit)} messages in your ${alert.planName} plan. Visitors now see your contact buttons, ${ifAdded} Your bot answers again on ${day(alert.resetsOn)}, when you get new messages.`,
       });
     case "payment_failed":
       return build({
@@ -67,7 +69,7 @@ export function writeEmail(alert: Alert, appUrl: string): Email {
         ...plan,
         // Not "your plan is smaller": from Growth to Free and then up to Starter, this email comes too.
         title: "Some of your old chats will be deleted",
-        words: `You're on the ${alert.planName} plan now. Some of your chats are older than this plan keeps. We will delete them from ${day(alert.chatsGoOn)}. You can't download chats, so please copy what you need before then. Your enquiries stay.`,
+        words: `You're on the ${alert.planName} plan now. Chats that are older than this plan keeps will be deleted from ${day(alert.chatsGoOn)}. You can't download chats, so please copy what you need before then. Your enquiries stay.`,
       });
   }
 }

@@ -9,6 +9,7 @@ import { supabase } from "../lib/supabase";
 import { useUntil } from "../lib/until";
 
 const refreshMs = 60_000;
+const betaWarningMs = 7 * 24 * 60 * 60_000;
 
 async function read(): Promise<MyPlan> {
   const { data, error } = await supabase()
@@ -83,7 +84,7 @@ export function noticeOf(plan: MyPlan): Notice | undefined {
     return {
       tone: "error",
       title: "This month's messages are used up",
-      text: `Your bot can't answer until ${day(plan.resets_on)}. Visitors see your contact buttons instead.`,
+      text: `Your bot can't answer until ${day(plan.resets_on)}. Visitors see your contact buttons, if you added a WhatsApp number or email in "Your bot".`,
     };
   }
   if (plan.chats_go_on) {
@@ -91,7 +92,19 @@ export function noticeOf(plan: MyPlan): Notice | undefined {
       tone: "warning",
       // Not "your plan is smaller": from Growth to Free and then up to Starter, this comes too.
       title: "Some of your old chats will be deleted",
-      text: `They are older than your plan keeps, so we delete them from ${day(plan.chats_go_on)}. You can't download chats, so please copy what you need before then. Your enquiries stay.`,
+      text: `Chats that are older than your plan keeps will be deleted from ${day(plan.chats_go_on)}. You can't download chats, so please copy what you need before then. Your enquiries stay.`,
+    };
+  }
+  // Still there in the hours between the end and the night that moves the account.
+  if (
+    plan.ends_because === "beta" &&
+    plan.ends_at &&
+    Date.parse(plan.ends_at) - Date.now() <= betaWarningMs
+  ) {
+    return {
+      tone: "warning",
+      title: `Your free ${plan.plan_name} plan ends on ${day(plan.ends_at)}`,
+      text: "After that you're on the Free plan. Your bot keeps what it has learned.",
     };
   }
   if (used * 5 >= limit * 4) {
@@ -116,11 +129,13 @@ export function PlanNotice() {
   if (!notice) return null;
   return (
     <div
-      role="status"
       className={`flex flex-wrap items-center justify-between gap-3 rounded-lg border p-4 ${tones[notice.tone]}`}
     >
       <div>
-        <p className="font-semibold">{notice.title}</p>
+        {/* Only the title is read out by itself: the text has a count that changes every minute. */}
+        <p role="status" className="font-semibold">
+          {notice.title}
+        </p>
         <p>{notice.text}</p>
       </div>
       {here !== "/app/plan" && <SeePlans />}

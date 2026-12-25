@@ -114,7 +114,7 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Shows: Live progress of the first learn, and the 5 newest pages it learned.
 - Main action: Next: make it yours. Also Try your bot, once a page is learned, and Go to Home
 - Data: jobs (done, skipped, failed, total, paused_until), read every 3 seconds.
-- Rules: The owner can move on while learning runs. Over the plan page limit: "We read your most important pages. 70 pages were left out, because your plan is full.", with See plans. While the run waits for the website: “Your website asked us to slow down. Next try at 4:13 PM.”, in the phone’s own time, and “We’ll go on in a moment.” once that time has passed. The count stays. A run with no change for 15 minutes shows as stopped, with Try again. On a Google Sites or free Wix website there is no Next: our button can’t work there.
+- Rules: The owner can move on while learning runs. Over the plan page limit: "We read your most important pages. 70 pages were left out, because your plan is full.", with See plans in the menu’s screens, but not during setup, because it leads out of setup. While the run waits for the website: “Your website asked us to slow down. Next try at 4:13 PM.”, in the phone’s own time, and “We’ll go on in a moment.” once that time has passed. The count stays. A run with no change for 15 minutes shows as stopped, with Try again. On a Google Sites or free Wix website there is no Next: our button can’t work there.
 
 ### Setup step 2: make it yours
 - Route: /app/setup/look
@@ -197,13 +197,13 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Shows: An amber banner above every dashboard page: "You’re running low on messages", "20 of 100 left this month. New messages on 14 Jan."
 - Main action: See plans
 - Data: my_plan (used, msg_limit, resets_on). Asked when the dashboard opens, every minute while somebody looks, and when they come back to the tab.
-- Rules: From 80% on. Only one banner at a time: payment failed, messages used up, old chats will be deleted, 80% used. If it can’t load, there is no banner and the screen works as before. The email can come later on a quiet day.
+- Rules: From 80% on. Only one banner at a time: payment failed, messages used up, old chats will be deleted, a free offer ends, 80% used. If it can’t load, there is no banner and the screen works as before. The email can come later on a quiet day.
 
 ### Home: messages used up
 - Route: /app
 - Phase: 1 · Build plan phase 5
 - Features: #8 Plans and usage limits
-- Shows: A red banner: "This month’s messages are used up", "Your bot can’t answer until 14 Jan. Visitors see your contact buttons instead."
+- Shows: A red banner: "This month’s messages are used up", "Your bot can’t answer until 14 Jan. Visitors see your contact buttons, if you added a WhatsApp number or email in ‘Your bot’."
 - Main action: See plans
 - Data: my_plan.
 - Rules: The chat window shows contact options only (see "Messages used up" chat screen). No extra charges.
@@ -217,14 +217,23 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Data: my_plan (is_unpaid, ends_at).
 - Rules: After 3 days the account moves to Free; we look once each night. The bot keeps what it knows, and old chats stay 30 more days after our email.
 
+### Banner: a free offer ends
+- Route: every screen of the menu
+- Phase: 1 · Build plan phase 5
+- Features: #8 Plans and usage limits
+- Shows: An amber banner: "Your free Growth plan ends on 1 May", "After that you’re on the Free plan. Your bot keeps what it has learned."
+- Main action: See plans
+- Data: my_plan (ends_at, ends_because).
+- Rules: In the last 7 days of a free offer, until the night that ends it.
+
 ### Banner: old chats will be deleted
 - Route: every screen of the menu
 - Phase: 1 · Build plan phase 5
 - Features: #8 Plans and usage limits
-- Shows: An amber banner: "Some of your old chats will be deleted", with the day, that chats can’t be downloaded, and that enquiries stay.
+- Shows: An amber banner: "Some of your old chats will be deleted", with the day from which chats older than the plan keeps go, that chats can’t be downloaded, and that enquiries stay.
 - Main action: See plans
 - Data: my_plan (chats_go_on).
-- Rules: Only when there are chats older than the new plan keeps, and only after our email went out: the 30 days start then.
+- Rules: Only when there are chats that will be older than the plan keeps on that day, and only after our email went out: the 30 days start then.
 
 ### Switch website (Growth plan)
 - Route: /app (menu open)
@@ -544,7 +553,7 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Route: transactional email
 - Phase: 1 · Build plan phase 5
 - Features: #8 Plans and usage limits
-- Shows: Sent at 80% and at 100%, each with its own words: how many are used, and the day new messages come.
+- Shows: Sent at 80% and at 100%, each with its own words: how many are used, the day new messages come, and that visitors see the contact buttons if the owner added a WhatsApp number or email in “Your bot”.
 - Main action: Open Plan and billing
 - Data: usage, plans.
 - Rules: Each sent once in a month of messages. The words of all emails: docs/01, "Emails".
