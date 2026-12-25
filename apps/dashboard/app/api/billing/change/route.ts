@@ -54,18 +54,19 @@ export function POST(request: Request) {
   });
 }
 
-const onItsWay = [
-  "PLAN_CHANGE_PAYMENT_IN_PROGRESS",
-  "PLAN_CHANGE_PAYMENT_ALREADY_COMPLETED",
-  "PENDING_PLAN_CHANGE_EXISTS",
-];
-/** An older payment for a change is on its way. A second one would charge twice. */
+/** True for an owner who has just paid, and for one who left the page: Dodo doesn't know which for some minutes. */
+const started =
+  "A payment for this change was started and isn't finished yet. If you didn't pay, please try again in 15 minutes.";
+/** Why Dodo can't change the plan now. A second payment would charge twice. */
+const waits: Record<string, string> = {
+  PLAN_CHANGE_PAYMENT_IN_PROGRESS: started,
+  PENDING_PLAN_CHANGE_EXISTS: started,
+  PLAN_CHANGE_PAYMENT_ALREADY_COMPLETED:
+    "You have already paid for this change. Your plan changes by itself in a few minutes.",
+  PREVIOUS_PAYMENT_PENDING:
+    "Your last payment is still being confirmed. With UPI this can take 2 to 3 days. Please change your plan after that.",
+};
 function inOwnerWords(error: unknown): never {
-  if (error instanceof DodoError && onItsWay.includes(error.code)) {
-    throw new AppError(
-      "PLAN_CLOSED",
-      "A payment for this change is already on its way. Please wait a few minutes, then open Plan and billing again.",
-    );
-  }
-  throw error;
+  const words = error instanceof DodoError && waits[error.code];
+  throw words ? new AppError("PLAN_CLOSED", words) : error;
 }

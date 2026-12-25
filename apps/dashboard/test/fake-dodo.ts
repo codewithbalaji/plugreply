@@ -17,21 +17,45 @@ export const db = {
   alertsToQueue: vi.fn(),
 };
 
-type State =
-  | "pending"
-  | "active"
-  | "active-cancel-at-end"
-  | "active-move-down-planned"
-  | "past-due"
-  | "on-hold"
-  | "cancelled-at-once"
-  | "expired";
+const day = "2027-02-10T06:30:00.021294Z";
+/** What the tests count on. The rest is as in the files, which change when we record more from Dodo. */
+const states = {
+  active: { status: "active" },
+  "active-cancel-at-end": { status: "active", cancel_at_next_billing_date: true },
+  "active-move-down-planned": {
+    status: "active",
+    product_id: products.growth,
+    scheduled_change: { product_id: products.starter, effective_at: day },
+  },
+  "past-due": { status: "past_due" },
+  "on-hold": { status: "on_hold" },
+  "cancelled-at-once": { status: "cancelled" },
+  expired: { status: "expired" },
+  failed: { status: "failed" },
+  pending: { status: "pending" },
+};
+type State = keyof typeof states;
 /** What Dodo answers and sends in this state (e2e/fixtures/dodo). */
-export const recorded = (state: State) =>
-  JSON.parse(
-    // From the root: vitest runs only there.
+export function recorded(state: State) {
+  // From the root: vitest runs only there.
+  const { subscription, message } = JSON.parse(
     readFileSync(`e2e/fixtures/dodo/${state}.json`, "utf8"),
-  ) as { subscription: Record<string, unknown>; message: { type: string; data: object } };
+  );
+  const fixed = {
+    subscription_id: "sub_test_0001",
+    product_id: products.starter,
+    cancel_at_next_billing_date: false,
+    next_billing_date: day,
+    created_at: "2027-01-10T06:30:00.084810Z",
+    scheduled_change: null as { product_id: string; effective_at: string } | null,
+    ...states[state],
+  };
+  const customer = { customer_id: "cus_test_0001", name: "Test Shop", email: "owner@example.com" };
+  return {
+    subscription: { ...subscription, ...fixed, customer },
+    message: { ...message, data: { ...message.data, ...fixed, customer } },
+  };
+}
 
 /** What Dodo answers to "GET /subscriptions/sub_test_0001": a body, or [status, body]. None: it doesn't answer. */
 export const answers: Record<string, unknown> = {};
@@ -63,13 +87,14 @@ export function startDodo() {
     .mockReset()
     .mockResolvedValue({ customerId: null, subscription: null, checkout: null });
   db.saveCustomer.mockReset().mockImplementation(async (_, { customerId }) => customerId);
-  db.saveCheckout.mockReset().mockResolvedValue(undefined);
+  db.saveCheckout.mockReset().mockImplementation(async (_, { url }) => url);
   db.applyBillingEvent
     .mockReset()
     .mockResolvedValue({ result: "applied", twoSubscriptions: false });
   db.alertsToQueue.mockReset().mockResolvedValue([]);
 
   for (const name of Object.keys(answers)) delete answers[name];
+  answers["GET /subscriptions"] = { items: [] };
   fetched.mockReset().mockImplementation(async (url: string, init: RequestInit) => {
     const name = `${init.method} ${new URL(url).pathname}`;
     if (!(name in answers)) throw new TypeError("fetch failed: owner@example.com");
@@ -80,17 +105,36 @@ export function startDodo() {
   vi.stubGlobal("fetch", fetched);
 }
 
+/** This subscription is at Dodo, and its money came. */
+export function atDodo(state: State, more: object = {}) {
+  const subscription = { ...recorded(state).subscription, ...more };
+  answers[`GET /subscriptions/${subscription.subscription_id}`] = subscription;
+  answers["GET /subscriptions"] = { items: [subscription] };
+  answers["GET /payments"] = {
+    items: [
+      { subscription_id: subscription.subscription_id, status: "succeeded", created_at: day },
+    ],
+  };
+  return subscription;
+}
+
 /** The account has this subscription, here and at Dodo. */
 export function hasPlan(state: State) {
-  const { subscription } = recorded(state);
-  const id = subscription.subscription_id as string;
+  const subscription = atDodo(state);
+  const id = subscription.subscription_id;
   db.billingOf.mockResolvedValue({
     customerId: "cus_test_0001",
     // Ours may be old. The doors ask Dodo, so nothing here but the id counts.
-    subscription: { id, planId: "free", status: "active", cancelAtEnd: false, nextPlanId: null },
+    subscription: {
+      id,
+      planId: "free",
+      status: "active",
+      cancelAtEnd: false,
+      nextPlanId: null,
+      isPaid: true,
+    },
     checkout: null,
   });
-  answers[`GET /subscriptions/${id}`] = subscription;
   answers[`PATCH /subscriptions/${id}`] = subscription;
   answers[`DELETE /subscriptions/${id}/change-plan/scheduled`] = [204];
   answers[`POST /subscriptions/${id}/change-plan`] = {};

@@ -4,7 +4,7 @@ import { alertsToQueue, applyBillingEvent } from "@plugreply/db/functions";
 import { errorResponse } from "@plugreply/shared/errors";
 import { Webhook } from "standardwebhooks";
 import { z } from "zod";
-import { type DodoSettings, dodo, dodoSettings, planOf } from "../../../../lib/dodo";
+import { DodoError, type DodoSettings, dodo, dodoSettings, planOf } from "../../../../lib/dodo";
 import { secretDb } from "../../../../lib/learning";
 
 /** All we read of a message. It also holds the owner's name and email, which we neither keep nor log. */
@@ -40,16 +40,19 @@ export async function POST(request: Request) {
     const { type: kind, data } = message.parse(JSON.parse(body));
     type = kind;
     const lookedAt = new Date().toISOString(); // before asking, so that a newer look wins
-    const about = kind.startsWith("subscription.") && data.subscription_id;
+    // A payment too: a plan starts with the money, and Dodo can call a subscription active before that.
+    const about = /^(subscription|payment)\./.test(kind) ? data.subscription_id : null;
+    const subscription = about ? await asItIsNow(from, about) : null;
     const db = secretDb();
     const { result, twoSubscriptions } = await applyBillingEvent(db, {
       eventId,
       type,
       lookedAt,
       pastDueEndsAt: data.past_due_ends_at ?? null, // only the message has it
-      subscription: about ? await asItIsNow(from, about) : null,
+      subscription,
     });
-    console.log(JSON.stringify({ event: "dodo_message", type, result }));
+    const reason = about && !subscription ? "not_at_dodo" : undefined;
+    console.log(JSON.stringify({ event: "dodo_message", type, result, reason }));
     if (twoSubscriptions) {
       console.error(JSON.stringify({ event: "two_subscriptions", subscriptionId: about }));
     }
@@ -77,8 +80,17 @@ function isFromDodo(checker: Webhook, body: string, headers: Headers): boolean {
   }
 }
 
+/** Null: Dodo has no such subscription. Its button "Send example" sends one. */
 async function asItIsNow(from: DodoSettings, id: string) {
-  const now = await dodo(from).subscription(id);
+  const { subscription, isPaid } = dodo(from);
+  const [now, paid] = await Promise.all([
+    subscription(id).catch((error: unknown) => {
+      if (error instanceof DodoError && error.code === "NOT_FOUND") return null;
+      throw error;
+    }),
+    isPaid(id),
+  ]);
+  if (!now) return null;
   const next = now.scheduled_change;
   const nextPlanId = next ? planOf(from, next.product_id) : null;
   return {
@@ -86,6 +98,7 @@ async function asItIsNow(from: DodoSettings, id: string) {
     customerId: now.customer.customer_id,
     planId: planOf(from, now.product_id),
     status: now.status,
+    isPaid: paid,
     cancelAtEnd: now.cancel_at_next_billing_date,
     paidUntil: now.next_billing_date,
     createdAt: now.created_at,

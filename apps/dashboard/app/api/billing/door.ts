@@ -31,6 +31,8 @@ type Door = {
   from: DodoSettings;
   dodo: Dodo;
   accountId: string;
+  /** The owner's name from the sign-in. Can be empty. */
+  name: string;
   /** What we know: the customer number, the plan that runs or isn't paid, and an open payment page. */
   billing: Awaited<ReturnType<typeof billingOf>>;
 };
@@ -45,17 +47,31 @@ export function door<Answer>(
   run: (door: Door) => Promise<Answer>,
 ): Promise<Response> {
   return ownerRoute(request, async (supabase) => {
-    const { data, error } = await supabase.from("accounts").select("id, plan_source").single();
+    const { data, error } = await supabase
+      .from("accounts")
+      .select("id, name, plan_source")
+      .single();
     if (error) throw error;
     const accountId = data.id;
     const from = dodoSettings();
+    if (!from && !buying) {
+      throw new AppError("PAYMENTS_DOWN", "That doesn't work right now. Please try again later.");
+    }
     if (!from || (buying && (data.plan_source === "beta" || !mayBuy(from, accountId)))) {
       throw new AppError("CANT_BUY_YET", "You can't buy a plan yet.");
     }
     const db = secretDb();
     const billing = await billingOf(db, { accountId });
     try {
-      return await run({ supabase, db, from, dodo: dodo(from), accountId, billing });
+      return await run({
+        supabase,
+        db,
+        from,
+        dodo: dodo(from),
+        accountId,
+        name: data.name,
+        billing,
+      });
     } catch (thrown) {
       if (!(thrown instanceof DodoError)) throw thrown;
       const { step, status, code } = thrown;
@@ -67,17 +83,30 @@ export function door<Answer>(
 
 /**
  * The owner's plan as Dodo has it now. Ours can be some seconds old: without asking, somebody who has just paid could
- * lose the plan at once.
+ * lose the plan at once. When it is over there, Dodo's message about it is on its way or got lost. Only that message
+ * may change the plan, so here we only tell the operator.
  */
 export async function planNow({ billing, dodo }: Door): Promise<DodoSubscription> {
-  if (!billing.subscription) {
+  // One that was never paid gives no plan. Buying again ends it (./checkout).
+  if (!billing.subscription?.isPaid) {
     throw new AppError("NOT_FOUND", "You don't have a paid plan. Open Plan and billing again.");
   }
-  return await dodo.subscription(billing.subscription.id);
+  const now = await dodo.subscription(billing.subscription.id);
+  if (now.status === "cancelled" || now.status === "expired" || now.status === "failed") {
+    outOfStep(now);
+    throw new AppError(
+      "PLAN_CLOSED",
+      "This plan has ended. It can take a few minutes until you see that here. Please try again later.",
+    );
+  }
+  return now;
 }
 
-export const isOver = ({ status }: DodoSubscription) =>
-  status === "cancelled" || status === "expired" || status === "failed";
+/** Dodo and our database disagree about a subscription. After a minute they shouldn't any more (docs/07, Runbooks). */
+export function outOfStep(at: Pick<DodoSubscription, "subscription_id" | "status">) {
+  const { subscription_id: subscriptionId, status } = at;
+  console.warn(JSON.stringify({ event: "billing_out_of_step", subscriptionId, status }));
+}
 
 /** Where the owner comes back to. */
 export const backUrl = () => `${process.env.APP_URL}/app/plan`;

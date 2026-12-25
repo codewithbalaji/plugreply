@@ -378,7 +378,7 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - After a change: The screen shows only what my_plan says. Until Dodo’s message has come, it asks every 5 seconds, says "One moment. We’re saving your change…", and offers no other change. After 2 minutes: "Your change is saved. It takes longer than usual to show here. You don’t need to do it again."
 - Cancelled: "Your plan ends on 14 Jan", with Keep my plan. Moving down: "Your plan becomes Starter on 14 Jan", with Keep my plan. While a cancellation is planned, no other plan can be chosen; the screen says to choose Keep my plan first.
 - Payment failed: Update payment, and Cancel it and choose again, also when the plan has already become Free because of it. No other plan can be chosen until then.
-- Bills and payment method: for a plan that runs or isn’t paid. After it has ended there is no button yet, because my_plan doesn’t say that there was one.
+- Bills and payment method: for everybody who had a paid plan at least once (my_plan, has_bills), also after it has ended.
 - Who may buy: while Dodo is in test mode, only named accounts. Others see the buttons too, and read "You can’t buy a plan yet." after Continue to payment.
 
 ### Upgrade: confirm and pay
@@ -388,7 +388,7 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Shows: What changes, the price with GST, that it is paid each month until cancelled, then hands over to Dodo Payments’ checkout page. From Starter to Growth: the new month starts today, and what is left of the old one is taken off.
 - Main action: Continue to payment
 - Data: Creates a Dodo checkout session, or a payment page for the change; the result comes back by webhook.
-- Rules: Payment happens on Dodo’s page. Back on PlugReply (`/app/plan?paid=1`): "Confirming your payment…", then "You’re on Growth now" at the top, only when my_plan shows it. After 2 minutes: "This is taking longer than usual. Your plan changes by itself as soon as the payment is confirmed. You don’t need to pay again." The address never proves a payment; when Dodo says there that it failed: "The payment didn’t go through. You can try again." Dodo adds the owner’s email to the address, so all but `paid=1` is taken off at once.
+- Rules: Payment happens on Dodo’s page. Back on PlugReply (`/app/plan?paid=1`): "Confirming your payment…", then "You’re on Growth now" at the top, only when my_plan shows it. After 2 minutes: "This is taking longer than usual. Your plan changes by itself as soon as the payment is confirmed. With UPI that can take longer. You don’t need to pay again. If you didn’t pay, you can choose your plan again." The address never proves a payment; when Dodo says there that it failed: "The payment didn’t go through. You can try again." Dodo adds the owner’s email to the address, so all but `paid=1` is taken off at once.
 
 ### Cancel or move to a lower plan
 - Route: /app/plan (dialog)

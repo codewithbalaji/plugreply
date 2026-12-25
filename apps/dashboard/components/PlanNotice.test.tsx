@@ -28,6 +28,7 @@ const free: MyPlan = {
   pays_next_at: null,
   next_plan_id: null,
   next_plan_at: null,
+  has_bills: false,
 };
 let mine: MyPlan;
 const myPlan = vi.fn();

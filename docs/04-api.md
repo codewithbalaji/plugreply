@@ -43,9 +43,9 @@ type ApiError = {
 | `NOT_FOUND` | 404 | Dashboard route: no such bot or page, or it belongs to another owner | “We couldn’t find that. Please open the page again.” (for a bot: “We couldn’t find your bot.”) |
 | `LIMIT_REACHED` | 409 | A plan limit on pages, PDFs, FAQs or bots | Plain limit message, with Upgrade from phase 5. For answers: “Your plan is full. Remove an answer to add a new one.” |
 | `CANT_BUY_YET` | 403 | Buying while the account isn’t on our list, during a free offer, or while Dodo isn’t set up | “You can’t buy a plan yet.” |
-| `HAS_PLAN` | 409 | Buying a plan while one runs or isn’t paid, or the plan the owner has already | “You already have a plan. Open Plan and billing again.” |
-| `PLAN_CLOSED` | 409 | The plan can’t change now: a payment is open or on its way, or the plan ends | What to do first, below |
-| `PAYMENTS_DOWN` | 502 | Dodo refused or didn’t answer | “We couldn’t open the payment page. Please try again.” For cancelling and undoing: “That didn’t work. Please try again.” |
+| `HAS_PLAN` | 409 | Buying a plan while one runs, isn’t paid, or is being paid, or the plan the owner has already | “You already have a plan. Open Plan and billing again.” |
+| `PLAN_CLOSED` | 409 | The plan can’t change now: a payment is open or on its way, or the plan ends or has ended | What to do first, below |
+| `PAYMENTS_DOWN` | 502 | Dodo refused or didn’t answer. Also cancelling, undoing and bills while Dodo isn’t set up: “That doesn’t work right now. Please try again later.” | “We couldn’t open the payment page. Please try again.” For cancelling and undoing: “That didn’t work. Please try again.” |
 | `NOT_CONFIRMED` | 403 | The owner hasn’t said yet that we may use this website | “We have a new question about your website. Please open this page again.” Our own screens ask first, so only a page opened before we asked shows it |
 | `JOB_RUNNING` | 409 | The bot is learning now | “Your bot is still learning. Please wait until it’s done.” |
 | `HAS_PAGES` | 409 | Changing the address after a page was learned | “Your bot has already learned this website, so its address can’t change.” |
@@ -339,13 +339,19 @@ type ChangeResponse = { url: string | null }; // up: Dodo’s page; down: null, 
 
 `cancel`, `keep` and `portal` need no body; `cancel` and `keep` answer `{}`. **None of these routes changes the plan here.** They ask Dodo, and the plan changes when Dodo’s message arrives, usually some seconds later. A screen that has pressed one loads `my_plan` again until it sees the change.
 
-- **Who may buy:** `checkout` and `change` work for the accounts in `BILLING_ACCOUNTS`, because in test mode anyone can pay with a public card number. An account with a free offer (`grant_beta`) can’t buy until it ends. Everybody else, and everybody while a setting is missing, gets `CANT_BUY_YET`. Somebody who has a plan can always cancel, undo and see the bills.
-- **Checkout** is refused with `HAS_PLAN` while a plan runs or isn’t paid. The Dodo customer is made once, with the email of the sign-in, and its number is saved before the payment page is made. The same plan within 15 minutes gives the same page again, so two presses can’t pay twice; the page itself closes after 20.
+- **Who may buy:** `checkout` and `change` work for the accounts in `BILLING_ACCOUNTS`, because in test mode anyone can pay with a public card number. An account with a free offer (`grant_beta`) can’t buy until it ends. Everybody else, and everybody while a setting is missing, gets `CANT_BUY_YET`. Somebody who has a plan can always cancel, undo and see the bills; while a setting is missing they get `PAYMENTS_DOWN`, never “You can’t buy a plan yet”.
+- **Checkout** is refused with `HAS_PLAN` while a paid plan runs or has an open payment. The Dodo customer is made once, with the email and, when we have it, the name of the sign-in, and its number is saved before the payment page is made. An owner who has a customer number may have paid seconds ago, so our server first looks at all their subscriptions at Dodo that aren’t over, and at the payments of each:
+  - One payment succeeded: refused, “You already have a plan. It can take a few minutes until you see it here.”
+  - A payment is being processed (with UPI for up to 3 days), or was begun in the last 30 minutes: refused, “Your payment is being confirmed.”
+  - Never paid: that subscription is ended at Dodo first, because its money could still come. When Dodo refuses that with a 409, the payment is on its way after all, and the answer is the one above.
+- **One payment page.** The same plan within 15 minutes gives the same page again, so two presses can’t pay twice. Before that Dodo is asked if it is still open: a page that was used isn’t given again. Before a new page is made, the old one is closed. A page closes by itself after 20 minutes. Two different plans at the very same moment can still open two pages; then `two_subscriptions` tells us.
 - **Every other route first asks Dodo for the subscription as it is now.** Ours can be some seconds old, and then “cancel” could end a plan that was just paid.
 - **Up:** a payment page. A full new month, less what is left of the old one. The plan changes only after paying.
 - **Down:** planned for the next payment date.
-- **Change is refused** with `PLAN_CLOSED` while a payment is open (“Your last payment didn’t go through. Please pay it first, or cancel the plan and choose again.”), while the plan is about to end (“Choose "Keep my plan" first, then change it.”), and while a payment for a change is on its way. We never undo a cancellation by ourselves: an owner who then doesn’t pay would be billed again.
-- **Cancel** ends the plan at the end of the paid month. When its payment is open, it ends at once, so the owner can choose again. A plan that has ended already is left alone: Dodo would take “at the end” for it too, and it would look like a plan that still runs.
+- **Change is refused** with `PLAN_CLOSED` while a payment is open (“Your last payment didn’t go through. Please pay it first, or cancel the plan and choose again.”), while the plan is about to end (“Choose "Keep my plan" first, then change it.”), and while a payment for a change was started and isn’t finished (“If you didn’t pay, please try again in 15 minutes.” When an owner leaves a UPI payment on the page for moving up, Dodo gives no new page for some minutes). We never undo a cancellation by ourselves: an owner who then doesn’t pay would be billed again.
+- A monthly payment that is still being confirmed also stops a change: “Your last payment is still being confirmed. With UPI this can take 2 to 3 days.”
+- **Cancel** ends the plan at the end of the paid month. When its payment is open, it ends at once, so the owner can choose again.
+- **Over at Dodo, but not here:** `change`, `cancel` and `keep` then send nothing and change nothing, because only Dodo’s message may change a plan. The owner reads “This plan has ended. It can take a few minutes until you see that here. Please try again later.” (`PLAN_CLOSED`), and the log says `billing_out_of_step` (docs/07, Runbooks).
 
 After paying, Dodo sends the owner to `/app/plan?paid=1` and adds more to the address, also the owner’s email. The page believes none of it. It shows “Confirming your payment…” and asks `my_plan` until the plan has changed, for up to 2 minutes. Then: “This is taking longer than usual. Your plan changes by itself as soon as the payment is confirmed. You don’t need to pay again.”
 
@@ -356,18 +362,19 @@ The calls to Dodo are in `apps/dashboard/lib/dodo.ts`: plain web calls, tried on
 Dodo’s messages come late, twice, and in the wrong order. So a message is only a knock on the door:
 
 1. Read the raw body. Check the signature with `standardwebhooks`, and that the message is at most 5 minutes old. If not: 401, and nothing is asked or saved.
-2. For every kind that starts with `subscription.`, ask Dodo for the subscription as it is now. Only that counts, never the kind of message or its contents. One thing comes from the message, because Dodo gives it nowhere else: `past_due_ends_at`, the deadline of a failed payment.
+2. For every kind that starts with `subscription.`, and every `payment.` that names a subscription, ask Dodo for two things at the same time: the subscription as it is now, and whether a payment for it ever succeeded. Only that counts, never the kind of message or its contents. Dodo doesn’t know the subscription, as with its button “Send example”: written down as `ignored`. One thing comes from the message, because Dodo gives it nowhere else: `past_due_ends_at`, the deadline of a failed payment.
 3. Our settings say which plan a product is. The amount isn’t compared: tax and what is left of the old month change it.
 4. `apply_billing_event` saves the message’s id, the plan and the emails **in one step**. When two looks overtake each other, the newer one wins. Which account it is comes from Dodo’s customer number.
 5. Waiting emails go to the learning queue. Trouble with that changes nothing: the night takes them along.
 
 | Dodo says now | The plan |
 | --- | --- |
+| Any state, but no payment ever succeeded | No plan, no 3 days and no email. Dodo can say `active` before the money comes. The plan starts when it is both active and paid |
 | `active` | The one of its product. With a planned end, it runs until that day |
 | `past_due`, `on_hold` | A running plan stays until Dodo’s deadline, or 3 days. The nightly job then ends it. A second message doesn’t start the days again |
 | `cancelled` | Free at once, or on the planned day |
-| `expired` | Free |
-| `pending`, `failed`, `paused` | No plan from it, and a running plan stays untouched |
+| `expired`, `failed` | Free, when this subscription gives the plan. Otherwise nothing changes |
+| `pending`, `paused` | No plan from it, and a running plan stays untouched |
 
 | Answer | When |
 | --- | --- |

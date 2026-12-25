@@ -1,7 +1,16 @@
 // @vitest-environment node
 import { beforeEach, expect, test, vi } from "vitest";
 import { answers as rows } from "../../../test/fake-db";
-import { answers, asked, db, hasPlan, me, products, startDodo } from "../../../test/fake-dodo";
+import {
+  answers,
+  asked,
+  atDodo,
+  db,
+  hasPlan,
+  me,
+  products,
+  startDodo,
+} from "../../../test/fake-dodo";
 import { getUser, problem, startServer } from "../../../test/fake-server";
 import { POST as cancel } from "./cancel/route";
 import { POST as change } from "./change/route";
@@ -37,15 +46,15 @@ const ok = async (response: Response) => {
 const sub = "/subscriptions/sub_test_0001";
 const everyDoor = Object.keys(doors) as Name[];
 const log = vi.spyOn(console, "error").mockImplementation(() => {});
-vi.spyOn(console, "warn").mockImplementation(() => {});
+const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
 
-let account: { id: string; plan_source: string };
+let account: { id: string; name: string; plan_source: string };
 beforeEach(() => {
   startServer();
   startDodo();
   log.mockClear();
   getUser.mockResolvedValue({ data: { user: { id: "owner-a", email: "owner@example.com" } } });
-  account = { id: me, plan_source: "default" };
+  account = { id: me, name: "", plan_source: "default" };
   rows.accounts = () => ({ data: account });
   answers["POST /customers"] = { customer_id: "cus_1", email: "owner@example.com" };
   answers["POST /checkouts"] = { session_id: "cks_1", checkout_url: "https://pay.test/cks_1" };
@@ -68,7 +77,12 @@ const cantBuy = [403, { code: "CANT_BUY_YET", message: "You can't buy a plan yet
 test.each(everyDoor)("%s: without Dodo's key it says so in plain words", async (name) => {
   hasPlan("active");
   vi.stubEnv("DODO_API_KEY", undefined);
-  expect(await problem(await press(name))).toEqual(cantBuy);
+  const buying = name === "checkout" || name === "change";
+  // Somebody who pays already never reads that they can't buy.
+  const message = "That doesn't work right now. Please try again later.";
+  expect(await problem(await press(name))).toEqual(
+    buying ? cantBuy : [502, { code: "PAYMENTS_DOWN", message }],
+  );
 });
 
 test.each(["checkout", "change"] as const)(
@@ -77,7 +91,7 @@ test.each(["checkout", "change"] as const)(
     if (name === "change") hasPlan("active");
     account.plan_source = "beta";
     expect(await problem(await press(name))).toEqual(cantBuy);
-    account = { id: "33333333-3333-4333-8333-333333333333", plan_source: "default" };
+    account = { ...account, id: "33333333-3333-4333-8333-333333333333", plan_source: "default" };
     expect(await problem(await press(name))).toEqual(cantBuy);
     expect(asked()).toEqual([]);
   },
@@ -137,36 +151,177 @@ test("when two phones make a customer, the first one saved pays", async () => {
   expect(asked()[1]?.[1]).toMatchObject({ customer: { customer_id: "cus_first" } });
 });
 
+test("the bill gets the owner's name when we have one", async () => {
+  account.name = " Asha Rao ";
+  await press("checkout");
+  expect(asked()[0]?.[1]).toEqual({ email: "owner@example.com", name: "Asha Rao" });
+});
+
 test("a known customer isn't made again", async () => {
   db.billingOf.mockResolvedValue({ customerId: "cus_old", subscription: null, checkout: null });
   await press("checkout", { planId: "growth" });
-  expect(asked().map(([call]) => call)).toEqual(["POST /checkouts"]);
-  expect(asked()[0]?.[1]).toMatchObject({
+  expect(asked().map(([call]) => call)).toEqual([
+    "GET /subscriptions?customer_id=cus_old&page_size=100",
+    "POST /checkouts",
+  ]);
+  expect(asked()[1]?.[1]).toMatchObject({
     product_cart: [{ product_id: products.growth, quantity: 1 }],
     customer: { customer_id: "cus_old" },
   });
 });
 
-test("the same plan gives the open page again, another plan a new one", async () => {
-  const checkout = { planId: "starter", url: "https://pay.test/open" };
-  db.billingOf.mockResolvedValue({ customerId: "cus_old", subscription: null, checkout });
-  expect(await ok(await press("checkout"))).toEqual({ url: "https://pay.test/open" });
-  expect(asked()).toEqual([]);
-  expect(await ok(await press("checkout", { planId: "growth" }))).toEqual({
-    url: "https://pay.test/cks_1",
+const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
+const open = "https://pay.test/session/cks_open";
+/** The database knows an open page, and Dodo says this about it. */
+function hasPage(planId = "starter", session: unknown = {}) {
+  db.billingOf.mockResolvedValue({
+    customerId: "cus_old",
+    subscription: null,
+    checkout: { planId, url: open },
   });
+  answers["GET /checkouts/cks_open"] = Array.isArray(session)
+    ? session
+    : { payment_id: null, payment_status: null, expires_at: ago(-10), ...(session as object) };
+  answers["POST /checkouts/cks_open/expire"] = [409, { code: "CHECKOUT_SESSION_NOT_OPEN" }];
+}
+const newPage = { url: "https://pay.test/cks_1" };
+const names = () => asked().map(([call]) => call);
+const opened = () => names().includes("POST /checkouts");
+
+test.each([null, "processing", "requires_customer_action"])(
+  "the same plan gives the open page again (%s)",
+  async (payment_status) => {
+    hasPage("starter", { payment_status });
+    expect(await ok(await press("checkout"))).toEqual({ url: open });
+    expect(names()).not.toContain("POST /checkouts/cks_open/expire");
+    expect(opened()).toBe(false);
+  },
+);
+
+test("another plan closes the old page first, so that only one can be paid", async () => {
+  hasPage("growth");
+  answers["POST /checkouts/cks_open/expire"] = {};
+  expect(await ok(await press("checkout"))).toEqual(newPage);
+  expect(names().slice(-2)).toEqual(["POST /checkouts/cks_open/expire", "POST /checkouts"]);
 });
 
-const hasOne = [
-  409,
-  { code: "HAS_PLAN", message: "You already have a plan. Open Plan and billing again." },
-];
-test("no second plan: not when one runs here, and not when Dodo knows one", async () => {
-  answers["POST /checkouts"] = [409, { code: "CUSTOMER_HAS_EXISTING_SUBSCRIPTION", message: "" }];
+test("when the old page can't be closed, no second one is made", async () => {
+  hasPage("growth");
+  answers["POST /checkouts/cks_open/expire"] = [500, { code: "BROKEN" }];
+  expect(await problem(await press("checkout"))).toMatchObject([502, { code: "PAYMENTS_DOWN" }]);
+  expect(opened()).toBe(false);
+});
+
+test.each([
+  ["paid", { payment_status: "succeeded" }],
+  ["refused", { payment_status: "failed" }],
+  ["over", { expires_at: ago(1) }],
+  ["unknown to Dodo", [404, { code: "NOT_FOUND" }]],
+])("a page that is %s isn't given again, whatever the database says", async (_, session) => {
+  hasPage("starter", session);
+  expect(await ok(await press("checkout"))).toEqual(newPage);
+  db.saveCheckout.mockResolvedValue(open); // it doesn't know yet that this one is used up
+  expect(await ok(await press("checkout"))).toEqual(newPage);
+});
+
+test("two presses at the same moment get the one page that was saved first", async () => {
+  db.saveCheckout.mockResolvedValue("https://pay.test/first");
+  expect(await ok(await press("checkout"))).toEqual({ url: "https://pay.test/first" });
+});
+
+test("no second plan: not when one runs here, and not when Dodo refuses it", async () => {
+  const message = "You already have a plan. Open Plan and billing again.";
+  const hasOne = [409, { code: "HAS_PLAN", message }];
+  answers["POST /checkouts"] = [400, { code: "CUSTOMER_HAS_EXISTING_SUBSCRIPTION", message: "" }];
   expect(await problem(await press("checkout"))).toEqual(hasOne);
   hasPlan("past-due");
   expect(await problem(await press("checkout"))).toEqual(hasOne);
   expect(db.saveCheckout).not.toHaveBeenCalled();
+});
+
+/** Known here and at Dodo, but as far as we know no payment succeeded. */
+function neverPaid(
+  state: Parameters<typeof hasPlan>[0],
+  status: string | null = "failed",
+  at = ago(1),
+) {
+  hasPlan(state);
+  db.billingOf.mockResolvedValue({
+    customerId: "cus_test_0001",
+    subscription: { id: "sub_test_0001", isPaid: false },
+    checkout: null,
+  });
+  answers["GET /payments"] = { items: [{ status, created_at: at }] };
+}
+
+test.each(["active", "past-due", "on-hold"] as const)(
+  "no second plan: one is paid at Dodo, and we don't know it yet (%s)",
+  async (state) => {
+    hasPage();
+    atDodo(state);
+    const [status, error] = await problem(await press("checkout"));
+    expect([status, error.code]).toEqual([409, "HAS_PLAN"]);
+    expect(error.message).toContain("You don't need to pay again.");
+    expect(warn.mock.lastCall?.[0]).toContain("billing_out_of_step");
+    neverPaid(state, "succeeded"); // or we know it, but not that it is paid
+    expect((await press("checkout")).status).toBe(409);
+    expect(names().every((call) => String(call).startsWith("GET "))).toBe(true);
+  },
+);
+
+test.each([
+  ["just begun", null, ago(5)],
+  ["the bank asks", "requires_customer_action", ago(5)],
+  ["UPI, two days", "processing", ago(2880)],
+])("money that can still come stops a second payment (%s)", async (_, status, at) => {
+  neverPaid("active", status, at);
+  const [code, error] = await problem(await press("checkout"));
+  expect([code, error.code]).toEqual([409, "HAS_PLAN"]);
+  expect(error.message).toContain("Your payment is being confirmed.");
+  expect(names().every((call) => String(call).startsWith("GET "))).toBe(true);
+});
+
+test.each([
+  ["pending", "failed", ago(1)],
+  ["active", "cancelled", ago(1)],
+  ["on-hold", "failed", ago(1)],
+  ["pending", null, ago(60)], // begun and left
+] as const)(
+  "one that was never paid is ended first, then the page opens (%s, %s)",
+  async (state, status, at) => {
+    neverPaid(state, status, at);
+    expect(await ok(await press("checkout"))).toEqual(newPage);
+    expect(asked().slice(-2)).toEqual([
+      [`PATCH ${sub}`, { status: "cancelled" }],
+      ["POST /checkouts", expect.anything()],
+    ]);
+  },
+);
+
+test("when Dodo won't end it, its payment is on the way after all", async () => {
+  neverPaid("pending");
+  answers[`PATCH ${sub}`] = [409, { code: "PAYMENT_IN_PROGRESS" }];
+  expect(await problem(await press("checkout"))).toMatchObject([409, { code: "HAS_PLAN" }]);
+  answers[`PATCH ${sub}`] = [500, { code: "BROKEN" }];
+  expect(await problem(await press("checkout"))).toMatchObject([502, { code: "PAYMENTS_DOWN" }]);
+  expect(opened()).toBe(false);
+});
+
+test.each(["cancelled-at-once", "expired", "failed"] as const)(
+  "one that is over doesn't stop a new one (%s)",
+  async (state) => {
+    hasPage("growth");
+    atDodo(state);
+    expect(await ok(await press("checkout"))).toEqual(newPage);
+    expect(names()).not.toContain(`PATCH ${sub}`);
+  },
+);
+
+test("when Dodo doesn't say what the customer has, no page is made", async () => {
+  hasPage("growth");
+  delete answers["GET /subscriptions"];
+  expect(await problem(await press("checkout"))).toMatchObject([502, { code: "PAYMENTS_DOWN" }]);
+  expect(opened()).toBe(false);
 });
 
 test("up: the owner pays on Dodo's page first", async () => {
@@ -220,7 +375,7 @@ test.each([
   ["active-cancel-at-end", "growth", "PLAN_CLOSED", "Keep my plan"],
   ["past-due", "growth", "PLAN_CLOSED", "Your last payment didn't go through."],
   ["on-hold", "growth", "PLAN_CLOSED", "Your last payment didn't go through."],
-  ["expired", "growth", "PLAN_CLOSED", "can't be changed now"],
+  ["pending", "growth", "PLAN_CLOSED", "can't be changed now"],
 ] as const)("%s to %s is refused, and nothing is sent", async (state, planId, code, words) => {
   hasPlan(state);
   const [status, error] = await problem(await press("change", { planId }));
@@ -230,11 +385,12 @@ test.each([
 });
 
 test.each(["change", "cancel", "keep"] as const)("%s: without a plan it says so", async (name) => {
+  const none = [404, "You don't have a paid plan. Open Plan and billing again."];
   const [status, error] = await problem(await press(name));
-  expect([status, error.message]).toEqual([
-    404,
-    "You don't have a paid plan. Open Plan and billing again.",
-  ]);
+  expect([status, error.message]).toEqual(none);
+  neverPaid("active");
+  const [again, same] = await problem(await press(name));
+  expect([again, same.message]).toEqual(none);
 });
 
 const calls = () => asked().slice(1); // the first one asks for the subscription
@@ -247,14 +403,31 @@ test.each([
   ["active-cancel-at-end", []],
   ["past-due", [[`PATCH ${sub}`, { status: "cancelled" }]]],
   ["on-hold", [[`PATCH ${sub}`, { status: "cancelled" }]]],
-  // "At the end" on one that is over would look like a plan that still runs.
-  ["cancelled-at-once", []],
-  ["expired", []],
 ] as const)("cancel, %s", async (state, expected) => {
   hasPlan(state);
   expect(await ok(await press("cancel"))).toEqual({});
   expect(calls()).toEqual(expected);
 });
+
+// "At the end" on one that is over would look like a plan that still runs. And only Dodo's message changes our side.
+test.each(["change", "cancel", "keep"] as const)(
+  "%s: over at Dodo but not here is told to the owner and to us, and nothing is sent",
+  async (name) => {
+    for (const state of ["cancelled-at-once", "expired", "failed"] as const) {
+      startDodo();
+      warn.mockClear();
+      hasPlan(state);
+      const [status, error] = await problem(await press(name, { planId: "growth" }));
+      expect([status, error.code]).toEqual([409, "PLAN_CLOSED"]);
+      expect(error.message).toContain("This plan has ended.");
+      expect(calls()).toEqual([]);
+      expect(warn.mock.calls.map(([line]) => JSON.parse(line))).toEqual([
+        expect.objectContaining({ event: "billing_out_of_step", subscriptionId: "sub_test_0001" }),
+      ]);
+      expect(db.applyBillingEvent).not.toHaveBeenCalled();
+    }
+  },
+);
 
 test("cancel looks at Dodo first: somebody who has just paid keeps the paid month", async () => {
   hasPlan("active");
@@ -277,12 +450,10 @@ test.each([
   expect(calls()).toEqual(expected);
 });
 
-test("keep: a planned move that is gone already is fine, a plan that has ended isn't", async () => {
+test("keep: a planned move that is gone already is fine", async () => {
   hasPlan("active-move-down-planned");
   answers[removePlanned[0] as string] = [404, { code: "SCHEDULED_PLAN_CHANGE_NOT_FOUND" }];
   expect((await press("keep")).status).toBe(200);
-  hasPlan("expired");
-  expect(await problem(await press("keep"))).toMatchObject([409, { code: "PLAN_CLOSED" }]);
 });
 
 test("bills: Dodo's own page, also after the plan has ended", async () => {
@@ -324,10 +495,14 @@ test.each([
   },
 );
 
-test("a change that is being paid already isn't asked for twice", async () => {
+test.each([
+  ["PLAN_CHANGE_PAYMENT_IN_PROGRESS", "If you didn't pay, please try again in 15 minutes."],
+  ["PLAN_CHANGE_PAYMENT_ALREADY_COMPLETED", "You have already paid for this change."],
+  ["PREVIOUS_PAYMENT_PENDING", "With UPI this can take 2 to 3 days."],
+])("no second payment for a change while Dodo says %s", async (code, words) => {
   hasPlan("active");
-  answers[`POST ${sub}/change-plan`] = [409, { code: "PLAN_CHANGE_PAYMENT_IN_PROGRESS" }];
+  answers[`POST ${sub}/change-plan`] = [409, { code }];
   const [status, error] = await problem(await press("change", { planId: "growth" }));
   expect([status, error.code]).toEqual([409, "PLAN_CLOSED"]);
-  expect(error.message).toContain("already on its way");
+  expect(error.message).toContain(words);
 });

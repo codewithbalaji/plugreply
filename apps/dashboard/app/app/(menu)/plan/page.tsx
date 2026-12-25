@@ -34,7 +34,10 @@ export default function PlanAndBilling() {
         </Card>
       )}
       {plan?.plan_source === "beta" && (
-        <Current plan={plan}>{plan.ends_at && <p>Then you move to the Free plan.</p>}</Current>
+        <>
+          <Current plan={plan}>{plan.ends_at && <p>Then you move to the Free plan.</p>}</Current>
+          {plan.has_bills && <Bills />}
+        </>
       )}
       {plan && plan.plan_source !== "beta" && <Changeable plan={plan} changing={changing} />}
     </>
@@ -107,18 +110,14 @@ function Changeable({ plan, changing }: Props) {
         </div>
         <PlanCards plans={plans} current={plan.plan_id} action={action} />
       </section>
-      {(isPaid || plan.is_unpaid) && (
-        <Card className="flex flex-col items-start gap-4">
-          <p>
-            Your bills and how you pay are on the page of Dodo Payments. You pay us through them.
-          </p>
-          <BillsButton variant="secondary">Bills and payment method</BillsButton>
+      {plan.has_bills && (
+        <Bills>
           {isPaid && canChange && (
             <Button variant="ghost" onClick={() => setBox({ plan, from })}>
               Cancel plan
             </Button>
           )}
-        </Card>
+        </Bills>
       )}
       {box?.from && box.to && isUp(box.from, box.to) ? (
         <UpBox plan={box.plan} from={box.from} to={box.to} close={close} />
@@ -137,6 +136,15 @@ function Changeable({ plan, changing }: Props) {
     </>
   );
 }
+
+/** Also after a paid plan has ended. */
+const Bills = ({ children }: { children?: ReactNode }) => (
+  <Card className="flex flex-col items-start gap-4">
+    <p>Your bills and how you pay are on the page of Dodo Payments. You pay us through them.</p>
+    <BillsButton variant="secondary">Bills and payment method</BillsButton>
+    {children}
+  </Card>
+);
 
 /** The next payment, or that the plan ends, gets smaller or isn't paid, with the way out. */
 function ComesNext({ plan, nextName, changing }: Props & { nextName?: string }) {

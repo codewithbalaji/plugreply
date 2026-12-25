@@ -7,15 +7,19 @@ import { checkScreen, direct, newOwner, watchForBlocked } from "./helpers";
 const dodo = "http://127.0.0.1:8798";
 const soon = { timeout: 60_000 }; // "a test payment raises the limits within 1 minute"
 
-/** Pays on the payment page. The address of the way back has the subscription's number. */
-async function pay(page: Page, price: string): Promise<string> {
+async function pay(page: Page, price: string, button = "Pay") {
   await expect(page.getByRole("heading", { name: `Pay ${price}` })).toBeVisible();
-  const back = page.waitForRequest(
-    (request) => request.isNavigationRequest() && request.url().includes("/app/plan?paid=1"),
-  );
-  await page.getByRole("button", { name: "Pay", exact: true }).click();
-  return new URL((await back).url()).searchParams.get("subscription_id") ?? "";
+  await page.getByRole("button", { name: button, exact: true }).click();
 }
+
+/** The way back from paying has the subscription's number. Our page takes it off, so it is kept before that. */
+const keepNumber = (page: Page) =>
+  page.addInitScript(() => {
+    const id = new URLSearchParams(location.search).get("subscription_id");
+    if (id) sessionStorage.setItem("test-subscription", id);
+  });
+const numberOf = (page: Page) =>
+  page.evaluate(() => sessionStorage.getItem("test-subscription") ?? "");
 
 /** What only time brings: changes the subscription at the stand-in, which then tells our server. */
 async function happens(id: string, what: object): Promise<number> {
@@ -58,6 +62,7 @@ test("an owner buys a plan, moves up and down, cancels, changes their mind, and 
   test.setTimeout(360_000);
   const page = await newOwner(browser);
   const nothingBlocked = watchForBlocked(page);
+  await keepNumber(page);
   const [account] = (await direct(page, "accounts?select=id")).body;
   const bot = {
     account_id: account.id,
@@ -81,6 +86,8 @@ test("an owner buys a plan, moves up and down, cancels, changes their mind, and 
 
   // Buys Starter, at the second try.
   await page.goto("/app/plan");
+  await expect(page.getByRole("button", { name: "Choose Growth" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Bills and payment method" })).toBeHidden();
   await press("Choose Starter");
   await expect(box("Choose Starter")).toContainText("₹999 a month, with GST");
   await checkScreen(page, "plan-buy-box", project.name);
@@ -91,7 +98,14 @@ test("an owner buys a plan, moves up and down, cancels, changes their mind, and 
   await expect(page.getByText("Confirming your payment…")).toBeHidden();
   await press("Choose Starter");
   await press("Continue to payment");
-  const id = await pay(page, "₹999");
+  await pay(page, "₹999", "Pay, the money comes later"); // like UPI
+  await expect(page.getByText("Confirming your payment…")).toBeVisible();
+  const id = await numberOf(page);
+  expect(id).toMatch(/^sub_/);
+  // Dodo calls it active, but the money isn't here.
+  expect(await happens(id, { type: "subscription.active" })).toBe(200);
+  expect((await myPlan()).plan_id).toBe("free");
+  expect(await happens(id, { type: "payment.succeeded", paid: true })).toBe(200);
   await expect(page.getByText("You're on Starter now")).toBeVisible(soon);
   await expect(page).toHaveURL(/\/app\/plan$/);
   await expect(
@@ -107,14 +121,16 @@ test("an owner buys a plan, moves up and down, cancels, changes their mind, and 
   await press("Choose Growth");
   await expect(box("Choose Growth")).toContainText("Your new month starts today.");
   await press("Continue to payment");
-  expect(await pay(page, "₹2,499")).toBe(id); // the same subscription, not a second one
+  await pay(page, "₹2,499");
   await expect(page.getByText("You're on Growth now")).toBeVisible(soon);
+  expect(await numberOf(page)).toBe(id); // the same subscription, not a second one
   await expect(
     page.getByRole("heading", { name: "Messages left this month: 6,000 of 6,000" }),
   ).toBeVisible();
 
   // Down to Starter, and back.
   await press("Choose Starter");
+  await expect(box("Move to Starter?")).toContainText("Your Growth plan stays until");
   await checkScreen(page, "plan-smaller-box", project.name);
   await press("Move to Starter");
   await expect(page.getByText(/^Your plan becomes Starter on /)).toBeVisible(soon);
@@ -178,5 +194,6 @@ test("an owner buys a plan, moves up and down, cancels, changes their mind, and 
   await expect(page.getByText("The unpaid plan is cancelled")).toBeVisible(soon);
   await expect(page.getByText("You're on the Free plan")).toBeVisible();
   await expect(page.getByRole("button", { name: "Choose Starter" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Bills and payment method" })).toBeVisible();
   nothingBlocked();
 });

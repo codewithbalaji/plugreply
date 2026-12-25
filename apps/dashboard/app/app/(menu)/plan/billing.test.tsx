@@ -26,6 +26,7 @@ const free: MyPlan = {
   pays_next_at: null,
   next_plan_id: null,
   next_plan_at: null,
+  has_bills: false,
 };
 const at = "2027-01-14T10:00:00Z";
 const starter: MyPlan = {
@@ -35,6 +36,7 @@ const starter: MyPlan = {
   plan_source: "subscription",
   msg_limit: 2000,
   pays_next_at: at,
+  has_bills: true,
 };
 const growth: MyPlan = { ...starter, plan_id: "growth", plan_name: "Growth", msg_limit: 6000 };
 const ending: MyPlan = { ...starter, ends_at: at, ends_because: "cancelled", pays_next_at: null };
@@ -303,14 +305,15 @@ test("a payment that failed: pay it, or cancel and choose again", async () => {
   const box = screen.getByRole("dialog", { name: "Cancel the unpaid plan?" });
   expect(box.textContent).toMatch(/Your Starter plan ends now/);
   await press("Cancel plan");
-  mine = free;
+  mine = { ...free, has_bills: true };
   await pass(5000);
   expect(screen.getByText("The unpaid plan is cancelled")).toBeDefined();
-  expect(buttons()).toEqual(["Choose Starter", "Choose Growth"]);
+  // The old bills are still there.
+  expect(buttons()).toEqual(["Choose Starter", "Choose Growth", "Bills and payment method"]);
 });
 
 test("the way out is still there when the plan has become Free because of it", async () => {
-  await open({ ...free, is_unpaid: true });
+  await open({ ...free, is_unpaid: true, has_bills: true });
   expect(screen.getByText(/to get your plan back/)).toBeDefined();
   expect(buttons()).not.toContain("Choose Starter"); // refused until then
   await press("Cancel it and choose again");
@@ -333,6 +336,11 @@ test("on other screens the banner opens the payment page, or says why it can't",
   expect(asked()).toEqual([["/api/billing/portal", undefined]]);
   expect(screen.getByRole("alert").textContent).toMatch(/couldn't open your bills/);
   expect(screen.queryByText("See plans")).toBeNull();
+});
+
+test("a beta business that paid before still finds its bills", async () => {
+  await open({ ...growth, plan_source: "beta", pays_next_at: null });
+  expect(buttons()).toEqual(["Bills and payment method"]);
 });
 
 test("Settings says until when a cancelled plan runs", () => {

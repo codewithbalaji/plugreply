@@ -57,11 +57,11 @@ function paid(): Change {
       plan.plan_source === "subscription" && !plan.is_unpaid && plan.plan_id !== before,
     waiting: [
       "Confirming your payment…",
-      "This can take up to 2 minutes. If you didn't pay, nothing changes.",
+      "This can take a few minutes, and with UPI sometimes longer. If you didn't pay, nothing changes.",
     ],
     late: [
       "This is taking longer than usual.",
-      "Your plan changes by itself as soon as the payment is confirmed. You don't need to pay again. If you didn't pay, you can choose your plan again.",
+      "Your plan changes by itself as soon as the payment is confirmed. With UPI that can take longer. You don't need to pay again. If you didn't pay, you can choose your plan again.",
     ],
     done: (plan) => [
       `You're on ${plan.plan_name} now`,

@@ -7,7 +7,8 @@
 //
 // In a test:
 // - Every account may buy. The payment page has the buttons "Pay" and "Don't pay". The message comes 2 seconds
-//   after paying, so "Confirming your payment…" is seen first.
+//   after paying, so "Confirming your payment…" is seen first. "Pay, the money comes later" is like UPI: Dodo calls the
+//   subscription active, but nothing is paid until the test says { "type": "payment.succeeded", "paid": true }.
 // - Changing and cancelling send their message at once.
 // - What only time brings, a test asks for. The address after paying has `subscription_id`, as with Dodo:
 //     await fetch("http://127.0.0.1:8798/test/<subscription_id>", { method: "POST", body: JSON.stringify(...) })
@@ -42,6 +43,9 @@ const subscriptions = new Map();
 /** Payment pages: { product, paidUrl, back, paid }, with a `customer` or the `subscription` that changes. */
 const pages = new Map();
 
+/** Subscriptions whose money came. */
+const paidOnes = new Set();
+
 const newId = (kind) => `${kind}_${randomUUID().replaceAll("-", "")}`;
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 const refused = (status, code) => [status, { code, message: "Refused by the stand-in" }];
@@ -63,7 +67,11 @@ async function tell(type, subscription, { past_due_ends_at = null, wrong = false
     business_id: "bus_test",
     type,
     timestamp: new Date().toISOString(),
-    data: { payload_type: "Subscription", ...subscription, past_due_ends_at },
+    data: {
+      payload_type: type.startsWith("payment.") ? "Payment" : "Subscription",
+      ...subscription,
+      past_due_ends_at,
+    },
   });
   let status = 0;
   for (let round = 0; round < 3; round++) {
@@ -94,7 +102,7 @@ const tellSoon = (type, subscription, ms = 100) => {
   wait(ms).then(() => tell(type, subscription).catch(console.error));
 };
 
-function pay(page) {
+function pay(page, hasMoney) {
   page.paid = true;
   const now = new Date().toISOString();
   const subscription = page.subscription ?? {
@@ -110,6 +118,7 @@ function pay(page) {
     scheduled_change: null,
   });
   subscriptions.set(subscription.subscription_id, subscription);
+  if (hasMoney) paidOnes.add(subscription.subscription_id);
   const type = page.subscription ? "subscription.plan_changed" : "subscription.active";
   tellSoon(type, subscription, 2000);
   return subscription;
@@ -121,6 +130,28 @@ const html = (title, inside = "") => `<!doctype html><html lang="en"><meta chars
 /** What a call gets: [status, body]. A text is a page, and { to } sends the browser on. */
 const routes = {
   "GET /": () => [200, html("Stand-in for Dodo")],
+
+  "GET /payments": (_, __, ask) => {
+    const subscription_id = ask.get("subscription_id");
+    const subscription = subscriptions.get(subscription_id);
+    const status = paidOnes.has(subscription_id) ? "succeeded" : "processing";
+    if (!subscription || (ask.get("status") ?? status) !== status) return [200, { items: [] }];
+    const { created_at } = subscription;
+    return [200, { items: [{ payment_id: "pay_1", subscription_id, status, created_at }] }];
+  },
+  "GET /subscriptions": (_, __, ask) => {
+    const isTheirs = ({ customer }) => customer.customer_id === ask.get("customer_id");
+    return [200, { items: [...subscriptions.values()].filter(isTheirs) }];
+  },
+  "GET /checkouts/:id": ({ paid, expires_at }) => [
+    200,
+    { payment_status: paid ? "succeeded" : null, expires_at },
+  ],
+  "POST /checkouts/:id/expire": (page) => {
+    if (page.paid || page.isClosed) return refused(409, "CHECKOUT_SESSION_NOT_OPEN");
+    Object.assign(page, { isClosed: true, expires_at: new Date().toISOString() });
+    return [200, {}];
+  },
 
   "POST /customers": (_, { email, name }) => {
     if (!email || !name) return refused(400, "INVALID_REQUEST_PARAMETERS");
@@ -135,7 +166,16 @@ const routes = {
     const known = customers.get(customer.customer_id);
     if (!known) return refused(404, "NOT_FOUND");
     const session_id = newId("cks");
-    pages.set(session_id, { product, customer: known, paidUrl: return_url, back: cancel_url });
+    const isTheirs = (one) => one.customer === known && one.status === "active";
+    if ([...subscriptions.values()].some(isTheirs))
+      return refused(400, "CUSTOMER_HAS_EXISTING_SUBSCRIPTION");
+    pages.set(session_id, {
+      product,
+      customer: known,
+      paidUrl: return_url,
+      back: cancel_url,
+      expires_at: new Date(Date.now() + 20 * 60_000).toISOString(),
+    });
     return [200, { session_id, checkout_url: `${here}/pay/${session_id}` }];
   },
 
@@ -184,21 +224,23 @@ const routes = {
   "POST /customers/:id/customer-portal/session": () => [200, { link: `${here}/bills` }],
   "GET /bills": () => [200, html("Bills and payment method")],
 
-  "GET /pay/:id": ({ product, paid }) => {
-    if (paid) return [200, html("Already paid")];
+  "GET /pay/:id": ({ product, paid, isClosed }) => {
+    if (paid || isClosed) return [200, html("This page is closed")];
     const buttons = `<button name="pay" value="yes">Pay</button>
+      <button name="pay" value="later">Pay, the money comes later</button>
       <button name="pay" value="no">Don't pay</button>`;
     return [200, html(`Pay ${prices[product]}`, `<form method="post">${buttons}</form>`)];
   },
   "POST /pay/:id": (page, form) => {
-    if (form.pay !== "yes" || page.paid) return [303, { to: page.back }];
+    if (form.pay === "no" || page.paid || page.isClosed) return [303, { to: page.back }];
     const to = new URL(page.paidUrl);
-    to.searchParams.set("subscription_id", pay(page).subscription_id);
+    to.searchParams.set("subscription_id", pay(page, form.pay === "yes").subscription_id);
     to.searchParams.set("status", "active");
     return [303, { to: to.href }];
   },
 
-  "POST /test/:id": async (subscription, { type, set, month, ...how }) => {
+  "POST /test/:id": async (subscription, { type, set, month, paid, ...how }) => {
+    if (paid) paidOnes.add(subscription.subscription_id);
     if (month) {
       const { scheduled_change, next_billing_date } = subscription;
       if (scheduled_change) subscription.product_id = scheduled_change.product_id;
@@ -220,11 +262,12 @@ createServer(async (req, res) => {
     res.end(isPage || body === undefined ? body : JSON.stringify(body));
   };
   try {
-    const { pathname } = new URL(req.url, here);
+    const { pathname, searchParams } = new URL(req.url, here);
     const [, kind, id] = pathname.split("/");
-    const rows = id && { customers, subscriptions, pay: pages, test: subscriptions }[kind];
+    const rows =
+      id && { customers, subscriptions, checkouts: pages, pay: pages, test: subscriptions }[kind];
     const route = routes[`${req.method} ${rows ? pathname.replace(id, ":id") : pathname}`];
-    const isCall = ["customers", "checkouts", "subscriptions"].includes(kind);
+    const isCall = ["customers", "checkouts", "subscriptions", "payments"].includes(kind);
     if (isCall && req.headers.authorization !== "Bearer stand-in")
       return send(...refused(401, "UNAUTHORIZED"));
     const row = rows?.get(id);
@@ -233,7 +276,7 @@ createServer(async (req, res) => {
     for await (const part of req) text += part;
     const isForm = req.headers["content-type"]?.startsWith("application/x-www-form-urlencoded");
     const body = isForm ? Object.fromEntries(new URLSearchParams(text)) : JSON.parse(text || "{}");
-    send(...(await route(row, body)));
+    send(...(await route(row, body, searchParams)));
   } catch (error) {
     console.error(error);
     send(...refused(500, "INTERNAL_SERVER_ERROR"));

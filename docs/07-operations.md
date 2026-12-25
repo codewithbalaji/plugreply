@@ -120,8 +120,8 @@ Once per environment. Test mode and live mode at Dodo share nothing: each has it
 
 1. At Dodo, two monthly products in rupees with tax included, for 20 years. Their ids go into `apps/dashboard/wrangler.jsonc` (`DODO_PRODUCT_…`); they aren’t secret.
 2. At Dodo, Settings, Subscriptions. **On:** Subscription Grace Period, 3 days, then on hold; Collect Plan Change Payments by Payment Link. **Off:** customers cancelling, changing or pausing a plan by themselves; Allow Multiple Subscriptions.
-3. At Dodo, Developer, API Keys: a key that may write customers, checkout sessions and subscriptions.
-4. At Dodo, Developer, Webhooks: `https://plugreply.bkads.in/api/webhooks/dodo`, with every kind that starts with `subscription.`.
+3. At Dodo, Developer, API Keys: a key that may write customers, checkout sessions and subscriptions, and read payments.
+4. At Dodo, Developer, Webhooks: `https://plugreply.bkads.in/api/webhooks/dodo`, with every kind that starts with `subscription.` or `payment.`. A plan starts with the money, so without the payment ones it can start late.
 5. Three secrets on the dashboard’s Worker. Each command asks for the value, so it is never in the history of the terminal:
 
 ```sh
@@ -265,6 +265,7 @@ An operator view at `/app/ops`, visible only to accounts listed in the `settings
 | Queue messages in a dead-letter queue | Open the operator view, read the error, fix, then re-queue with `pnpm ops:requeue <jobId>` |
 | A business reports wrong answers | Read the chat, add an FAQ for them or fix their pages; if it’s the model, add the question to the golden set |
 | A payment didn’t change the plan | Look for `dodo_message_failed` in the dashboard’s logs, and in `webhook_events` whether the message is there. Then send it again from Dodo’s website (Developer, Webhooks): that is always safe, because we ask Dodo for the state of today. Never change `plan_id` by hand |
+| `billing_out_of_step` in the logs | Dodo and our database disagree about this subscription. Once is normal: Dodo’s message is some seconds behind. When it comes again after a few minutes, a message got lost: open the subscription at Dodo and send its newest message again (Developer, Webhooks). Never change our rows by hand |
 | `two_subscriptions` in the logs | The owner has paid twice. The newer plan counts. At Dodo, cancel the older subscription at once and pay it back |
 | Money paid back, or a payment disputed | Nothing happens here by itself. To end the plan, cancel the subscription at Dodo at once |
 | `PLAN_CHANGE_PAYMENT_LINK_DISABLED` in the logs | Owners can’t move up: the switch for payment links is off at Dodo (“The dashboard before owners can pay”, step 2) |

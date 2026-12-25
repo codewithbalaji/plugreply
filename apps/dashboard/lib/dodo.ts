@@ -122,16 +122,31 @@ export function dodo(from: DodoSettings) {
 
   const at = (id: string) => `/subscriptions/${encodeURIComponent(id)}`;
   const nothing = z.unknown();
+  /** The number of a payment page is the last part of its address. */
+  const sessionOf = (pageUrl: string) =>
+    `/checkouts/${encodeURIComponent(new URL(pageUrl).pathname.split("/").at(-1) ?? "")}`;
+
+  async function payments(which: Record<string, string>) {
+    const answer = z.object({
+      items: z.array(
+        z.object({
+          status: z.string().nullish(),
+          created_at: time,
+        }),
+      ),
+    });
+    return (await call("payments", "GET", `/payments?${new URLSearchParams(which)}`, answer)).items;
+  }
 
   return {
-    async createCustomer(email: string): Promise<string> {
-      // Dodo wants a name, and we have none. The owner can write one on the payment page.
+    /** Dodo makes a new one each time. */
+    async createCustomer(email: string, name: string): Promise<string> {
       const made = await call(
         "create_customer",
         "POST",
         "/customers",
         z.object({ customer_id: z.string().min(1) }),
-        { email, name: email },
+        { email, name },
       );
       return made.customer_id;
     },
@@ -168,6 +183,43 @@ export function dodo(from: DodoSettings) {
       );
       return checkout_url;
     },
+
+    /** Whether this payment page can be given again: its time isn't over, and no payment on it has ended. */
+    async isOpen(pageUrl: string): Promise<boolean> {
+      const session = z.object({ payment_status: z.string().nullish(), expires_at: time });
+      const { payment_status, expires_at } = await call(
+        "open_page",
+        "GET",
+        sessionOf(pageUrl),
+        session,
+      );
+      const ended = ["succeeded", "failed", "cancelled"].includes(payment_status ?? "");
+      return !ended && Date.parse(expires_at) > Date.now();
+    },
+
+    /** Closes a payment page, so that only the next one can be paid. Fine when it is used or over already. */
+    async closePage(pageUrl: string): Promise<void> {
+      await call("close_page", "POST", `${sessionOf(pageUrl)}/expire`, nothing).catch(
+        (error: unknown) => {
+          const isClosed = ["CHECKOUT_SESSION_NOT_OPEN", "NOT_FOUND"];
+          if (!(error instanceof DodoError) || !isClosed.includes(error.code)) throw error;
+        },
+      );
+    },
+
+    /** All subscriptions of a customer, also the ended ones. */
+    async subscriptionsOf(customerId: string) {
+      const some = subscription.pick({ subscription_id: true, status: true });
+      const path = `/subscriptions?${new URLSearchParams({ customer_id: customerId, page_size: "100" })}`;
+      return (await call("subscriptions", "GET", path, z.object({ items: z.array(some) }))).items;
+    },
+
+    /** Whether at least one payment for it ever succeeded. Dodo can call it active before the money came. */
+    isPaid: async (id: string): Promise<boolean> =>
+      (await payments({ subscription_id: id, status: "succeeded", page_size: "1" })).length > 0,
+
+    /** The payments for it. One that waits for the owner has no state yet. */
+    paymentsOf: (id: string) => payments({ subscription_id: id, page_size: "100" }),
 
     /** The subscription as it is now. */
     subscription: (id: string): Promise<DodoSubscription> =>
