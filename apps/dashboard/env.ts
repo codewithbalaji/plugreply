@@ -10,11 +10,14 @@ export const env = parseEnv(
     NEXT_PUBLIC_TURNSTILE_SITE_KEY: z.string().min(1),
     /** Where the chat button and the chat window come from. Only https://name, as browsers name it. */
     NEXT_PUBLIC_CHAT_URL: z.url({ protocol: /^https?$/ }).transform((url) => new URL(url).origin),
+    /** yes: only emails that we added at Supabase can sign in, and the first pages say so (production). */
+    NEXT_PUBLIC_BY_INVITATION: z.enum(["yes", "no"]).default("no"),
   }),
   {
     NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
     NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
     NEXT_PUBLIC_TURNSTILE_SITE_KEY: process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY,
     NEXT_PUBLIC_CHAT_URL: process.env.NEXT_PUBLIC_CHAT_URL,
+    NEXT_PUBLIC_BY_INVITATION: process.env.NEXT_PUBLIC_BY_INVITATION,
   },
 );
