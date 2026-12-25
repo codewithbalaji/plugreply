@@ -3,7 +3,7 @@
 -- moment. Each part has businesses of its own: 'renews' is renews@example.com, its customer cus_renews at Dodo, and its
 -- subscription sub_renews.
 begin;
-select plan(153);
+select plan(181);
 
 -- Runs one statement and gives its first value, or the error.
 create function pg_temp.try(statement text) returns text language plpgsql as $$
@@ -65,7 +65,7 @@ begin
       'status', status, 'is_paid', not coalesce((more ->> 'never')::boolean, false), 'cancel_at_end', coalesce((more ->> 'cancel')::boolean, false),
       'paid_until', now() + coalesce(more ->> 'paid', '30 days')::interval,
       'created_at', now() + coalesce(more ->> 'created', '-1 hour')::interval,
-      'next_plan_id', more ->> 'next', 'next_plan_at', now() + (more ->> 'next_at')::interval));
+      'next_plan_id', more ->> 'next', 'next_plan_at', now() + (more ->> 'next_at')::interval), null);
   return answer.result || case when answer.two_subscriptions then ', two' else '' end || ': '
     || coalesce(pg_temp.state(who), 'nobody');
 end $$;
@@ -123,37 +123,54 @@ begin
     json_build_object('sub', (select id from auth.users where email = who || '@example.com'))::text, true);
   return (select has_bills from public.my_plan());
 end $$;
+-- Opens payment page number n, after finding that page `closed` is used up or closed. Gives the page to use.
+create function pg_temp.open(who text, plan text, n integer, closed integer default null) returns text language sql as $$
+  select public.save_checkout(pg_temp.account(who), plan, 'https://pay.example/' || n, 'https://pay.example/' || closed)
+$$;
+create function pg_temp.opened(who text, ago interval) returns void language sql as $$
+  update public.billing_accounts set checkout_at = now() - ago where account_id = pg_temp.account(who)
+$$;
 
 -- The customer and the payment page
 insert into auth.users (id, email) values (gen_random_uuid(), 'page@example.com');
 select is(pg_temp.billing('page'), null, 'a new business has no customer at Dodo');
-select is(pg_temp.try(format('select public.save_checkout(%L, %L, %L)', pg_temp.account('page'), 'starter', 'https://pay.example/0')), 'NOT_FOUND', 'so no payment page is kept for it');
+select is(pg_temp.try(format('select public.save_checkout(%L, %L, %L, null)', pg_temp.account('page'), 'starter', 'https://pay.example/0')), 'NOT_FOUND', 'so no payment page is kept for it');
 select is(public.save_customer(pg_temp.account('page'), 'cus_page'), 'cus_page', 'the customer is saved');
 select is(public.save_customer(pg_temp.account('page'), 'cus_late'), 'cus_page', 'made twice in the same moment: the first one stays');
 select pg_temp.buyer('other');
 select is(pg_temp.try(format('select public.save_customer(%L, %L)', gen_random_uuid(), 'cus_x')), '23503', 'an unknown account has none');
 insert into auth.users (id, email) values (gen_random_uuid(), 'thief@example.com');
 select is(pg_temp.try(format('select public.save_customer(%L, %L)', pg_temp.account('thief'), 'cus_page')), '23505', 'and nobody gets another business''s customer');
-select is(public.save_checkout(pg_temp.account('page'), 'starter', 'https://pay.example/1'), 'https://pay.example/1', 'a payment page is opened');
-select is(pg_temp.billing('page') || ' / ' || pg_temp.billing('other'), 'cus_page page starter https://pay.example/1 / cus_other', 'an open payment page is kept, for this business only');
-select public.save_checkout(pg_temp.account('page'), 'growth', 'https://pay.example/2');
-select is(pg_temp.billing('page'), 'cus_page page growth https://pay.example/2', 'the last one');
-select is(public.save_checkout(pg_temp.account('page'), 'growth', 'https://pay.example/9'), 'https://pay.example/2', 'a second one for the same plan loses: everybody gets the first');
-update public.billing_accounts set checkout_at = now() - interval '14 minutes' where customer_id = 'cus_page';
-select is(pg_temp.billing('page'), 'cus_page page growth https://pay.example/2', 'after 14 minutes too');
-update public.billing_accounts set checkout_at = now() - interval '15 minutes' where customer_id = 'cus_page';
-select is(pg_temp.billing('page'), 'cus_page', 'after 15 it is too old');
-select is(public.save_checkout(pg_temp.account('page'), 'growth', 'https://pay.example/3'), 'https://pay.example/3', 'and a new one takes its place');
-select is(pg_temp.dodo('page', 'pending', '{"never":true}'), 'applied: free default', 'the payment isn''t through: no plan yet');
-select is(pg_temp.billing('page'), 'cus_page sub_page starter pending f never paid', 'its page is used up, and the door can end it before another one is bought');
+select is(pg_temp.open('page', 'starter', 1), 'https://pay.example/1', 'a payment page is opened');
+select is(pg_temp.billing('page') || ' / ' || pg_temp.billing('other'), 'cus_page page starter https://pay.example/1 / cus_other', 'and kept, for this business only');
+select is((select checkout_at from public.billing_of(pg_temp.account('page'))), now(), 'with the time');
+select is(pg_temp.open('page', 'growth', 2), 'https://pay.example/2', 'one for another plan takes its place');
+select is(pg_temp.open('page', 'growth', 3), 'https://pay.example/2', 'a second one for the same plan loses: everybody gets the first');
+select is(pg_temp.open('page', 'growth', 3, 1), 'https://pay.example/2', 'also when another page was closed');
+select is(pg_temp.open('page', 'growth', 3, 2), 'https://pay.example/3', 'but when this one is used up or closed, the new one takes its place');
+select is(pg_temp.open('page', 'growth', 4, 2), 'https://pay.example/3', 'and a second phone that found the same one closed gets the new one');
+select pg_temp.opened('page', '14 minutes');
+select is(pg_temp.open('page', 'growth', 5), 'https://pay.example/3', 'after 14 minutes it still wins');
+select pg_temp.opened('page', '15 minutes');
+select is(pg_temp.billing('page'), 'cus_page page growth https://pay.example/3', 'after 15 it can still be paid, so the door still knows it');
+select is(pg_temp.open('page', 'growth', 5), 'https://pay.example/5', 'but a new one takes its place');
+select pg_temp.opened('page', '19 minutes');
+select is(pg_temp.billing('page'), 'cus_page page growth https://pay.example/5', 'after 19 minutes too');
+select pg_temp.opened('page', '20 minutes');
+select is(pg_temp.billing('page'), 'cus_page', 'after 20 it is closed at Dodo');
+select pg_temp.open('page', 'growth', 6);
+select is(pg_temp.dodo('page', 'cancelled', '{"sub":"sub_before","created":"-1 minute","never":true}'), 'applied: free default', 'news about one that is older than the page');
+select is(pg_temp.billing('page'), 'cus_page page growth https://pay.example/6', 'doesn''t use the page up');
+select is(pg_temp.dodo('page', 'pending', '{"created":"0 days","never":true}'), 'applied: free default', 'one from this page, whose payment isn''t through: no plan yet');
+select is(pg_temp.billing('page'), 'cus_page sub_page starter pending f never paid', 'the page is used up, and the door can end it before another one is bought');
 select is((select concat_ws(' ', paid_until is null, status) from public.subscriptions where id = 'sub_page'), 't pending', 'nothing is paid, whatever date Dodo gives');
-select public.save_checkout(pg_temp.account('page'), 'growth', 'https://pay.example/4');
+select pg_temp.open('page', 'growth', 7);
 select is(pg_temp.dodo('page', 'failed', '{"never":true}'), 'applied: free default', 'the payment is refused: no plan');
-select is(pg_temp.billing('page'), 'cus_page page growth https://pay.example/4', 'a page that was opened after it is still good');
+select is(pg_temp.billing('page'), 'cus_page page growth https://pay.example/7', 'a page that was opened after it is still good');
 select pg_temp.dodo('page', 'cancelled', '{"never":true}');
 select is(pg_temp.bills('page'), false, 'nothing was ever paid, so there are no bills');
-select is(pg_temp.dodo('page', 'active', '{"sub":"sub_page2"}'), 'applied: starter subscription', 'then one is paid');
-select is(pg_temp.dodo('page', 'cancelled', '{"sub":"sub_page2"}'), 'applied: free default', 'and cancelled at once');
+select is(pg_temp.dodo('page', 'active', '{"sub":"sub_page2","created":"0 days"}'), 'applied: starter subscription', 'then one is paid');
+select is(pg_temp.dodo('page', 'cancelled', '{"sub":"sub_page2","created":"0 days"}'), 'applied: free default', 'and cancelled at once');
 select is(pg_temp.bills('page') || ' ' || pg_temp.bills('other'), 'true false', 'the bills stay, for this business only');
 select is(pg_temp.billing('page'), 'cus_page', 'buying again within 15 minutes gets a new page, not the used one');
 
@@ -172,9 +189,9 @@ select is(pg_temp.dodo('buys', 'active', '{"plan":null}'), 'unknown_product: sta
 select is(pg_temp.dodo('stranger', 'active'), 'unknown_customer: nobody', 'nor a customer we don''t know');
 select is(pg_temp.dodo('other', 'active', '{"sub":"sub_buys","plan":"growth"}'), 'unknown_customer: free default', 'nor another customer with this subscription');
 select is(pg_temp.state('buys') || ', ' || (select account_id = pg_temp.account('buys') from public.subscriptions where id = 'sub_buys'), 'starter subscription, true', 'which stays with its own business');
-select is((select concat_ws(' ', result, two_subscriptions) from public.apply_billing_event('evt_2', 'payment.succeeded', now(), null, null)), 'ignored f', 'a message about something else is written down');
-select is((select concat_ws(' ', result, two_subscriptions) from public.apply_billing_event('evt_2', 'payment.succeeded', now(), null, null)), 'repeated f', 'once');
-select is((select concat_ws(' ', result, two_subscriptions) from public.apply_billing_event('evt_3', 'payment.succeeded', now(), null, 'null')), 'ignored f', 'also when it comes as an empty value');
+select is((select concat_ws(' ', result, two_subscriptions) from public.apply_billing_event('evt_2', 'payment.succeeded', now(), null, null, null)), 'ignored f', 'a message about something else is written down');
+select is((select concat_ws(' ', result, two_subscriptions) from public.apply_billing_event('evt_2', 'payment.succeeded', now(), null, null, null)), 'repeated f', 'once');
+select is((select concat_ws(' ', result, two_subscriptions) from public.apply_billing_event('evt_3', 'payment.succeeded', now(), null, 'null', null)), 'ignored f', 'also when it comes as an empty value');
 select is((select string_agg(id || ' ' || type || ' ' || result, ', ' order by id) from public.webhook_events where id like 'evt%'),
   'evt_1 subscription.updated applied, evt_2 payment.succeeded ignored, evt_3 payment.succeeded ignored', 'with its kind and what we did');
 select is((select string_agg(attname, ' ' order by attnum) from pg_attribute where attrelid = 'public.webhook_events'::regclass and attnum > 0 and not attisdropped),
@@ -183,11 +200,22 @@ select pg_temp.buyer('fixed');
 select is(pg_temp.dodo('fixed', 'active', '{"event":"evt_4","plan":null}'), 'unknown_product: free default', 'our list of products was wrong');
 select is(pg_temp.dodo('fixed', 'active', '{"event":"evt_4"}'), 'applied: starter subscription', 'it is put right, and the same message sent again works');
 select is(pg_temp.dodo('fixed', 'expired', '{"event":"evt_4"}'), 'repeated: starter subscription', 'once');
+select is((select result from public.apply_billing_event('evt_7', 'subscription.active', now(), null, null, 'not_at_dodo')), 'not_at_dodo', 'Dodo doesn''t know the subscription that its message names');
+select is((select result from public.webhook_events where id = 'evt_7'), 'not_at_dodo', 'that is written down');
+select is((select result from public.apply_billing_event('evt_7', 'subscription.active', now(), null, null, 'not_at_dodo')), 'not_at_dodo', 'and looked at again when it is sent again');
+select is(pg_temp.dodo('fixed', 'active', '{"event":"evt_7","plan":"growth"}'), 'applied: growth subscription', 'now Dodo does, and it works');
+select is((select result from public.apply_billing_event('evt_7', 'subscription.active', now(), null, null, 'not_at_dodo')), 'repeated', 'once');
+select pg_temp.buyer('oldprice');
+select pg_temp.dodo('oldprice', 'active');
+select is(pg_temp.dodo('oldprice', 'active', '{"plan":null}'), 'unknown_product: starter subscription', 'a product that left our settings: the plan runs on');
+select is(pg_temp.dodo('oldprice', 'past_due', '{"plan":null}'), 'applied: starter subscription in 3 days', 'its payment can fail');
+select is(pg_temp.dodo('oldprice', 'expired', '{"plan":null}'), 'applied: free default', 'and it can end');
+select is(pg_temp.dodo('oldprice', 'expired', '{"plan":null,"sub":"sub_foreign"}'), 'unknown_product: free default', 'one that we never knew stays unknown');
 select pg_temp.buyer('digits');
 select is((select result from public.apply_billing_event('evt_5', 'subscription.active', now(), null, '{"id":"sub_digits","customer_id":"cus_digits","plan_id":"growth","status":"active","is_paid":true,"cancel_at_end":false,
-  "paid_until":"2099-01-25T05:36:56.084810123Z","created_at":"2026-12-25T05:36:56.084810123Z","next_plan_id":null,"next_plan_at":null}')), 'applied', 'dates may have 9 digits after the second');
+  "paid_until":"2099-01-25T05:36:56.084810123Z","created_at":"2026-12-25T05:36:56.084810123Z","next_plan_id":null,"next_plan_at":null}', null)), 'applied', 'dates may have 9 digits after the second');
 select is((select paid_until = '2099-01-25 05:36:56.08481+00' from public.subscriptions where id = 'sub_digits'), true, 'and are read right');
-select is(pg_temp.try($$ select public.apply_billing_event('evt_6', 'subscription.active', now(), null, '{"id":"sub_new","customer_id":"cus_digits","plan_id":"growth","status":"odd","is_paid":true,"cancel_at_end":false,"paid_until":"2099-01-25T05:36:56Z","created_at":"2099-01-25T05:36:56Z"}') $$),
+select is(pg_temp.try($$ select public.apply_billing_event('evt_6', 'subscription.active', now(), null, '{"id":"sub_new","customer_id":"cus_digits","plan_id":"growth","status":"odd","is_paid":true,"cancel_at_end":false,"paid_until":"2099-01-25T05:36:56Z","created_at":"2099-01-25T05:36:56Z"}', null) $$),
   '23514', 'a state that Dodo doesn''t have today is an error');
 select is((select count(*)::integer from public.webhook_events where id = 'evt_6'), 0, 'then nothing is kept, so Dodo''s next try isn''t taken for a second one');
 
@@ -244,6 +272,11 @@ select pg_temp.use('late', 3);
 select pg_temp.later('late', '2 days');
 select is(pg_temp.dodo('late', 'active', '{"paid":"28 days"}'), 'applied: starter subscription', 'paid after two days: it goes on');
 select is(pg_temp.used('late') || ' ' || (select period_anchor = :'anchor' from public.accounts where id = pg_temp.account('late')), '5/2000 true', 'in the same month of messages');
+select pg_temp.buyer('processing');
+select pg_temp.dodo('processing', 'active');
+select pg_temp.next_month('processing');
+select is(pg_temp.dodo('processing', 'active', '{"paid":"30 days"}'), 'applied: starter subscription', 'the date moves a month on while the money is still on its way: the plan runs');
+select is(pg_temp.dodo('processing', 'past_due', '{"paid":"30 days"}'), 'applied: starter subscription in 3 days', 'it fails: 3 days from then, not until the new date');
 
 -- A payment fails
 select pg_temp.buyer('fails');
@@ -257,7 +290,7 @@ select is(pg_temp.dodo('fails', 'on_hold'), 'applied: starter subscription in 2 
 select is(pg_temp.emails('fails'), '1 written, 1 may go', 'and brings no second email');
 select concat_ws(' ', kind, plan_name, ends_at - now()) as claimed
 from public.claim_alert((select id from public.alerts where account_id = pg_temp.account('fails') and kind = 'payment_failed')) \gset
-select is(:'claimed', 'payment_failed Starter 2 days', 'the email names the plan and the day');
+select is(:'claimed'::text, 'payment_failed Starter 2 days', 'the email names the plan and the day');
 update public.alerts set try_after = now(), last_error = '500 application_error' where account_id = pg_temp.account('fails');
 select is(pg_temp.dodo('fails', 'active'), 'applied: starter subscription', 'it is paid: no end any more');
 select is(pg_temp.emails('fails'), '1 written, 0 may go', 'and an email that isn''t out yet doesn''t go');
@@ -318,6 +351,24 @@ select pg_temp.dodo('leaves', 'active');
 select pg_temp.dodo('leaves', 'past_due', '{"deadline":"3 days"}');
 select is(pg_temp.dodo('leaves', 'cancelled', '{"cancel":true}'), 'applied: starter subscription in 3 days', 'a month that isn''t paid doesn''t run to its end because it is cancelled');
 select is(pg_temp.emails('leaves'), '1 written, 0 may go', 'and nobody has to pay it any more');
+select pg_temp.buyer('planned');
+select pg_temp.dodo('planned', 'active', '{"cancel":true,"paid":"10 days"}');
+select pg_temp.later('planned', '10 days');
+select is(pg_temp.dodo('planned', 'cancelled', '{"cancel":false,"paid":"-1 second"}'), 'applied: free default', 'how Dodo really carries out a planned end, on its day: cancelled, without the plan to end');
+select pg_temp.buyer('moved');
+select pg_temp.dodo('moved', 'active', '{"cancel":true,"paid":"10 days"}');
+select is(pg_temp.dodo('moved', 'cancelled', '{"cancel":true,"paid":"40 days"}'), 'applied: starter subscription in 10 days', 'if its date were a month later by then, the day we knew counts');
+select pg_temp.buyer('undone');
+select pg_temp.dodo('undone', 'active', '{"cancel":true,"paid":"10 days"}');
+select pg_temp.dodo('undone', 'active', '{"paid":"10 days"}');
+select pg_temp.later('undone', '10 days');
+select is(pg_temp.dodo('undone', 'active', '{"cancel":true}') || ', ' || pg_temp.dodo('undone', 'cancelled', '{"cancel":true}'), 'applied: starter subscription in 30 days, applied: starter subscription in 30 days', 'a cancellation that was undone doesn''t shorten the next one');
+select pg_temp.buyer('stops');
+select pg_temp.dodo('stops', 'active');
+select pg_temp.dodo('stops', 'past_due');
+select is(pg_temp.dodo('stops', 'paused') || ', ' || pg_temp.dodo('stops', 'paused', '{"cancel":true}'), 'applied: starter subscription in 3 days, applied: starter subscription in 3 days', 'paused with an open payment: only for its 3 days');
+select pg_temp.later('stops', '3 days');
+select is(pg_temp.night('stops'), 'free default', 'then it ends');
 
 -- A smaller plan from the next month on
 select pg_temp.buyer('shrinks');
@@ -362,6 +413,16 @@ select is(pg_temp.dodo('swapped', 'active', '{"sub":"sub_c","plan":"growth","cre
 select pg_temp.later('swapped', '5 days');
 select is(pg_temp.night('swapped'), 'starter subscription', 'gives way at night to the one that goes on');
 select is(pg_temp.dodo('swapped', 'expired', '{"sub":"sub_a","created":"-2 hours"}'), 'applied: free default', 'and after the last one it is Free');
+select pg_temp.buyer('overlap');
+select pg_temp.dodo('overlap', 'active', '{"sub":"sub_first","created":"-2 hours"}');
+select pg_temp.dodo('overlap', 'active', '{"sub":"sub_last","plan":"growth"}');
+select pg_temp.use('overlap', 5);
+select is(pg_temp.dodo('overlap', 'past_due', '{"sub":"sub_last","plan":"growth","deadline":"3 days"}') || ', ' || pg_temp.emails('overlap'), 'applied: growth subscription in 3 days, 1 written, 1 may go', 'the payment of the newer one fails: it keeps its 3 days, and the owner hears about it');
+select is(pg_temp.dodo('overlap', 'active', '{"sub":"sub_first","created":"-2 hours"}'), 'applied: growth subscription in 3 days', 'also when the older one speaks');
+select is(pg_temp.dodo('overlap', 'active', '{"sub":"sub_last","plan":"growth"}') || ' ' || pg_temp.used('overlap'), 'applied, two: growth subscription 5/6000', 'it is paid: still the same month of messages');
+select pg_temp.dodo('overlap', 'past_due', '{"sub":"sub_last","plan":"growth","deadline":"3 days"}');
+select pg_temp.later('overlap', '3 days');
+select is(pg_temp.night('overlap'), 'starter subscription', 'it isn''t paid: after its days the older one takes over');
 
 -- No news from Dodo
 select is(pg_temp.overdue(), 0, 'all payments are in time');
@@ -378,10 +439,10 @@ select is(pg_temp.overdue() || ' ' || pg_temp.state('silent'), '0 free default',
 select is(pg_temp.run('buys', 'select * from public.subscriptions') || ', ' || pg_temp.run('buys', 'select * from public.billing_accounts') || ', ' || pg_temp.run('buys', 'select * from public.webhook_events'),
   'refused, refused, refused', 'an owner can''t read the three tables');
 select is(pg_temp.run('buys', 'update public.subscriptions set plan_id = ''growth''') || ', ' || pg_temp.run('buys', 'update public.billing_accounts set subscription_id = null'), 'refused, refused', 'or change them');
-select is(pg_temp.run('buys', $$ select public.apply_billing_event('x', 'subscription.active', now(), null, null) $$), 'refused', 'or speak for Dodo');
+select is(pg_temp.run('buys', $$ select public.apply_billing_event('x', 'subscription.active', now(), null, null, null) $$), 'refused', 'or speak for Dodo');
 select is(pg_temp.run('buys', format('select public.settle_plan(%L)', pg_temp.account('buys'))) || ', ' || pg_temp.run('buys', format('select public.current_subscription(%L)', pg_temp.account('other'))), 'refused, refused', 'or call the inner functions');
 select is(pg_temp.run('buys', format('select public.billing_of(%L)', pg_temp.account('other'))) || ', ' || pg_temp.run('buys', format('select public.save_customer(%L, %L)', pg_temp.account('buys'), 'cus_other')) || ', '
-  || pg_temp.run('buys', format('select public.save_checkout(%L, %L, %L)', pg_temp.account('other'), 'starter', 'https://bad.example')), 'refused, refused, refused', 'or those of the doors');
+  || pg_temp.run('buys', format('select public.save_checkout(%L, %L, %L, null)', pg_temp.account('other'), 'starter', 'https://bad.example')), 'refused, refused, refused', 'or those of the doors');
 select is(pg_temp.mine('buys') || ' / ' || pg_temp.mine('other'), 'starter, pays in 30 days / free', 'each sees only their own plan');
 
 -- What goes with what

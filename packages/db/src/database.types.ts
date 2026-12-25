@@ -430,7 +430,7 @@ isOneToOne: false
 { Args: { "p_bot_id": string,"p_source_ids": (string)[] }; Returns: Json
                            },
 "apply_billing_event":
-{ Args: { "p_event_id": string,"p_looked_at": string,"p_past_due_ends_at": string,"p_subscription": Json,"p_type": string }; Returns: {
+{ Args: { "p_event_id": string,"p_looked_at": string,"p_past_due_ends_at": string,"p_problem": string,"p_subscription": Json,"p_type": string }; Returns: {
               "result": string,"two_subscriptions": boolean
             }[]
                            },
@@ -441,7 +441,7 @@ isOneToOne: false
                            },
 "billing_of":
 { Args: { "p_account_id": string }; Returns: {
-              "cancel_at_end": boolean,"checkout_plan_id": string,"checkout_url": string,"customer_id": string,"is_paid": boolean,"next_plan_id": string,"plan_id": string,"status": string,"subscription_id": string
+              "cancel_at_end": boolean,"checkout_at": string,"checkout_plan_id": string,"checkout_url": string,"customer_id": string,"is_paid": boolean,"next_plan_id": string,"plan_id": string,"status": string,"subscription_id": string
             }[]
                            },
 "change_website":
@@ -624,7 +624,7 @@ isOneToOne: false
             }[]
                            },
 "save_checkout":
-{ Args: { "p_account_id": string,"p_plan_id": string,"p_url": string }; Returns: string
+{ Args: { "p_account_id": string,"p_plan_id": string,"p_replaces": string,"p_url": string }; Returns: string
                            },
 "save_customer":
 { Args: { "p_account_id": string,"p_customer_id": string }; Returns: string

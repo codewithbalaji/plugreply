@@ -474,18 +474,24 @@ test("what the doors for paying get, also for a business that never paid", async
     cancel_at_end: null,
     is_paid: null,
     next_plan_id: null,
+    checkout_at: null,
     checkout_plan_id: null,
     checkout_url: null,
   };
   const { db, sent } = answering(200, [nothing]);
   expect(await billingOf(db, { accountId: "a1" })).toEqual({ ...none, customerId: "cus_1" });
   expect(sent()).toEqual({ p_account_id: "a1" });
-  const page = { checkout_plan_id: "starter", checkout_url: "https://pay.example/1" };
+  const openedAt = "2026-12-25T06:00:00.123456+00:00";
+  const page = {
+    checkout_plan_id: "starter",
+    checkout_url: "https://pay.example/1",
+    checkout_at: openedAt,
+  };
   const opened = answering(200, [{ ...nothing, ...page }]);
   expect(await billingOf(opened.db, { accountId: "a1" })).toEqual({
     ...none,
     customerId: "cus_1",
-    checkout: { planId: "starter", url: "https://pay.example/1" },
+    checkout: { planId: "starter", url: "https://pay.example/1", openedAt },
   });
   const row = { subscription_id: "sub_1", plan_id: "growth", status: "active", is_paid: true };
   const pays = answering(200, [
@@ -508,7 +514,10 @@ test("the customer that was saved first comes back, and the payment page is kept
   const page = { accountId: "a1", planId: "growth", url: "https://pay.example/1" };
   const kept = answering(200, "https://pay.example/first");
   expect(await saveCheckout(kept.db, page)).toBe("https://pay.example/first");
-  expect(kept.sent()).toEqual({ p_account_id: "a1", p_plan_id: "growth", p_url: page.url });
+  const asked = { p_account_id: "a1", p_plan_id: "growth", p_url: page.url, p_replaces: null };
+  expect(kept.sent()).toEqual(asked);
+  await saveCheckout(kept.db, { ...page, replaces: "https://pay.example/0" });
+  expect(kept.sent()).toEqual({ ...asked, p_replaces: "https://pay.example/0" });
 });
 
 test("a message from Dodo goes with what Dodo says now, its dates as they came", async () => {
@@ -540,6 +549,7 @@ test("a message from Dodo goes with what Dodo says now, its dates as they came",
     p_type: "subscription.active",
     p_looked_at: "2026-12-25T06:00:00.000Z",
     p_past_due_ends_at: null,
+    p_problem: null,
   };
   expect(sent()).toEqual({
     ...about,
@@ -559,6 +569,10 @@ test("a message from Dodo goes with what Dodo says now, its dates as they came",
   const other = answering(200, [{ result: "ignored", two_subscriptions: false }]);
   await applyBillingEvent(other.db, { ...event, subscription: null });
   expect(other.sent()).toEqual({ ...about, p_subscription: null });
+  const gone = answering(200, [{ result: "not_at_dodo", two_subscriptions: false }]);
+  const lost = { ...event, subscription: null, problem: "not_at_dodo" as const };
+  expect((await applyBillingEvent(gone.db, lost)).result).toBe("not_at_dodo");
+  expect(gone.sent()).toEqual({ ...about, p_subscription: null, p_problem: "not_at_dodo" });
   const silent = applyBillingEvent(answering(200, []).db, { ...event, subscription: null });
   await expect(silent).rejects.toMatchObject({ code: "NO_ANSWER" });
 });

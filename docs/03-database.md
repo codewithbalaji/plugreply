@@ -400,7 +400,8 @@ create table public.subscriptions (
     ('pending', 'active', 'past_due', 'on_hold', 'paused', 'cancelled', 'failed', 'expired')),
   is_paid boolean not null, -- one of its payments came, ever. Until then it gives no plan, whatever its status
   cancel_at_end boolean not null,
-  -- The next payment date. Null while it is pending: then Dodo gives the moment it was made, and nothing is paid
+  -- The next payment date. No proof of a payment: Dodo moves it a month on before the money for that month is there.
+  -- Null while it is pending: then Dodo gives the moment it was made
   paid_until timestamptz check (paid_until is not null or status = 'pending'),
   next_plan_id text references public.plans (id), -- a planned move to a smaller plan
   next_plan_at timestamptz,
@@ -427,7 +428,8 @@ create table public.webhook_events (
   type text not null, -- subscription.renewed, ...
   received_at timestamptz not null default now(),
   looked_at timestamptz, -- when we asked Dodo for the subscription
-  result text not null check (result in ('applied', 'older', 'ignored', 'unknown_customer', 'unknown_product'))
+  result text not null check (result in
+    ('applied', 'older', 'ignored', 'unknown_customer', 'unknown_product', 'not_at_dodo'))
 );
 
 create table public.alerts (
@@ -496,14 +498,16 @@ An email that is on its way while the plan changes again doesn't start the 30 da
 | Any state, but no payment of it ever came (`is_paid` is false) | `-infinity`: no plan, no 3 days and no email. Dodo can say `active` before the money is there. Once paid it stays paid |
 | `active` | `infinity`. With a planned end: the paid day |
 | `past_due`, `on_hold` | `unpaid_until`: Dodo’s day (`past_due_ends_at`), or 3 days after we first saw it. It is set once for each failed payment, and only `active` clears it |
-| `cancelled` with a planned end | The paid day. When a payment is still open, not later than `unpaid_until` |
+| `cancelled` with a planned end | The paid day, but not later than the end we knew, or than `unpaid_until` when a payment is still open. A safety net: when Dodo carries out a planned end, it says `cancelled` without one (seen in test mode, 25 Dec 2026) |
 | `cancelled`, `expired`, `failed` | `-infinity`: over |
-| `pending`, `paused` | `infinity`, but they never start a plan. For `pending`, `paid_until` stays empty: Dodo gives the moment it was made, not a paid day |
+| `pending`, `paused` | `infinity`, or `unpaid_until` when a payment is still open. They never start a plan. For `pending`, `paid_until` stays empty: Dodo gives the moment it was made, not a paid day |
+
+`paid_until` is the next payment date, and no proof of a payment: Dodo moves it a month on within seconds, and says `active` while the money is still on its way. So the days after a failed payment never count from it.
 
 Then, in this order:
 
 1. **The newest active one that was ever paid counts**, by Dodo’s `created_at`. It also takes the place of Free or a beta. Two active ones: the answer says `two_subscriptions`.
-2. **Else the one that gives the plan today goes on until its `ends_at`**, with the plan the account has: a failed payment never moves up or down.
+2. **The one that gives the plan today goes on until its `ends_at`**, with the plan the account has: a failed payment never moves up or down. Only a newer active one takes its place before that. An older active one waits until it is over.
 3. **Else, when the plan came from a subscription, it is Free.** A beta or Free stays as it is. So the end of an old subscription changes nothing, and a plan that has ended comes back only with `active`.
 
 A month that is paid on time, or late but before the plan ended, keeps `period_anchor`: the count of messages began by itself on its day, and doesn’t begin again. When the plan had ended, paying brings it back with a new month.
@@ -607,12 +611,12 @@ All functions below are `security definer` with a fixed `search_path` (not `chat
 | `grant_beta(p_account, p_plan, p_until)` | You, by SQL | See “Operator tools” |
 | `end_expired_plans()` | Nightly, before the clean-up | Accounts whose `plan_expires_at` is over go to Free, or to another subscription that is active. Returns `ended`, how many, and `overdue`: plans that go on, but whose payment date is 7 days past without news from Dodo. Those are only counted. Twice at once is safe |
 | `my_plan()` | **The owner’s browser** | One row: plan, messages used and left, the day of the new ones, the day old chats go (only when there are such chats and the email is out), when the plan ends and why, whether a payment is open, the next payment, a planned smaller plan, and whether there are bills at Dodo (`has_bills`, also after the plan has ended). The account comes from `auth.uid()`. `packages/shared/src/schemas/plan.ts` says what each column means |
-| `apply_billing_event(p_event_id, p_type, p_looked_at, p_past_due_ends_at, p_subscription)` | The door for Dodo’s messages | One message, see “What is paid at Dodo”. `p_subscription` is what Dodo said when we asked, at `p_looked_at`; null for a message about something else. Returns `result`: `applied`, `repeated` (we had this message), `older` (a newer look was faster), `ignored`, `unknown_customer`, `unknown_product`. The last two change no plan, and the same message may be sent again after it is put right. Also returns `two_subscriptions` |
+| `apply_billing_event(p_event_id, p_type, p_looked_at, p_past_due_ends_at, p_subscription, p_problem)` | The door for Dodo’s messages | One message, see “What is paid at Dodo”. `p_subscription` is what Dodo said when we asked, at `p_looked_at`; null for a message about something else. Returns `result`: `applied`, `repeated` (we had this message), `older` (a newer look was faster), `ignored`, `unknown_customer`, `unknown_product`, `not_at_dodo` (as `p_problem`: Dodo doesn’t know the subscription that its message names). The last three change no plan, and the same message may be sent again after it is put right. A subscription that we know can fail and end also when its product has left our settings. Also returns `two_subscriptions` |
 | `settle_plan(p_account_id)` | Only inside `apply_billing_event` and `end_expired_plans` | Gives the account the plan its subscriptions say. Writes the email `payment_failed`, or drops it when nothing is open |
 | `current_subscription(p_account_id)` | Only inside `billing_of` and `my_plan` | The subscription that gives the plan, or else the newest with an open payment, also after the plan ended because of it. Else the newest that was never paid and isn’t over. Null when there is none: the owner can buy |
-| `billing_of(p_account_id)` | Server routes for paying | The customer number, that subscription, and the payment page when it is under 15 minutes old and no new subscription came from it. A subscription with `is_paid` false gives no plan, but its money can still come: the door must end it at Dodo before it opens a new payment page |
+| `billing_of(p_account_id)` | Server routes for paying | The customer number, that subscription, and the payment page with its time, for the 20 minutes it can be paid at Dodo, unless a subscription was made after it was opened. A subscription with `is_paid` false gives no plan, but its money can still come: the door must end it at Dodo before it opens a new payment page |
 | `save_customer(p_account_id, p_customer_id)` | Server route | Saves Dodo’s customer number. The first one stays and is returned |
-| `save_checkout(p_account_id, p_plan_id, p_url)` | Server route | Keeps the payment page opened last, and returns the one to use: a page for the same plan that is still good wins over the new one. `NOT_FOUND` before the customer is saved |
+| `save_checkout(p_account_id, p_plan_id, p_url, p_replaces)` | Server route | Keeps the payment page opened last, and returns the one to use: a page for the same plan that is under 15 minutes old wins over the new one, but not `p_replaces`, the page that the door found used up or closed. `NOT_FOUND` before the customer is saved |
 | `list_expired_files(p_limit)`, `forget_expired_files(p_file_keys)` | Nightly clean-up | Up to 100 keys in `removed_files` older than 3 hours, of all accounts, and taking them off when the files are really gone |
 | `purge_deleted_accounts()` | Daily cleanup | Deletes the sign-in user of accounts with `deleted_at` older than 7 days (assumption; must be within 30). Everything else goes with it. Deleting only the `accounts` row would leave the owner’s email behind |
 

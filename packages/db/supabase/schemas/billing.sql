@@ -11,7 +11,8 @@ create table public.subscriptions (
     ('pending', 'active', 'past_due', 'on_hold', 'paused', 'cancelled', 'failed', 'expired')),
   is_paid boolean not null, -- one of its payments came, ever. Until then it gives no plan, whatever its status
   cancel_at_end boolean not null,
-  -- The next payment date. Null while it is pending: then Dodo gives the moment it was made, and nothing is paid
+  -- The next payment date. No proof of a payment: Dodo moves it a month on before the money for that month is there.
+  -- Null while it is pending: then Dodo gives the moment it was made
   paid_until timestamptz check (paid_until is not null or status = 'pending'),
   next_plan_id text references public.plans (id), -- a planned move to a smaller plan
   next_plan_at timestamptz,
@@ -47,7 +48,8 @@ create table public.webhook_events (
   type text not null, -- subscription.renewed, ...
   received_at timestamptz not null default now(),
   looked_at timestamptz, -- when we asked Dodo for the subscription
-  result text not null check (result in ('applied', 'older', 'ignored', 'unknown_customer', 'unknown_product'))
+  result text not null check (result in
+    ('applied', 'older', 'ignored', 'unknown_customer', 'unknown_product', 'not_at_dodo'))
 );
 
 alter table public.webhook_events enable row level security;
@@ -63,22 +65,24 @@ begin
 end $$;
 revoke all on function public.save_customer(uuid, text) from public, anon, authenticated;
 
--- Keeps the payment page, and gives the one to use: a page for the same plan that is still good wins over the new one.
--- So pressing twice, also in the same moment, gives one page. NOT_FOUND: the customer isn't saved yet.
-create or replace function public.save_checkout(p_account_id uuid, p_plan_id text, p_url text) returns text
+-- Keeps the payment page, and gives the one to use: a page for the same plan that is under 15 minutes old wins over the
+-- new one. So pressing twice, also in the same moment, gives one page. p_replaces: a page that the door found used up
+-- or closed, so that one never wins. NOT_FOUND: the customer isn't saved yet.
+create or replace function public.save_checkout(p_account_id uuid, p_plan_id text, p_url text, p_replaces text)
+returns text
 language plpgsql security definer set search_path = '' as $$
 declare v_url text;
 begin
   update public.billing_accounts set checkout_plan_id = p_plan_id, checkout_url = p_url, checkout_at = now()
   where account_id = p_account_id and (checkout_url is null or checkout_plan_id is distinct from p_plan_id
-    or checkout_at <= now() - interval '15 minutes');
+    or checkout_at <= now() - interval '15 minutes' or checkout_url = p_replaces);
   select b.checkout_url into v_url from public.billing_accounts b where b.account_id = p_account_id;
   if not found then
     raise exception 'NOT_FOUND';
   end if;
   return v_url;
 end $$;
-revoke all on function public.save_checkout(uuid, text, text) from public, anon, authenticated;
+revoke all on function public.save_checkout(uuid, text, text, text) from public, anon, authenticated;
 
 -- The subscription the owner has now: the one that gives the plan, or else the newest with an open payment, also when
 -- the plan ended because of it. Else the newest that was never paid and isn't over: its money can still come, so the
@@ -99,24 +103,28 @@ language sql stable security definer set search_path = '' as $$
 $$;
 revoke all on function public.current_subscription(uuid) from public, anon, authenticated;
 
--- What the doors for paying need to know. No row: the account has no customer number yet.
+-- What the doors for paying need to know. No row: the account has no customer number yet. A payment page can be paid at
+-- Dodo for 20 minutes, so it is given for as long.
 create or replace function public.billing_of(p_account_id uuid)
 returns table (customer_id text, subscription_id text, plan_id text, status text, cancel_at_end boolean,
-               next_plan_id text, is_paid boolean, checkout_plan_id text, checkout_url text)
+               next_plan_id text, is_paid boolean, checkout_plan_id text, checkout_url text,
+               checkout_at timestamptz)
 language sql stable security definer set search_path = '' as $$
   select b.customer_id, s.id, s.plan_id, s.status, s.cancel_at_end, s.next_plan_id, s.is_paid,
-    case when b.checkout_at > now() - interval '15 minutes' then b.checkout_plan_id end,
-    case when b.checkout_at > now() - interval '15 minutes' then b.checkout_url end
+    c.checkout_plan_id, c.checkout_url, c.checkout_at
   from public.billing_accounts b
   left join public.subscriptions s on s.id = public.current_subscription(b.account_id)
+  left join lateral (
+    select b.checkout_plan_id, b.checkout_url, b.checkout_at where b.checkout_at > now() - interval '20 minutes'
+  ) c on true
   where b.account_id = p_account_id
 $$;
 revoke all on function public.billing_of(uuid) from public, anon, authenticated;
 
 -- Gives the account the plan that its subscriptions say today. The caller has locked the account.
--- The newest active one counts, if it was ever paid, also over a beta. Without one, the plan that runs stays as it is
--- until its subscription is over: a failed payment or an ending never changes to another plan, and never brings one
--- back. Then it is Free.
+-- The newest counts, of the active ones that were ever paid, also over a beta, and the one that gives the plan today.
+-- That one keeps the plan as it is until it is over: a failed payment or an ending never changes to another plan, and
+-- never brings one back. An older one that is active takes over only then. Without one, it is Free.
 -- A plan that isn't from a subscription stays untouched.
 -- The same plan again only gets its end: a payment on time, or a few days late, starts no new month of messages.
 create or replace function public.settle_plan(p_account_id uuid) returns void
@@ -130,7 +138,7 @@ begin
   select s.* into v_sub from public.subscriptions s
   where s.account_id = p_account_id and s.ends_at > now()
     and (s.status = 'active' or (v_source = 'subscription' and s.id = v_gives))
-  order by s.status = 'active' desc, s.created_at desc, s.id desc
+  order by s.created_at desc, s.id desc
   limit 1;
 
   if v_sub.id is not null then
@@ -153,10 +161,11 @@ end $$;
 revoke all on function public.settle_plan(uuid) from public, anon, authenticated;
 
 -- One message from Dodo, all in one step. What counts is not the message but p_subscription: what Dodo said when we
--- asked, at p_looked_at. Null: the message is about something else. The account comes from Dodo's customer number.
+-- asked, at p_looked_at. Null: the message is about something else, or p_problem says why there is none. not_at_dodo:
+-- Dodo doesn't know the one that its message names. The account comes from Dodo's customer number.
 -- repeated: we had this message already. One that we couldn't place may come again, after the operator put it right.
 create or replace function public.apply_billing_event(p_event_id text, p_type text, p_looked_at timestamptz,
-  p_past_due_ends_at timestamptz, p_subscription jsonb)
+  p_past_due_ends_at timestamptz, p_subscription jsonb, p_problem text)
 returns table (result text, two_subscriptions boolean)
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -173,22 +182,23 @@ begin
   end if;
 
   insert into public.webhook_events as e (id, type, looked_at, result)
-  values (p_event_id, p_type, p_looked_at, 'ignored')
-  on conflict (id) do update set looked_at = excluded.looked_at
-    where e.result in ('unknown_customer', 'unknown_product');
+  values (p_event_id, p_type, p_looked_at, coalesce(p_problem, 'ignored'))
+  on conflict (id) do update set looked_at = excluded.looked_at, result = excluded.result
+    where e.result in ('unknown_customer', 'unknown_product', 'not_at_dodo');
   if not found then
     return query select 'repeated', false;
     return;
   end if;
   if not v_about then
-    return query select 'ignored', false;
+    return query select coalesce(p_problem, 'ignored'), false;
     return;
   end if;
 
   select s.* into v_old from public.subscriptions s where s.id = v_new.id;
   v_result := case
     when v_account is null or v_old.account_id <> v_account then 'unknown_customer'
-    when v_new.plan_id is null then 'unknown_product'
+    -- One that we know may end with a product that isn't in our settings any more
+    when v_new.plan_id is null and (v_old.id is null or v_new.status = 'active') then 'unknown_product'
     when p_looked_at < v_old.looked_at then 'older'
     else 'applied' end;
   update public.webhook_events e set result = v_result where e.id = p_event_id;
@@ -202,23 +212,25 @@ begin
       when v_new.status <> 'active' then v_old.unpaid_until end;
     insert into public.subscriptions (id, account_id, plan_id, status, is_paid, cancel_at_end, paid_until,
       next_plan_id, next_plan_at, unpaid_until, ends_at, created_at, looked_at)
-    values (v_new.id, v_account, v_new.plan_id, v_new.status, v_paid, v_new.cancel_at_end,
+    values (v_new.id, v_account, coalesce(v_new.plan_id, v_old.plan_id), v_new.status, v_paid, v_new.cancel_at_end,
       case when v_new.status <> 'pending' then v_new.paid_until end, v_new.next_plan_id, v_new.next_plan_at, v_unpaid,
       case
         when not v_paid then '-infinity'
         when v_new.status in ('past_due', 'on_hold') then v_unpaid
-        when v_new.status = 'cancelled' and v_new.cancel_at_end then least(v_new.paid_until, v_unpaid)
+        -- When a planned end is carried out, Dodo's date may be a month later already: the day we knew counts
+        when v_new.status = 'cancelled' and v_new.cancel_at_end
+          then least(v_new.paid_until, v_unpaid, case when v_old.cancel_at_end then v_old.ends_at end)
         when v_new.status in ('cancelled', 'expired', 'failed') then '-infinity'
-        when v_new.status <> 'pending' and v_new.cancel_at_end then v_new.paid_until
-        else 'infinity' end,
+        when v_new.status <> 'pending' and v_new.cancel_at_end then least(v_new.paid_until, v_unpaid)
+        else coalesce(v_unpaid, 'infinity') end,
       v_new.created_at, p_looked_at)
     on conflict (id) do update set plan_id = excluded.plan_id, status = excluded.status,
       is_paid = excluded.is_paid, cancel_at_end = excluded.cancel_at_end, paid_until = excluded.paid_until,
       next_plan_id = excluded.next_plan_id, next_plan_at = excluded.next_plan_at, unpaid_until = excluded.unpaid_until,
       ends_at = excluded.ends_at, looked_at = excluded.looked_at;
-    if v_old.id is null then -- it came from the open payment page, so that one is used up
+    if v_old.id is null then -- it came from the payment page that was open when it was made, so that one is used up
       update public.billing_accounts set checkout_plan_id = null, checkout_url = null, checkout_at = null
-      where account_id = v_account;
+      where account_id = v_account and checkout_at <= v_new.created_at;
     end if;
     perform public.settle_plan(v_account);
     v_two := (select count(*) > 1 from public.subscriptions s
@@ -226,5 +238,5 @@ begin
   end if;
   return query select v_result, v_two;
 end $$;
-revoke all on function public.apply_billing_event(text, text, timestamptz, timestamptz, jsonb)
+revoke all on function public.apply_billing_event(text, text, timestamptz, timestamptz, jsonb, text)
   from public, anon, authenticated;

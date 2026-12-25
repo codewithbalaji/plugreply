@@ -584,8 +584,8 @@ export type Billing = {
     nextPlanId: string | null;
     isPaid: boolean;
   } | null;
-  /** The payment page that is under 15 minutes old, and that nobody has used. */
-  checkout: { planId: string; url: string } | null;
+  /** The last payment page, for the 20 minutes it can be paid at Dodo. Null when a subscription came from it. */
+  checkout: { planId: string; url: string; openedAt: string } | null;
 };
 
 export async function billingOf(db: Db, { accountId }: { accountId: string }): Promise<Billing> {
@@ -606,7 +606,7 @@ export async function billingOf(db: Db, { accountId }: { accountId: string }): P
           isPaid: row.is_paid,
         }
       : null,
-    checkout: url ? { planId: row.checkout_plan_id, url } : null,
+    checkout: url ? { planId: row.checkout_plan_id, url, openedAt: row.checkout_at } : null,
   };
 }
 
@@ -619,14 +619,20 @@ export function saveCustomer(
 }
 
 /**
- * Keeps the payment page for billingOf, and gives the one to use: a page for the same plan that is still good wins, so
- * two requests at the same moment get one. Raises NOT_FOUND when the customer isn't saved yet.
+ * Keeps the payment page for billingOf, and gives the one to use: a page for the same plan that is under 15 minutes old
+ * wins, so two requests at the same moment get one. `replaces` is the page that was found used up or closed: that one
+ * never wins. Raises NOT_FOUND when the customer isn't saved yet.
  */
 export function saveCheckout(
   db: Db,
-  { accountId, planId, url }: { accountId: string; planId: string; url: string },
+  page: { accountId: string; planId: string; url: string; replaces?: string | null },
 ): Promise<string> {
-  return call(db, "save_checkout", { p_account_id: accountId, p_plan_id: planId, p_url: url });
+  return call(db, "save_checkout", {
+    p_account_id: page.accountId,
+    p_plan_id: page.planId,
+    p_url: page.url,
+    p_replaces: page.replaces ?? null,
+  });
 }
 
 /** The subscription as Dodo has it now. Dates as Dodo writes them. */
@@ -648,7 +654,9 @@ export type DodoState = {
 
 /**
  * One message from Dodo, all in one step. `lookedAt` is the moment before we asked Dodo for `subscription`: an older
- * look changes nothing. No subscription: the message is about something else. `twoSubscriptions`: the account pays twice.
+ * look changes nothing. No subscription: the message is about something else, or (`problem`) Dodo doesn't know the one it
+ * names. A message that ended as unknown_customer, unknown_product or not_at_dodo is handled again when Dodo sends it
+ * again. `twoSubscriptions`: the account pays twice.
  */
 export async function applyBillingEvent(
   db: Db,
@@ -658,9 +666,17 @@ export async function applyBillingEvent(
     lookedAt: string;
     pastDueEndsAt: string | null;
     subscription: DodoState | null;
+    problem?: "not_at_dodo";
   },
 ): Promise<{
-  result: "applied" | "repeated" | "older" | "unknown_customer" | "unknown_product" | "ignored";
+  result:
+    | "applied"
+    | "repeated"
+    | "older"
+    | "unknown_customer"
+    | "unknown_product"
+    | "not_at_dodo"
+    | "ignored";
   twoSubscriptions: boolean;
 }> {
   const { subscription } = event;
@@ -669,6 +685,7 @@ export async function applyBillingEvent(
     p_type: event.type,
     p_looked_at: event.lookedAt,
     p_past_due_ends_at: event.pastDueEndsAt,
+    p_problem: event.problem ?? null,
     p_subscription: subscription && {
       id: subscription.id,
       customer_id: subscription.customerId,
