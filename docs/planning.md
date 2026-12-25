@@ -368,7 +368,7 @@ Fixed costs stay at ₹0 until about 360 AI messages a day across all stores or 
 - **No surprise fees.** At the limit the bot stops AI answers and shows the store’s contact options until the month resets or the owner upgrades. Owners complained most about hidden message fees, so there’s no automatic overage charge.
 - **Upgrade nudges.** Emails at 80% and 100% of messages, and a prompt when the owner adds a second website, passes the page limit or tries to remove the “Powered by” link.
 - **Free plan, not a trial.** It stays free, which suits small stores and the WordPress directory. Its 100 messages cost you about ₹2 a month.
-- **Beta offer (suggested).** The first 10 to 20 stores get Growth free for 3 months in return for feedback and a review.
+- **Beta offer.** The first 3 to 5 businesses get Starter free for 3 months in return for feedback. Growth only for a website with more than 500 pages (decided on 25 Dec 2026).
 - **Yearly billing (suggested).** 2 months free: ₹9,990 and ₹24,990 a year. Add it once monthly plans sell.
 - **Cancel any time,** with access until the end of the paid month and no refund for part of a month. Put this in the refund policy.
 

@@ -184,6 +184,8 @@ test("the message for the developer has the line, the addresses and what to allo
   const text = whatsapp.searchParams.get("text") ?? "";
   expect(text).toContain(`\n${line}\n`);
   expect(text).toContain("add https://chat.test to script-src, connect-src and frame-src");
+  expect(text).toContain("put the nonce on our line too");
+  expect(text).toContain('add data-bottom="96" to our line');
   expect(text).toContain("only on a.in, blog.a.in, with or without www");
   const email = link("Send by email");
   expect(email).toMatch(/^mailto:\?subject=/);

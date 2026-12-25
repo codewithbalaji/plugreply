@@ -13,6 +13,7 @@ import {
   ids,
   inOneMinute,
   newKey,
+  open,
   send,
   withWaiting,
 } from "./fakes";
@@ -142,7 +143,7 @@ test("an enquiry is saved for the chat of the pass, clean, and with the sentence
   expect(response.headers.get("cache-control")).toBe("no-store");
   expect(response.headers.get("access-control-allow-origin")).toBeNull();
   expect(await response.json()).toEqual({ saved: true });
-  // The only call: nothing is counted as a message, and the AI hears nothing.
+  // The only calls: nothing is counted as a message, and the AI hears nothing.
   expect(edge.calls.map(({ name, body }) => [name, body])).toEqual([
     [
       "save_lead",
@@ -156,8 +157,59 @@ test("an enquiry is saved for the chat of the pass, clean, and with the sentence
         p_consent_text: sentence,
       },
     ],
+    ["alerts_to_queue", {}],
   ]);
   expect(binding.asked).toEqual([]);
+});
+
+// ---- The email about it ----
+
+const alertId = "55555555-5555-4555-8555-555555555555";
+const emailWaits = { alerts_to_queue: () => Response.json([alertId]) };
+
+test("the email about it goes into the learning queue, by number only", async () => {
+  const sendBatch = vi.fn(async (_messages: unknown) => {});
+  fakeEdge(emailWaits);
+  expect((await submit(form, visitor(), { LEARN_QUEUE: { sendBatch } })).status).toBe(200);
+  expect(sendBatch.mock.calls).toEqual([[[{ body: { type: "alert", alertId } }]]]);
+
+  fakeEdge(); // Free, or the sixth of the day: no email waits
+  expect((await submit(form, visitor(), { LEARN_QUEUE: { sendBatch } })).status).toBe(200);
+  fakeEdge({ ...emailWaits, save_lead: raise("TOO_SOON") });
+  expect((await submit(form, visitor(), { LEARN_QUEUE: { sendBatch } })).status).toBe(429);
+  expect(sendBatch).toHaveBeenCalledOnce();
+});
+
+test("when the email can't be queued, the enquiry is saved all the same", async () => {
+  const full = () => Promise.reject(new Error(private_));
+  for (const [changes, place] of [
+    [emailWaits, { LEARN_QUEUE: { sendBatch: full } }],
+    [emailWaits, { LEARN_QUEUE: undefined }], // no queue at all
+    [{ alerts_to_queue: full }, {}],
+    [{ alerts_to_queue: () => Response.json({ message: private_ }, { status: 500 }) }, {}],
+  ] as const) {
+    errors.length = 0;
+    fakeEdge(changes);
+    const response = await submit(form, visitor(), place);
+    expect([response.status, await response.json()]).toEqual([200, { saved: true }]);
+    expect(errors.map((line) => JSON.parse(line))).toMatchObject([
+      { event: "later_failed", work: "enquiry_email" },
+    ]);
+  }
+  expect(lines.join("\n")).not.toMatch(/priya|98765/i);
+
+  // The visitor doesn't wait for the queue.
+  fakeEdge(emailWaits);
+  let answer = () => {};
+  const slow = new Promise<void>((resolve) => {
+    answer = resolve;
+  });
+  const { token } = await passes.make(visitor());
+  const init = { headers: { Authorization: `Bearer ${token}` }, body: form };
+  const sending = await open(where, init, { LEARN_QUEUE: { sendBatch: () => slow } });
+  expect(sending.response.status).toBe(200);
+  answer();
+  await sending.finished();
 });
 
 test.each([

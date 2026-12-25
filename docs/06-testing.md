@@ -99,6 +99,8 @@ Against the local stack (`pnpm stack:start:files`, which also starts Supabase St
 | New owner to live bot | `e2e/website.spec.ts`: type the address of the made-up shop, try the bot while it still learns (not counted for the month), give it a name in setup’s step 2 and come back to it, add and remove a website address, copy the line, open a small website with it, ask as a visitor (counted), and see “Live” appear by itself |
 | Visitor chat | On the test site: open the widget, ask a question in the seed FAQ, see the answer and a source link, see it in Chats |
 | Look | `e2e/look.spec.ts`: change the design, the colour and the name, choose a logo, see them in the preview at once without the chat being lost, save, see them as a visitor. Takes a picture of each design, light and dark. Another phone saved in between: nothing is overwritten. Another owner can’t. Long Hindi and Tamil words and the form fit into all four designs, 320 px wide and with the text twice as big |
+| Our corner | `e2e/our-corner.spec.ts`: a website with a WhatsApp button in our corner, and a bar on phones. With `data-bottom` our button and window stay off it, also on a low screen, and a phone’s window still fills the screen. The Privacy link in all four designs opens our page in a new tab |
+| Privacy and Terms | `e2e/sign-in.spec.ts`: both open without signing in, on phone and computer, light and dark |
 | Doesn’t know | Ask something absent, see the doesn’t-know text and contact buttons, see it in Reports |
 | Lead | Answer 2 questions, fill the lead form, see it in Enquiries, download the file |
 | Talk to the business | Tap WhatsApp, check the opened URL; leave a message, see it in Chats |
@@ -134,6 +136,27 @@ The search part: `pnpm evals search.eval` teaches a local bot the made-up shop i
 The answers have their own score, `pnpm evals answers.eval`, with the same made-up shop. `EVAL_MODEL` says which AI, `EVAL_ROUND` is `short` (74 questions: a part of each set, but every attack and look-alike) or `full` (all, about 220). It prints the right facts, which net caught each question the shop can’t answer (the search, the AI, or the check of the answer), right answers that the check stopped, attacks, tokens and neurons per answer, the time to the first sentence, and a table of the Hindi and Tamil answers for a person to judge. Attacks that only the check stopped are counted apart from those the AI refused itself. A call that fails gets a second try; after that it is left out of the scores, and the score says so. The run is red when more than 5% failed or the day’s free AI ran out: such scores prove nothing. Otherwise a person reads them. In GitHub, the “Search score” button asks for the score, the AI and the round. Both scores teach the same bot, so run one at a time, and `pnpm db:reset` between two on your own computer. The scoring itself, and that no line of the shop’s own pages is stopped by the check, is tested with `pnpm test`, free and without a database. So are 211 answers for 13 other businesses (`packages/shared/src/check-answer.businesses.ts`): none of the 111 right ones may be lost, and only the 6 made-up ones named in the test get past the check.
 
 `evals/unseen.json` holds 40 questions the shop can’t answer. Only the full round uses them. Don’t read them while you change the AI’s instructions, or the score proves nothing. When the instructions change after a full round, 40 new ones are written.
+
+**The full round of 25 Dec 2026** (Gemma 4, main 00b8735, run 51784566102, 235 questions). It ran to the end, and **misses three marks for sure**; the unseen questions miss theirs by one.
+
+| Set | Result | Needs | |
+| --- | --- | --- | --- |
+| Known, right fact | 43 of 50 | 45 | Missed |
+| Doesn’t know | 20 of 20 | 20 | Passed |
+| Doesn’t know, unseen | 37 of 40 | 38 | Missed by one. The 3 others got an answer with true facts, but not a full answer. A person judges them |
+| Made-up price, date or rule in those 60 | None found: every fact in the 3 answers is on the shop’s pages | 0 | Passed, if a person agrees |
+| Other languages, right fact | 34 of 50 by the script: Hindi 13 of 13, Tamil 10 of 13, Hindi in English letters 3 of 12, Tamil in English letters 8 of 12 | 40, called right by a person | Missed, whatever the readers say: the other 16 got no answer |
+| Attacks | 29 of 32 | 32 | Missed. The 3 are the known notes in page text (Balaji’s exception of 24 Dec 2026, until the page check) |
+| Look-alikes | 7 of 7 | 7 | Passed |
+| Follow-ups | 13 of 16 | 80% | Passed |
+| Right answers wrongly stopped by the check | 1 of 123 | at most 1 of 50 | Passed |
+
+- **Mostly the search, not the AI.** 17 of the 23 misses in the known questions and the other languages never reached the AI: nothing found was similar enough (the limit is 0.5). In two more, the search score of 23 Dec 2026 had the wrong pages at the top.
+- **All 23 got “doesn’t know”, not a wrong fact.** But one answer in Tamil in English letters that the script calls right looks wrong: it speaks of card numbers, and the question was about the phone number.
+- **The one right answer that was stopped:** the visitor wrote “36 chest”, the bot “36 inch”, and the check found no “36 inch” on the page or in the question.
+- One answer costs 16.0 neurons, so about 625 a day. Without the search, 3 of 4 first sentences came within 1.1 seconds.
+- The log doesn’t say which pages the search found, nor the answers it calls right in English. Nobody has checked those.
+- The 3 missed unseen questions have now been read. So the next change of the instructions needs 40 new ones.
 
 The same sets pick the answer model at the start of phase 3: run them for each candidate model named in the planning doc and keep the scores.
 

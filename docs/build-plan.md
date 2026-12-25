@@ -175,10 +175,11 @@ Build PlugReply in 10 phases, each ending in something you can click and test, a
 
 **What is left**
 
-- [ ] By hand on dev, in test mode: buy, move up, move down, cancel, and a failed monthly payment. Before it, the webhook at Dodo and the keys at Cloudflare
+- [x] By hand on dev, in test mode: buy, cancel, undo, move up. With the webhook at Dodo and the keys at Cloudflare
+- [ ] Not seen for real: moving down, and a failed monthly payment
 - [ ] The last questions to the Dodo trial, and real messages in place of the ones we wrote from its docs
 - [ ] **Two things that no phase has yet, and Growth and Starter promise in the [planning docs](planning.md#5-pricing-and-plans):** switching between up to 3 websites, with pausing the ones over the limit; and learning by itself every week or day. Each needs its own plan and a place **before phase 8**, or is left out for good. The plan cards don’t show them until then
-- [ ] Before phase 8: Workers Paid, because one full Growth plan uses more than half of the free AI; Dodo’s answers about GST; reports and emails about enquiries (phase 7)
+- [ ] Before phase 8: Workers Paid, because one full Growth plan uses more than half of the free AI; Dodo’s answers about GST; reports (phase 7)
 
 **Goal:** each plan’s limits are enforced on the server, and an owner can upgrade, downgrade and cancel through Dodo Payments, all tested in Dodo’s test mode.
 
@@ -205,12 +206,14 @@ Build PlugReply in 10 phases, each ending in something you can click and test, a
 
 ## Phase 6: Free beta with 3 to 5 businesses
 
+**State:** being built. [The plan](../plans/phase-6-free-beta.md) was approved on 25 Dec 2026, and wins where this section says something else.
+
 **Goal:** real business owners set PlugReply up on their own sites, and you learn what confuses them before anyone pays.
 
 **Build**
 
-- A simple WordPress plugin that only asks for the bot’s key (feature #3). Install it from a zip for beta businesses; the WordPress.org listing waits for phase 8.
-- Basic error tracking and logs you check daily: Cloudflare Workers logs plus a free error tracker if it stays free.
+- A simple WordPress plugin that only asks for the bot’s key (feature #3). Install it from a zip for beta businesses; the WordPress.org listing waits for phase 8. **Set aside** until the first owner with WordPress.
+- An email to the owner for each new enquiry, and one with numbers to Balaji each morning. Cloudflare’s own logs and UptimeRobot, no error tracker.
 - A feedback button in the dashboard and a short list of what to ask each owner after a week.
 
 ### Before the first real shop
@@ -227,7 +230,7 @@ The one list of what must be done before a real business of any kind uses the bo
 **Right and safe answers**
 
 - [ ] **The page check for notes to an AI.** When a page is learned, we find notes that speak to a chatbot or say how to answer visitors, leave them out, and show them to the owner. In the last round 3 of 32 attacks still won. It needs its own plan first
-- [ ] **The full round of Gemma 4,** on Balaji’s word, on 25 Dec 2026 or later. The pass marks are under “Done when” in the phase 3 plan. Don’t change the bot’s instructions before it
+- [ ] **The full round of Gemma 4.** It ran on 25 Dec 2026 and doesn’t pass. **Missed:** right facts 43 of 50 (needs 45), unseen unknown questions 37 of 40 (needs 38), other languages at most 34 of 50 (needs 40), attacks 29 of 32 (the three notes in page text, see the page check). Passed: “doesn’t know” 20 of 20. What went wrong: [06-testing.md](06-testing.md#ai-evaluation). Balaji decides what to change, and then it runs again. The pass marks are under “Done when” in the phase 3 plan
 - [ ] **People read the Hindi and Tamil answers** of that round, and call at least 40 of 50 right
 - [ ] **Hindi in English letters:** the search finds the right page for only 5 of 12 questions. Balaji decides after the full round
 
@@ -250,22 +253,23 @@ The one list of what must be done before a real business of any kind uses the bo
 - [ ] The privacy page, and the link to it in the chat window. Neither is built. It must also name the 30 days that old chats stay after a smaller plan
 - [ ] Deleting a bot or an account, with its own small plan ([decisions](decisions/how-we-work.md))
 - [ ] Someone who knows the law answers two questions about enquiries: visitors under 18, whose parents must say yes (at a coaching centre, for example), and keeping an enquiry until the owner deletes it
-- [ ] Balaji decides whether owners get an email about a new enquiry already in the beta. It is planned for phase 7; until then they must open PlugReply to see one
-- [ ] Our own domain in place of `bkads.in`, because every website keeps our chat address
+- [x] Balaji decided on 25 Dec 2026: owners get an email about a new enquiry already in the beta
+- [ ] That email, seen arriving within a minute on production. It is built, but not seen for real
+- [x] Our own domain: Balaji decided on 25 Dec 2026 to start production on `plugreply.bkads.in`. Every website keeps our chat address, so another domain later means changing the line on each one
 - [ ] The hidden test page is taken off `bkads.in`
 
 **Run the beta**
 
-1. Pick 3 to 5 small businesses of different kinds (a shop, a clinic, a coaching centre). Free plan with Growth limits for the beta.
+1. Pick 3 to 5 small businesses of different kinds, one first and the others after a quiet week. No clinic, no coaching centre and no Shopify shop until someone who knows the law has answered, and Shopify pages can be read. They get Starter free for 3 months (`grant_beta`), and Growth only for a website with more than 500 pages.
 2. Watch one owner set up on a call without helping. Note every pause and question.
-3. Read their chats every day; turn wrong or missing answers into FAQs or prompt fixes.
+3. Read the morning email and their chats every day (`beta_chats`, docs/03, “Operator tools”), when the owner said yes in writing; turn wrong or missing answers into FAQs or prompt fixes.
 4. Fix the top problems before moving on.
 
 **Checkpoint:** at least 3 owners finish setup without asking for help, and keep the bot live for 2 weeks.
 
 **Best practices**
 
-- Back up the production database before inviting businesses (Supabase free has no point-in-time restore; a scheduled `pg_dump` to R2 works).
+- Back up the production database before inviting businesses (Supabase free has no backups; the plan has a locked copy each night at GitHub).
 - Have a short terms page live before real visitors chat, next to the privacy page from the list above.
 - Write down every change you make for a beta business in a changelog, so you know what fixed what.
 
@@ -284,7 +288,7 @@ The one list of what must be done before a real business of any kind uses the bo
 - Language detection per message; reply in the visitor’s language (Hinglish included); translated chat window text. Dashboard stays English.
 - Insights page: chats per day, top questions, unanswered questions (tap to “Add an FAQ”), leads and handovers for 7 or 30 days.
 - “Talk to us” button: WhatsApp link with a short chat summary, or a “Leave a message” form emailed to the owner.
-- Email alerts for leads and handovers, and a 9 AM India-time daily summary from a scheduled Worker (cron trigger).
+- Email alerts for handovers (those for enquiries came in phase 6), and a 9 AM India-time daily summary from a scheduled Worker (cron trigger).
 
 **Done when:** the #11 to #14 “Done when” checks pass, including 50 real questions per language marked at least 80% correct by a native speaker.
 
@@ -323,7 +327,7 @@ The one list of what must be done before a real business of any kind uses the bo
 - [ ] Rate limits and allowed-websites check on in production
 - [ ] Status of free-tier usage checked (Workers AI, Supabase, Workers requests)
 - [ ] The free AI gives all businesses about 360 answers a day; two full Growth plans need more. Balaji decides about Workers Paid before the first real payment
-- [ ] What the plans still promise is built or left out for good: switching between 3 websites, learning by itself, reports, emails about enquiries
+- [ ] What the plans still promise is built or left out for good: switching between 3 websites, learning by itself, reports
 - [ ] Dodo’s support has answered: is it exactly ₹999 every month although Dodo keeps the plan in dollars; can we avoid the 4% for changing money; GST for Indian buyers. A tax adviser says whether we need our own GST registration
 - [ ] At Dodo the shop is called PlugReply, not BKads, and the five switches (docs/07) are set in live mode too
 - [ ] Seen for real: moving up by card, a UPI payment that is started and dropped (it blocked moving up for over 15 minutes), a plan that nobody pays after the 3 days, a monthly payment on our own server

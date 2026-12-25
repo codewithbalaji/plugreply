@@ -6,6 +6,7 @@ import { queueAlerts } from "./alert";
 import { cleanUp } from "./clean-up";
 import { consume } from "./consume";
 import { env } from "./env";
+import { morningEmail } from "./morning";
 import { createSender } from "./send-email";
 import { createStore } from "./store";
 
@@ -39,7 +40,9 @@ export default {
   // Every night at 3:00 in India: "triggers" in wrangler.jsonc.
   scheduled: async (_controller, bindings) => {
     const db = serverClient(env.SUPABASE_URL, env.SUPABASE_SECRET_KEY);
-    await cleanUp(db, createFiles(db));
-    await queueAlerts(emailDeps(db, bindings)); // last: a plan that ended writes an email
+    const failed = await cleanUp(db, createFiles(db));
+    const emails = emailDeps(db, bindings);
+    await morningEmail(db, env, emails.sendEmail, failed);
+    await queueAlerts(emails); // last: a plan that ended writes an email
   },
 } satisfies ExportedHandler<Bindings>;

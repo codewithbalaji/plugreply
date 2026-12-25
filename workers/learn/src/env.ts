@@ -7,6 +7,8 @@ const shared = {
   APP_URL: z.url(),
   SUPABASE_URL: z.url(),
   SUPABASE_SECRET_KEY: z.string().min(1),
+  /** Who gets the morning email. Missing or empty: nobody. Never log it. */
+  MORNING_EMAIL_TO: z.string().trim().optional(),
 };
 
 /** The fake AI and the made-up shop exist only when APP_ENV is local. Anywhere else the Worker refuses to start. */

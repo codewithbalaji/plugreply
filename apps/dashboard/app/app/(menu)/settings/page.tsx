@@ -6,12 +6,15 @@ import Link from "next/link";
 import { useState } from "react";
 import { useOwner } from "../../../../components/Owner";
 import { usePlan } from "../../../../components/PlanNotice";
+import { env } from "../../../../env";
+import { feedbackLink } from "../../../../lib/feedback";
 import { supabase } from "../../../../lib/supabase";
 import { planWords } from "../plan/words";
 
 export default function Settings() {
   const { email } = useOwner();
   const { plan } = usePlan();
+  const feedback = feedbackLink(env.NEXT_PUBLIC_FEEDBACK_WHATSAPP);
   const [state, setState] = useState<"ready" | "busy" | "failed">("ready");
 
   async function signOut() {
@@ -46,6 +49,30 @@ export default function Settings() {
             We couldn't sign you out. Check your internet and try again.
           </p>
         )}
+      </Card>
+      <Card className="flex flex-col items-start gap-4">
+        <h2 className="font-heading text-h3">About PlugReply</h2>
+        {feedback && (
+          <>
+            <p>Is something hard to use, or missing? Write to us on WhatsApp.</p>
+            <a
+              href={feedback}
+              target="_blank"
+              rel="noreferrer"
+              className={buttonClass({ variant: "secondary" })}
+            >
+              Tell us what you think
+            </a>
+          </>
+        )}
+        <div className="flex flex-wrap gap-3">
+          <Link href="/privacy" className={buttonClass({ variant: "ghost" })}>
+            Privacy
+          </Link>
+          <Link href="/terms" className={buttonClass({ variant: "ghost" })}>
+            Terms
+          </Link>
+        </div>
       </Card>
     </>
   );

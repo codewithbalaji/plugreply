@@ -1,4 +1,5 @@
-import type { Alert } from "@plugreply/db/functions";
+import type { Alert, MorningNumbers } from "@plugreply/db/functions";
+import { limits } from "@plugreply/shared/limits";
 
 export type Email = { subject: string; html: string; text: string };
 
@@ -71,7 +72,56 @@ export function writeEmail(alert: Alert, appUrl: string): Email {
         title: "Some of your old chats will be deleted",
         words: `You're on the ${alert.planName} plan now. Chats that are older than this plan keeps will be deleted from ${day(alert.chatsGoOn)}. You can't download chats, so please copy what you need before then. Your enquiries stay.`,
       });
+    case "new_enquiry": {
+      // Nothing about the visitor: an email is easily forwarded, or read over somebody's shoulder.
+      const more = `We send at most ${limits.leadEmails} of these emails a day, so more enquiries may be waiting.`;
+      return build({
+        title: "You have a new enquiry",
+        words: `A visitor left their details in the chat on your website.${alert.isLast ? ` ${more}` : ""}`,
+        button: "Open Enquiries",
+        link: `${appUrl}/app/leads`,
+        footer: aboutPlan,
+      });
+    }
   }
+}
+
+// What we get for free (docs/07): about so many answers a day for all businesses together, and so many MB.
+const freeAnswers = 360;
+const freeMb = 500;
+
+/** To the operator, each morning. Only numbers. `failed`: parts of the clean-up. No numbers: they couldn't be read. */
+export function writeMorningEmail(
+  numbers: MorningNumbers | undefined,
+  failed: number,
+  { APP_ENV, APP_URL }: { APP_ENV: string; APP_URL: string },
+): Email {
+  const isWell =
+    numbers &&
+    failed + numbers.failedEmails === 0 &&
+    numbers.aiAnswers < freeAnswers * 0.8 &&
+    numbers.databaseMb < freeMb * 0.8;
+  const lines = numbers
+    ? [
+        `New chats: ${count(numbers.chats)}`,
+        `Answers: ${count(numbers.answers)}`,
+        `The bot didn't know: ${count(numbers.notFound)}`,
+        `Written by the AI, try-outs too: ${count(numbers.aiAnswers)} of about ${freeAnswers}`,
+        `New enquiries: ${count(numbers.enquiries)}`,
+        `Pages that failed: ${count(numbers.failedPages)}`,
+        `Emails that failed: ${count(numbers.failedEmails)}`,
+        `Size of the database: ${count(numbers.databaseMb)} of ${freeMb} MB`,
+      ]
+    : ["The numbers of the last 24 hours couldn't be read."];
+  return build({
+    title: `PlugReply ${APP_ENV}: ${isWell ? "all is well" : "please look"}`,
+    words: ["The last 24 hours", ...lines, `Parts of the clean-up that failed: ${failed}`].join(
+      "\n",
+    ),
+    button: "Open PlugReply",
+    link: `${APP_URL}/app`,
+    footer: "This email comes each morning. When it doesn't, the work of the night didn't run.",
+  });
 }
 
 /** Signs that nobody sees can turn the words around. The two that are left join letters in Hindi and Malayalam. */
@@ -100,7 +150,7 @@ function build(email: Record<"title" | "words" | "button" | "link" | "footer", s
   <div style="max-width:480px;margin:0 auto;background:#FFFFFF;border:1px solid #D7E5E2;border-radius:16px;padding:24px">
     <p style="margin:0 0 24px;font-size:20px;font-weight:800;color:#0F766E">PlugReply</p>
     <h1 style="margin:0 0 12px;font-size:22px;line-height:30px;color:#0B1F1E">${asText(title)}</h1>
-    <p style="margin:0 0 24px;font-size:16px;line-height:24px;color:#0B1F1E">${asText(words)}</p>
+    <p style="margin:0 0 24px;font-size:16px;line-height:24px;color:#0B1F1E">${asText(words).replaceAll("\n", "<br>")}</p>
     <a href="${asText(link)}"
        style="display:inline-block;background:#0F766E;color:#FFFFFF;font-size:18px;font-weight:700;text-decoration:none;padding:16px 24px;border-radius:12px">${asText(button)}</a>
     <p style="margin:24px 0 0;font-size:14px;line-height:20px;color:#4A5D5B">${asText(footer)}</p>

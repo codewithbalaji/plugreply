@@ -144,10 +144,12 @@ type Props = {
   opens: number;
   /** None in a try-out: there is nothing to close. */
   close: (() => void) | null;
+  /** Our privacy page, on the dashboard. */
+  privacy: string;
   humanBox: Ref<HTMLDivElement>;
 };
 
-export function App({ look, chat, ownHost, offline, opens, close, humanBox }: Props) {
+export function App({ look, chat, ownHost, offline, opens, close, privacy, humanBox }: Props) {
   const [draft, setDraft] = useState("");
   const title = useRef<HTMLHeadingElement>(null);
   const log = useRef<HTMLDivElement>(null);
@@ -356,7 +358,14 @@ export function App({ look, chat, ownHost, offline, opens, close, humanBox }: Pr
         {spoken}
       </p>
       <footer>
-        <p>{words.aiNote}</p>
+        <p>
+          {words.aiNote}{" "}
+          {privacy && (
+            <Link href={privacy} class="privacy">
+              {words.privacy}
+            </Link>
+          )}
+        </p>
         {look.poweredBy && <p>{words.poweredBy}</p>}
       </footer>
     </main>
