@@ -165,7 +165,7 @@ test("this Worker puts emails in the queue that the learning worker reads", () =
   const queues = [...config.matchAll(/"binding": "LEARN_QUEUE", "queue": "([\w-]+)"/g)].map(
     (m) => m[1],
   );
-  expect(queues).toEqual(["learn-pages", "learn-pages-dev"]);
+  expect(queues).toEqual(["learn-pages", "learn-pages-dev", "learn-pages"]);
   for (const queue of queues)
     expect(learnConfig).toMatch(new RegExp(`"consumers": \\[[^\\]]*"queue": "${queue}"`));
 });

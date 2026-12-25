@@ -9,8 +9,10 @@ How PlugReply is set up, configured, deployed, watched and recovered, on free ti
 | Environment | Purpose | Supabase | Cloudflare | Address |
 | --- | --- | --- | --- | --- |
 | Local | Building and tests | `supabase start` (Docker) | `wrangler dev` with Miniflare | `localhost:3000` dashboard, `localhost:8787` chat API, `localhost:8788` learning worker |
-| Dev | Shared testing, nightly evaluation, beta before launch | Project `plugreply-dev` (free) | Workers named `*-dev` | `plugreply.bkads.in` dashboard, `chat.plugreply.bkads.in` chat API (its `workers.dev` address goes once the new one has worked) |
-| Prod (from phase 6) | Real businesses | Project `plugreply-prod` (free until the first spend) | Workers named without suffix | `plugreply.com`, `chat.plugreply.com` once the domain is bought; `*.workers.dev` before |
+| Dev | Shared testing | Project `plugreply-dev` (free) | Workers named `*-dev` | Today `plugreply.bkads.in` and `chat.plugreply.bkads.in`, soon `dev.plugreply.bkads.in` and `chat-dev.plugreply.bkads.in` ([Dev moves to its new address](#dev-moves-to-its-new-address)) |
+| Prod | Real businesses, the free beta included | Project `plugreply-prod` (free until the first spend) | Workers named without suffix | `plugreply.bkads.in`, `chat.plugreply.bkads.in`. With `plugreply.com` later, the line on every website changes |
+
+Each environment has a name under `env` in the three `wrangler.jsonc`. Their addresses are written only there: the workflows read them with `scripts/addresses.mjs`. The names at the top end in `-local`, so a deploy that forgets `--env` never touches production. Setting up production by hand: [production-setup.md](production-setup.md).
 
 The free Supabase plan allows two active projects, which is exactly dev and prod. The limit counts every active project you own, including ones for other work. Each environment has its own keys for everything; nothing is shared between dev and prod.
 
@@ -20,15 +22,15 @@ All free. Each signs up with the PlugReply business email, kept separate from an
 
 | Service | Used for | When |
 | --- | --- | --- |
-| GitHub | Repo, CI, backups workflow | Phase 0 |
+| GitHub | Repo, CI, backups | Phase 0 |
 | Cloudflare | Workers, Queues, Workers AI, Turnstile, DNS | Phase 0 |
 | Supabase | Two projects | Phase 0 (dev), phase 6 (prod) |
 | Resend (suggested, open) | Sign-in and alert emails | Phase 1 |
 | Dodo Payments | Test mode first, live at paid launch | Phase 5 (test), phase 8 (live: needs KYC) |
 | Google Cloud | Google sign-in OAuth client | Phase 1 |
-| UptimeRobot (not checked) | Uptime pings every 5 minutes | Phase 6 |
+| UptimeRobot | Looks every 5 minutes if we are up | Phase 6 |
 | Shopify Partners | A free development store for tests | Phase 6 |
-| Domain registrar | `plugreply.com` (costs money: open) | Before the beta (phase 6), because email to real owners needs it |
+| Domain registrar | `plugreply.com` (costs money: open) | Not now. Until then `bkads.in`, which also sends our emails |
 
 PDFs and logos go in Supabase Storage (1 GB free), because R2 needs a checkout to switch on. The code reaches files only through `packages/shared/src/files.ts`, so switching is that file and `apps/dashboard/lib/upload.ts`, which sends one from the browser.
 
@@ -55,12 +57,22 @@ Every value is read through a zod-checked `env` object in each app; a missing va
 | `NEXT_PUBLIC_CHAT_URL` (dashboard pages), `CHAT_URL` (chat API, and the dashboard’s for its security header) | ✓ | ✓ |  | No |
 | `NEXT_PUBLIC_DELETING` (`on`: owners can delete their bot and their account. Anything else, or nothing: no buttons, and the server refuses) | ✓ (at build time) |  |  | No |
 | `APP_ENV` (`local`, `dev` or `prod`) | ✓ | ✓ | ✓ | No |
+| `MORNING_EMAIL_TO` (who gets the morning email. Missing: no email, and the log line `morning_email` says `no_address`) |  |  | ✓ | Yes |
+| `NEXT_PUBLIC_FEEDBACK_WHATSAPP` (the number behind “Tell us what you think”, from the GitHub variable `FEEDBACK_WHATSAPP`; empty: no button) | ✓ |  |  | No |
+| `NEXT_PUBLIC_CONTACT_EMAIL` (where our pages tell people to write, from the GitHub variable `CONTACT_EMAIL`; empty: `hello@plugreply.bkads.in`) | ✓ |  |  | No |
+| `NEXT_PUBLIC_BY_INVITATION` (`yes` in `deploy-prod.yml`, else `no`: the words on the front page and at sign-in) | ✓ |  |  | No |
 | `VERSION` (the commit, set by the deploy) |  | ✓ |  | No |
 | `AI_ANSWER_MODEL`, `AI_EMBED_MODEL` |  | ✓ | ✓ | No |
 
 Supabase’s older `anon` and `service_role` keys are being phased out, so only the new publishable (`sb_publishable_...`) and secret (`sb_secret_...`) keys are used. `NEXT_PUBLIC_*` values are built into the browser code, so the deploy workflow needs them at build time, from GitHub. The chat’s address it takes from `CHAT_URL` in `workers/chat-api/wrangler.jsonc`, so it is written in one place, and gives it to the dashboard’s Worker too. The dashboard refuses a publishable key that doesn’t start with `sb_publishable_`, so the secret key can’t be pasted there by mistake. Never put a `NEXT_PUBLIC_*` name in the dashboard’s `wrangler.jsonc`: OpenNext prefers that file over the real value.
 
-Bindings (in `wrangler.jsonc`, not env vars): `AI` (Workers AI), `LEARN_QUEUE` producers (`ALERTS_QUEUE` from phase 7), and in the chat Worker five `ratelimits`: `REQUESTS_PER_IP`, `WINDOWS_PER_IP`, `NEW_CHATS_PER_IP`, `MESSAGES_PER_CHAT`, `MESSAGES_PER_BOT`. Their numbers must be those of `limits.ts` (a test compares them). A `namespace_id` belongs to the whole Cloudflare account, so prod needs its own, and no other website there may use the same. Secrets are set with `wrangler secret put` for Workers and the Cloudflare dashboard for the Next.js Worker; GitHub Actions gets `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD_DEV`, `SUPABASE_DB_PASSWORD_PROD`, `SUPABASE_PROJECT_REF_DEV`, `SUPABASE_PROJECT_REF_PROD`, `BACKUP_ENCRYPTION_KEY`, `R2_BACKUP_ACCESS_KEY_ID`, `R2_BACKUP_SECRET`, plus `SUPABASE_URL_DEV` and `SUPABASE_PUBLISHABLE_KEY_DEV` (public values, but kept with the secrets), `TURNSTILE_SITE_KEY_DEV` (also public; until it is set, dev uses Cloudflare’s test key), `TURNSTILE_CHAT_SITE_KEY_DEV` (public too; without it the chat Worker’s deploy fails) and the variable `WORKERS_SUBDOMAIN`. Phase 0 needs only the Cloudflare ones, `SUPABASE_ACCESS_TOKEN` and the two dev ones; the rest come in phase 6.
+Bindings (in `wrangler.jsonc`, not env vars): `AI` (Workers AI), `LEARN_QUEUE` producers, and in the chat Worker five `ratelimits`: `REQUESTS_PER_IP`, `WINDOWS_PER_IP`, `NEW_CHATS_PER_IP`, `MESSAGES_PER_CHAT`, `MESSAGES_PER_BOT`. Their numbers must be those of `limits.ts` (a test compares them). A `namespace_id` belongs to the whole Cloudflare account, so prod has its own (7321 to 7325, dev 7311 to 7315), and no other website there may use the same: two Workers with one id would count together, and visitors on dev could use up the limit of production. Secrets are set with `wrangler secret put` for Workers and the Cloudflare dashboard for the Next.js Worker; GitHub Actions gets:
+
+| At GitHub | Names |
+| --- | --- |
+| Secrets for both | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `SUPABASE_ACCESS_TOKEN`, and `WORKERS_AI_TOKEN` for the scores |
+| Secrets, each with `_DEV` and with `_PROD` at the end | `SUPABASE_PROJECT_REF`, `SUPABASE_DB_PASSWORD`, and four that aren’t really secret: `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `TURNSTILE_SITE_KEY` (sign-in), `TURNSTILE_CHAT_SITE_KEY` (without it the chat Worker’s deploy fails) |
+| Variables | `WORKERS_SUBDOMAIN`, `CONTACT_EMAIL` (production needs it), `FEEDBACK_WHATSAPP`, `BACKUP_PUBLIC_KEY` (starts with `age1`; until it is there, the nightly backup is skipped) |
 
 Google sign-in and custom SMTP are set in each Supabase project’s Auth settings, with redirect URLs for that environment only. The sign-in email is `packages/db/supabase/templates/sign-in.html`: when it changes, paste it into both Supabase projects. The settings themselves are listed in `docs/sign-in-setup.md`.
 
@@ -80,9 +92,10 @@ For the emails “Your bot is ready” and “Your bot is live”, once per envi
 The learning worker’s deploy also sets its timer (docs/02, “Scheduled jobs”). A free Cloudflare account has 5 Cron Triggers for all websites together, and each environment needs one.
 
 - **Before the first deploy with it,** count them: in Cloudflare, Workers & Pages, open each Worker, Settings, Trigger Events. If 5 are in use, `wrangler` puts the new learning worker online, can’t set the timer and ends with an error. The database is changed by then, but the chat Worker and the dashboard stay on their old version.
-- **Did it run?** Workers & Pages, `plugreply-learn-dev`, Settings, Trigger Events, View events. A new timer can take 15 minutes to start working. “Success” there only means that the run ended. What it did is in the Worker’s logs: look for `clean_up`. It looks like `{"event":"clean_up","chats":12,"files":0,"ms":840}`. 4,000 chats or 900 files mean that the next night goes on.
+- **Did it run?** Workers & Pages, `plugreply-learn-dev`, Settings, Trigger Events, View events. A new timer can take 15 minutes to start working. “Success” there only means that the run ended. What it did is in the Worker’s logs: look for `clean_up`. It looks like `{"event":"clean_up","chats":12,"files":0,"ms":840}`. 4,000 chats or 700 files mean that the next night goes on.
 - **Something failed:** there is also a line `clean_up_failed` with the step (`delete_chats`, `list_files`, `delete_files` or `forget_files`) and a code. Never a file’s name. `TooSlow` means no answer within 10 seconds.
-- **Prod** gets a `triggers` line of its own under its `env`, never one at the top of `wrangler.jsonc`: every environment, and a computer too, would take that one over.
+- **The morning email** goes out in the same run. `morning_email` says what became of it: `sent`, `no_address` (the secret `MORNING_EMAIL_TO` is missing), `no_key` (`RESEND_API_KEY` is missing), or an `error`. `morning_numbers_failed` means that the database didn’t give the numbers.
+- **Dev and prod** each have a `triggers` line under their `env`, at the same time. Never put one at the top of `wrangler.jsonc`: every environment, and a computer too, would take that one over.
 - **To take the timer away,** deploy `"crons": []`. Leaving the line out keeps the timer that is there.
 
 ### The chat Worker before its first deploy
@@ -90,8 +103,8 @@ The learning worker’s deploy also sets its timer (docs/02, “Scheduled jobs�
 The deploy fails until these exist, once per environment, and the old version stays online:
 
 1. Three secrets on the Worker `plugreply-chat-dev`: `SUPABASE_SECRET_KEY` (its own Supabase secret key, named `chat`), `SESSION_SIGNING_KEY` (`openssl rand -base64 32`) and `TURNSTILE_SECRET_KEY`.
-2. A Turnstile widget for the hostname `chat.plugreply.bkads.in`. Its site key is the GitHub secret `TURNSTILE_CHAT_SITE_KEY_DEV`.
-3. No DNS record for `chat.plugreply.bkads.in`: the deploy makes it, as for the dashboard. Cloudflare also makes a certificate for it, which can take minutes. The last step waits up to 10. If the first run is red only there, open the address yourself and then run the job again.
+2. A Turnstile widget for the chat’s hostname. Its site key is the GitHub secret `TURNSTILE_CHAT_SITE_KEY_DEV`.
+3. No DNS record for the chat’s address: the deploy makes it, as for the dashboard. Cloudflare also makes a certificate for it, which can take minutes. The last step waits up to 10. If the first run is red only there, open the address yourself and then run the job again.
 
 It also puts messages in the queue `learn-pages-dev`, for the email “Your bot is live”. The learning worker and the dashboard need that queue already, so there is nothing new to make.
 
@@ -122,7 +135,7 @@ Once per environment. Test mode and live mode at Dodo share nothing: each has it
 1. At Dodo, two monthly products in rupees with tax included, for 20 years. Their ids go into `apps/dashboard/wrangler.jsonc` (`DODO_PRODUCT_…`); they aren’t secret. **When a price changes,** make a new product and put its id in front, with a comma: `"pdt_new,pdt_old"`. The first one is sold. The old one must stay as long as anybody pays with it: without it our server doesn’t know the product, and at the next message a paying owner’s plan no longer follows Dodo.
 2. At Dodo, Settings, Subscriptions. **On:** Subscription Grace Period, 3 days, then on hold; Collect Plan Change Payments by Payment Link. **Off:** customers cancelling, changing or pausing a plan by themselves; Allow Multiple Subscriptions.
 3. At Dodo, Developer, API Keys: a key that may write customers, checkout sessions and subscriptions, and read payments.
-4. At Dodo, Developer, Webhooks: `https://plugreply.bkads.in/api/webhooks/dodo`, with every kind that starts with `subscription.` or `payment.`. A plan starts with the money, so without the payment ones it can start late.
+4. At Dodo, Developer, Webhooks: the dashboard’s address with `/api/webhooks/dodo` at the end, and every kind that starts with `subscription.` or `payment.`. A plan starts with the money, so without the payment ones it can start late.
 5. Three secrets on the dashboard’s Worker. Each command asks for the value, so it is never in the history of the terminal:
 
 ```sh
@@ -131,39 +144,15 @@ pnpm --filter @plugreply/dashboard exec wrangler secret put DODO_WEBHOOK_SECRET 
 pnpm --filter @plugreply/dashboard exec wrangler secret put BILLING_ACCOUNTS --env dev --profile plugreply
 ```
 
-Without them the deploy still works, and owners read “You can’t buy a plan yet.”
+Without them the deploy still works, and owners read “You can’t buy a plan yet.” **Production has none of them until phase 8.** Its webhook then answers 500 and changes nothing.
 
 On a computer and on GitHub, `e2e/dodo.mjs` stands in for Dodo. Its first lines say how to start it and what a test can ask of it.
 
-### Worker config sketch
+### Workers
 
-Worker names: `plugreply-dashboard`, `plugreply-chat`, `plugreply-learn`, each with `-dev` on dev.
+Worker names: `plugreply-dashboard`, `plugreply-chat`, `plugreply-learn`, each with `-dev` on dev. Their settings are in the three `wrangler.jsonc`. `wrangler` builds the button and the chat window itself before every `dev` and `deploy` of the chat API, and gives them the headers of `workers/chat-api/_headers`.
 
-```jsonc
-// workers/learn/wrangler.jsonc (prod; dev uses env.dev with -dev names)
-{
-  "name": "plugreply-learn",
-  "main": "src/index.ts",
-  "compatibility_date": "2026-12-01",
-  "compatibility_flags": ["nodejs_compat"],
-  "ai": { "binding": "AI" },
-  "queues": {
-    "consumers": [
-      { "queue": "learn-pages", "max_batch_size": 1, "max_retries": 3, "dead_letter_queue": "learn-dlq" },
-      { "queue": "alerts", "max_batch_size": 10, "max_retries": 5, "dead_letter_queue": "alerts-dlq" }
-    ],
-    "producers": [
-      { "queue": "learn-pages", "binding": "LEARN_QUEUE" },
-      { "queue": "alerts", "binding": "ALERTS_QUEUE" }
-    ]
-  },
-  "observability": { "enabled": true },
-  // The timer stands under each environment, never up here.
-  "env": { "dev": { "triggers": { "crons": ["30 21 * * *"] } } }
-}
-```
-
-The chat API’s config adds `assets` for the widget build (`apps/widget/dist`), which `wrangler` builds itself before every `dev` and `deploy` and gives the headers of `workers/chat-api/_headers`, the address `chat.plugreply.com` once the domain exists, and producers only. This Cloudflare account also runs Balaji’s other websites, which share its free limits. Its 5 Cron Triggers too: dev uses one, and prod will use one.
+This Cloudflare account also runs Balaji’s other websites, which share its free limits: 100,000 visits a day, the free AI, and 5 Cron Triggers. Dev uses one of those, and prod one.
 
 The dashboard serves pages made at build time from its static files (OpenNext’s static assets cache), so they use almost none of the 10 ms CPU limit. Those pages change only with a deploy; a page that must refresh by itself needs the R2 cache.
 
@@ -177,21 +166,22 @@ The dashboard serves pages made at build time from its static files (OpenNext’
 
 | Workflow | Trigger | Does |
 | --- | --- | --- |
-| `ci.yml` | Pull request; also called by the deploy workflows | Everything in the testing doc’s CI list |
+| `ci.yml` | Pull request; also called by the deploy to dev | Everything in the testing doc’s CI list |
 | `deploy-dev.yml` | Push to `main` | Run CI, without the slow tests that already passed with the same files (docs/06, “What runs again after a merge”), apply migrations to dev (`supabase db push --remote=<project>`; without `--remote` it goes to the local database), deploy both Workers and the dashboard to dev, smoke test |
-| `deploy-prod.yml` | Manual (`workflow_dispatch`) or a tag `v*` | Same for prod, after a backup (from phase 6). GitHub Free has no approval step for private repos, so a manual run asks you to type `prod` |
-| `backup.yml` | Nightly 20:30 UTC (2 AM India) | `pg_dump` prod, encrypt with `age`, upload to the R2 backups bucket, keep 14 daily + 8 weekly |
+| `deploy-prod.yml` | Manual (`workflow_dispatch`), only from `main` | You type `prod`. Then: backup, database, Workers, check. When something fails after the backup, the Workers go back to the version before. See “Deploying” |
+| `backup.yml` | Nightly 20:37 UTC (2:07 AM India), before each deploy to prod, and by hand | The whole production database, locked, kept for 14 days. See “Backups” |
+| `restore-rehearsal.yml` | Manual (`workflow_dispatch`) | Makes a backup of dev or prod, brings it back into an empty database that exists only for that run, and compares |
 | `keepalive.yml` | Every 3 days | One query to dev so the free project isn’t paused after a week idle |
 | `evals.yml` | Manual (`workflow_dispatch`) | The search score or the answer score (docs/06), on a database that lives only for that run. It asks which score, which AI and how many questions. Needs the secret `WORKERS_AI_TOKEN`, a Cloudflare token that can only use Workers AI |
 | `woocommerce.yml` | Manual (`workflow_dispatch`) | Makes a WordPress with WooCommerce that exists only for that run, adds our line with WPCode, and chats on it |
 
-Prod stays awake from real traffic once businesses use it; before that, the uptime monitor’s deep health check (one query every 5 minutes) keeps it active.
+Prod stays awake because UptimeRobot asks for `/api/v1/health?deep=1` every 5 minutes, and that asks the database.
 
 ### WooCommerce, and why WPCode
 
 Run `woocommerce.yml` when the button, the steps on the screen or the plugin changes, and before a release. It always takes the newest WooCommerce and the newest WPCode, because owners do too. When it is red at the box “Footer” or at “Save Changes”, WPCode has changed its screen: change our steps too.
 
-Our steps name [WPCode](https://wordpress.org/plugins/insert-headers-and-footers/) until our own plugin comes (phase 6). Looked up on wordpress.org on 24 Dec 2026:
+Our steps name [WPCode](https://wordpress.org/plugins/insert-headers-and-footers/) until our own plugin comes (set aside until the first owner with WordPress). Looked up on wordpress.org on 24 Dec 2026:
 
 | Plugin | In use on | Last update | Tested with WordPress |
 | --- | --- | --- | --- |
@@ -205,16 +195,66 @@ WPCode is used most by far, is kept up to date, and its free version has one box
 
 ## Deploying
 
-Order for every release, done by `deploy-prod.yml`:
+GitHub → Actions → **Deploy to production** → Run workflow → type `prod`. It takes the newest `main`. The tests don’t run again: it only goes on when the same commit went to dev with everything green. It also stops at once when a setting is missing, or while dev still has one of production’s addresses.
 
-1. Backup (the backup job runs first).
-2. Database migrations. Migrations only add: new tables, new nullable columns, new functions. A column is removed only in a later release after no code reads it (expand, then contract), so old Workers keep working during the deploy.
+What it does:
+
+1. Backup (`backup.yml`).
+2. Builds the dashboard, and writes down which versions of the Workers are live.
+3. Database migrations. Migrations only add: new tables, new nullable columns, new functions. A column is removed only in a later release after no code reads it (expand, then contract), so old Workers keep working during the deploy.
    Before real owners use PlugReply, a change that starts to refuse something goes out in two releases: first the new columns and the screen that fills them, then the refusal.
    With both in one release, as for the tick box on dev, owners can’t start learning until the new dashboard is live, or at all if its deploy fails.
-3. Learning worker, then chat API, then dashboard.
-4. The button and the chat window are files of the chat API’s Worker, so they go out together with it.
-5. Smoke test: health endpoints, config for the demo bot, one preview chat with the demo bot.
-6. If the smoke test fails: `wrangler rollback` for each Worker (Cloudflare keeps earlier versions, with their button and chat window). Migrations aren’t rolled back; the expand-only rule makes that safe.
+4. Learning worker, then chat API, then dashboard. The button and the chat window are files of the chat API’s Worker, so they go out together with it.
+5. Check: both addresses answer with this commit, and the chat reaches its database.
+6. When 4 or 5 fails: `wrangler rollback` for each Worker, to the versions from step 2 (`scripts/versions.sh`). A version keeps its settings, its button and its chat window. The database, the queues, the timer and the addresses stay as they are; the expand-only rule makes that safe.
+
+**The very first deploy has nothing to go back to.** Its “version before” is the empty Worker that `wrangler secret put` made. When it is red only at the check, Cloudflare is often still making the certificate for the address: run it again.
+
+**To go back by hand,** for example an hour later: Cloudflare → Workers & Pages → the Worker → Deployments → the version before → Rollback. All three, the dashboard first.
+
+### Dev moves to its new address
+
+`plugreply.bkads.in` and `chat.plugreply.bkads.in` were dev’s and go to production. An address belongs to one Worker at a time. On GitHub `wrangler deploy` never asks: **it takes an address away from another Worker**, and it takes away from a Worker each address that is no longer in its `wrangler.jsonc` (read in the code of wrangler 4.176, `publishCustomDomains`; [Cloudflare’s page](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/) describes only the first). So the steps have an order, and production can’t be deployed before step 5: `scripts/addresses.mjs` refuses.
+
+| # | Who | What | Then |
+| --- | --- | --- | --- |
+| 1 | Agent, on Balaji’s word | Merge the pull request that made production. Dev now answers at the old **and** the new addresses. Its main ones are still the old | Everything works as before. At the new address you can look and sign in, but saving something says “This request didn’t come from PlugReply” |
+| 2 | **Balaji** | Add the new addresses outside, **next to** the old ones: the list below | Nothing changes yet |
+| 3 | Agent | Check: `https://chat-dev.plugreply.bkads.in/api/v1/health` answers, and at `https://dev.plugreply.bkads.in/signin` Google works and the email form says that a link was sent | If not, repair step 2. Dev still works |
+| 4 | Agent, on Balaji’s word | A small pull request with the five lines below. Its merge moves dev | The old addresses answer nobody until production takes them |
+| 5 | **Balaji**, when that deploy is green | Supabase (dev) → Authentication → URL Configuration → **Site URL:** `https://dev.plugreply.bkads.in`. The links in the emails use it. Then the line on the hidden test page: `chat.` becomes `chat-dev.` | Some minutes without sign-in emails that work, and without the chat on the test page |
+| 6 | Agent | Check on dev: sign in by email and with Google, save something, “Try your bot”, one chat on the test page, a test payment. Then, on Balaji’s word, delete the old runs at GitHub (below) | Now production may be deployed ([production-setup.md](production-setup.md)) |
+| 7 | **Balaji**, when production has worked for a week | Take the old addresses out of dev’s settings from step 2 | |
+
+**Step 2, the outside settings of dev:**
+
+- Supabase (dev) → Authentication → URL Configuration → Redirect URLs: add `https://dev.plugreply.bkads.in/auth/callback`
+- Google → Clients → the client of dev → Authorized JavaScript origins: add `https://dev.plugreply.bkads.in`. The redirect address is Supabase’s and stays
+- Cloudflare → Turnstile → the widget for sign-in: add the hostname `dev.plugreply.bkads.in`. The widget for the chat: add `chat-dev.plugreply.bkads.in`. A widget may have 10
+- Dodo (test mode) → Developer → Webhooks → our address: change it to `https://dev.plugreply.bkads.in/api/webhooks/dodo`. Both addresses reach the same Worker, so this can change at once. Change this webhook, don’t make a new one: a new one has another secret
+- Resend: nothing. Dev goes on sending from `hello@plugreply.bkads.in`, with its own key and the name “PlugReply dev”
+
+**Step 4, the lines:** under `env.dev` in `apps/dashboard/wrangler.jsonc`, take the old address out of `routes` and set `APP_URL` to the new one. In `workers/chat-api/wrangler.jsonc` the same, with `APP_URL` and `CHAT_URL`. In `workers/learn/wrangler.jsonc`, `APP_URL`. Also the two addresses at the top of `workers/chat-api/scripts/measure.mjs`, and those in `docs/sign-in-setup.md`.
+
+**To go back:**
+
+- After step 1, 2 or 3: nothing to do. Dev never left its old address.
+- After step 4 or 5, while production isn’t there: undo the pull request of step 4 and merge that. Put the Site URL and the test page’s line back. The other settings still have both addresses.
+- After production has the addresses: don’t. Dev’s deploy would take them away from real businesses, so it refuses. Repair dev at its new address instead.
+
+**An old deploy to dev, started again,** would bring the old addresses back to dev, away from production. Two things stop that:
+
+- From production’s first green deploy on, `deploy-dev.yml` stops when dev’s settings have one of production’s addresses. That counts for each run made since step 1.
+- Older runs don’t have this check. GitHub lets you start a run again for 30 days, so in step 6 we delete them. A deleted run can’t be started. Its log is gone too. First look at the list, then delete:
+
+```sh
+old() { gh run list --workflow deploy-dev.yml --limit 500 --json databaseId,createdAt,displayTitle \
+  --jq '.[] | select(.createdAt < "<when step 1 was merged, like 2026-12-26T10:00:00Z>") | "\(.databaseId) \(.createdAt) \(.displayTitle)"'; }
+old
+old | cut -d' ' -f1 | xargs -n1 gh run delete
+```
+
+If it happened all the same, run Deploy to production again: that takes the addresses back.
 
 Commands in the root `package.json`. The ones for tests in a browser, the widget, AI evaluation and volume data come with their features:
 
@@ -240,22 +280,85 @@ Commands in the root `package.json`. The ones for tests in a browser, the widget
 
 | What | Where | Alert when |
 | --- | --- | --- |
-| Up or down | UptimeRobot on `/api/v1/health?deep=1` and the dashboard home | 2 failed checks in a row, by email |
-| Errors | Workers logs (observability on), a daily error count in the operator view | Over 20 server errors in 5 minutes |
-| Workers AI daily use | Neurons per day from the AI binding’s usage, stored daily | Over 80% of the free 10,000 |
+| Up or down | UptimeRobot on `/api/v1/health?deep=1` and on the dashboard’s front page, every 5 minutes | It’s down, by email |
+| Errors | Workers logs, kept for 7 days. Nothing counts them | You look |
+| Workers AI daily use | The morning email. From 80% of about 360 answers it says “please look” | 80% |
 | Workers requests | Cloudflare dashboard | Over 70,000 in a day |
-| Queue backlog | Jobs older than 10 minutes in `jobs` | Any, from the 5-minute cron |
+| Queue backlog | Not watched: there is no 5-minute timer. The morning email counts pages that failed | |
 | Nightly clean-up | `clean_up` and `clean_up_failed` in the learning worker’s logs | It failed two nights in a row, or there is no line |
-| Database size | `pg_database_size` stored daily | Over 400 MB of 500 |
-| Emails | Resend dashboard; `alerts` with `last_error`; `"type":"alert"` with an `error` in the learning worker’s logs (400, 401 or 403: our key or domain) | Over 80 in a day (of 100) |
+| Database size | The morning email. From 80% of 500 MB it says “please look” | 80% |
+| Backups | GitHub → Actions → Backup. GitHub emails when a nightly run fails | A red run |
+| Emails | The morning email counts those that failed or are stuck. Then: the Resend dashboard; `alerts` with `last_error`; `"type":"alert"` with an `error` in the learning worker’s logs (400, 401 or 403: our key or domain). Dev and prod share one Resend account, so also its 100 emails a day | Any |
 | Payments | The dashboard’s logs: `dodo_failed`, `dodo_message_failed` (`"code"` says why), and `dodo_message` with the result `unknown_customer` or `unknown_product` | Any |
 | Two paid plans for one account | `two_subscriptions` in the dashboard’s logs | Any |
 | Money for a deleted account | `paid_after_delete` in the dashboard’s logs | Any |
 | Signups and activation | `product_events` | Weekly look, no alert |
 
-Alerts to the operator are emails through the same `alerts` outbox, to an operator address in `settings`.
+The operator gets one email each morning, sent by the nightly run (docs/02, “Scheduled jobs”). **No email in the morning also means something: the night didn’t run,** or the email couldn’t go out.
 
-An operator view at `/app/ops`, visible only to accounts listed in the `settings` row `operator_user_ids`, shows these numbers, the newest errors, failed jobs and the DLQ size. It reads through security definer functions that check the caller is an operator.
+Not built, and not needed for a handful of businesses: a screen `/app/ops`, the table `settings`, and `pnpm ops:requeue`.
+
+## Backups
+
+Supabase’s free plan has none, so `backup.yml` makes one each night.
+
+- **What is inside:** every table in `public`, who can sign in (`auth.users` and `auth.identities`), and the list of files in Storage. The counts are taken in the same moment as the dump, and compared with it before it is locked: a backup that isn’t complete is a red run. **Not inside:** the files themselves (logos, and PDFs that wait), who is signed in right now, Supabase’s own logs, and the settings of the Supabase project (docs/production-setup.md has them).
+- **Tables come from our migrations,** not from the dump. A dump of `public` leaves out the extension `vector` and our trigger on `auth.users`, and then no new owner would get an account.
+- **Locked** with [age](https://github.com/FiloSottile/age) before it leaves the machine that made it. GitHub has only the public key, which can lock but not open. **The key that opens it is only with Balaji, in two places. If it is lost, all backups are worthless.**
+- **Kept** at GitHub for 14 days. A chat that was deleted stays in the backups for up to 14 days. A backup from before a deploy counts too.
+- **Skipped,** not red, until the variable `BACKUP_PUBLIC_KEY` exists.
+
+### Proving that they work
+
+| What | How | When |
+| --- | --- | --- |
+| The method: dump, lock, open, bring back, compare | `restore-rehearsal.yml` with `dev` or `prod`, 5 minutes. CI does the same with the made-up shops when the database changes | Before the first business, then after big changes |
+| Balaji’s own key opens a real backup, and every table is complete | “Look into a backup”, on his computer | Before the first business, then every 3 months |
+
+**Why two:** the key must never be at GitHub, so GitHub can’t open a real backup. Its rehearsal makes a key pair of its own that dies with the run. Everything else is the same: the same scripts, the same database. What it can’t show is whether Balaji still has the right key, and that is the second line. For the minutes of a run, GitHub’s machine sees the rows; it is deleted afterwards. No log ever shows a row, also not when something fails: only names of tables and counts.
+
+### Look into a backup
+
+On your computer, with Docker running. The opened backup is never written to your disk.
+
+1. GitHub → Actions → Backup → the newest green run → **Artifacts** → download. Unzip it into an empty folder, for example `~/plugreply-backup`. It has one file, `plugreply.age`.
+2. Copy your key into the same folder as `key.txt`.
+3. In the repo:
+
+```sh
+sh packages/db/scripts/in-postgres.sh ~/plugreply-backup sh /scripts/open-backup.sh plugreply.age key.txt /tmp/open
+```
+
+“The backup opens, and all … tables are complete.” Then delete the folder.
+
+### Bring a backup back
+
+For the day the database is lost. An agent helps, but only you have the key and the passwords. Practised so far only by the rehearsal, not with a real new Supabase project.
+
+1. Make a new Supabase project as in docs/production-setup.md, step 2 (settings, buckets, sign-in). On the free plan the old one must be paused or deleted first.
+2. Put production’s commit in your folder: `git switch --detach <commit>`. The last green Deploy to production has it.
+3. Put our tables into the new project. First an access token of the Supabase account that has PlugReply (Account → Access Tokens; delete it afterwards), because this computer is signed in with the account from work. Then it asks for the new database’s password:
+
+```sh
+read -rs SUPABASE_ACCESS_TOKEN && export SUPABASE_ACCESS_TOKEN   # paste the token, then Enter
+(cd packages/db && pnpm exec supabase db push --remote=<the new project's ref>)
+```
+
+4. Do steps 1 and 2 of “Look into a backup”. Then, with the host from Supabase → Connect → Session pooler:
+
+```sh
+read -rs PGPASSWORD && export PGPASSWORD   # type the password, then Enter
+export PGHOST=<the host> PGPORT=5432 PGUSER=postgres.<the new ref> PGDATABASE=postgres PGSSLMODE=require
+sh packages/db/scripts/in-postgres.sh ~/plugreply-backup sh -c \
+  'sh /scripts/open-backup.sh plugreply.age key.txt /tmp/open && sh /scripts/restore.sh /tmp/open'
+```
+
+It stops when the database isn’t empty or has other migrations, and it is all or nothing. At the end it counts everything again. Then close this terminal: it still knows the password.
+
+5. Change the four `SUPABASE_…_PROD` settings at GitHub that name the project, its password and its address, and the secret `SUPABASE_SECRET_KEY` on the three Workers. Then run Deploy to production.
+6. Owners sign in again. They have to upload their logo again, and a PDF that was still waiting too.
+
+If only the rows are lost and the project and its files are still there, ask first: then the list of files can come back too (`FILES=yes`).
 
 ## Runbooks
 
@@ -264,7 +367,7 @@ An operator view at `/app/ops`, visible only to accounts listed in the `settings
 | Workers AI daily allowance used up | Chat answers fall back to contact options automatically. If it happens twice in a week, that’s the signal to move to Workers Paid ($5 a month) |
 | Supabase paused (dev) | Restore from the Supabase dashboard; check `keepalive.yml` ran |
 | An owner’s website keeps refusing us (`refused` in `jobs.error`) | Look for `visit_refused` in the Worker’s logs. `x-request-id` and `Retry-After`: the website’s own limit. `cf-mitigated`: Cloudflare stopped us. Never try to get around it; see `plans/shopify-websites.md` |
-| Queue messages in a dead-letter queue | Open the operator view, read the error, fix, then re-queue with `pnpm ops:requeue <jobId>` |
+| Queue messages in a dead-letter queue | The learning worker reads that queue itself and writes the page down as failed. Look for `learn_dead` in its logs, fix the cause, and ask the owner to press “Try again” |
 | A business reports wrong answers | Read the chat, add an FAQ for them or fix their pages; if it’s the model, add the question to the golden set |
 | A payment didn’t change the plan | Look for `dodo_message_failed` in the dashboard’s logs, and in `webhook_events` whether the message is there. Then send it again from Dodo’s website (Developer, Webhooks): that is always safe, because we ask Dodo for the state of today. Never change `plan_id` by hand |
 | `billing_out_of_step` in the logs | Dodo and our database disagree about this subscription. Once is normal: Dodo’s message is some seconds behind. When it comes again after a few minutes, a message got lost: open the subscription at Dodo and send its newest message again (Developer, Webhooks). Never change our rows by hand |
@@ -275,7 +378,9 @@ An operator view at `/app/ops`, visible only to accounts listed in the `settings
 | `PLAN_CHANGE_PAYMENT_LINK_DISABLED` in the logs | Owners can’t move up: the switch for payment links is off at Dodo (“The dashboard before owners can pay”, step 2) |
 | Abuse on one bot | Set `bots.status = 'paused'` and email the owner. The button is gone from new page views within a minute |
 | Something is badly wrong | In Cloudflare, Workers & Pages, the chat Worker, Settings, Domains & Routes: switch off its addresses. No website shows the button then. After that, follow incident response in PlugReply security |
-| Restore a backup | Download the newest dump from R2, decrypt, restore into a new Supabase project, check it, then switch the Workers’ Supabase secrets; practise once before the paid launch |
+| The database is lost | [Bring a backup back](#bring-a-backup-back). At most a day is missing |
+| The nightly backup is red | Read its last step. Often Supabase was away: run it again by hand. If “Is it really locked?” is red, tell an agent before anything else |
+| Production shows dev’s dashboard, or the button is gone from all websites, after a deploy to dev | Run Deploy to production. It takes the addresses back |
 
 ## Free tiers and the first spends
 
@@ -286,13 +391,12 @@ Nothing here costs money until one of these happens. The numbers are in PlugRepl
 | Workers AI, requests or CPU limits hit more than twice a week (a run stopped with `exceededCpu` in the Worker’s logs), or the dashboard needs server rendering | Workers Paid | $5 a month |
 | Database over 400 MB, or real customers who need daily backups and no pausing | Supabase Pro | $25 a month |
 | Over 100 emails a day | Resend paid tier or a second free sender | Open |
-| Launching publicly | Domain | Open, yearly |
+| Launching publicly | Domain | Open, yearly. Every website then has to change our line |
 
 The rule from Balaji stands: no spending until there are paying customers. Each trigger above is raised to him with the numbers before anything is bought.
 
 ## Open and assumed
 
-- Domain not bought; all addresses assume `plugreply.com`. Resend sends only from a domain you own.
-- Email provider (Resend suggested) and whether R2 needs a card on file are to confirm.
-- UptimeRobot’s free plan wasn’t checked; any free 5-minute monitor will do.
+- Domain not bought. Resend sends only from a domain you own: today `plugreply.bkads.in`.
+- **Nobody receives emails to `hello@plugreply.bkads.in`** (looked up on 25 Dec 2026: the address has no mail server). Our pages name it until the GitHub variable `CONTACT_EMAIL` has another one (docs/production-setup.md, step 7). Emails are sent from it, so a “Reply” to one of them reaches nobody.
 - Supabase region for prod: Mumbai if offered on free, else Singapore.

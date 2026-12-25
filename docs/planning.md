@@ -241,7 +241,7 @@ The dashboard uses Supabase with the owner’s own login (the line on the right)
 | Chat API | Cloudflare Worker | Checks the bot, website and limits; searches; streams the answer |
 | Learning worker | Cloudflare Worker + Queue (check the free plan’s daily limit) | Reads sitemaps, pages and PDFs; chunks and embeds them |
 | Database | Supabase Postgres + pgvector, Auth, row-level security | All data, vector and keyword search, usage counters |
-| Files | Supabase Storage | PDFs and logos. Where backups go is decided in phase 6 |
+| Files | Supabase Storage | PDFs and logos. Backups lie at GitHub, locked |
 | AI | Workers AI: Gemma 4 26B-A4B (answers), bge-m3 (embeddings, 1,024 dims), toMarkdown | Answers, embeddings, page and PDF to text |
 | Payments | Dodo Payments checkout + webhooks | Subscriptions, invoices, GST |
 | Email | A free sending tier (open question) | Sign-in, alerts, daily summary |
@@ -309,7 +309,7 @@ Keep the model name and settings in one function (`generateAnswer`) so you can s
 - Secrets live only in Worker secrets and server code, never in the dashboard’s browser code.
 - Dodo webhooks are accepted only with a valid signature, and each event is applied once (webhook\_events table).
 - Chats older than the plan’s history limit, and everything for a deleted account, are removed by a daily scheduled job.
-- Supabase free has no backups: a free GitHub Action runs a nightly `pg_dump` to R2, and a ping every 3 days stops the project pausing.
+- Supabase free has no backups: a free GitHub Action makes one each night, locked, and keeps it at GitHub for 14 days (docs/07, “Backups”), and a ping every 3 days stops the project pausing.
 
 ### Repository layout for the agent team
 

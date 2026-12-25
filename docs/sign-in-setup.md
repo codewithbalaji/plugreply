@@ -1,6 +1,8 @@
 # Sign-in setup, click by click
 
-For the dev project, `plugreply-dev`. About 25 minutes, all free. Prod repeats it in phase 6 with its own keys and address.
+For the dev project, `plugreply-dev`. About 25 minutes, all free. Production does the same with its own keys and address: [production-setup.md](production-setup.md) says what is different.
+
+Dev is moving from `plugreply.bkads.in` to `dev.plugreply.bkads.in`. The steps below still have the old one; what to add and when is in docs/07, “Dev moves to its new address”.
 
 Never send a **secret** to anyone or paste it in chat. Copy each one straight from where it is made to where it goes. Menu names were checked in the official docs in December 2026; a button may be called slightly differently on your screen.
 

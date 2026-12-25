@@ -86,6 +86,15 @@ test.each(everyDoor)("%s: without Dodo's key it says so in plain words", async (
   );
 });
 
+test("on production, without any of Dodo's settings, nobody can buy", async () => {
+  vi.stubEnv("APP_ENV", "prod");
+  for (const name of Object.keys(process.env)) {
+    if (/^DODO_|^BILLING_ACCOUNTS$/.test(name)) vi.stubEnv(name, undefined);
+  }
+  expect(await problem(await press("checkout"))).toEqual(cantBuy);
+  expect(asked()).toEqual([]);
+});
+
 test.each(["checkout", "change"] as const)(
   "%s: only for named accounts, and not during a free offer",
   async (name) => {

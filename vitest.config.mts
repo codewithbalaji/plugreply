@@ -11,6 +11,7 @@ export default defineConfig({
       { test: { name: "db", include: ["packages/db/src/**/*.test.ts"] } },
       { test: { name: "ai", include: ["packages/ai/src/**/*.test.ts"] } },
       { test: { name: "evals", include: ["evals/*.test.ts"] } },
+      { test: { name: "scripts", include: ["scripts/*.test.mjs"] } },
       { test: { name: "ui", include: ["packages/ui/src/**/*.test.ts"] } },
       {
         oxc: { jsx: { runtime: "automatic", importSource: "preact" } },
