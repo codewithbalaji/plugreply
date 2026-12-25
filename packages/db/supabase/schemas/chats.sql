@@ -254,6 +254,7 @@ revoke all on function public.begin_message(uuid, uuid, uuid, uuid, text) from p
 -- Whether it counted for the month is what use_message left on the question. An outcome other than 'answered'
 -- gives the message back here, also one that a dead first try used: nobody pays for contact buttons. So an answer
 -- that was cut short halfway is 'answered'. No row: the chat was deleted meanwhile, or the ids don't belong together.
+-- It also writes the emails about the month's messages. Not for a try-out, which uses none.
 create or replace function public.save_answer(
   p_account_id uuid, p_bot_id uuid, p_conversation_id uuid, p_question_id bigint, p_text text, p_outcome text,
   p_source_ids uuid[] default '{}', p_model text default null, p_tokens_in integer default null,
@@ -261,11 +262,11 @@ create or replace function public.save_answer(
 returns table (saved boolean, counted boolean, sources jsonb)
 language plpgsql security definer set search_path = public as $$
 #variable_conflict use_column
-declare v_counted boolean; v_saved boolean;
+declare v_counted boolean; v_saved boolean; v_is_preview boolean;
 begin
   perform from public.accounts where id = p_account_id for no key update;
-  perform from public.conversations
-  where id = p_conversation_id and bot_id = p_bot_id and account_id = p_account_id
+  select c.is_preview into v_is_preview from public.conversations c
+  where c.id = p_conversation_id and c.bot_id = p_bot_id and c.account_id = p_account_id
   for no key update;
   if not found then
     return;
@@ -292,6 +293,9 @@ begin
     update public.conversations
     set last_message_at = now(), unanswered_count = unanswered_count + (p_outcome = 'not_found')::integer
     where id = p_conversation_id;
+  end if;
+  if not v_is_preview then
+    perform public.write_usage_alerts(p_account_id);
   end if;
 
   return query select v_saved, m.counted, public.answer_sources(p_bot_id, m.source_ids)
@@ -430,7 +434,8 @@ grant execute on function public.list_chats(uuid, text, text, timestamptz, uuid)
 
 -- Each night: deletes some old chats with their messages, and says how many. A chat is old when it was started and
 -- last used before the days of its account's plan, or after 2 days when nobody asked anything or left their details.
--- An account whose plan can't be read loses nothing. A chat that is in use now is left for the next night, and two at
+-- An account whose plan can't be read loses nothing, and one whose plan just changed only the empty ones: its owner is
+-- told first, and then has 30 days (chats_kept_until). A chat that is in use now is left for the next night, and two at
 -- the same moment take different chats. A visitor who writes in such an old chat just then waits until this step is
 -- done, and hears that the chat is gone. That is why the steps are small. Enquiries stay.
 create or replace function public.purge_expired_history(p_limit integer default 200) returns integer
@@ -443,7 +448,8 @@ begin
     join public.plans p on p.id = a.plan_id
     where p.history_days > 0 and (
       (c.started_at < now() - make_interval(days => p.history_days)
-        and c.last_message_at < now() - make_interval(days => p.history_days))
+        and c.last_message_at < now() - make_interval(days => p.history_days)
+        and (a.chats_kept_until is null or a.chats_kept_until <= now()))
       or (c.visitor_message_count = 0
         and c.started_at < now() - interval '2 days' and c.last_message_at < now() - interval '2 days'
         and not exists (select from public.leads l where l.conversation_id = c.id)))

@@ -92,15 +92,17 @@ create table public.accounts (
   plan_id text not null default 'free' references public.plans(id),
   plan_source text not null default 'default'
     check (plan_source in ('default','subscription','beta')),
-  plan_expires_at timestamptz,                 -- end of a beta offer; null = no end
-  period_anchor timestamptz not null default now(), -- free accounts: usage month starts on this day
+  plan_expires_at timestamptz,                 -- the plan becomes Free then (end_expired_plans); null = no end
+  period_anchor timestamptz not null default now(), -- the usage month starts on this day. Another plan starts a new one
   alert_settings jsonb not null
     default '{"lead":true,"handover":true,"daily_summary":false}',
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   deleted_at timestamptz,                      -- set when the owner deletes the account
   pdf_uses timestamptz[] not null default '{}', -- PDFs started or read again in the last 24 hours, see use_pdf
-  answer_uses timestamptz[] not null default '{}' -- answers saved or tried again in the last 24 hours, see use_answer
+  answer_uses timestamptz[] not null default '{}', -- answers saved or tried again in the last 24 hours, see use_answer
+  -- Until then no chat is deleted for its age. infinity: the plan changed, and the email about old chats isn't out yet
+  chats_kept_until timestamptz
 );
 
 -- The signed-in owner’s account id. Used by every RLS policy.
@@ -417,17 +419,20 @@ create table public.webhook_events (
 create table public.alerts (
   id uuid primary key default gen_random_uuid(),
   account_id uuid not null references public.accounts (id) on delete cascade,
-  bot_id uuid not null references public.bots (id) on delete cascade,
-  kind text not null check (kind in ('learn_done', 'bot_live')), -- "Your bot is ready", "Your bot is live"
-  dedupe_key text not null unique, -- learn_done:<bot>, bot_live:<bot>
+  bot_id uuid references public.bots (id) on delete cascade, -- null: it is about the account
+  kind text not null check (kind in
+    ('learn_done', 'bot_live', 'usage_80', 'usage_100', 'payment_failed', 'plan_smaller')),
+  dedupe_key text not null unique, -- learn_done:<bot>, bot_live:<bot>, usage_80:<account>:..., plan_smaller:<account>:...
   status text not null default 'pending' check (status in ('pending', 'sent', 'failed')),
   attempts integer not null default 0,
   queued_at timestamptz, -- when it was last given out for the queue, see alerts_to_queue
   try_after timestamptz not null default now(), -- a worker is sending it, or it failed and rests until then
-  fresh_until timestamptz not null default now() + interval '7 days', -- later it isn't news any more, see renew_alerts
+  -- Later it isn't news any more, see renew_alerts. infinity: it always is. -infinity: it was dropped, see drop_alerts
+  fresh_until timestamptz not null default now() + interval '7 days',
   last_error text, -- codes only: the words of an error can hold the address
   created_at timestamptz not null default now(),
-  sent_at timestamptz
+  sent_at timestamptz,
+  constraint alerts_bot check (bot_id is not null or kind not in ('learn_done', 'bot_live'))
 );
 create index alerts_pending on public.alerts (created_at) where status = 'pending';
 
@@ -444,10 +449,27 @@ create table public.product_events (
 
 The unique `dedupe_key` is what makes “no alert is sent twice” true: inserting the same alert again does nothing (`on conflict do nothing`).
 
-`alerts` and `product_events` are built with only what phase 3 needs. Later phases add their part when they need it:
+`alerts` and `product_events` are built with only what the phases so far need. Later phases add their part when they need it:
 
-- **`alerts.kind`:** `lead`, `handover`, `daily_summary`, `usage_80`, `usage_100`, `payment_failed`, `payment_method`, `account_deleted`, `operator`. Their keys: `lead:<id>`, `usage_80:<account>:<period>`, `daily:<account>:<date>`. Not every one has a bot, and an operator alert has no account.
+- **`alerts.kind`:** later also `lead`, `handover`, `daily_summary`, `payment_method`, `account_deleted`, `operator`. Their keys: `lead:<id>`, `daily:<account>:<date>`. An operator alert has no account.
+- **Emails about the account, not a bot** (phase 5): `usage_80`, `usage_100`, `payment_failed`, `plan_smaller`. They have no `bot_id`, and go out also while a bot learns or is paused. The key of the two about messages names the month's first day **and** the moment the account got its plan: a new plan can start a new month on the same day. `payment_failed` can wait in the table, but nothing writes it before plans can be bought.
 - **`product_events.name`:** the rest of the list in PlugReply product spec, “What we measure”. An event that may happen many times, like `lead_captured`, doesn’t fit the unique rule: limit the rule to the six names of now.
+
+### Changing the plan
+
+`move_plan` is the only function that writes `plan_id`. `grant_beta` (you, by hand) and `end_expired_plans` (each night, and only to Free) call it. The same plan again only gets its new source and end. Another plan does all of this in one step:
+
+- **A new month of messages at 0.** `period_anchor` is now. The month is saved as a day, and a plan often ends on the day its month began, so what was used that day is set back to 0 too.
+- **Emails that wait** about the old plan's messages or chats are dropped.
+- **Old chats stay for now**, when the new plan would delete some of them within the next 30 days. It looks 30 days ahead, and not only at today: a chat of 13 days would go one night after a move to Free, without a word to the owner. Only chats that the owner can see count.
+
+| `accounts.chats_kept_until` | Means | Becomes |
+| --- | --- | --- |
+| empty, or over | Chats go after the days of the plan | `infinity`, when the plan changes and old chats would go |
+| `infinity` | The email `plan_smaller` isn't out yet. No chat goes for its age, however long that takes | 30 days from the moment the email is sent, or refused for ever. Empty, when the email isn't needed any more: the owner deleted those chats, or the next plan keeps them |
+| a day to come | The owner was told. No chat goes for its age before it | Over. Or `infinity` again with the next change, so it never gets earlier |
+
+An email that is on its way while the plan changes again doesn't start the 30 days: they belong to the new email. Empty chats go after 2 days all the time.
 
 ## Row-level security policies
 
@@ -495,18 +517,19 @@ Write the other tables’ policies and grants in the same pattern; a table with 
 
 ## Database functions
 
-All functions below are `security definer` with a fixed `search_path` (not `chat_words`, which reads no table). After each function, write `revoke all on function public.<name>(<argument types>) from public, anon, authenticated;` so only `service_role` (Workers and server routes) can call it. Two exceptions may be called by a signed-in owner: `my_account_id`, which the policies need, and `list_chats`. Trigger functions get the `revoke` too.
+All functions below are `security definer` with a fixed `search_path` (not `chat_words`, which reads no table). After each function, write `revoke all on function public.<name>(<argument types>) from public, anon, authenticated;` so only `service_role` (Workers and server routes) can call it. Three exceptions may be called by a signed-in owner: `my_account_id`, which the policies need, `list_chats` and `my_plan`. Trigger functions get the `revoke` too.
 
 | Function | Called by | Does |
 | --- | --- | --- |
 | `resolve_bot(p_public_key)` | Chat API, session start | Returns bot id, account id, names, allowed domains, look, rules, languages, status and `show_powered_by`, or nothing if the bot, account or plan is not active. `languages` are the plan’s: `bots.languages` is `{en}` for everybody until a screen lets the owner choose |
-| `current_period_start(p_account_id)` | Usage functions | The latest monthly anniversary of `period_anchor` (UTC), for every plan. The billing webhook moves `period_anchor` when a plan starts, so yearly plans still get their messages monthly |
+| `current_period_start(p_account_id)` | Usage functions | The latest monthly anniversary of `period_anchor` (UTC), for every plan. `move_plan` moves `period_anchor` when a plan starts, so yearly plans still get their messages monthly |
+| `next_period_start(p_account_id)` | Only inside `my_plan` and `claim_alert` | The day the count starts again. For a month that began on the 31st it is the 1st after a shorter month, because `current_period_start` sees the change only then |
 | `peek_usage(p_account_id)` | `begin_message` | Returns used and limit, no change (cheap early exit) |
 | `use_message(p_account_id, p_question_id)` | Chat API, before calling the AI. Not for a try-out | Adds one message if under the limit, in one atomic step; returns allowed, used, limit. With the question’s id a question uses one only once, also when its first try died and it is sent again, and none when it has its answer already. A deleted chat: not allowed |
 | `release_message(p_account_id, p_question_id)` | Chat API, when the AI fails or doesn’t know, and `save_answer` | Gives the message back (minus one, never below zero). With the question’s id only once, and not after its answer is saved. When the month has just changed, the message comes off the new month: rare, and good for the owner, so we accept it |
 | `start_conversation(p_account_id, p_bot_id, p_visitor_id, p_page_url, p_is_preview, p_conversation_id)` | Chat API, session | A new chat. Or the one with this id and its last 30 messages, when it is of the same visitor and bot and its last message is under 24 hours old. A try-out goes on only as a try-out. Cuts what comes after `?` or `#` from the page’s address. Each message has its `outcome`, so an old fallback gets its buttons again |
 | `begin_message(p_account_id, p_bot_id, p_conversation_id, p_client_message_id, p_text)` | Chat API, right after the speed limits | Saves the question once and says what to do: see below |
-| `save_answer(p_account_id, p_bot_id, p_conversation_id, p_question_id, p_text, p_outcome, p_source_ids, p_model, p_tokens_in, p_tokens_out, p_latency_ms)` | Chat API | Saves how a question ended, once. Any outcome other than `answered` gives the question’s message back, also one that a dead first try used. So an answer that was cut short halfway is saved as `answered`, and counts. Returns saved, counted, and up to 3 sources with title and address. A second call changes nothing. No row when the chat was deleted meanwhile |
+| `save_answer(p_account_id, p_bot_id, p_conversation_id, p_question_id, p_text, p_outcome, p_source_ids, p_model, p_tokens_in, p_tokens_out, p_latency_ms)` | Chat API | Saves how a question ended, once. Any outcome other than `answered` gives the question’s message back, also one that a dead first try used. So an answer that was cut short halfway is saved as `answered`, and counts. Returns saved, counted, and up to 3 sources with title and address. A second call changes nothing. No row when the chat was deleted meanwhile. Except for a try-out it ends with `write_usage_alerts` |
 | `answer_sources(p_bot_id, p_source_ids)` | Only inside the three above | Title and address of up to 3 sources of this bot. An answer’s title is its question. A page that the owner removed is left out |
 | `match_chunks(p_bot_id, p_embedding, p_query, p_match_count, p_candidates)` | Chat API | Hybrid search inside one bot; returns chunk, source, url, heading, content, similarity, whether a keyword matched, score |
 | `replace_source_chunks(p_source_id, p_title, p_content_hash, p_embedding_model, p_chunks jsonb)` | Learning worker | Deletes and re-inserts a source’s chunks in one transaction, sets status learned. Raises `REMOVED` when the page is no longer wanted |
@@ -530,15 +553,23 @@ All functions below are `security definer` with a fixed `search_path` (not `chat
 | `mark_bot_seen(p_bot_id)` | Chat API, config request | Sets `first_seen_at` once and `last_seen_at` at most every 10 minutes. The first time writes `bot_live`, the alert and the event. When it wrote something it returns `alerts_to_queue`, else nothing |
 | `refresh_bot(p_bot_id)` | Only inside the learning functions | Makes a bot `ready` once it has learned something and no run is going. Writes the `learn_done` alert and the `learning_done` event |
 | `enqueue_alert(p_account_id, p_bot_id, p_kind)`, `add_event(p_account_id, p_bot_id, p_name)` | Only inside other functions | One row in `alerts` or `product_events`; nothing when it is there already |
+| `write_usage_alerts(p_account_id)` | Only inside `save_answer` | At 80% or more of the month’s messages the email `usage_80`, at 100% `usage_100`, each once a month. Below 80% it only reads the count. At 100% a waiting `usage_80` is dropped, because the other email says it all |
+| `usage_alert_key(p_account_id, p_kind)` | Only inside the two around it | The `dedupe_key` of this month’s email about messages |
+| `drop_alerts(p_account_id, p_kinds)` | Only inside `write_usage_alerts`, `move_plan` and `claim_alert` | Waiting emails that aren’t true any more: `failed`, with `not_needed`. One that is being sent right now may still end as sent |
 | `alerts_to_queue()` | Learning worker, and inside `mark_bot_seen` | At most 10 emails that the caller puts in the queue. Each is given out once in 10 minutes |
-| `waiting_alerts(p_alert_id)` | Only inside `alerts_to_queue` and `claim_alert` | The oldest 10 emails that may go now and aren’t in the queue, or only this one. Not when the bot isn’t `ready` (paused, or nothing learned), when a “live” bot got another website address and wasn’t seen there yet, when the account is deleted, after its week (`fresh_until`), or when 50 went in 24 hours for all accounts. This is the only place with that number |
+| `waiting_alerts(p_alert_id)` | Only inside `alerts_to_queue` and `claim_alert` | The oldest 10 emails that may go now and aren’t in the queue, or only this one. About a bot: not when it isn’t `ready` (paused, or nothing learned), or when a “live” bot got another website address and wasn’t seen there yet. About messages: only while the count still says so, in the same month and plan. About a payment: only before the plan ends. Never when the account is deleted, after its week (`fresh_until`), or when 50 went in 24 hours for all accounts. This is the only place with that number |
 | `renew_alerts()` | Trigger on `bots` | Starts the week of the bot’s waiting emails again when it becomes `ready` or its button is first seen |
-| `claim_alert(p_alert_id)` | Learning worker | Takes one email for 5 minutes, and gives the sign-in address, the business’s name, the website and the number of learned pages. When another worker has it or it rests after a failure: only the seconds until it is free. Nothing when it is sent or may not go. One claim at a time, so the 50 are never passed |
-| `finish_alert(p_alert_id, p_error, p_wait_seconds)` | Learning worker | No error: `sent`. An error with seconds: waits so long. An error alone: `failed`. The error is a code, never Resend’s words |
+| `claim_alert(p_alert_id)` | Learning worker | Takes one email for 5 minutes, and gives the sign-in address and what the email says: about a bot the business’s name, the website and the number of learned pages, else the plan’s name with the messages and the day of the new ones, the plan’s end, or the day old chats go. Drops the email about old chats when none would go. When another worker has it or it rests after a failure: only the seconds until it is free. Nothing when it is sent or may not go. One claim at a time, so the 50 are never passed |
+| `finish_alert(p_alert_id, p_error, p_wait_seconds)` | Learning worker | No error: `sent`. An error with seconds: waits so long. An error alone: `failed`. The error is a code, never Resend’s words. For `plan_smaller`, sent or failed: starts the 30 days, see “Changing the plan” |
 | `list_chats(p_bot_id, p_filter, p_search, p_before, p_before_id)` | **The owner’s browser** | The bot’s chats, newest first by `last_message_at`, up to 31: the 31st only says that there are more. Returns id, first question (200 letters), `last_message_at`, `unanswered_count`, `has_lead`. Filters: `all`, `lead`, `unanswered`. Leaves out try-outs, and chats without a question or an enquiry. `p_before` and `p_before_id` are the last chat seen. `NOT_FOUND` for a bot that isn’t the owner’s. More about it below |
 | `chat_words(p_text)` | Only inside `list_chats`, and the index `messages_words` | The words of a message for the search |
 | `save_lead(p_account_id, p_bot_id, p_conversation_id, p_name, p_phone, p_email, p_consent_text)` | Chat API | One enquiry per chat, with the sentence the visitor agreed to and the time. Sent again, the new one takes the place of the old. Moves the chat’s `last_message_at`. `NOT_FOUND` when the ids don’t belong together, for a try-out, and when the chat or account was deleted. `BOT_NOT_FOUND` when the bot is paused. `TOO_SOON` after 5 times in one chat, or 100 new ones for the bot in 24 hours. `limits.ts` has the same two numbers, and a test compares them |
-| `purge_expired_history(p_limit)` | Nightly clean-up | Deletes up to 200 chats, messages included, and gives their number. A chat goes when it was started and last used before the plan’s `history_days`, or after 2 days when it has no question and no enquiry. Skips a chat that is in use at that moment. An account without a readable plan loses nothing |
+| `purge_expired_history(p_limit)` | Nightly clean-up | Deletes up to 200 chats, messages included, and gives their number. A chat goes when it was started and last used before the plan’s `history_days`, or after 2 days when it has no question and no enquiry. Skips a chat that is in use at that moment. An account without a readable plan loses nothing. Until `chats_kept_until` only the empty ones go |
+| `move_plan(p_account_id, p_plan_id, p_source, p_expires_at)` | Only inside `grant_beta` and `end_expired_plans` | Changes the plan, see “Changing the plan”. `NOT_FOUND` for an unknown account |
+| `loses_chats(p_account_id, p_at)` | Only inside `move_plan`, `claim_alert` and `my_plan` | Whether the account has chats, visible to the owner, that its plan would have deleted by then |
+| `grant_beta(p_account, p_plan, p_until)` | You, by SQL | See “Operator tools” |
+| `end_expired_plans()` | Nightly, before the clean-up | Accounts whose `plan_expires_at` is over go to Free. Returns `ended`, how many, and `overdue`, always 0 until plans can be bought. Twice at once is safe |
+| `my_plan()` | **The owner’s browser** | One row: plan, messages used and left, the day of the new ones, the day old chats go (only when there are such chats and the email is out), and the end of a beta. The account comes from `auth.uid()`. `packages/shared/src/schemas/plan.ts` says what each column means |
 | `list_expired_files(p_limit)`, `forget_expired_files(p_file_keys)` | Nightly clean-up | Up to 100 keys in `removed_files` older than 3 hours, of all accounts, and taking them off when the files are really gone |
 | `purge_deleted_accounts()` | Daily cleanup | Deletes the sign-in user of accounts with `deleted_at` older than 7 days (assumption; must be within 30). Everything else goes with it. Deleting only the `accounts` row would leave the owner’s email behind |
 
@@ -550,7 +581,7 @@ The rule that server code touches data only through functions means each phase a
 | 3 | `start_conversation`, `begin_message`, `save_answer`, `answer_sources`, and with the emails `enqueue_alert`, `add_event`, `alerts_to_queue`, `waiting_alerts`, `claim_alert`, `finish_alert`, `renew_alerts` |
 | 4 | `list_chats`, `chat_words`, `save_lead`, `purge_expired_history`, `list_expired_files`, `forget_expired_files` |
 | Before the first real shop | `request_account_deletion`, `purge_deleted_accounts`, `delete_bot` (returns the file keys to remove; deleting a bot deletes its runs, so it must not give the account 10 new ones), with their screens |
-| 5 | `apply_billing_event` (one transaction per webhook), `end_expired_plans` |
+| 5 | `move_plan`, `loses_chats`, `grant_beta`, `end_expired_plans`, `my_plan`, `next_period_start`, `write_usage_alerts`, `usage_alert_key`, `drop_alerts`. Then with buying: `apply_billing_event` (one transaction per webhook) |
 | 6 | `db_ping` for the deep health check |
 | 7 | `save_handover` |
 
@@ -690,14 +721,14 @@ Rough estimate, to check against real data in the beta: a 400-token chunk is abo
 
 | Data | Kept for | Removed by |
 | --- | --- | --- |
-| Conversations and messages | Plan’s `history_days` (14, 90 or 365) after the last use. The owner can delete one earlier. Without a question and an enquiry: 2 days | `purge_expired_history()`, nightly, at most 4,000 |
+| Conversations and messages | Plan’s `history_days` (14, 90 or 365) after the last use. The owner can delete one earlier. Without a question and an enquiry: 2 days. After a change of plan: at least 30 days more, from the email about it | `purge_expired_history()`, nightly, at most 4,000 |
 | Names of removed files | Until the file is gone, at least 3 hours | Server route, and the nightly clean-up |
 | Leads | Until the owner deletes them or the account | Owner, or account purge |
 | Handovers | Same as conversations | Daily cleanup |
 | Sources, chunks, PDFs | Until the owner removes them or the bot | Owner. A PDF’s file goes as soon as its text is saved, see `removed_files` |
 | The owner’s yes for a website, after the account is deleted | 12 months: only the website’s address, the date and an account number, without name or email | Not built: it comes with deleting an account. Check the length with someone who knows the law |
 | Jobs | 30 days | Daily cleanup |
-| Alerts | 30 days after sending. `learn_done` and `bot_live` stay as long as the bot: the row is what stops a second email | Daily cleanup |
+| Alerts | 30 days after sending. `learn_done` and `bot_live` stay as long as the bot, `usage_80` and `usage_100` until their month is over: the row is what stops a second email | Daily cleanup |
 | Webhook events | 90 days | Daily cleanup |
 | Product events | 1 year | Daily cleanup |
 | A deleted account | 7 days grace, then everything (assumption; the promise is within 30 days) | `purge_deleted_accounts()`, after deleting the folder `pdf/<account>/` |
@@ -712,7 +743,7 @@ Old chats are deleted, not archived to R2, at launch. That keeps the privacy sto
 packages/db/supabase/
   schemas/       the database as it is now: read and change this
     extensions.sql  accounts.sql  bots.sql  knowledge.sql  outbox.sql
-    chats.sql  usage.sql  billing.sql  operator.sql
+    chats.sql  usage.sql  plans.sql  billing.sql  operator.sql
   migrations/    the steps that got it there, generated, never edited after they run
   tests/database/  pgTAP tests
   seed.sql       made-up businesses for local use only
@@ -742,8 +773,9 @@ Each migration is written in the phase that first needs it:
 | 7 | `leads` | Leads, the search in chats, and the clean-up of chats and files | 4 |
 | | | Handovers in phase 7. `settings` when it is needed: Cloudflare’s own switch is enough for now | 7 |
 | 8 | `cleanup` | `purge_deleted_accounts` and the other purge functions | With deleting an account |
-| 9 | `billing` | Subscriptions, webhook events | 5 |
-| 10 | `operator` | `grant_beta` | 6 |
+| 9 | `plans` | `move_plan` and the functions around it, `chats_kept_until`, the emails about messages and plans | 5 |
+| 10 | `billing` | Subscriptions, webhook events | 5 |
+| 11 | `operator` | `settings` | 6 |
 
 After each migration, run `supabase gen types typescript --local > packages/db/src/database.types.ts` and commit the result. The RLS tests in the Testing doc run against these migrations in CI.
 
@@ -753,7 +785,7 @@ After each migration, run `supabase gen types typescript --local > packages/db/s
 
 ## Operator tools
 
-Two small pieces for you as the operator: `settings` isn’t built yet, `grant_beta` comes with `operator`. Neither has an endpoint; run them from the Supabase SQL editor.
+Two small pieces for you as the operator: `grant_beta` is there, `settings` isn’t built yet. Neither has an endpoint; run them from the Supabase SQL editor.
 
 ```sql
 -- Settings for the operator. There is no switch for all chats here: docs/07, Runbooks.
@@ -766,15 +798,16 @@ alter table public.settings enable row level security; -- no policies: service r
 insert into public.settings values
   ('operator_user_ids', '[]'::jsonb, now()),   -- auth user ids allowed to open /app/ops
   ('operator_email', '""'::jsonb, now());      -- where operator alerts go
-
--- Give a beta business a paid plan until a date.
-create function public.grant_beta(p_account uuid, p_plan text, p_until timestamptz)
-returns void language sql security definer set search_path = public as $$
-  update public.accounts
-     set plan_id = p_plan, plan_source = 'beta', plan_expires_at = p_until, updated_at = now()
-   where id = p_account and plan_source <> 'subscription';
-$$;
-revoke all on function public.grant_beta(uuid, text, timestamptz) from public, anon, authenticated;
 ```
 
-The 5-minute cron moves beta accounts back to Free when `plan_expires_at` passes.
+Give a beta business a paid plan until a date, or without an end with `null`:
+
+```sql
+select public.grant_beta(
+  (select a.id from public.accounts a join auth.users u on u.id = a.owner_user_id where u.email = '<the owner>'),
+  'growth', '2027-05-01');
+```
+
+Again with another date changes only the end. It says `HAS_SUBSCRIPTION` for a business that pays, `IN_THE_PAST` for a date that is over, and `NOT_FOUND` for an unknown account. To end an offer, give it a date a few minutes from now.
+
+The timer at night (3:00) moves accounts to Free when their `plan_expires_at` is over.

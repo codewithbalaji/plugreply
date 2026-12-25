@@ -166,6 +166,40 @@ await withAccount(async (account) => {
   check("and only the old ones", { [left]: 1 }, { [visitors]: 1 });
 });
 
+await withAccount(async (account) => {
+  await sql(
+    `select count(b.state) from public.conversations c,
+       public.begin_message(c.account_id, c.bot_id, c.id, gen_random_uuid(), 'Hi') b where c.account_id = '${account}'`,
+    `insert into public.usage (account_id, period_start, messages_used)
+     select a.id, public.current_period_start(a.id), p.messages_per_month
+     from public.accounts a join public.plans p on p.id = a.plan_id where a.id = '${account}'`,
+  );
+  const saved = await atOnce(
+    (
+      n,
+    ) => `select s.saved from public.conversations c join public.messages m on m.conversation_id = c.id,
+       public.save_answer(c.account_id, c.bot_id, c.id, m.id, 'Hello', 'answered') s
+     where c.account_id = '${account}' and c.visitor_id = '${n}'`,
+  );
+  check("many answers when all messages are used", saved, { t: visitors });
+  const emails = await sql(
+    `select string_agg(kind || ' ' || status, ', ' order by kind) from public.alerts where account_id = '${account}'`,
+  );
+  check("write each email once", { [emails]: 1 }, { "usage_100 pending, usage_80 failed": 1 });
+
+  await sql(
+    `select public.grant_beta('${account}', 'growth', now() + interval '1 day')`,
+    `update public.accounts set plan_expires_at = now() where id = '${account}'`,
+  );
+  const ended = await atOnce(() => "select ended from public.end_expired_plans()");
+  check("a plan that is over ends once", ended, { 1: 1, 0: visitors - 1 });
+  const smaller = await sql(
+    `select a.plan_id || ' ' || count(l.id) from public.accounts a
+     left join public.alerts l on l.account_id = a.id and l.kind = 'plan_smaller' where a.id = '${account}' group by a.id`,
+  );
+  check("with one email about old chats", { [smaller]: 1 }, { "free 1": 1 });
+});
+
 /**
  * 25 chats of yesterday, each with a question that got no answer. In the same moment the owner deletes each one, and
  * its visitor does something in it. Either the owner is first, and the visitor hears that the chat is gone. Or the

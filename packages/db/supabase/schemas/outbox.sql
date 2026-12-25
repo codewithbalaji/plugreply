@@ -4,17 +4,21 @@
 create table public.alerts (
   id uuid primary key default gen_random_uuid(),
   account_id uuid not null references public.accounts (id) on delete cascade,
-  bot_id uuid not null references public.bots (id) on delete cascade,
-  kind text not null check (kind in ('learn_done', 'bot_live')), -- "Your bot is ready", "Your bot is live"
-  dedupe_key text not null unique, -- learn_done:<bot>, bot_live:<bot>
+  bot_id uuid references public.bots (id) on delete cascade, -- null: it is about the account
+  -- "Your bot is ready", "Your bot is live", 80% and all of the month's messages, a payment, old chats that will go
+  kind text not null check (kind in
+    ('learn_done', 'bot_live', 'usage_80', 'usage_100', 'payment_failed', 'plan_smaller')),
+  dedupe_key text not null unique, -- learn_done:<bot>, bot_live:<bot>, usage_80:<account>:..., plan_smaller:<account>:...
   status text not null default 'pending' check (status in ('pending', 'sent', 'failed')),
   attempts integer not null default 0,
   queued_at timestamptz, -- when it was last given out for the queue, see alerts_to_queue
   try_after timestamptz not null default now(), -- a worker is sending it, or it failed and rests until then
-  fresh_until timestamptz not null default now() + interval '7 days', -- later it isn't news any more, see renew_alerts
+  -- Later it isn't news any more, see renew_alerts. infinity: it always is. -infinity: it was dropped, see drop_alerts
+  fresh_until timestamptz not null default now() + interval '7 days',
   last_error text, -- codes only: the words of an error can hold the address
   created_at timestamptz not null default now(),
-  sent_at timestamptz
+  sent_at timestamptz,
+  constraint alerts_bot check (bot_id is not null or kind not in ('learn_done', 'bot_live'))
 );
 create index alerts_pending on public.alerts (created_at) where status = 'pending';
 
@@ -65,20 +69,74 @@ create trigger renew_alerts after update on public.bots
   when ((new.status = 'ready' and old.status <> 'ready') or (new.first_seen_at is not null and old.first_seen_at is null))
   execute function public.renew_alerts();
 
+-- One month of messages: the day it began, and the moment the account got its plan. A new plan starts a new month, and
+-- that can be on the same day.
+create or replace function public.usage_alert_key(p_account_id uuid, p_kind text) returns text
+language sql stable security definer set search_path = '' as $$
+  select concat_ws(':', p_kind, a.id, to_char(public.current_period_start(a.id), 'YYYY-MM-DD'),
+    extract(epoch from a.period_anchor))
+  from public.accounts a where a.id = p_account_id
+$$;
+revoke all on function public.usage_alert_key(uuid, text) from public, anon, authenticated;
+
+-- These waiting emails of an account aren't true any more, and never go. One that is being sent at this moment may
+-- still end as sent, because the 50 of a day count it.
+create or replace function public.drop_alerts(p_account_id uuid, p_kinds text[]) returns void
+language sql security definer set search_path = '' as $$
+  update public.alerts
+  set fresh_until = '-infinity',
+    status = case when last_error is null and try_after > now() then 'pending' else 'failed' end,
+    last_error = case when last_error is null and try_after > now() then null else 'not_needed' end
+  where account_id = p_account_id and kind = any (p_kinds) and status = 'pending' and fresh_until > '-infinity'
+$$;
+revoke all on function public.drop_alerts(uuid, text[]) from public, anon, authenticated;
+
+-- Writes the emails "80% used" and "All used", each once for a month of messages. Every saved answer calls it, so an
+-- answer that broke off can't make us miss one. Mostly it only reads the count. When all are used, that email says it
+-- all, so the one about 80% is dropped. It is written all the same: then it can't come later, when a message was given
+-- back.
+create or replace function public.write_usage_alerts(p_account_id uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+declare v_used integer; v_limit integer;
+begin
+  select u.used, u.msg_limit into v_used, v_limit from public.peek_usage(p_account_id) u;
+  if v_used is null or v_used < v_limit * 0.8 then
+    return;
+  end if;
+  insert into public.alerts (account_id, kind, dedupe_key)
+  select p_account_id, k.kind, public.usage_alert_key(p_account_id, k.kind)
+  from unnest(case when v_used < v_limit then array['usage_80'] else array['usage_80', 'usage_100'] end) as k (kind)
+  on conflict do nothing;
+  if v_used >= v_limit then
+    perform public.drop_alerts(p_account_id, array['usage_80']);
+  end if;
+end $$;
+revoke all on function public.write_usage_alerts(uuid) from public, anon, authenticated;
+
 -- The oldest 10 emails that may go now and aren't in the queue, or only this one, in the queue or not.
--- An email that isn't true at the moment waits: the bot is paused, hasn't learned anything yet, or got another
--- website address. So do all of them once 50 went in 24 hours, or are being sent now: sign-in emails share the
+-- An email that isn't true at the moment waits. About a bot: it is paused, hasn't learned anything yet, or got another
+-- website address. About messages: some were given back, or a new month began. About old chats: claim_alert looks.
+-- So do all of them once 50 went in 24 hours, or are being sent now: sign-in emails share the
 -- 100 a day of Resend's free plan, and nobody gets in without one.
 create or replace function public.waiting_alerts(p_alert_id uuid) returns setof uuid
 language sql stable security definer set search_path = public as $$
   select a.id from public.alerts a
-  join public.bots b on b.id = a.bot_id
   join public.accounts c on c.id = a.account_id
+  left join public.bots b on b.id = a.bot_id
   where a.status = 'pending' and a.try_after <= now() and a.fresh_until > now()
     and case when p_alert_id is null then a.queued_at is null or a.queued_at <= now() - interval '10 minutes'
       else a.id = p_alert_id end
-    and c.deleted_at is null and b.status = 'ready'
-    and (a.kind <> 'bot_live' or b.first_seen_at is not null)
+    and c.deleted_at is null
+    and case a.kind
+      when 'learn_done' then b.status = 'ready'
+      when 'bot_live' then b.status = 'ready' and b.first_seen_at is not null
+      when 'plan_smaller' then true
+      when 'payment_failed' then c.plan_source = 'subscription' and c.plan_expires_at > now()
+      else a.dedupe_key = public.usage_alert_key(a.account_id, a.kind) and exists (
+        select from public.peek_usage(a.account_id) u
+        where case a.kind when 'usage_80' then u.used >= u.msg_limit * 0.8 and u.used < u.msg_limit
+          else u.used >= u.msg_limit end)
+    end
     and (
       select count(*) from public.alerts other
       where other.sent_at > now() - interval '24 hours'
@@ -105,14 +163,28 @@ revoke all on function public.alerts_to_queue() from public, anon, authenticated
 
 -- Takes one email to send it, for 5 minutes. When another worker has it, or it rests after a failure: only the
 -- seconds until it is free. Nothing when it is sent, refused, or may not go now.
+-- The email about old chats is dropped when the plan wouldn't delete any after all, because the owner deleted them.
+-- Then nothing has to wait for it any more.
 create or replace function public.claim_alert(p_alert_id uuid)
 returns table (kind text, attempts integer, email text, store_name text, website_url text, pages integer,
-               wait_seconds integer)
+               wait_seconds integer, used integer, msg_limit integer, plan_name text, resets_on date,
+               ends_at timestamptz, chats_go_on date)
 language plpgsql security definer set search_path = public as $$
 #variable_conflict use_column
+declare v_account uuid;
 begin
+  select a.account_id into v_account from public.alerts a where a.id = p_alert_id and a.kind = 'plan_smaller';
+  if v_account is not null then
+    perform from public.accounts where id = v_account for no key update; -- before anything else, as everywhere
+  end if;
   -- One at a time, so that two can't both be the 50th of the day.
   perform pg_advisory_xact_lock(hashtext('claim_alert'));
+  if v_account is not null and exists (select from public.waiting_alerts(p_alert_id))
+    and not public.loses_chats(v_account, now() + interval '30 days') then
+    perform public.drop_alerts(v_account, array['plan_smaller']);
+    update public.accounts set chats_kept_until = null where id = v_account and chats_kept_until = 'infinity';
+    return;
+  end if;
   -- last_error is empty while it is being sent: that is how waiting_alerts counts it.
   update public.alerts set attempts = attempts + 1, last_error = null, try_after = now() + interval '5 minutes'
   where id = p_alert_id and id in (select public.waiting_alerts(p_alert_id))
@@ -120,31 +192,53 @@ begin
   if not found then
     return query
     select null::text, null::integer, null::text, null::text, null::text, null::integer,
-      ceil(extract(epoch from a.try_after - now()))::integer
+      ceil(extract(epoch from a.try_after - now()))::integer,
+      null::integer, null::integer, null::text, null::date, null::timestamptz, null::date
     from public.alerts a where a.id = p_alert_id and a.status = 'pending' and a.try_after > now();
     return;
   end if;
   return query
   select a.kind, a.attempts, u.email::text, b.store_name, b.website_url,
-    (select count(*)::integer from public.sources s
-     where s.bot_id = b.id and s.type = 'page' and s.status = 'learned'),
-    null::integer
+    case when b.id is not null then (
+      select count(*)::integer from public.sources s
+      where s.bot_id = b.id and s.type = 'page' and s.status = 'learned') end,
+    null::integer,
+    n.used, n.msg_limit,
+    case when b.id is null then p.name end,
+    case when n.used is not null then public.next_period_start(c.id) end,
+    case when a.kind = 'payment_failed' then c.plan_expires_at end,
+    case when a.kind = 'plan_smaller' then ((now() + interval '30 days') at time zone 'utc')::date end
   from public.alerts a
-  join public.bots b on b.id = a.bot_id
   join public.accounts c on c.id = a.account_id
+  join public.plans p on p.id = c.plan_id
   join auth.users u on u.id = c.owner_user_id
+  left join public.bots b on b.id = a.bot_id
+  left join lateral public.peek_usage(c.id) n on a.kind in ('usage_80', 'usage_100')
   where a.id = p_alert_id;
 end $$;
 revoke all on function public.claim_alert(uuid) from public, anon, authenticated;
 
 -- How sending ended. No error: sent. An error with seconds: try again after them. An error alone: never again.
+-- The 30 days of old chats start when their email is sent, or refused for ever: then we can't reach the owner, and the
+-- banner says it. Not when the plan changed again meanwhile: then another email is on its way.
 create or replace function public.finish_alert(p_alert_id uuid, p_error text, p_wait_seconds integer) returns void
-language sql security definer set search_path = public as $$
+language plpgsql security definer set search_path = public as $$
+declare v_account uuid;
+begin
+  select a.account_id into v_account from public.alerts a where a.id = p_alert_id and a.kind = 'plan_smaller';
+  if v_account is not null then
+    perform from public.accounts where id = v_account for no key update; -- before anything else, as everywhere
+  end if;
   update public.alerts
   set status = case when p_error is null then 'sent' when p_wait_seconds is null then 'failed' else 'pending' end,
     last_error = p_error,
     sent_at = case when p_error is null then now() end,
     try_after = now() + make_interval(secs => coalesce(p_wait_seconds, 0))
-  where id = p_alert_id and status = 'pending'
-$$;
+  where id = p_alert_id and status = 'pending';
+  if found and v_account is not null and (p_error is null or p_wait_seconds is null) then
+    update public.accounts set chats_kept_until = now() + interval '30 days'
+    where id = v_account and chats_kept_until = 'infinity'
+      and exists (select from public.alerts where id = p_alert_id and fresh_until = 'infinity');
+  end if;
+end $$;
 revoke all on function public.finish_alert(uuid, text, integer) from public, anon, authenticated;

@@ -26,8 +26,8 @@ pnpm db:reset | pnpm db:types | pnpm build:widget | pnpm evals
    database functions, with bot_id/account_id from the session token or
    the signed-in user, never from the request body.
 3. Vector search always filters by bot_id inside the query.
-4. The plan changes only from Dodo webhooks or grant_beta. Never from the
-   browser or the checkout return page.
+4. The plan changes only from Dodo webhooks or grant_beta; the night may only
+   end one whose time is over. Never from the browser or the return page.
 5. Order of the message path is fixed: rate limit -> peek_usage -> search
    -> not found? fallback (not counted) -> use_message -> AI ->
    release_message on failure. Read docs/04-api.md before changing it.
