@@ -1,6 +1,6 @@
 # Phase 4, first piece: the look
 
-Status: **approved by Balaji on 24 Dec 2026, with the four designs and all eight suggestions** · Written 24 Dec 2026 · **All five pull requests are merged and on dev since 24 Dec 2026** (#35 window, #36 Look screen, #37 four designs, #38 setup step, #39 logo). All seven goals below are proved. Balaji hasn't closed the phase yet
+Status: **approved by Balaji on 24 Dec 2026, with the four designs and all eight suggestions** · Written 24 Dec 2026 · **All five pull requests are merged and on dev since 24 Dec 2026** (#35 window, #36 Look screen, #37 four designs, #38 setup step, #39 logo), and the last test came with #43. All seven goals below are ticked; what isn't known stands in their notes. **Closed by Balaji on 25 Dec 2026**
 
 **Goal:** the chat window looks like our design, and every owner picks one of four designs and gives it their own colour, name, words and logo.
 
@@ -12,7 +12,7 @@ Status: **approved by Balaji on 24 Dec 2026, with the four designs and all eight
 - [x] After Save, the website shows it within 60 seconds. **`workers/chat-api/test/config.test.ts`, with a set clock. Balaji saw his saved look on his website; nobody timed it there**
 - [x] Any colour can be read: the text on it is white or dark by itself, in each design, light and dark. **`apps/widget/color.test.ts`, with about 4,000 colours**
 - [x] A new owner sees "Make it yours" as step 2 of setup, with everything already filled in. **`e2e/website.spec.ts`**
-- [x] An owner puts in their logo from a phone, and visitors see it. **`e2e/look.spec.ts`, in phone size. On 24 Dec Balaji saved his logo on dev, with the real store, and a visitor gets it: a PNG of 128 x 128, 12 KB**
+- [x] An owner puts in their logo from a phone, and visitors see it. **`e2e/look.spec.ts`, in phone size. On 24 Dec Balaji saved his logo on dev, with the real store, and a visitor gets it: a PNG of 128 x 128, 12 KB. He didn't say whether he did it from a phone**
 
 ### What is still open
 

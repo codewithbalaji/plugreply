@@ -1,6 +1,6 @@
 # Phase 4, the rest: chats, enquiries and the nightly clean-up
 
-Status: **approved by Balaji on 24 Dec 2026, with all seven suggestions** · Written 24 Dec 2026 · Comes after [the look](phase-4-look.md) · **All six parts are merged and on dev since 24 Dec 2026** (parts 1 to 5 together in #41, the form in #42). Eight of the nine goals below are proved. Balaji hasn't closed the phase yet
+Status: **approved by Balaji on 24 Dec 2026, with all seven suggestions** · Written 24 Dec 2026 · Comes after [the look](phase-4-look.md) · **All six parts are merged and on dev since 24 Dec 2026** (parts 1 to 5 together in #41, the form in #42); the last loose ends followed on 25 Dec in #43. Eight of the nine goals below are ticked; what isn't known stands in their notes. **Closed by Balaji on 25 Dec 2026, with one open point:** nobody has yet read the log line of the clean-up's first night
 
 **Goal:** the owner reads every chat, gets the names and numbers of visitors who want to be contacted, and old chats delete themselves every night.
 
@@ -11,9 +11,9 @@ Status: **approved by Balaji on 24 Dec 2026, with all seven suggestions** · Wri
 - [x] Search and filters answer within 1 second with 10,000 chats. **`leads.test.sql`, in the database on GitHub's computer with 60,000 messages, run 51559873713. Not measured on dev**
 - [x] A visitor leaves a name and a phone or email. The owner sees it in Enquiries, with a link to its chat. **`e2e/enquiry.spec.ts`, computer and phone size, run 51562048584**
 - [x] A wrong Indian phone number is refused before it is saved. **In the form, at our server and in the table: `e2e/enquiry.spec.ts`, `workers/chat-api/test/leads.test.ts`, `leads.test.sql`**
-- [x] The downloaded file opens rightly in Excel and Google Sheets, with Hindi and Tamil names. **Balaji opened it on 24 Dec. `leads/file.test.ts` checks every byte, and LibreOffice opened 20 nasty names without running one**
+- [x] The downloaded file opens rightly in Excel and Google Sheets, with Hindi and Tamil names. **Balaji opened it on 24 Dec. He didn't say in which program, nor whether a Hindi or Tamil name was in it. `leads/file.test.ts` checks every byte, and LibreOffice opened 20 nasty names without running one**
 - [x] The sentence the visitor agreed to is saved with the time. **`leads.test.sql` and `workers/chat-api/test/leads.test.ts`**
-- [ ] Chats older than the plan's days (Free 14, Starter 90, Growth 365) are gone the next morning. Enquiries stay. **The deleting is proved in `leads.test.sql`, one day before and after each plan's days, and the deploy of #42 set the timer on dev. It first runs on 25 Dec, 3:00 in India, so nobody has seen it work there**
+- [ ] Chats older than the plan's days (Free 14, Starter 90, Growth 365) are gone the next morning. Enquiries stay. **The deleting is proved in `leads.test.sql`, one day before and after each plan's days, and the deploy of #42 set the timer on dev. Its first run was due on 25 Dec, 3:00 in India; nobody has read its log line yet**
 - [x] One owner never sees another owner's chats or enquiries. **`chats.test.sql` and `leads.test.sql`, two businesses**
 
 ### What is still open
@@ -22,7 +22,7 @@ Status: **approved by Balaji on 24 Dec 2026, with all seven suggestions** · Wri
 | --- | --- |
 | Read the log line of the clean-up on 25 Dec. Chats without a question go after 2 days, so it may delete the first ones on 26 or 27 Dec, and real chats around 7 Jan 2027 | An agent reads it, or Balaji in Cloudflare (docs/07) |
 | The form at the start and after 3 messages: light tests only, never in a real browser. "When it can't answer" is in one, and `e2e/look.spec.ts` now shows that form in all four designs, on a small screen | Balaji on his phone, or an agent |
-| Deleting a bot or an account, the two questions about the law, and whether owners get an email about an enquiry | On the list below |
+| The file in both Excel and Google Sheets with a Hindi and a Tamil name, deleting a bot or an account, the two questions about the law, and whether owners get an email about an enquiry | On the list below |
 
 What must be done before real visitors is in [Before the first real shop](../docs/build-plan.md#before-the-first-real-shop).
 
