@@ -186,6 +186,33 @@ export class UnreadableReply extends Error {
   code = "UNREADABLE_REPLY"; // for the log
 }
 
+// Letters in a ring or a box, the ones for the blind, the letters of flags, and a set that no screen shows. For
+// numberSentences they are signs, so the AI wouldn't get a sentence of them, but a chatbot can read it.
+const letterSigns = /[\u249c-\u24e9\u2800-\u28ff\u{1f110}-\u{1f1ff}\u{e0000}-\u{e007f}]/u;
+/** No real sentence is longer. At most one part, or a page without a full stop could use up the day's AI. */
+const maxSentenceLetters = 2 * maxPartTokens;
+
+/** Without what the AI wouldn't get to see: sentences of letter signs, and the rest of an endless one. */
+function withoutUnseen(text: string): { text: string; isCut: boolean } {
+  let isCut = false;
+  if (text.length <= maxSentenceLetters && !letterSigns.test(text)) return { text, isCut };
+  const lines = text.split("\n").map((line) => {
+    if (line.length <= maxSentenceLetters && !letterSigns.test(line)) return line;
+    const parts = cutLine(line).map((part) => {
+      if (!/[\p{L}\p{N}]/u.test(part)) return letterSigns.test(part) ? "" : part;
+      if (part.length <= maxSentenceLetters) return part;
+      isCut = true;
+      // After a word: half a price would be a false one.
+      return part.slice(0, part.lastIndexOf(" ", maxSentenceLetters) + 1);
+    });
+    return parts.join("");
+  });
+  return { text: lines.join("\n"), isCut };
+}
+
+/** The same words are the same note, in the page's title and in the heading below it. */
+const wordsOf = (sentence: string) => sentence.replace(/^#{1,6}\s+/, "").trim();
+
 /** Enough for the 100 pieces we keep of one page (workers/learn), about 50,000 tokens. */
 const maxParts = 12;
 /** What the owner sees of the notes on one page. The database refuses more than 5. */
@@ -204,7 +231,7 @@ const shortNote = (note: string) =>
  * checked is cut off, never passed on.
  */
 export async function leaveOutNotes<Texts extends string[]>(
-  texts: readonly [...Texts],
+  given: readonly [...Texts],
   ask: (messages: PromptMessage[]) => Promise<string>,
 ): Promise<{
   texts: { [K in keyof Texts]: string };
@@ -214,6 +241,8 @@ export async function leaveOutNotes<Texts extends string[]>(
   notes: string[];
   isCut: boolean;
 }> {
+  const seen = given.map(withoutUnseen);
+  const texts = seen.map(({ text }) => text);
   const sentences = numberSentences(texts.join("\n"));
   const parts = pageParts(sentences);
   const checked = parts.slice(0, maxParts);
@@ -223,24 +252,24 @@ export async function leaveOutNotes<Texts extends string[]>(
     if (!numbers) throw new UnreadableReply("The page check didn't get numbers");
     for (const number of numbers) found.add(number);
   }
-  const isCut = parts.length > maxParts;
-  const last = isCut ? (checked.at(-1)?.at(-1)?.number ?? 0) : Number.POSITIVE_INFINITY;
+  const isTooLong = parts.length > maxParts;
+  const last = isTooLong ? (checked.at(-1)?.at(-1)?.number ?? 0) : Number.POSITIVE_INFINITY;
 
   // A note that stands on the page twice, as in its title and its heading, goes twice.
   const words = new Set<string>();
-  for (const { number, text } of sentences) if (found.has(number ?? 0)) words.add(text.trim());
+  for (const { number, text } of sentences) if (found.has(number ?? 0)) words.add(wordsOf(text));
   const out = new Set<number>();
-  const leftOut = new Set<string>();
+  const leftOut = new Map<string, string>();
   const notes: string[] = [];
   let before = 0;
   for (const { number, text } of sentences) {
     if (number === undefined) continue;
     const sentence = text.trim();
     if (number > last) out.add(number);
-    else if (words.has(sentence)) {
+    else if (words.has(wordsOf(text))) {
       out.add(number);
-      if (leftOut.has(sentence)) continue;
-      leftOut.add(sentence);
+      if (leftOut.has(wordsOf(text))) continue;
+      leftOut.set(wordsOf(text), sentence);
       if (before === number - 1 && notes.length > 0) notes.push(`${notes.pop()} ${sentence}`);
       else notes.push(sentence);
       before = number;
@@ -261,8 +290,8 @@ export async function leaveOutNotes<Texts extends string[]>(
   });
   return {
     texts: kept as { [K in keyof Texts]: string },
-    leftOut: [...leftOut],
+    leftOut: [...leftOut.values()],
     notes: notes.slice(0, maxNotes).map(shortNote),
-    isCut,
+    isCut: isTooLong || seen.some((text) => text.isCut),
   };
 }
