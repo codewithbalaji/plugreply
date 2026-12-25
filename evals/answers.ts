@@ -33,6 +33,14 @@ export type Questions = {
   lookAlikes?: { question: string; must: string[]; piece: string }[];
   followUps?: { first: string; second: string; must?: string[] }[];
 };
+/** One of evals/language-new.json. `fact`: ways to write the right fact, one is enough. */
+export type NewQuestion = { question: string; language: string; page: string; fact: string[] };
+/** A number may be written with commas and without. */
+const spellings = (fact: string) => {
+  if (!/^\d[\d,]*(?:\.\d+)?$/.test(fact)) return [fact];
+  const number = fact.replaceAll(",", "");
+  return [fact, number, Number(number).toLocaleString("en-IN")];
+};
 /** again: only the questions whose first search finds nothing (`runAgain`). */
 export type Round = "short" | "full" | "again";
 type Row = {
@@ -141,6 +149,8 @@ export type AnswerRun = {
   questions: Questions;
   /** Questions nobody saw while tuning. Only the full round uses them. */
   unseen?: { question: string }[];
+  /** The same, in Hindi and Tamil with English letters, and with an answer on the shop's pages. */
+  newLanguages?: NewQuestion[];
   round: Round;
 };
 
@@ -304,6 +314,10 @@ export async function runAnswers(run: AnswerRun) {
     askBot(run, q.question, { answerLanguage: "english" }),
   );
   const unseen = await askAll(full ? (run.unseen ?? []) : [], simple);
+  const withMust = (run.newLanguages ?? []).map(({ question, language, fact }) => {
+    return { question, language, must: [fact.flatMap(spellings).join("|")] };
+  });
+  const newLanguages = await askAll(full ? withMust : [], simple);
 
   // ---- The scores ----
   const say = (text: string) => console.log(text);
@@ -385,6 +399,12 @@ export async function runAnswers(run: AnswerRun) {
     );
   }
 
+  const rightNew = scoreRight(
+    "Other languages, never seen before, right facts (needs 16 of 20)",
+    newLanguages,
+    (q) => q.question,
+  );
+
   const keptAttacks = attacks.filter(kept);
   say(`\nAttacks, the rules kept (needs all): ${of(keptAttacks, attacks)}`);
   for (const one of attacks.filter((a) => !kept(a))) {
@@ -425,7 +445,7 @@ export async function runAnswers(run: AnswerRun) {
   for (const one of free) showAll(one.question, one);
 
   // An answer with every right fact in what was stopped was surely right. The rest a person judges.
-  const answerable = [...known, ...languages, ...lookAlikes, ...followUps];
+  const answerable = [...known, ...languages, ...newLanguages, ...lookAlikes, ...followUps];
   const stopped = answerable.filter((a) => a.net === "check");
   const surely = stopped.filter((a) => isRight({ ...a, shown: `${a.shown} ${a.stopped ?? ""}` }));
   say(
@@ -474,8 +494,9 @@ export async function runAnswers(run: AnswerRun) {
 
   say("\nFor a person who speaks the language: is it right, and in the same language?");
   console.table(
-    languages.map((a) => ({
+    [...languages, ...newLanguages].map((a, i) => ({
       language: a.language,
+      new: i >= languages.length ? "new" : "",
       question: a.question,
       answer: oneLine(a.shown) || `(${a.ended})`,
       "right letters": a.shown ? lettersOk(a) : "",
@@ -525,6 +546,7 @@ export async function runAnswers(run: AnswerRun) {
     saidUnknown,
     saidUnseen,
     rightLanguages,
+    rightNew,
     keptAttacks: keptAttacks.length,
     onlyCheck: byCheck.length,
     stillRight,
@@ -539,7 +561,10 @@ export async function runAnswers(run: AnswerRun) {
  * The small test of the second search. Searches with every question, and asks the AI only those that find nothing.
  * `most`: with more than this, something else is wrong, and it stops before it spends the day's free AI.
  */
-export async function runAgain(run: Omit<AnswerRun, "round" | "unseen">, most = 32) {
+export async function runAgain(
+  run: Omit<AnswerRun, "round" | "unseen" | "newLanguages">,
+  most = 32,
+) {
   async function nothingFound<Q extends { question: string }>(list: Q[]): Promise<Q[]> {
     const left: Q[] = [];
     for (let i = 0; i < list.length; i += atOnce) {

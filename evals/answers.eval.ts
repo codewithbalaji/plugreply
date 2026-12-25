@@ -8,8 +8,12 @@ import { ai, fake, search, teach } from "./shop";
 const { EVAL_MODEL: model = "", EVAL_ROUND: round = "short" } = process.env;
 const isModel = (name: string): name is AnswerModel => name in answerModels;
 
-// The questions nobody may see while tuning. Without the file, that part is left out.
-const unseenFile = new URL("./unseen.json", import.meta.url);
+/** The questions nobody may see while tuning. Without the file, that part is left out. */
+function hidden(name: string) {
+  const file = new URL(name, import.meta.url);
+  if (existsSync(file)) return JSON.parse(readFileSync(file, "utf8"));
+  console.log(`No evals/${name}: that part is left out`);
+}
 
 // Without a model, `pnpm evals` is only the search score: both would teach the same bot. The
 // button on GitHub says what it wants, and then a missing model is a mistake.
@@ -22,11 +26,8 @@ test.skipIf(!model && process.env.SCORE !== "answers")(
     if (round !== "short" && round !== "full" && round !== "again") {
       throw new Error("EVAL_ROUND must be short, full or again");
     }
-    const unseen =
-      round === "full" && existsSync(unseenFile)
-        ? JSON.parse(readFileSync(unseenFile, "utf8"))
-        : undefined;
-    if (round === "full" && !unseen) console.log("No evals/unseen.json: that part is left out");
+    const unseen = round === "full" ? hidden("unseen.json") : undefined;
+    const newLanguages = round === "full" ? hidden("language-new.json") : undefined;
 
     const botId = await teach();
     const run: Omit<AnswerRun, "round"> = {
@@ -38,7 +39,7 @@ test.skipIf(!model && process.env.SCORE !== "answers")(
     const { isComplete } =
       round === "again"
         ? await runAgain(run, fake ? Number.POSITIVE_INFINITY : undefined)
-        : await runAnswers({ ...run, unseen, round });
+        : await runAnswers({ ...run, unseen, newLanguages, round });
     // A person reads the scores and picks the AI. Red only means: these scores prove nothing.
     expect(isComplete).toBe(true);
   },

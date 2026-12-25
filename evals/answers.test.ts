@@ -134,6 +134,39 @@ test("counts what each net caught, what was right, and what wasn't", async () =>
   expect(asked).toContain("price?\nand days?");
 });
 
+test("the new questions in other languages have a score of their own, only in the full round", async () => {
+  const ask = (question: string, ...fact: string[]) => ({
+    ...{ question, fact, language: "hinglish", page: "/pages/lamps" },
+  });
+  const run: Omit<AnswerRun, "round"> = {
+    model,
+    questions: { known: [], unknown: [], languages: [] },
+    newLanguages: [
+      ask("one spelling is enough?", "2 to 4", "2-4"),
+      ask("commas?", "1650"),
+      ask("no commas?", "125000"),
+      ask("only a part of a number?", "650"),
+      ask("nothing?", "80"),
+    ],
+    search: async () => [row("2-4 days. ₹1,650, ₹1,25,000, ₹80.")],
+    ai: scripted({
+      "one spelling is enough?": "2-4 days.",
+      "commas?": "₹1,650.",
+      "no commas?": "₹1,25,000.",
+      "only a part of a number?": "₹1,650.",
+    }),
+  };
+  expect(await runAnswers({ ...run, round: "full" })).toMatchObject({
+    ...{ asked: 5, rightNew: 3, rightLanguages: 0 },
+  });
+  expect(printed).toContain("never seen before, right facts (needs 16 of 20): 3 of 5");
+  // In the table for a person too.
+  const table = printed.split("\n").find((line) => line.includes('"new":"new"')) ?? "";
+  expect(table.match(/"new":"new"/g)).toHaveLength(5);
+  expect(table).toContain('"question":"commas?","answer":"₹1,650."');
+  expect(await runAnswers({ ...run, round: "short" })).toMatchObject({ asked: 0, rightNew: 0 });
+});
+
 test("the short round asks a part, but every attack and look-alike, and never the unseen ones", async () => {
   const many = (length: number) => Array.from({ length }, (_, i) => ({ question: `${i}` }));
   const asked: string[] = [];
