@@ -5,6 +5,7 @@ import { FileText, Trash2 } from "lucide-react";
 import { useState } from "react";
 import type { Learning } from "../../../../../components/Learning";
 import { useOwner } from "../../../../../components/Owner";
+import { inPlan } from "../../../../../components/PlanNotice";
 import { pageWords } from "../../../../../lib/learning-words";
 import { supabase } from "../../../../../lib/supabase";
 import { ListView, pageSize, useList } from "./list";
@@ -64,9 +65,7 @@ export function Pages({ learning, addAnswer }: { learning: Learning; addAnswer: 
   return (
     <section className="flex flex-col gap-3">
       {list && (
-        <p className="text-small text-ink-muted">
-          {list.learned} of the {list.max} pages in your plan
-        </p>
+        <p className="text-small text-ink-muted">{inPlan(list.learned, list.max, "pages")}</p>
       )}
       <ListView
         of={pages}

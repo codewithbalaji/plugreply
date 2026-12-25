@@ -11,6 +11,7 @@ import { runWords } from "../lib/learning-words";
 import { send } from "../lib/send";
 import { supabase } from "../lib/supabase";
 import { useOwner } from "./Owner";
+import { SeePlans } from "./PlanNotice";
 import { MayUse, WebsiteForm } from "./WebsiteForm";
 
 const pollMs = 3000;
@@ -334,10 +335,13 @@ export function LearningCard({
     <Card className="flex flex-col items-start gap-4">
       <h2 className="font-heading text-h3">Your bot has learned {count(known)}</h2>
       {job.left_out > 0 && (
-        <p>
-          We read your most important pages. {count(job.left_out)}{" "}
-          {job.left_out === 1 ? "was" : "were"} left out, because your plan is full.
-        </p>
+        <>
+          <p>
+            We read your most important pages. {count(job.left_out)}{" "}
+            {job.left_out === 1 ? "was" : "were"} left out, because your plan is full.
+          </p>
+          <SeePlans />
+        </>
       )}
       {missed > 0 && <p>We didn't read {count(missed)}. The list of pages says why.</p>}
       {problem}

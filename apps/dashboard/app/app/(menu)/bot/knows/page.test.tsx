@@ -49,7 +49,7 @@ beforeEach(() => {
   const bot = { id: "bot-1", name: "A Help", store_name: "a.in", website_url: "https://a.in" };
   answers.bots = () => ({ data: [bot] });
   answers.jobs = jobs.mockImplementation(() => ({ data: [] }));
-  answers.accounts = () => ({ data: { plans: { max_pages: 50 } } });
+  answers.accounts = () => ({ data: { plans: { max_pages: 50, max_faqs: 50 } } });
   list.mockImplementation((query) => {
     const [from, to] = step(query, "range") as [number, number];
     return { data: rows.slice(from, to + 1), count: rows.length };

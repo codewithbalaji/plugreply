@@ -51,7 +51,7 @@ Short, simple, common words everywhere: screens, errors, emails and the chat win
 
 ## Screens
 
-Every owner screen sits under `/app`. Names match the features list and the prototype. On a phone the left menu becomes a bottom bar with Home, Chats, Enquiries, Your bot and More (Reports, Plan and billing, Settings). Until Reports and Plan exist, the fifth place is Settings itself.
+Every owner screen sits under `/app`. Names match the features list and the prototype. On a phone the left menu becomes a bottom bar with Home, Chats, Enquiries, Your bot and More (Reports, Plan and billing, Settings). Until Reports exist, the fifth place is Settings itself, with Plan and billing on top of it.
 
 | Screen | Route | Features | Purpose |
 | --- | --- | --- | --- |
@@ -76,11 +76,11 @@ Every owner screen sits under `/app`. Names match the features list and the prot
 | Your bot: Add to website | `/app/bot/install` | Add to website (#3) | The line, steps for each kind of website, website addresses |
 | Your bot: Try your bot | `/app/bot/try` | Teach (#2), Bot rules (#5) | A chat with their own bot, before or after it is on the website |
 | Reports | `/app/insights` | Insights (#12) | Top questions, couldn’t-answer list, trends |
-| Plan and billing | `/app/plan` | Plans (#8), Billing (#9) | Usage, upgrade, invoices |
+| Plan and billing | `/app/plan` | Plans (#8), Billing (#9) | The plan, messages left, the three plans; later also buying, bills and cancelling |
 | Settings | `/app/settings` | Alerts (#14), Security (#10) | Name, email, alerts, light or dark, delete account |
 | Operator view | `/app/ops` | None (you only) | Health numbers, errors, failed jobs |
 
-With more than one bot (Growth plan), a bot switcher sits at the top of the menu and every `/app/bot/*`, Chats, Enquiries and Reports screen shows the selected bot; the choice is kept in the URL as `?bot=<botId>` so links can be shared. Starter and Free never see the switcher.
+**Not built yet.** With more than one bot (Growth plan), a bot switcher sits at the top of the menu and every `/app/bot/*`, Chats, Enquiries and Reports screen shows the selected bot; the choice is kept in the URL as `?bot=<botId>` so links can be shared. Starter and Free never see the switcher.
 
 A chat window preview (the real widget in an iframe with `?preview=1`) sits beside Look on wide screens and above it on phones. Rules doesn’t have one yet.
 
@@ -105,15 +105,19 @@ From One chat or Reports, a bot answer marked “Couldn’t answer” or a visit
 
 ### Upgrade
 
-Any limit message has an Upgrade button to Plan and billing, which shows the three plans with the current one marked. Choosing a plan goes to Dodo’s checkout; coming back shows “Confirming your payment…” until the webhook lands (PlugReply API spec, Billing).
+Each “Your plan is full” has a link “See plans” to Plan and billing, which shows the three plans with the current one marked. The cards show only what works today. **Until plans can be bought** there is no button on them, and the screen says “You can’t buy a plan yet.” A business with a free offer reads “You have Growth for free until 1 May”, and sees no plans to choose. Later: choosing a plan goes to Dodo’s checkout; coming back shows “Confirming your payment…” until the webhook lands (PlugReply API spec, Billing).
 
 ### Message limit reached
 
-At 80%: email and a yellow banner on Home. At 100%: email, a red banner, and the bot keeps greeting visitors and offering contact options, never a broken window. A new month resets on the account’s billing date (free plan: the sign-up date).
+At 80%: email and a yellow banner on every screen of the menu. At 100%: email, a red banner, and the bot keeps greeting visitors and offering contact options, never a broken window. A new month resets on the account’s billing date (free plan: the sign-up date). The banner is there within a minute; the email can take hours on a quiet day.
 
 ### Payment fails
 
-Dodo retries; PlugReply gives 3 days of grace with a banner “Your payment didn’t go through. Your plan stays active for 3 more days.” After 3 days the account moves to Free limits; nothing is deleted, but extra bots are paused and pages over the Free limit stop being used (the newest kept).
+The plan stays for 3 days, with a banner “Your payment didn’t go through. Your plan stays until 17 Jan.” Then the account moves to Free. We look once each night, so it can be up to a day more.
+
+### The plan gets smaller
+
+The bot keeps everything it knows and goes on answering from it. The owner can’t add pages, PDFs or answers until there is room: “You have 500 pages, and your plan has room for 50. Your bot keeps what it has learned.” Chats that are older than the new plan keeps stay for 30 more days, counted from the day our email went out. Until then a banner names the day, and says that chats can’t be downloaded and enquiries stay. Pausing extra bots comes with switching between websites.
 
 ### Delete account
 
@@ -243,7 +247,7 @@ Keyboard: Tab reaches every control, and stays in the chat when it fills the scr
 
 ## Emails
 
-All emails are plain, short, from “PlugReply <hello@plugreply.com>” (address assumed), with one button and a footer link to Settings to turn alerts off. Sign-in emails can’t be turned off. “Bot ready” and “Bot live” have no such link: each comes once for a bot, so there is nothing to turn off.
+All emails are plain, short, from “PlugReply <hello@plugreply.com>” (address assumed), with one button and a footer link to Settings to turn alerts off. Sign-in emails can’t be turned off. “Bot ready” and “Bot live” have no such link: each comes once for a bot, so there is nothing to turn off. The emails about messages, payments and old chats can’t be turned off either; they say “You get this email because you have a PlugReply account.”
 
 | Email | When | Subject | Body (short) |
 | --- | --- | --- | --- |
@@ -252,9 +256,10 @@ All emails are plain, short, from “PlugReply <hello@plugreply.com>” (address
 | Bot live | The button is first seen on the website. If the bot has learned nothing yet, the email waits until it has | Your bot is live | “The chat button is on your website. Visitors can now chat with the bot of {business}.” After another website address no second one comes |
 | New enquiry | Enquiry saved | New enquiry: {name or phone} | Name, phone, email, the question, View chat |
 | Visitor wants to talk | Handover saved | A visitor wants to talk to you | Their message and contact, the chat summary |
-| 80% used | Crossing 80% | You’ve used 80% of this month’s messages | Used and left, reset date, Upgrade |
-| 100% used | Crossing 100% | This month’s messages are used up | What visitors see now, Upgrade |
-| Payment failed | Grace starts | Your payment didn’t go through | Update card by {date} |
+| 80% used | Crossing 80%, once in a month of messages | You’ve used 80% of this month’s messages | How many are used, the plan, the day new ones come, what visitors see when none are left. The button is “Open Plan and billing” |
+| 100% used | Crossing 100%, once in a month of messages | This month’s messages are used up | Visitors now see the contact buttons, and the day the bot answers again. The button is “Open Plan and billing” |
+| Payment failed | Once for each failed payment | Your payment didn’t go through | The plan stays until {date}, and then becomes Free. The button is “Update payment” |
+| Old chats | Once after a change of plan, only when there are chats older than the new plan keeps | Some of your old chats will be deleted | From which day, that chats can’t be downloaded, and that enquiries stay. The button is “Open Plan and billing”. It doesn’t say that the plan is smaller: from Growth to Free and then up to Starter, it comes too |
 | Daily summary | 9 AM, opt-in | Yesterday on {business name} | Chats, enquiries, couldn’t-answer count |
 | Card problem | Dodo says the card will fail next time | Your card needs an update | Update card before {date} |
 | Account deleted | Delete confirmed | Your PlugReply account is deleted | What happens in 30 days |
@@ -267,9 +272,9 @@ On the Free plan only sign-in, bot ready, bot live, usage and account emails are
 
 ## Home screen
 
-In order from the top: one banner if something needs the owner (waiting to go live, learning failed, 80% or 100% used, payment failed; only the most urgent shows); a “This month” card with messages used against the limit; three numbers for the last 7 days (chats, enquiries, couldn’t answer); the newest 5 chats; a “Teach it” card with the 3 most-asked questions it couldn’t answer. Empty states use the copy in the planning doc.
+In order from the top: at most one banner about the plan, the most urgent (payment failed, messages used up, old chats will go, 80% used), as on every screen of the menu; a card with the messages left this month; three numbers for the last 7 days (chats, enquiries, couldn’t answer); the newest 5 chats; a “Teach it” card with the 3 most-asked questions it couldn’t answer. Empty states use the copy in the planning doc.
 
-In phase 2 Home has one card: what the bot is learning, has learned, or why it couldn’t, with the next step. A bot that never learned shows “Learn your website”. From phase 3, a card above it says “Add your bot to your website”, or “Your bot is live”.
+In phase 2 Home has one card: what the bot is learning, has learned, or why it couldn’t, with the next step. A bot that never learned shows “Learn your website”. From phase 3, a card above it says “Add your bot to your website”, or “Your bot is live”. From phase 5, a card below it says “Messages left this month: 61 of 100” and “New messages on 14 Jan”.
 
 ## What we measure
 
@@ -304,7 +309,7 @@ The launch goals: half of sign-ups reach `bot_live` within a day, and three in f
 
 ## Open and assumed
 
-- Prices and message limits: the planning doc’s numbers stand until Balaji confirms them.
+- Prices and message limits: confirmed for now by Balaji on 25 Dec 2026 (`docs/decisions/product.md`).
 - Answer limits and “manual learn again once an hour” are new here.
 - “Powered by PlugReply” removal on Starter and Growth follows the plans table in the database doc.
 - Sender address `hello@plugreply.com` assumes the domain is bought.

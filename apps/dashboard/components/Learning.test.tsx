@@ -136,6 +136,7 @@ test("progress counts every page that is finished, and asking stops when the run
   await pass(3000);
   expect(title()).toBe("Your bot has learned 1 page");
   expect(screen.getByText(/70 pages were left out/)).toBeDefined();
+  expect(screen.getByRole("link", { name: "See plans" })).toBeDefined();
   expect(screen.getByText("We didn't read 3 pages. The list of pages says why.")).toBeDefined();
   expect(bots).toHaveBeenCalledTimes(2); // the run gave the bot its real name
   const asked = jobs.mock.calls.length;

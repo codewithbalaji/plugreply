@@ -7,6 +7,7 @@ import { Progress } from "@plugreply/ui/progress";
 import { FileText, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useOwner } from "../../../../../components/Owner";
+import { inPlan, PlanIsFull, SeePlans } from "../../../../../components/PlanNotice";
 import { useUpload } from "../../../../../components/Upload";
 import { send } from "../../../../../lib/send";
 import { supabase } from "../../../../../lib/supabase";
@@ -108,14 +109,19 @@ export function Pdfs() {
       />
       {list && list.total > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-small text-ink-muted">
-            {list.used} of the {list.max} PDFs in your plan
-          </p>
+          <p className="text-small text-ink-muted">{inPlan(list.used, list.max, "PDFs")}</p>
           {uploadButton}
           <p className="w-full text-small text-ink-muted">{textOnly}</p>
         </div>
       )}
-      {isFull && !upload.isBusy && <p>Your plan is full. Remove a PDF to add a new one.</p>}
+      {isFull && !upload.isBusy && (
+        <div className="flex flex-col gap-3">
+          <p>
+            <PlanIsFull used={list.used} max={list.max} one="a PDF" many="PDFs" />
+          </p>
+          <SeePlans />
+        </div>
+      )}
       {fileLeft && (
         <p role="alert">
           Your bot forgot the PDF, but we couldn't delete its file yet. We'll try again the next

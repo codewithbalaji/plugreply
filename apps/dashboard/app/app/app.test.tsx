@@ -82,6 +82,19 @@ test("a screen inside a place still shows that place, and only that one", async 
   expect(here.map((link) => link.textContent)).toEqual(["Your bot"]);
 });
 
+test("the plan's screen belongs to Settings, which leads there", async () => {
+  open(
+    "/app/plan",
+    <MenuLayout>
+      <Settings />
+    </MenuLayout>,
+  );
+  const here = await screen.findAllByRole("link", { current: "page" });
+  expect(here.map((link) => link.textContent)).toEqual(["Settings"]);
+  const link = screen.getByRole("link", { name: "See your plan" });
+  expect(link.getAttribute("href")).toBe("/app/plan");
+});
+
 test("owner text stays text", async () => {
   open("/app/bot", <YourBot />);
   expect(await screen.findByText(bot.name)).toBeDefined();
