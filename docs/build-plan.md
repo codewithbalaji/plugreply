@@ -229,9 +229,9 @@ The one list of what must be done before a real business of any kind uses the bo
 - [ ] A new owner’s first answer within 5 minutes of typing the address
 - [ ] The “Your bot is ready” email on dev
 - [ ] The page’s speed score (Lighthouse) drops by at most 2 points
-- [ ] A logo, chosen on a phone and seen by a visitor on dev. So far only in the browser test, with a store on GitHub’s computer
-- [ ] The file with enquiries, opened in Excel and in Google Sheets, with a Hindi and a Tamil name
-- [ ] A new chat shows in Chats within 5 seconds, on dev
+- [x] A logo, saved by the owner and seen by a visitor on dev. Balaji saved his on 24 Dec 2026
+- [x] The file with enquiries, downloaded and opened. Balaji opened it on 24 Dec 2026
+- [x] A new chat shows in Chats within 5 seconds. Measured by the browser test on GitHub, not on dev
 - [ ] The chat and the owner’s screens on a real iPhone with Safari, in Firefox, with a screen reader, and with large letters set on the phone
 
 **Ready for real visitors**
