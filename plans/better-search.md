@@ -1,6 +1,6 @@
 # Better search: ask once more in simple English
 
-Status: **waiting for Balaji’s yes** · Written 25 Dec 2026 · After the full round of Gemma 4 ([docs/06](../docs/06-testing.md#ai-evaluation))
+Status: **approved by Balaji on 25 Dec 2026**. Not built yet; its small test comes first · Written 25 Dec 2026 · After the full round of Gemma 4 ([docs/06](../docs/06-testing.md#ai-evaluation))
 
 **Goal:** a visitor who writes “urli me kitna paani aata hai” gets the answer that is on the page, not “I’m not sure”.
 
