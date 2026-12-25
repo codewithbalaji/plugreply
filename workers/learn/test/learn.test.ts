@@ -775,6 +775,26 @@ test("a page that is only a note has nothing to learn", async () => {
   Object.assign(world.source, { status: "learned", chunks: [chunk], contentHash: "older" });
   await again(world);
   expect(world.source).toMatchObject({ status: "learned", reason: "no_text", chunks: [chunk] });
+  // Nor is a name with nothing below it worth learning.
+  const named = pageWorld(`<head><title>Page</title></head><h1>Page</h1><p>${note}</p>`);
+  await named.deliver(named.message);
+  expect(named.source).toMatchObject({ status: "failed", reason: "no_text", chunks: [] });
+});
+
+test("a page from before the page check is checked by Learn again, although it is the same", async () => {
+  const world = pageWorld(text(`${honest} ${note}`));
+  const digest = vi.spyOn(crypto.subtle, "digest");
+  await world.deliver(world.message);
+  const hashed = new TextDecoder().decode(digest.mock.lastCall?.[1] as ArrayBuffer);
+  expect(hashed).toContain(note);
+  // The page check came with version 4.
+  const older = new TextEncoder().encode(hashed.replace(`\n${chunkVersion}\n`, "\n3\n"));
+  const contentHash = Buffer.from(await crypto.subtle.digest("SHA-256", older)).toString("hex");
+  const chunk = { heading: null, content: note, tokenCount: 1, embedding: [] };
+  Object.assign(world.source, { chunks: [chunk], contentHash, leftOut: [] });
+  await again(world);
+  expect(world.source.leftOut).toEqual([note]);
+  expect(JSON.stringify(world.source.chunks)).not.toContain("chatbot");
 });
 
 test.each([
