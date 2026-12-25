@@ -454,7 +454,7 @@ const windowPage = (env: Settings, key: string, isPreview: boolean) => `<!doctyp
 <script type="module" src="/window/window.js"></script>
 </head>
 <body>
-<div id="app" data-key="${key}" data-turnstile="${env.TURNSTILE_SITE_KEY}" data-preview="${isPreview}"></div>
+<div id="app" data-key="${key}" data-turnstile="${env.TURNSTILE_SITE_KEY}" data-privacy="${env.APP_URL}/privacy" data-preview="${isPreview}"></div>
 </body>
 </html>
 `;

@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { type Browser, expect, type FrameLocator, type Page } from "@playwright/test";
@@ -217,6 +218,16 @@ export async function direct(
     body: init.body ? JSON.stringify(init.body) : undefined,
   });
   return { status: response.status, body: await response.json() };
+}
+
+/** Runs SQL as the database's own user, for what no owner may do or see. Gives back the rows as text. */
+export function sql(statement: string) {
+  const database = "postgresql://postgres:postgres@127.0.0.1:54622/postgres";
+  const env = { PATH: process.env.PATH }; // PGHOSTADDR and friends would win over the address
+  const options = ["-X", "-A", "-t", "-v", "ON_ERROR_STOP=1"];
+  return execFileSync("psql", [...options, "-c", statement, database], { env })
+    .toString()
+    .trim();
 }
 
 /** Whether this owner's own sign-in is enough to open, write or delete a file. It never is. */

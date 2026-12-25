@@ -10,11 +10,14 @@ export const env = parseEnv(
     NEXT_PUBLIC_TURNSTILE_SITE_KEY: z.string().min(1),
     /** Where the chat button and the chat window come from. Only https://name, as browsers name it. */
     NEXT_PUBLIC_CHAT_URL: z.url({ protocol: /^https?$/ }).transform((url) => new URL(url).origin),
+    /** For "Tell us what you think": a WhatsApp number, only digits, with the country code. May be missing. */
+    NEXT_PUBLIC_FEEDBACK_WHATSAPP: z.string().default(""),
   }),
   {
     NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
     NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
     NEXT_PUBLIC_TURNSTILE_SITE_KEY: process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY,
     NEXT_PUBLIC_CHAT_URL: process.env.NEXT_PUBLIC_CHAT_URL,
+    NEXT_PUBLIC_FEEDBACK_WHATSAPP: process.env.NEXT_PUBLIC_FEEDBACK_WHATSAPP,
   },
 );

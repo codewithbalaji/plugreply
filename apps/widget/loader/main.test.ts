@@ -208,6 +208,39 @@ test("the tag can choose the corner", async () => {
   expect([button().className, panel().className]).toEqual(["left", "left"]);
 });
 
+test.each([
+  ["96", "96px"],
+  ["0", "0px"],
+  ["200", "200px"],
+  // Anything else counts as not given: the ready-made height stays.
+  ["201", ""],
+  ["1000", ""],
+  ["-5", ""],
+  ["96px", ""],
+  ["9.5", ""],
+  ["1e2", ""],
+  ["", ""],
+  ["9;color:red", ""],
+])("data-bottom=%s lifts the button by %s", async (bottom, lifted) => {
+  await load(`data-bottom="${bottom}"`);
+  expect((hosts()[0] as HTMLElement).style.getPropertyValue("--pr-bottom")).toBe(lifted);
+});
+
+test("the button, its note and the window on a computer use that height, a phone's whole screen doesn't", async () => {
+  const { style } = await import("./style");
+  const rule = (name: string) => style.split(`\n${name}{`)[1]?.split("}")[0];
+  expect(rule(":host")).toContain("--pr-bottom:20px");
+  const safe = "env(safe-area-inset-bottom,0px)";
+  // On a phone held sideways 200 would put them over the top edge.
+  expect(rule("button,p")).toBe("--at:min(var(--pr-bottom),max(20px,100vh - 150px))");
+  expect(rule("button")).toContain(`bottom:calc(var(--at) + ${safe})`);
+  expect(rule("p")).toContain(`bottom:calc(var(--at) + 72px + ${safe})`);
+  // What it is lifted by, the window loses in height, so its top stays on a low screen.
+  expect(rule("div")).toContain("bottom:var(--low)");
+  expect(rule("div")).toContain("height:min(640px,100vh - 20px - var(--low))");
+  expect(rule("div.full")).toContain("bottom:auto");
+});
+
 test("the chat opens when its window is ready, gets the bot's look, and gives the cursor back", async () => {
   history.replaceState({}, "", "/shipping?email=priya@example.com#top");
   await load();

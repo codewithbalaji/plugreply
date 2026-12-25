@@ -99,6 +99,8 @@ Against the local stack (`pnpm stack:start:files`, which also starts Supabase St
 | New owner to live bot | `e2e/website.spec.ts`: type the address of the made-up shop, try the bot while it still learns (not counted for the month), give it a name in setup’s step 2 and come back to it, add and remove a website address, copy the line, open a small website with it, ask as a visitor (counted), and see “Live” appear by itself |
 | Visitor chat | On the test site: open the widget, ask a question in the seed FAQ, see the answer and a source link, see it in Chats |
 | Look | `e2e/look.spec.ts`: change the design, the colour and the name, choose a logo, see them in the preview at once without the chat being lost, save, see them as a visitor. Takes a picture of each design, light and dark. Another phone saved in between: nothing is overwritten. Another owner can’t. Long Hindi and Tamil words and the form fit into all four designs, 320 px wide and with the text twice as big |
+| Our corner | `e2e/our-corner.spec.ts`: a website with a WhatsApp button in our corner, and a bar on phones. With `data-bottom` our button and window stay off it, also on a low screen, and a phone’s window still fills the screen. The Privacy link in all four designs opens our page in a new tab |
+| Privacy and Terms | `e2e/sign-in.spec.ts`: both open without signing in, on phone and computer, light and dark |
 | Doesn’t know | Ask something absent, see the doesn’t-know text and contact buttons, see it in Reports |
 | Lead | Answer 2 questions, fill the lead form, see it in Enquiries, download the file |
 | Talk to the business | Tap WhatsApp, check the opened URL; leave a message, see it in Chats |

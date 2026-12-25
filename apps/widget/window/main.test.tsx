@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { act, fireEvent, screen, waitFor } from "@testing-library/preact";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/preact";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 const key = `pk_${"a1".repeat(18)}`;
@@ -127,9 +127,9 @@ const init = (more = {}) => ({
   config,
   ...more,
 });
-async function load(preview = "false") {
+async function load(preview = "false", privacy = "https://app.example/privacy") {
   leave();
-  document.body.innerHTML = `<div id="app" data-key="${key}" data-turnstile="site-key" data-preview="${preview}"></div>`;
+  document.body.innerHTML = `<div id="app" data-key="${key}" data-turnstile="site-key" data-privacy="${privacy}" data-preview="${preview}"></div>`;
   vi.resetModules();
   await import("./main");
 }
@@ -160,12 +160,40 @@ test("says hello, then shows the welcome, the questions and our own lines", asyn
   expect(told).toHaveBeenLastCalledWith({ type: "pr:ready", v: 1 }, site);
   screen.getByRole("heading", { name: "Kaveri Help" });
   screen.getByText(welcome);
-  screen.getByText("AI answers. Check important details with us.");
+  screen.getByText(/^AI answers\. Check important details with us\./);
   screen.getByText("Powered by PlugReply");
   await waitFor(() => expect(document.activeElement).toBe(box()));
   expect(document.documentElement.style.getPropertyValue("--on-bot")).toBe("#000000");
 });
 
+test.each(["classic", "clean", "friendly", "bold"])(
+  "%s has the link to our privacy page next to our line about the AI, in a new tab",
+  async (design) => {
+    await open(init({ config: { ...config, look: { ...config.look, design } } }));
+    expect(document.documentElement.dataset.design).toBe(design);
+    const link = screen.getByRole<HTMLAnchorElement>("link", { name: "Privacy" });
+    expect(link.parentElement?.textContent).toBe(
+      "AI answers. Check important details with us. Privacy",
+    );
+    expect(link.getAttribute("href")).toBe("https://app.example/privacy");
+    expect(link.target).toBe("_blank");
+    expect(link.rel).toMatch(/\bnoopener noreferrer\b/);
+  },
+);
+
+test("the privacy link comes only from our own page, never from the website", async () => {
+  await load("false", "");
+  await say(
+    init({
+      privacy: "https://evil.example",
+      config: { ...config, privacy: "https://evil.example" },
+    }),
+  );
+  expect(screen.queryByRole("link", { name: "Privacy" })).toBeNull();
+});
+
+/** Those in the messages: our own one to the privacy page is always there. */
+const chatLinks = () => within(screen.getByRole("log")).queryAllByRole("link");
 const instant = () => screen.queryByText("Replies instantly");
 const mark = () => document.querySelector("header [aria-hidden=true]")?.textContent;
 const times = () =>
@@ -312,7 +340,7 @@ test("a tapped question starts one chat and shows the answer with its pages", as
   const link = await screen.findByRole<HTMLAnchorElement>("link", { name: "Shipping policy" });
   expect(link.href).toBe(`${site}/shipping`);
   expect(link.rel).toBe("noopener noreferrer nofollow ugc");
-  expect(screen.getAllByRole("link")).toHaveLength(1);
+  expect(chatLinks()).toHaveLength(1);
   screen.getByText("From: Prices.pdf");
   expect(screen.getByRole("log").textContent).toContain("In 3 days. Free above ₹999.");
   expect(screen.queryByRole("button", { name: "What are your prices?" })).toBeNull();
@@ -393,7 +421,7 @@ test.each([
   await open();
   await ask("Hello?");
   await screen.findByText("I can’t answer right now.");
-  expect(screen.queryAllByRole("link")).toEqual([]);
+  expect(chatLinks()).toEqual([]);
 });
 
 test("an answer that stops half way stays, and asks to check with the business", async () => {

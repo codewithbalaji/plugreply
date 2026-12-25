@@ -45,6 +45,25 @@ test("the first page", async ({ page }, { project }) => {
   nothingBlocked();
 });
 
+for (const [path, title] of [
+  ["/privacy", "Privacy"],
+  ["/terms", "Terms"],
+] as const) {
+  test(`${title}, for somebody who isn't signed in`, async ({ page }, { project }) => {
+    const nothingBlocked = watchForBlocked(page);
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
+    await checkScreen(page, title.toLowerCase(), project.name);
+    for (const link of await page.locator("main").getByRole("link").all()) {
+      expect((await link.boundingBox())?.height, await link.innerHTML()).toBeGreaterThanOrEqual(48);
+    }
+    const other = title === "Privacy" ? "Terms" : "Privacy";
+    await page.getByRole("link", { name: other }).click();
+    await expect(page.getByRole("heading", { level: 1, name: other })).toBeVisible();
+    nothingBlocked();
+  });
+}
+
 test("the page about PlugReplyBot, for website owners", async ({ page }, { project }) => {
   const nothingBlocked = watchForBlocked(page);
   await page.goto("/bot");
