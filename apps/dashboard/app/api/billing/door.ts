@@ -20,6 +20,9 @@ const noPage = "We couldn't open the payment page. Please try again.";
 const failed: Record<string, string> = {
   create_customer: noPage,
   checkout: noPage,
+  open_page: noPage,
+  close_page: noPage,
+  subscriptions: noPage,
   move_up: noPage,
   portal: "We couldn't open your bills. Please try again.",
 };

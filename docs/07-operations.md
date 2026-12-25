@@ -45,7 +45,7 @@ Every value is read through a zod-checked `env` object in each app; a missing va
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` (dashboard), `TURNSTILE_SITE_KEY` (chat API) | ✓ | ✓ |  | No |
 | `TURNSTILE_SECRET_KEY` (sign-in’s own is in Supabase’s Auth settings) |  | ✓ |  | Yes |
 | `DODO_API_KEY`, `DODO_WEBHOOK_SECRET` | ✓ |  |  | Yes |
-| `DODO_PRODUCT_STARTER_MONTHLY`, `DODO_PRODUCT_GROWTH_MONTHLY` | ✓ |  |  | No |
+| `DODO_PRODUCT_STARTER_MONTHLY`, `DODO_PRODUCT_GROWTH_MONTHLY` (one id, or several with commas: the first is sold) | ✓ |  |  | No |
 | `DODO_ENV` (`test_mode` or `live_mode`) | ✓ |  |  | No |
 | `BILLING_ACCOUNTS` (the accounts that may buy: ids with commas) | ✓ |  |  | Yes |
 | `DODO_API_ORIGIN` (the stand-in for Dodo; only on a computer and on GitHub) | ✓ |  |  | No |
@@ -118,7 +118,7 @@ Once per environment:
 
 Once per environment. Test mode and live mode at Dodo share nothing: each has its own products, key and webhook.
 
-1. At Dodo, two monthly products in rupees with tax included, for 20 years. Their ids go into `apps/dashboard/wrangler.jsonc` (`DODO_PRODUCT_…`); they aren’t secret.
+1. At Dodo, two monthly products in rupees with tax included, for 20 years. Their ids go into `apps/dashboard/wrangler.jsonc` (`DODO_PRODUCT_…`); they aren’t secret. **When a price changes,** make a new product and put its id in front, with a comma: `"pdt_new,pdt_old"`. The first one is sold. The old one must stay as long as anybody pays with it: without it our server doesn’t know the product, and at the next message a paying owner’s plan no longer follows Dodo.
 2. At Dodo, Settings, Subscriptions. **On:** Subscription Grace Period, 3 days, then on hold; Collect Plan Change Payments by Payment Link. **Off:** customers cancelling, changing or pausing a plan by themselves; Allow Multiple Subscriptions.
 3. At Dodo, Developer, API Keys: a key that may write customers, checkout sessions and subscriptions, and read payments.
 4. At Dodo, Developer, Webhooks: `https://plugreply.bkads.in/api/webhooks/dodo`, with every kind that starts with `subscription.` or `payment.`. A plan starts with the money, so without the payment ones it can start late.

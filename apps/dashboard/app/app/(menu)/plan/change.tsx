@@ -74,7 +74,7 @@ function paid(): Change {
     ],
     late: [
       "This is taking longer than usual.",
-      "Your plan changes by itself as soon as the payment is confirmed. With UPI that can take longer. You don't need to pay again. If you didn't pay, you can choose your plan again.",
+      "Your plan changes by itself as soon as the payment is confirmed. With UPI that can take longer. You don't need to pay again. If you didn't pay, choose the same plan again. If that doesn't work yet, try again in 30 minutes.",
     ],
     done: (plan) => [
       `You're on ${plan.plan_name} now`,

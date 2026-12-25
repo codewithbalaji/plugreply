@@ -48,6 +48,18 @@ test("a product belongs to a plan from our settings, or to none", () => {
   expect(planOf(ready(), "pdt_other")).toBeNull();
 });
 
+test("a plan can have older products: all are understood, and the first one is sold", async () => {
+  vi.stubEnv("DODO_PRODUCT_STARTER_MONTHLY", `pdt_new, ${products.starter}`);
+  expect(planOf(ready(), "pdt_new")).toBe("starter");
+  expect(planOf(ready(), products.starter)).toBe("starter"); // still paid by owners who came earlier
+  answers["POST /checkouts"] = { checkout_url: "https://pay.test/cks_1" };
+  const urls = { paidUrl: "https://app.test/1", backUrl: "https://app.test/2" };
+  await dodo(ready()).checkout({ customerId: "cus_1", planId: "starter", ...urls });
+  expect(asked()[0]?.[1]).toMatchObject({ product_cart: [{ product_id: "pdt_new" }] });
+  vi.stubEnv("DODO_PRODUCT_STARTER_MONTHLY", "pdt_new,");
+  expect(dodoSettings()).toBeUndefined();
+});
+
 test("test mode and live mode have their own address, and the key is only in the header", async () => {
   answers["GET /subscriptions/sub_1"] = recorded("active").subscription;
   await dodo(ready()).subscription("sub_1");

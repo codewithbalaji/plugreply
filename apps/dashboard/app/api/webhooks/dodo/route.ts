@@ -50,9 +50,9 @@ export async function POST(request: Request) {
       lookedAt,
       pastDueEndsAt: data.past_due_ends_at ?? null, // only the message has it
       subscription,
+      problem: about && !subscription ? "not_at_dodo" : undefined,
     });
-    const reason = about && !subscription ? "not_at_dodo" : undefined;
-    console.log(JSON.stringify({ event: "dodo_message", type, result, reason }));
+    console.log(JSON.stringify({ event: "dodo_message", type, result }));
     if (twoSubscriptions) {
       console.error(JSON.stringify({ event: "two_subscriptions", subscriptionId: about }));
     }

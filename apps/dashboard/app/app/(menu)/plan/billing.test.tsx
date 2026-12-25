@@ -191,6 +191,12 @@ test("after 2 minutes it says that it takes longer, and still notices the plan",
   expect(screen.getByText("Confirming your payment…")).toBeDefined();
   await pass(1000);
   expect(screen.getByText("This is taking longer than usual.")).toBeDefined();
+  // The same words as the door for paying (api/billing/payments.ts): it can refuse for 30 minutes.
+  expect(
+    screen.getByText(
+      /choose the same plan again\. If that doesn't work yet, try again in 30 minutes\.$/,
+    ),
+  ).toBeDefined();
   expect(screen.getByText(/You don't need to pay again/)).toBeDefined();
   expect(buttons()).toContain("Choose Growth"); // for somebody who didn't pay
   mine = growth;

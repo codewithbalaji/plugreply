@@ -171,7 +171,7 @@ Build PlugReply in 10 phases, each ending in something you can click and test, a
 
 ## Phase 5: Plans, limits, billing
 
-**State:** built for Dodo’s test mode, not yet merged or tried on dev. [The plan](../plans/phase-5-plans-and-billing.md) was approved by Balaji on 25 Dec 2026.
+**State:** the first half (messages left, warnings, old chats) is on dev since 25 Dec 2026 (#45). Buying with Dodo is built for its test mode, not yet merged or tried on dev. [The plan](../plans/phase-5-plans-and-billing.md) was approved by Balaji on 25 Dec 2026.
 
 **What is left**
 

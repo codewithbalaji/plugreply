@@ -8,14 +8,18 @@
 // In a test:
 // - Every account may buy. The payment page has the buttons "Pay" and "Don't pay". The message comes 2 seconds
 //   after paying, so "Confirming your payment…" is seen first. "Pay, the money comes later" is like UPI: Dodo calls the
-//   subscription active, but nothing is paid until the test says { "type": "payment.succeeded", "paid": true }.
+//   subscription active, but nothing is paid until the test says { "type": "payment.succeeded", "paid": true }. On the
+//   page for moving up it changes nothing until then, and Dodo makes no other page. "Start paying, then go back" leaves
+//   a payment that was only begun: the page stays open, and can still be paid.
 // - Changing and cancelling send their message at once.
 // - What only time brings, a test asks for. The address after paying has `subscription_id`, as with Dodo:
 //     await fetch("http://127.0.0.1:8798/test/<subscription_id>", { method: "POST", body: JSON.stringify(...) })
 //   { "type": "subscription.past_due", "set": { "status": "past_due" }, "past_due_ends_at": "2027-01-17T00:00:00Z" }
 //   { "type": "subscription.active", "set": { "status": "active" } }     it is paid after all
-//   { "type": "subscription.expired", "set": { "status": "expired" } }   the end of a cancelled plan
+//   { "type": "subscription.cancelled", "set": { "status": "cancelled", "cancel_at_next_billing_date": false } }
+//                                                                        the end of a cancelled plan
 //   { "type": "subscription.plan_changed", "month": true }               the next month: a planned move happens
+//   "payment": "processing" with any of them: its newest payment is on the way. Then no plan change is possible.
 //   It answers when our webhook has: { "webhook": 200 }. "wrong": true signs with another secret.
 import { createHmac, randomBytes, randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -42,9 +46,22 @@ const customers = new Map();
 const subscriptions = new Map();
 /** Payment pages: { product, paidUrl, back, paid }, with a `customer` or the `subscription` that changes. */
 const pages = new Map();
-
-/** Subscriptions whose money came. */
-const paidOnes = new Set();
+/** The payments of each subscription, the newest last: { status, created_at } */
+const payments = new Map();
+/** Moves up that were started and aren't paid yet: the subscription's number and its page. */
+const started = new Map();
+const newest = ({ subscription_id }) => payments.get(subscription_id)?.at(-1);
+/** The newest payment goes on to this state. When it is over already, there is a new one. */
+function money(subscription, status) {
+  const last = newest(subscription);
+  if (last && !["succeeded", "failed"].includes(last.status)) {
+    last.status = status;
+    return;
+  }
+  const { subscription_id } = subscription;
+  const all = payments.get(subscription_id) ?? [];
+  payments.set(subscription_id, [...all, { status, created_at: new Date().toISOString() }]);
+}
 
 const newId = (kind) => `${kind}_${randomUUID().replaceAll("-", "")}`;
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
@@ -102,23 +119,34 @@ const tellSoon = (type, subscription, ms = 100) => {
   wait(ms).then(() => tell(type, subscription).catch(console.error));
 };
 
-function pay(page, hasMoney) {
-  page.paid = true;
-  const now = new Date().toISOString();
-  const subscription = page.subscription ?? {
+/** A first plan: the subscription is there as soon as a payment is begun. */
+function begin(page) {
+  if (page.begun) return;
+  page.begun = {
     ...example,
     subscription_id: newId("sub"),
     customer: page.customer,
-    created_at: now,
+    product_id: page.product,
+    status: "pending",
+    created_at: new Date().toISOString(),
   };
+  subscriptions.set(page.begun.subscription_id, page.begun);
+  money(page.begun, null);
+}
+
+function pay(page, hasMoney) {
+  page.paid = true;
+  if (!page.subscription) begin(page);
+  const now = new Date().toISOString();
+  const subscription = page.subscription ?? page.begun;
   Object.assign(subscription, {
+    status: "active",
     product_id: page.product,
     previous_billing_date: now,
     next_billing_date: monthAfter(now),
     scheduled_change: null,
   });
-  subscriptions.set(subscription.subscription_id, subscription);
-  if (hasMoney) paidOnes.add(subscription.subscription_id);
+  money(subscription, hasMoney ? "succeeded" : "processing");
   const type = page.subscription ? "subscription.plan_changed" : "subscription.active";
   tellSoon(type, subscription, 2000);
   return subscription;
@@ -133,22 +161,27 @@ const routes = {
 
   "GET /payments": (_, __, ask) => {
     const subscription_id = ask.get("subscription_id");
-    const subscription = subscriptions.get(subscription_id);
-    const status = paidOnes.has(subscription_id) ? "succeeded" : "processing";
-    if (!subscription || (ask.get("status") ?? status) !== status) return [200, { items: [] }];
-    const { created_at } = subscription;
-    return [200, { items: [{ payment_id: "pay_1", subscription_id, status, created_at }] }];
+    const wanted = ask.get("status");
+    const items = (payments.get(subscription_id) ?? [])
+      .filter(({ status }) => !wanted || status === wanted)
+      .map((payment) => ({
+        payment_id: "pay_1",
+        subscription_id,
+        total_amount: 99_900,
+        ...payment,
+      }));
+    return [200, { items }];
   },
   "GET /subscriptions": (_, __, ask) => {
     const isTheirs = ({ customer }) => customer.customer_id === ask.get("customer_id");
     return [200, { items: [...subscriptions.values()].filter(isTheirs) }];
   },
-  "GET /checkouts/:id": ({ paid, expires_at }) => [
+  "GET /checkouts/:id": ({ begun, expires_at }) => [
     200,
-    { payment_status: paid ? "succeeded" : null, expires_at },
+    { payment_status: (begun && newest(begun).status) ?? null, expires_at },
   ],
   "POST /checkouts/:id/expire": (page) => {
-    if (page.paid || page.isClosed) return refused(409, "CHECKOUT_SESSION_NOT_OPEN");
+    if (page.begun || page.isClosed) return refused(409, "CHECKOUT_SESSION_NOT_OPEN");
     Object.assign(page, { isClosed: true, expires_at: new Date().toISOString() });
     return [200, {}];
   },
@@ -194,6 +227,8 @@ const routes = {
       return refused(422, "INACTIVE_SUBSCRIPTION_PLAN_CHANGE_NOT_SUPPORTED");
     if (subscription.cancel_at_next_billing_date)
       return refused(422, "PLAN_CHANGE_NOT_ALLOWED_FOR_SCHEDULED_CANCELLATION");
+    if (newest(subscription).status === "processing")
+      return refused(409, "PREVIOUS_PAYMENT_PENDING");
     if (wish.effective_at === "next_billing_date") {
       if (wish.proration_billing_mode !== "full_immediately")
         return refused(422, "INVALID_PRORATION_MODE_WITH_NEXT_BILLING_DATE");
@@ -204,6 +239,8 @@ const routes = {
     }
     if (!wish.collect_via_payment_link || wish.on_payment_failure !== "prevent_change")
       return refused(422, "INVALID_REQUEST_PARAMETERS");
+    if (started.has(subscription.subscription_id))
+      return refused(409, "PLAN_CHANGE_PAYMENT_IN_PROGRESS");
     const payment_id = newId("pay");
     pages.set(payment_id, {
       product,
@@ -228,19 +265,31 @@ const routes = {
     if (paid || isClosed) return [200, html("This page is closed")];
     const buttons = `<button name="pay" value="yes">Pay</button>
       <button name="pay" value="later">Pay, the money comes later</button>
+      <button name="pay" value="begin">Start paying, then go back</button>
       <button name="pay" value="no">Don't pay</button>`;
     return [200, html(`Pay ${prices[product]}`, `<form method="post">${buttons}</form>`)];
   },
   "POST /pay/:id": (page, form) => {
-    if (form.pay === "no" || page.paid || page.isClosed) return [303, { to: page.back }];
+    const isDone = page.paid || page.isClosed;
+    if (form.pay === "begin" && !isDone && !page.subscription) begin(page);
+    if (["no", "begin"].includes(form.pay) || isDone) return [303, { to: page.back }];
     const to = new URL(page.paidUrl);
-    to.searchParams.set("subscription_id", pay(page, form.pay === "yes").subscription_id);
+    if (form.pay === "later" && page.subscription)
+      started.set(page.subscription.subscription_id, page);
+    else pay(page, form.pay === "yes");
+    to.searchParams.set("subscription_id", (page.subscription ?? page.begun).subscription_id);
     to.searchParams.set("status", "active");
     return [303, { to: to.href }];
   },
 
-  "POST /test/:id": async (subscription, { type, set, month, paid, ...how }) => {
-    if (paid) paidOnes.add(subscription.subscription_id);
+  "POST /test/:id": async (subscription, { type, set, month, paid, payment, ...how }) => {
+    const page = started.get(subscription.subscription_id);
+    if (paid && page) pay(page, true);
+    else if (paid) money(subscription, "succeeded");
+    if (paid) started.delete(subscription.subscription_id);
+    if (["past_due", "on_hold"].includes(set?.status)) money(subscription, "failed");
+    if (set?.status === "active") money(subscription, "succeeded");
+    if (payment) money(subscription, payment);
     if (month) {
       const { scheduled_change, next_billing_date } = subscription;
       if (scheduled_change) subscription.product_id = scheduled_change.product_id;

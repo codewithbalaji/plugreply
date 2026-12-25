@@ -6,7 +6,7 @@
     "currency": "USD",
     "status": "on_hold",
     "created_at": "2027-01-10T06:30:00.084810Z",
-    "expires_at": "2047-01-10T06:30:00.021294Z",
+    "expires_at": "2047-01-10T06:30:11.369483Z",
     "product_id": "pdt_0NupWYwUHWYoilcXirpqY",
     "quantity": 1,
     "trial_period_days": 0,
@@ -15,8 +15,8 @@
     "payment_frequency_interval": "Month",
     "subscription_period_count": 20,
     "payment_frequency_count": 1,
-    "next_billing_date": "2027-02-10T06:30:00.021294Z",
-    "previous_billing_date": "2027-01-10T06:30:00.021294Z",
+    "next_billing_date": "2027-03-10T06:30:00.021294Z",
+    "previous_billing_date": "2027-02-10T06:30:00.021294Z",
     "customer": {
       "customer_id": "cus_test_0001",
       "name": "Test Shop",
@@ -64,7 +64,7 @@
   "message": {
     "business_id": "bus_test_0001",
     "type": "subscription.on_hold",
-    "timestamp": "2027-02-13T06:31:00Z",
+    "timestamp": "2027-02-15T06:31:00Z",
     "data": {
       "payload_type": "Subscription",
       "subscription_id": "sub_test_0001",
@@ -73,7 +73,7 @@
       "currency": "USD",
       "status": "on_hold",
       "created_at": "2027-01-10T06:30:00.084810Z",
-      "expires_at": "2047-01-10T06:30:00.021294Z",
+      "expires_at": "2047-01-10T06:30:11.369483Z",
       "product_id": "pdt_0NupWYwUHWYoilcXirpqY",
       "quantity": 1,
       "trial_period_days": 0,
@@ -82,8 +82,8 @@
       "payment_frequency_interval": "Month",
       "subscription_period_count": 20,
       "payment_frequency_count": 1,
-      "next_billing_date": "2027-02-10T06:30:00.021294Z",
-      "previous_billing_date": "2027-01-10T06:30:00.021294Z",
+      "next_billing_date": "2027-03-10T06:30:00.021294Z",
+      "previous_billing_date": "2027-02-10T06:30:00.021294Z",
       "customer": {
         "customer_id": "cus_test_0001",
         "name": "Test Shop",

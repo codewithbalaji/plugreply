@@ -99,7 +99,11 @@ export function startDodo() {
     const name = `${init.method} ${new URL(url).pathname}`;
     if (!(name in answers)) throw new TypeError("fetch failed: owner@example.com");
     const answer = answers[name];
-    const [status, body] = Array.isArray(answer) ? answer : [200, answer];
+    let [status, body] = Array.isArray(answer) ? answer : [200, answer];
+    if (name === "GET /payments" && body.items) {
+      const items = body.items.map((one: object) => ({ total_amount: 99_900, ...one }));
+      body = { items };
+    }
     return new Response(status === 204 ? null : JSON.stringify(body), { status });
   });
   vi.stubGlobal("fetch", fetched);

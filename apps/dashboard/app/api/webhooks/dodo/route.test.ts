@@ -124,7 +124,7 @@ test("active before the money isn't paid yet, and the message about the money as
   // Dodo must be asked only for the ones that succeeded: one that waits is a payment too.
   expect(asked().map(([call]) => call)).toEqual([
     sub,
-    "GET /payments?subscription_id=sub_test_0001&status=succeeded&page_size=1",
+    "GET /payments?subscription_id=sub_test_0001&status=succeeded&page_size=20",
   ]);
 
   atDodo("active");
@@ -136,14 +136,29 @@ test("active before the money isn't paid yet, and the message about the money as
   });
 });
 
+test("a payment of 0, as after changing the card, isn't money", async () => {
+  atDodo("active");
+  const card = { status: "succeeded", total_amount: 0, created_at: "2027-01-12T06:30:00Z" };
+  answers["GET /payments"] = { items: [card] };
+  await POST(message(active));
+  expect(db.applyBillingEvent.mock.lastCall?.[1].subscription).toMatchObject({ isPaid: false });
+  answers["GET /payments"] = { items: [card, { ...card, total_amount: 99_900 }] };
+  await POST(message(active));
+  expect(db.applyBillingEvent.mock.lastCall?.[1].subscription).toMatchObject({ isPaid: true });
+});
+
 test("Dodo's button Send example names a subscription that isn't there: written down, not sent again", async () => {
   answers[sub] = [404, { code: "NOT_FOUND", message: "for owner@example.com" }];
   answers["GET /payments"] = { items: [] };
-  db.applyBillingEvent.mockResolvedValue({ result: "ignored", twoSubscriptions: false });
+  db.applyBillingEvent.mockResolvedValue({ result: "not_at_dodo", twoSubscriptions: false });
   expect((await POST(message(active))).status).toBe(200);
-  expect(db.applyBillingEvent.mock.lastCall?.[1]).toMatchObject({ subscription: null });
+  // The database keeps it as one that may come again: Dodo can be behind itself.
+  expect(db.applyBillingEvent.mock.lastCall?.[1]).toMatchObject({
+    subscription: null,
+    problem: "not_at_dodo",
+  });
   expect(logged().map((line) => JSON.parse(line))).toEqual([
-    { event: "dodo_message", type: active.type, result: "ignored", reason: "not_at_dodo" },
+    { event: "dodo_message", type: active.type, result: "not_at_dodo" },
   ]);
 });
 
@@ -190,6 +205,7 @@ test("a message about something else is written down, without asking Dodo", asyn
     expect(db.applyBillingEvent.mock.lastCall?.[1]).toMatchObject({
       type: other.type,
       subscription: null,
+      problem: undefined,
     });
   }
   expect(asked()).toEqual([]);
