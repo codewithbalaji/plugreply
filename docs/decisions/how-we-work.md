@@ -24,3 +24,7 @@ Plans, order of work, GitHub and testing.
 | 25 Dec 2026 | Phase 4 is closed, with one open point: nobody has yet read the log line of the clean-up’s first night. Phase 5 is next | Balaji, 25 Dec |
 | 25 Dec 2026 | Agents work side by side wherever they can, and nobody waits for CI: the next part starts while it runs, and when it fails, a new agent fixes it | Balaji, 25 Dec |
 | 25 Dec 2026 | Phase 5 is closed, with Dodo in test mode. The four new emails and the end of an unpaid plan haven’t been seen for real; the open points are in phase 8’s launch checklist | Balaji, 25 Dec |
+| 25 Dec 2026 | The beta runs on production, only for owners we invite. One business first, then 2 to 4 more after a quiet week. No Shopify shop, and no clinic or coaching centre, until someone who knows the law has answered | Balaji, with the plan for the free beta |
+| 25 Dec 2026 | The first three websites are made with Next.js, and we add the button to their code. Our own `bkads.in` is the rehearsal and doesn’t count for the goal of three owners. Owners do everything inside PlugReply alone | Balaji, 25 Dec |
+| 25 Dec 2026 | In the beta we read visitors’ chats, but no enquiries, when the owner said yes in writing. The privacy page says so | Balaji, with the plan for the free beta |
+| 25 Dec 2026 | The full round of Gemma 4 may start | Balaji, 25 Dec |

@@ -1,6 +1,6 @@
 # Phase 6: free beta with 3 to 5 real businesses
 
-Status: **waiting for Balaji's yes** · Written 25 Dec 2026 · Comes after [plans and billing](phase-5-plans-and-billing.md)
+Status: **approved by Balaji on 25 Dec 2026**, with four changes ([below](#what-balaji-changed)). Not built yet · Written 25 Dec 2026 · Comes after [plans and billing](phase-5-plans-and-billing.md)
 
 **Goal:** real owners put PlugReply on their own websites without our help, and we learn what confuses them, before anybody pays.
 
@@ -10,14 +10,35 @@ This phase has two halves. First we make it safe for real visitors: the list [Be
 
 - [ ] Every point of "Before the first real shop" has a tick, or Balaji wrote down why it can wait
 - [ ] Production runs with its own database, address and keys. A backup was brought back once, and the bot answered from it
-- [ ] An owner with WordPress adds the chat with our plugin and only the bot's key
 - [ ] A new enquiry reaches the owner by email within 1 minute, on production
 - [ ] Balaji gets one email each morning that says if all is well
-- [ ] **At least 3 owners finish the setup without asking for help, and keep the bot on their website for 2 weeks**
+- [ ] **At least 3 owners do everything inside PlugReply without asking for help, and keep the bot on their website for 2 weeks.** Whoever looks after the website's code adds the button. Our own website is the rehearsal and doesn't count
+
+## What Balaji changed
+
+Balaji said yes on 25 Dec 2026, with these four changes. Where the text below says something else, this list wins.
+
+1. **No domain now** (decision 2). Production takes `plugreply.bkads.in` and `chat.plugreply.bkads.in`. Dev moves to `dev.plugreply.bkads.in` and `chat-dev.plugreply.bkads.in`. Buying `plugreply.com` later means changing the line on every website.
+2. **No WordPress plugin now.** None of the first three websites uses WordPress. Part B waits for the first owner who does.
+3. **The first three websites are made with Next.js,** and we can change their code. The first one is our own (`bkads.in`), as a rehearsal. The other two are real businesses, one after the other. **One more real business is missing** for the goal of three.
+4. **Our button can sit higher.** Both real businesses have a WhatsApp button or a contact bar in the same corner. The line on the website gets an optional height (part A).
+
+Still open: the WhatsApp number that owners may see. The button "Tell us what you think" stays hidden until it is there.
+
+### Names that several parts use
+
+| Name | What it is | Made by | Set by |
+| --- | --- | --- | --- |
+| `new_enquiry` | The new `kind` in `alerts` | A | |
+| `MORNING_EMAIL_TO` | Secret of the learning Worker: who gets the morning email. Not set: no email, and one log line says so | A | Balaji, with `wrangler secret put` |
+| `NEXT_PUBLIC_FEEDBACK_WHATSAPP` | Number for "Tell us what you think", digits only with the country code. Empty: no button | A | C, from the GitHub variable `FEEDBACK_WHATSAPP` |
+| `data-bottom` | On our line on a website: how many pixels our button sits above the bottom edge | A | Whoever adds the line |
+| `/privacy`, `/terms` | Pages of the dashboard, open to everybody | A | |
+| `dev`, `prod` | The two environments in each `wrangler.jsonc`. Workers of `prod` have names without a suffix | C | |
 
 ## Decisions for Balaji
 
-Say "yes to all", or tell me which numbers to change.
+All answered on 25 Dec 2026: yes, but 2 as above.
 
 | # | Question | My suggestion | Why |
 | --- | --- | --- | --- |
@@ -84,12 +105,12 @@ flowchart TD
 
 ## The work
 
-**Five pull requests, side by side.** So far each merge cost about 27 of GitHub's free minutes. About 1,230 of 2,000 are used this month, and they start again on 1 January. So five are fine, each pushed once, after a fresh agent has tried to break it. I ask before every push and merge.
+**Four pull requests now (B waits), side by side.** So far each merge cost about 27 of GitHub's free minutes. About 1,230 of 2,000 are used this month, and they start again on 1 January. So four are fine, each pushed once, after a fresh agent has tried to break it. I ask before every push and merge.
 
 | Pull request | What is in it | Starts |
 | --- | --- | --- |
 | **A** `feat/first-shop` | Enquiry email, morning email, "Tell us what you think", privacy page and terms, the link in the chat | Now |
-| **B** `feat/wordpress-plugin` | The plugin, its download, the steps on the screen, its test | Now |
+| **B** `feat/wordpress-plugin` | The plugin, its download, the steps on the screen, its test | **Set aside** until the first WordPress owner |
 | **C** `ci/production` | Settings for production, its deploy, backups, the deep health check, by invitation only | Now |
 | **D** `feat/page-check` | The check for notes to an AI in a page | After its own small plan, which I write now |
 | **E** `feat/delete-account` | Deleting a bot or an account | After its own small plan. The law question comes first |
@@ -104,9 +125,10 @@ A, D and E change the database. They merge in this order: A, D, E.
 - **Morning email:** the nightly job (3:00) sends it to one address, kept as a secret at Cloudflare. One new function gives the numbers of the last 24 hours: chats, answers, "doesn't know", answers by the AI out of about 360, new enquiries, pages that failed, emails that failed, size of the database out of 500 MB. **Only numbers, no text and no names.** No email in the morning also means something: the night didn't run.
 - **Reading the chats:** one function that you run by hand in Supabase, as with `grant_beta`. It shows yesterday's questions and answers of the beta businesses, the ones the bot couldn't answer first. No enquiries. But a visitor can type a phone number into the chat itself, and then we see it: the privacy page says so.
 - The night may make 50 outside calls and uses up to 47. One round less for old files makes room.
+- **The height of our button:** `data-bottom="96"` on our line lifts the button, its greeting and the open window's edge on a computer. From 0 to 200, anything else counts as not given. On phones the open window fills the screen as before.
 - **Privacy page and terms:** I write a draft in plain words from what the code really does. It names the 14, 90 or 365 days, the 30 days after a smaller plan, the 14 days in backups, that an AI at Cloudflare writes the answers, and that we read chats in the beta. **I am not a lawyer:** someone who is must read it.
 
-### B. The WordPress plugin
+### B. The WordPress plugin (set aside)
 
 - One small PHP file and one that cleans up when the plugin is deleted, in `apps/wordpress`. It saves the key and prints our one line in the footer. Nothing else: no visitor data, no adverts, no update of its own.
 - On Save it asks our chat server once if this key belongs to this website. The door is there already (`/api/v1/config`). If our server doesn't answer, the key is saved all the same.
@@ -118,6 +140,7 @@ A, D and E change the database. They merge in this order: A, D, E.
 
 ### C. Production
 
+- **Addresses:** production takes `plugreply.bkads.in`, dev moves first. Dev must work at its new address before it gives the old one away.
 - The same three Workers with names without `-dev`, a second Supabase project, own keys for everything.
 - `deploy-prod.yml` runs only by hand, and you type `prod`. Backup, database, Workers, check. When the check fails, the Workers go back to the version before.
 - `backup.yml`, each night: the whole database, locked with [age](https://github.com/FiloSottile/age). The key to open it is only with you. **If you lose it, the backups are worthless.** Logos aren't in it: an owner would have to upload the logo again.
