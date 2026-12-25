@@ -71,4 +71,4 @@ jobs:
           path: |
             e2e/screens
             e2e/results
-          retention-days: 7
+          retention-days: 2 # GitHub keeps 500 MB for free, and the backups need some of it
