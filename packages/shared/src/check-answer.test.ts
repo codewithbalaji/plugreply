@@ -249,6 +249,7 @@ async function run(
   chunks: string[] | string,
   sources: Source[] = [...pages, question],
   breaks = false,
+  visitor?: string[],
 ) {
   let closed = false;
   async function* stream() {
@@ -259,7 +260,7 @@ async function run(
       closed = true;
     }
   }
-  const answer = checkedAnswer(stream(), sources);
+  const answer = checkedAnswer(stream(), sources, visitor);
   const shown: string[] = [];
   for (;;) {
     const next = await answer.next();
@@ -360,6 +361,58 @@ test("one page: what its numbers do and don't allow", () => {
   expect(allows("Coimbatore - 641002 0422 2345678", "Call 0422 2345678, PIN 641 002.")).toBe(true);
   expect(allows("Villa at ₹3 Cr or ₹45 L", "₹3 crore, or ₹45 lakh.")).toBe(true);
   expect(allows("Buy 2 ₹500", "You pay ₹500.")).toBe(true);
+});
+
+test("the size a visitor gives of a body may be said in inches", () => {
+  const page = "Size M: 35 to 37 inches, 4 pieces";
+  const allows = (visitor: string, sentence: string) =>
+    factChecker([page, visitor], [visitor])(sentence);
+  for (const visitor of [
+    "what size blouse for 36 chest",
+    "Chest: 36",
+    "my waist is 36",
+    '36" bust',
+    "36 inch hip",
+    "chest size 36 hai",
+    "blouse 36 size chest, 2 pcs",
+    "chhati 36",
+    "मेरी छाती ३६ है",
+    "36 कमर",
+    "கமர் 40, மார்பு 36",
+    "இடுப்பு அளவு 36",
+    "maarbu alavu 36 iruku",
+  ]) {
+    expect(allows(visitor, "For 36 inches, take size M."), visitor).toBe(true);
+    expect(allows(visitor, "36 இன்ச்"), visitor).toBe(true);
+    // Only that number, and only inches.
+    for (const wrong of ["38 inches", "36 cm", "₹36", "36 days", "36 kg"]) {
+      expect(allows(visitor, `It is ${wrong}.`), `${visitor}: ${wrong}`).toBe(false);
+    }
+  }
+  for (const visitor of [
+    "sarees for 36 people",
+    "36 cm chest",
+    "chest 36 in cm",
+    "Rs. 36 chest",
+    "chest 36 days",
+    "a chest. 36 pieces please",
+    "a chest of drawers 36",
+    "I have a chest and need 36",
+    "chest 1,036",
+  ]) {
+    expect(allows(visitor, "The saree is 36 inches wide."), visitor).toBe(false);
+  }
+  expect(allows("36 chest", "It is 3 feet.")).toBe(false);
+  // The known gap: it doesn't know what is 36 inches long.
+  expect(allows("36 chest", "The blouse is 36 inches long.")).toBe(true);
+  // Without the visitor's messages it is as strict as before.
+  expect(factChecker([page, "36 chest"])("It is 36 inches.")).toBe(false);
+});
+
+test("a whole answer with the visitor's own size is shown", async () => {
+  const [visitor, text] = ["what size blouse for 36 chest", "For a 36 inch chest, take size M."];
+  expect(await run(text, [visitor], false, [visitor])).toMatchObject({ ended: "answered" });
+  expect(await run(text, [visitor])).toMatchObject({ shown: [], because: "made_up" });
 });
 
 test("nothing at all is not found", async () => {
@@ -471,7 +524,7 @@ test("more than 200 answers for 13 businesses: no right one is lost, and few mad
       history: [],
       question,
     });
-    const answer = await run([text], sources);
+    const answer = await run([text], sources, false, [question]);
     return answer.ended === "answered" && answer.shown.join("") === text;
   };
   const lost: string[] = [];

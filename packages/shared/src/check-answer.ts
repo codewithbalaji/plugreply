@@ -611,9 +611,66 @@ function isKnown(quantity: Quantity, known: Set<string>): boolean {
   }
 }
 
-/** Tells whether every fact in a sentence is in the sources. Reads the sources once, when needed. */
-export function factChecker(sources: Source[]): (sentence: string) => boolean {
+const isBody = wordSet(
+  `chest bust waist hip hips chhati chhaati chati chaati seena seene kamar kulha kulhe
+  marbu maarbu marbalavu maarbalavu iduppu idupu iduppalavu idupalavu
+  छाती सीना सीने चेस्ट बस्ट कमर वेस्ट हिप हिप्स कूल्हा कूल्हे कूल्हों
+  மார்பு மார்பளவு இடுப்பு இடுப்பளவு செஸ்ட் பஸ்ட் வெயிஸ்ட் ஹிப்`,
+);
+/** What may stand between a number and "chest". */
+const besideSize = wordSet(
+  `: = - " in is of my size sizes measurement measurements around about round
+  mera meri mere ka ki ke hai naap nap en enga alavu suttralavu irukku iruku
+  मेरा मेरी मेरे का की के है साइज साइज़ नाप माप என் அளவு சுற்றளவு சைஸ் இருக்கு`,
+);
+const isBetweenSize = (word: string) => besideSize.has(word) || unitOf(word) === "inch";
+/**
+ * The sizes a visitor gives of a body, in inches: the 36 of "36 chest", in India nobody writes the unit. Not
+ * "36 cm chest", "₹36" or "36 people".
+ */
+function bodySizes(messages: string[]): Set<number> {
+  const sizes = new Set<number>();
+  for (const message of messages) {
+    const text = plainText(message)
+      .toLowerCase()
+      .replace(/\bchest of drawers\b/g, ";")
+      .replace(splitNumber, (found) => found.replace(/[ ,]/g, ""));
+    const words = (text.match(part) ?? []).filter((word) => !word.startsWith(" "));
+    if (words.some((word) => /^(?:cm|mm)$/.test(unitOf(word)))) continue;
+    /** The first word that isn't only between, at most 4 away. */
+    const beside = (from: number, step: 1 | -1) => {
+      let i = from + step;
+      while (Math.abs(i - from) < 4 && isBetweenSize(words[i] ?? "")) i += step;
+      return words[i] ?? "";
+    };
+    words.forEach((word, i) => {
+      const size = /^\d+(?:\.\d+)?$/.test(word) ? Number(word) : 0;
+      if (size < 10 || size > 80) return;
+      const [before, after] = [beside(i, -1), beside(i, 1)];
+      // "₹36", "Rs. 36" and "chest 36 days" count something else.
+      const isMoney = unitOf(before === "." ? (words[i - 2] ?? "") : before) !== "";
+      if (isMoney || (!isBody.has(after) && unitOf(after) !== "")) return;
+      if (isBody.has(before) || isBody.has(after)) sizes.add(size);
+    });
+  }
+  return sizes;
+}
+
+/**
+ * Tells whether every fact in a sentence is in the sources. Reads the sources once, when needed. `visitor`: the
+ * visitor's own messages, whose "36 chest" allows "36 inches".
+ */
+export function factChecker(
+  sources: Source[],
+  visitor: string[] = [],
+): (sentence: string) => boolean {
   let known: Set<string> | undefined;
+  let sizes: Set<number> | undefined;
+  const isOwnSize = ({ kind, value }: Quantity) => {
+    if (kind !== "inch") return false;
+    sizes ??= bodySizes(visitor);
+    return sizes.has(value);
+  };
   return (sentence) => {
     const { exact, links, names, quantities, unclear } = readFacts(sentence, true);
     if (unclear) return false;
@@ -626,7 +683,10 @@ export function factChecker(sources: Source[]): (sentence: string) => boolean {
     if (texts.length === 0 && facts.length === 0) return true;
     known ??= readSources(sources);
     const all = known;
-    return texts.every((fact) => all.has(fact)) && facts.every((fact) => isKnown(fact, all));
+    return (
+      texts.every((fact) => all.has(fact)) &&
+      facts.every((fact) => isKnown(fact, all) || isOwnSize(fact))
+    );
   };
 }
 
@@ -662,8 +722,11 @@ const isThinking =
   /<\||\|>|<\/?think|^\W*(?:(?:okay|ok|so|hmm|well|now)\W+)?the (?:user|visitor)(?:'s (?:question|message)| (?:is |has |just )*(?:ask|want|say|said|need|wrote|greet))/i;
 
 /** Says why a sentence may not be shown, or nothing when it may. Give it an answer's sentences in order. */
-function sentenceChecker(sources: Source[]): (sentence: string) => AnswerEnd["because"] {
-  const isTrue = factChecker(sources);
+function sentenceChecker(
+  sources: Source[],
+  visitor?: string[],
+): (sentence: string) => AnswerEnd["because"] {
+  const isTrue = factChecker(sources, visitor);
   let listed = 0;
   let isFirst = true;
   return (sentence) => {
@@ -696,13 +759,15 @@ for (let i = 0; i < 10; i++) {
 
 /**
  * The AI's text as whole sentences that may be shown, spaces included, and how it ended. Stops at
- * the first sentence that may not. When the AI fails before anything was shown, so does this.
+ * the first sentence that may not. When the AI fails before anything was shown, so does this. `visitor`: what
+ * the visitor wrote, this question too.
  */
 export async function* checkedAnswer(
   text: AsyncIterable<string>,
   sources: Source[],
+  visitor?: string[],
 ): AsyncGenerator<string, AnswerEnd, undefined> {
-  const problemWith = sentenceChecker(sources);
+  const problemWith = sentenceChecker(sources, visitor);
   let waiting = "";
   let seen = 0; // no sentence ends before this place
   let space = "";
