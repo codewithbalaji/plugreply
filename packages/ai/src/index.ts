@@ -39,6 +39,8 @@ export type AnswerModel = keyof typeof answerModels;
 export type AnswerRequest = {
   model: AnswerModel;
   messages: { role: "system" | "user" | "assistant"; content: string }[];
+  /** Longer than this fails. Left out: as long as an answer may be. */
+  maxTokens?: number;
   /** An answer that isn't complete by then breaks off. In ms, like Date.now(). */
   until?: number;
   /**
@@ -328,13 +330,20 @@ export function workersAi(binding: AiBinding): LearnAi & AnswerAi & NotesAi {
       }
       return result.data;
     },
-    async generateAnswer({ model, messages, until = Number.POSITIVE_INFINITY, inBatches }) {
+    async generateAnswer({
+      model,
+      messages,
+      maxTokens,
+      until = Number.POSITIVE_INFINITY,
+      inBatches,
+    }) {
       const input = {
         messages,
         stream: true,
         temperature: 0,
         max_tokens: answerTokens,
         ...answerModels[model],
+        ...(maxTokens && { max_tokens: maxTokens }),
       };
       const nextDeadline = () => Math.min(Date.now() + longestWait, until);
       const deadline = nextDeadline();

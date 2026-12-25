@@ -763,7 +763,7 @@ begin
 end $$;
 ```
 
-`match_chunks` merges vector and keyword results with reciprocal rank fusion (k = 60). The Chat API treats the result as “not found” when the best `similarity` is under 0.5 (`limits.similar` in `packages/shared`, which the evals use too) and `keyword_match` is false on every row. The keyword search needs every word to match, so a full question rarely matches on its own; strip common words before passing `p_query` and tune it in phase 2. That 0.5 was kept after the first search score on 22 Dec 2026 (`docs/decisions/tech.md`): it catches about half of the questions a business can’t answer, so the AI’s own instructions must catch the rest.
+`match_chunks` merges vector and keyword results with reciprocal rank fusion (k = 60). The Chat API treats the result as “not found” when the best `similarity` is under 0.5 (`limits.similar` in `packages/shared`, which the evals use too) and `keyword_match` is false on every row. The keyword search needs every word to match, so a full question rarely matches on its own; strip common words before passing `p_query` and tune it in phase 2. That 0.5 was kept after the first search score on 22 Dec 2026 (`docs/decisions/tech.md`): it catches about half of the questions a business can’t answer, so the AI’s own instructions must catch the rest. When nothing is found, the Chat API searches once more with the question in simple English (docs/02, flow 4). The 0.5 is the same, but then `keyword_match` doesn’t count.
 
 ## How much fits in the free 500 MB
 
