@@ -34,7 +34,7 @@ create trigger set_updated_at before update on public.jobs
 alter table public.jobs enable row level security;
 revoke all on public.jobs from anon, authenticated;
 create policy jobs_select on public.jobs for select to authenticated
-  using (account_id = (select public.my_account_id()));
+  using (account_id = (select public.my_account_id()) and bot_id in (select b.id from public.bots b));
 grant select on public.jobs to authenticated;
 
 -- Everything a bot learns from: a page, a PDF or an answer.

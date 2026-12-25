@@ -3,6 +3,15 @@
 alter table public.bots add column deleted_at timestamptz;
 alter policy bots_select on public.bots using (account_id = (select public.my_account_id()) and deleted_at is null);
 alter policy bots_update on public.bots using (account_id = (select public.my_account_id()) and deleted_at is null);
+-- What waits for the night is hidden too: its owner sees no deleted bot in bots.
+alter policy conversations_select on public.conversations
+  using (account_id = (select public.my_account_id()) and bot_id in (select b.id from public.bots b));
+alter policy messages_select on public.messages
+  using (account_id = (select public.my_account_id()) and bot_id in (select b.id from public.bots b));
+alter policy leads_select on public.leads
+  using (account_id = (select public.my_account_id()) and bot_id in (select b.id from public.bots b));
+alter policy jobs_select on public.jobs
+  using (account_id = (select public.my_account_id()) and bot_id in (select b.id from public.bots b));
 
 alter table public.alerts drop constraint alerts_kind_check;
 alter table public.alerts add constraint alerts_kind_check check (kind in ('learn_done', 'bot_live', 'usage_80', 'usage_100',
@@ -10,7 +19,8 @@ alter table public.alerts add constraint alerts_kind_check check (kind in ('lear
 
 -- What looks at a deleted bot now.
 
--- Refuses a bot over the plan's limit. Deleted ones don't count. The lock makes two requests at the same moment take turns.
+-- Refuses a bot over the plan's limit. Deleted ones don't count, but after 5 in 24 hours the next one waits (TOO_SOON):
+-- each bot writes emails, and all businesses share 50 a day. The lock makes two requests at the same moment take turns.
 -- Runs after the insert, so RLS has already refused other owners' accounts.
 create or replace function public.bots_enforce_limits() returns trigger
 language plpgsql security definer set search_path = public as $$
@@ -22,6 +32,10 @@ begin
   for no key update of a;
   if (select count(*) from public.bots where account_id = new.account_id and deleted_at is null) > v_max then
     raise exception 'LIMIT_REACHED';
+  end if;
+  if (select count(*) from public.bots
+      where account_id = new.account_id and deleted_at > now() - interval '24 hours') >= 5 then
+    raise exception 'TOO_SOON';
   end if;
   perform public.add_event(new.account_id, new.id, 'bot_created');
   return null;
@@ -447,7 +461,8 @@ revoke all on function public.delete_bot(uuid, uuid) from public, anon, authenti
 
 -- Hides the account with everything in it, and writes the email about it. Its runs end as when they stop early: the bot
 -- keeps what it has read, for an owner who keeps the account. Says since when it is deleted. Again: that moment stays,
--- and there is no second email. NOT_FOUND: no such account.
+-- and there is no second email. Deleting and keeping again and again writes 3 a day: all businesses share 50.
+-- NOT_FOUND: no such account.
 create or replace function public.delete_account(p_account_id uuid) returns timestamptz
 language plpgsql security definer set search_path = '' as $$
 declare v_at timestamptz; v_job uuid;
@@ -468,7 +483,9 @@ begin
   v_at := clock_timestamp(); -- not now(): it is part of the email's key, so it must differ each time
   update public.accounts set deleted_at = v_at where id = p_account_id;
   insert into public.alerts (account_id, kind, dedupe_key)
-  values (p_account_id, 'account_deleted', concat_ws(':', 'account_deleted', p_account_id, extract(epoch from v_at)));
+  select p_account_id, 'account_deleted', concat_ws(':', 'account_deleted', p_account_id, extract(epoch from v_at))
+  where (select count(*) from public.alerts a where a.account_id = p_account_id and a.kind = 'account_deleted'
+    and a.created_at > now() - interval '24 hours') < 3;
   return v_at;
 end $$;
 revoke all on function public.delete_account(uuid) from public, anon, authenticated;

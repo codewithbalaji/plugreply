@@ -1,7 +1,7 @@
 -- An owner deletes a bot, or the whole account and keeps it after all. Here both are only hidden: the night that deletes
 -- them comes later. Many presses at the same moment are in scripts/at-once.mjs.
 begin;
-select plan(54);
+select plan(59);
 
 -- Runs one statement and gives its first value, or the error.
 create function pg_temp.try(statement text) returns text language plpgsql as $$
@@ -91,7 +91,14 @@ insert into public.alerts (account_id, bot_id, kind, dedupe_key, try_after) valu
   (:'a', :'bot_a', 'new_enquiry', 'test:enquiry', now()),
   (:'a', null, 'usage_80', 'test:usage', now());
 
+create function pg_temp.seen(who uuid) returns text language sql as $$
+  select concat_ws(' ', pg_temp.as_owner(who, 'select count(*) from public.conversations'),
+    pg_temp.as_owner(who, 'select count(*) from public.messages'), pg_temp.as_owner(who, 'select count(*) from public.leads'),
+    pg_temp.as_owner(who, 'select count(*) from public.jobs'))
+$$;
+
 -- Deleting a bot
+select is(pg_temp.seen(:A), '1 51 1 10', 'the owner reads the chat, its messages, the enquiry and the runs');
 select is(pg_temp.try(format('select public.delete_bot(%L, %L)', :'a', :'bot_b')), 'NOT_FOUND', 'nobody deletes the bot of another business');
 select is((select deleted_at from public.bots where id = :'bot_b'), null, 'and it stays as it is');
 select is(pg_temp.answers(:'key_a'), 1, 'the bot answers');
@@ -125,6 +132,8 @@ select is((select last_seen_at from public.bots where id = :'bot_a'), null, 'its
 select is((select count(*)::integer from public.get_source(:'page')), 0, 'a late message finds no page');
 select is((select count(*)::integer from public.add_sources(:'job', '[{"url": "https://a.example/new", "priority": 1, "blocked": false}]')), 0, 'and a late run no work');
 select is((select count(*)::integer from public.sources where bot_id = :'bot_a'), 0, 'and saves no page');
+
+select is(pg_temp.seen(:A), '0 0 0 0', 'its owner can''t read what waits for the night either, also past our screens');
 
 -- The next bot. Deleting gives no free AI
 select is(pg_temp.as_owner(:A, format('insert into public.bots (account_id, name, store_name, website_url) values (%L, %L, %L, %L) returning store_name',
@@ -205,6 +214,18 @@ update public.accounts set deleted_at = ((now() at time zone 'Asia/Kolkata')::da
 select is(pg_temp.try(format('select public.keep_account(%L)', :'b')), 'TOO_LATE', 'a moment later it is');
 select public.delete_account(:'a');
 select is(public.keep_account(:'a'), false, 'an offer that costs nothing is still there');
+
+-- Again and again: all businesses share 50 emails a day
+select public.delete_account(:'c'), public.keep_account(:'c') from generate_series(1, 5);
+select is((select count(*)::integer from public.alerts where account_id = :'c' and kind = 'account_deleted'), 3, 'an account writes 3 emails a day about deleting it');
+insert into public.bots (account_id, name, store_name, website_url, deleted_at)
+select :'c', 'Gone', 'Gone', 'https://gone.example', now() - interval '25 hours' from generate_series(1, 5);
+update public.bots set deleted_at = now() where account_id = :'c';
+prepare next_bot as insert into public.bots (account_id, name, store_name, website_url) values (:'c', 'Next', 'Next', 'https://next.example');
+select throws_ok('next_bot', 'TOO_SOON', 'after 5 deleted bots the next one waits');
+update public.bots set deleted_at = now() - interval '25 hours' where account_id = :'c';
+select lives_ok('next_bot', 'for a day');
+update public.bots set deleted_at = now() - interval '25 hours' where account_id = :'c';
 
 -- A year of a big business. Deleting never touches the index for meaning, which is slow to fill
 drop index public.chunks_embedding_hnsw;

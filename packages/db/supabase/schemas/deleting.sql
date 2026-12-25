@@ -37,7 +37,8 @@ revoke all on function public.delete_bot(uuid, uuid) from public, anon, authenti
 
 -- Hides the account with everything in it, and writes the email about it. Its runs end as when they stop early: the bot
 -- keeps what it has read, for an owner who keeps the account. Says since when it is deleted. Again: that moment stays,
--- and there is no second email. NOT_FOUND: no such account.
+-- and there is no second email. Deleting and keeping again and again writes 3 a day: all businesses share 50.
+-- NOT_FOUND: no such account.
 create or replace function public.delete_account(p_account_id uuid) returns timestamptz
 language plpgsql security definer set search_path = '' as $$
 declare v_at timestamptz; v_job uuid;
@@ -58,7 +59,9 @@ begin
   v_at := clock_timestamp(); -- not now(): it is part of the email's key, so it must differ each time
   update public.accounts set deleted_at = v_at where id = p_account_id;
   insert into public.alerts (account_id, kind, dedupe_key)
-  values (p_account_id, 'account_deleted', concat_ws(':', 'account_deleted', p_account_id, extract(epoch from v_at)));
+  select p_account_id, 'account_deleted', concat_ws(':', 'account_deleted', p_account_id, extract(epoch from v_at))
+  where (select count(*) from public.alerts a where a.account_id = p_account_id and a.kind = 'account_deleted'
+    and a.created_at > now() - interval '24 hours') < 3;
   return v_at;
 end $$;
 revoke all on function public.delete_account(uuid) from public, anon, authenticated;
