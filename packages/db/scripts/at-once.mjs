@@ -200,6 +200,30 @@ await withAccount(async (account) => {
   check("with one email about old chats", { [smaller]: 1 }, { "free 1": 1 });
 });
 
+await withAccount(async (account) => {
+  const customers = await atOnce(
+    (n) => `select public.save_customer('${account}', '${account} ${n}')`,
+  );
+  check("many phones make a customer, and all get one", Object.values(customers), [visitors]);
+  const pages = await atOnce(
+    (n) => `select public.save_checkout('${account}', 'starter', 'https://pay.example/${n}')`,
+  );
+  check("many presses open one payment page", Object.values(pages), [visitors]);
+  const message = `msg_${account}`;
+  const told = await atOnce(
+    () => `select result from public.apply_billing_event('${message}', 'subscription.active', now(), null,
+       (select jsonb_build_object('id', 'sub_${account}', 'customer_id', customer_id, 'plan_id', 'starter', 'status', 'active', 'is_paid', true,
+          'cancel_at_end', false, 'paid_until', now() + interval '1 month', 'created_at', now())
+        from public.billing_accounts where account_id = '${account}'))`,
+  );
+  check("one message from Dodo sent many times", told, { applied: 1, repeated: visitors - 1 });
+  const plan = await sql(
+    `delete from public.webhook_events where id = '${message}'`,
+    `select plan_id || ' ' || plan_source from public.accounts where id = '${account}'`,
+  );
+  check("gives the plan", { [plan]: 1 }, { "starter subscription": 1 });
+});
+
 /**
  * 25 chats of yesterday, each with a question that got no answer. In the same moment the owner deletes each one, and
  * its visitor does something in it. Either the owner is first, and the visitor hears that the chat is gone. Or the

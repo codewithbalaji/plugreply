@@ -3,7 +3,9 @@ import { serverClient } from "./client";
 import {
   addSources,
   alertsToQueue,
+  applyBillingEvent,
   beginMessage,
+  billingOf,
   changeWebsite,
   claimAlert,
   confirmWebsite,
@@ -30,6 +32,8 @@ import {
   resolveBot,
   retryFaq,
   saveAnswer,
+  saveCheckout,
+  saveCustomer,
   saveFaq,
   saveLead,
   startConversation,
@@ -457,4 +461,104 @@ test("the clean-up at night", async () => {
   const { db, sent } = answering(200, null);
   await forgetExpiredFiles(db, { keys: ["pdf/a/1"] });
   expect(sent()).toEqual({ p_file_keys: ["pdf/a/1"] });
+});
+
+test("what the doors for paying get, also for a business that never paid", async () => {
+  const none = { customerId: null, subscription: null, checkout: null };
+  expect(await billingOf(answering(200, []).db, { accountId: "a1" })).toEqual(none);
+  const nothing = {
+    customer_id: "cus_1",
+    subscription_id: null,
+    plan_id: null,
+    status: null,
+    cancel_at_end: null,
+    is_paid: null,
+    next_plan_id: null,
+    checkout_plan_id: null,
+    checkout_url: null,
+  };
+  const { db, sent } = answering(200, [nothing]);
+  expect(await billingOf(db, { accountId: "a1" })).toEqual({ ...none, customerId: "cus_1" });
+  expect(sent()).toEqual({ p_account_id: "a1" });
+  const page = { checkout_plan_id: "starter", checkout_url: "https://pay.example/1" };
+  const opened = answering(200, [{ ...nothing, ...page }]);
+  expect(await billingOf(opened.db, { accountId: "a1" })).toEqual({
+    ...none,
+    customerId: "cus_1",
+    checkout: { planId: "starter", url: "https://pay.example/1" },
+  });
+  const row = { subscription_id: "sub_1", plan_id: "growth", status: "active", is_paid: true };
+  const pays = answering(200, [
+    { ...nothing, ...row, cancel_at_end: false, next_plan_id: "starter" },
+  ]);
+  expect((await billingOf(pays.db, { accountId: "a1" })).subscription).toEqual({
+    id: "sub_1",
+    planId: "growth",
+    status: "active",
+    cancelAtEnd: false,
+    nextPlanId: "starter",
+    isPaid: true,
+  });
+});
+
+test("the customer that was saved first comes back, and the payment page is kept", async () => {
+  const { db, sent } = answering(200, "cus_first");
+  expect(await saveCustomer(db, { accountId: "a1", customerId: "cus_2" })).toBe("cus_first");
+  expect(sent()).toEqual({ p_account_id: "a1", p_customer_id: "cus_2" });
+  const page = { accountId: "a1", planId: "growth", url: "https://pay.example/1" };
+  const kept = answering(200, "https://pay.example/first");
+  expect(await saveCheckout(kept.db, page)).toBe("https://pay.example/first");
+  expect(kept.sent()).toEqual({ p_account_id: "a1", p_plan_id: "growth", p_url: page.url });
+});
+
+test("a message from Dodo goes with what Dodo says now, its dates as they came", async () => {
+  const { db, sent } = answering(200, [{ result: "applied", two_subscriptions: true }]);
+  const event = {
+    eventId: "msg_1",
+    type: "subscription.active",
+    lookedAt: "2026-12-25T06:00:00.000Z",
+    pastDueEndsAt: null,
+  };
+  const subscription = {
+    id: "sub_1",
+    customerId: "cus_1",
+    planId: null,
+    status: "active" as const,
+    isPaid: true,
+    cancelAtEnd: false,
+    paidUntil: "2027-01-25T05:36:56.084810123Z",
+    createdAt: "2026-12-25T05:36:56.084810123Z",
+    nextPlanId: null,
+    nextPlanAt: null,
+  };
+  expect(await applyBillingEvent(db, { ...event, subscription })).toEqual({
+    result: "applied",
+    twoSubscriptions: true,
+  });
+  const about = {
+    p_event_id: "msg_1",
+    p_type: "subscription.active",
+    p_looked_at: "2026-12-25T06:00:00.000Z",
+    p_past_due_ends_at: null,
+  };
+  expect(sent()).toEqual({
+    ...about,
+    p_subscription: {
+      id: "sub_1",
+      customer_id: "cus_1",
+      plan_id: null,
+      status: "active",
+      is_paid: true,
+      cancel_at_end: false,
+      paid_until: "2027-01-25T05:36:56.084810123Z",
+      created_at: "2026-12-25T05:36:56.084810123Z",
+      next_plan_id: null,
+      next_plan_at: null,
+    },
+  });
+  const other = answering(200, [{ result: "ignored", two_subscriptions: false }]);
+  await applyBillingEvent(other.db, { ...event, subscription: null });
+  expect(other.sent()).toEqual({ ...about, p_subscription: null });
+  const silent = applyBillingEvent(answering(200, []).db, { ...event, subscription: null });
+  await expect(silent).rejects.toMatchObject({ code: "NO_ANSWER" });
 });

@@ -51,6 +51,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"billing_accounts": {
+                  Row: {
+                    "account_id": string,"checkout_at": string | null,"checkout_plan_id": string | null,"checkout_url": string | null,"customer_id": string,"subscription_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "account_id": string,"checkout_at"?: string | null,"checkout_plan_id"?: string | null,"checkout_url"?: string | null,"customer_id": string,"subscription_id"?: string | null
+                  }
+                  Update: {
+                    "account_id"?: string,"checkout_at"?: string | null,"checkout_plan_id"?: string | null,"checkout_url"?: string | null,"customer_id"?: string,"subscription_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "billing_accounts_account_id_fkey"
+      columns: ["account_id"]
+isOneToOne: true
+      referencedRelation: "accounts"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "billing_accounts_checkout_plan_id_fkey"
+      columns: ["checkout_plan_id"]
+isOneToOne: false
+      referencedRelation: "plans"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "billing_accounts_subscription_id_fkey"
+      columns: ["subscription_id"]
+isOneToOne: false
+      referencedRelation: "subscriptions"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"bots": {
                   Row: {
                     "account_id": string,"allowed_domains": (string)[],"confirmed_at": string | null,"confirmed_by": string | null,"confirmed_url": string | null,"created_at": string,"first_seen_at": string | null,"id": string,"languages": (string)[],"last_seen_at": string | null,"look": NonNullable<Json>,"name": string,"public_key": string,"rules": NonNullable<Json>,"status": string,"store_name": string,"updated_at": string,"website_url": string
@@ -305,6 +337,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"subscriptions": {
+                  Row: {
+                    "account_id": string,"cancel_at_end": boolean,"created_at": string,"ends_at": string,"id": string,"is_paid": boolean,"looked_at": string,"next_plan_at": string | null,"next_plan_id": string | null,"paid_until": string | null,"plan_id": string,"status": string,"unpaid_until": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "account_id": string,"cancel_at_end": boolean,"created_at": string,"ends_at": string,"id": string,"is_paid": boolean,"looked_at": string,"next_plan_at"?: string | null,"next_plan_id"?: string | null,"paid_until"?: string | null,"plan_id": string,"status": string,"unpaid_until"?: string | null
+                  }
+                  Update: {
+                    "account_id"?: string,"cancel_at_end"?: boolean,"created_at"?: string,"ends_at"?: string,"id"?: string,"is_paid"?: boolean,"looked_at"?: string,"next_plan_at"?: string | null,"next_plan_id"?: string | null,"paid_until"?: string | null,"plan_id"?: string,"status"?: string,"unpaid_until"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "subscriptions_account_id_fkey"
+      columns: ["account_id"]
+isOneToOne: false
+      referencedRelation: "accounts"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "subscriptions_next_plan_id_fkey"
+      columns: ["next_plan_id"]
+isOneToOne: false
+      referencedRelation: "plans"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "subscriptions_plan_id_fkey"
+      columns: ["plan_id"]
+isOneToOne: false
+      referencedRelation: "plans"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"usage": {
                   Row: {
                     "account_id": string,"messages_used": number,"period_start": string
@@ -324,6 +388,20 @@ isOneToOne: false
       referencedRelation: "accounts"
       referencedColumns: ["id"]
     }
+                  ]
+                },"webhook_events": {
+                  Row: {
+                    "id": string,"looked_at": string | null,"received_at": string,"result": string,"type": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "id": string,"looked_at"?: string | null,"received_at"?: string,"result": string,"type": string
+                  }
+                  Update: {
+                    "id"?: string,"looked_at"?: string | null,"received_at"?: string,"result"?: string,"type"?: string
+                  }
+                  Relationships: [
+                    
                   ]
                 }
           }
@@ -351,9 +429,19 @@ isOneToOne: false
 "answer_sources":
 { Args: { "p_bot_id": string,"p_source_ids": (string)[] }; Returns: Json
                            },
+"apply_billing_event":
+{ Args: { "p_event_id": string,"p_looked_at": string,"p_past_due_ends_at": string,"p_subscription": Json,"p_type": string }; Returns: {
+              "result": string,"two_subscriptions": boolean
+            }[]
+                           },
 "begin_message":
 { Args: { "p_account_id": string,"p_bot_id": string,"p_client_message_id": string,"p_conversation_id": string,"p_text": string }; Returns: {
               "answer": Json,"languages": (string)[],"msg_limit": number,"name": string,"question_id": number,"recent": Json,"rules": Json,"state": string,"store_name": string,"used": number
+            }[]
+                           },
+"billing_of":
+{ Args: { "p_account_id": string }; Returns: {
+              "cancel_at_end": boolean,"checkout_plan_id": string,"checkout_url": string,"customer_id": string,"is_paid": boolean,"next_plan_id": string,"plan_id": string,"status": string,"subscription_id": string
             }[]
                            },
 "change_website":
@@ -377,6 +465,9 @@ isOneToOne: false
 { Args: { "p_account_id": string,"p_bot_id": string,"p_type": string }; Returns: string
                            },
 "current_period_start":
+{ Args: { "p_account_id": string }; Returns: string
+                           },
+"current_subscription":
 { Args: { "p_account_id": string }; Returns: string
                            },
 "delete_source":
@@ -481,7 +572,7 @@ isOneToOne: false
                            },
 "my_plan":
 { Args: Record<PropertyKey, never>; Returns: {
-              "chats_go_on": string,"ends_at": string,"ends_because": string,"is_unpaid": boolean,"msg_limit": number,"next_plan_at": string,"next_plan_id": string,"pays_next_at": string,"plan_id": string,"plan_name": string,"plan_source": string,"resets_on": string,"used": number
+              "chats_go_on": string,"ends_at": string,"ends_because": string,"has_bills": boolean,"is_unpaid": boolean,"msg_limit": number,"next_plan_at": string,"next_plan_id": string,"pays_next_at": string,"plan_id": string,"plan_name": string,"plan_source": string,"resets_on": string,"used": number
             }[]
                            },
 "name_business":
@@ -532,6 +623,12 @@ isOneToOne: false
               "counted": boolean,"saved": boolean,"sources": Json
             }[]
                            },
+"save_checkout":
+{ Args: { "p_account_id": string,"p_plan_id": string,"p_url": string }; Returns: string
+                           },
+"save_customer":
+{ Args: { "p_account_id": string,"p_customer_id": string }; Returns: string
+                           },
 "save_faq":
 { Args: { "p_account_id": string,"p_answer": string,"p_bot_id": string,"p_question": string,"p_source_id": string }; Returns: string
                            },
@@ -540,6 +637,9 @@ isOneToOne: false
                            },
 "set_source_status":
 { Args: { "p_reason": string,"p_source_id": string,"p_status": string }; Returns: undefined
+                           },
+"settle_plan":
+{ Args: { "p_account_id": string }; Returns: undefined
                            },
 "start_conversation":
 { Args: { "p_account_id": string,"p_bot_id": string,"p_conversation_id"?: string,"p_is_preview"?: boolean,"p_page_url": string,"p_visitor_id": string }; Returns: {

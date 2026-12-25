@@ -5,7 +5,7 @@ export const planId = z.enum(planIds);
 export type PlanId = z.infer<typeof planId>;
 
 /**
- * What the database function my_plan tells the signed-in owner. The last five are empty until plans can be bought.
+ * What the database function my_plan tells the signed-in owner. The last six are empty until plans can be bought.
  * Dates (`_on`) are days like 2027-01-14, times (`_at`) are full.
  */
 export const myPlan = z.object({
@@ -27,5 +27,7 @@ export const myPlan = z.object({
   /** A move to a smaller plan that is waiting for the end of the paid month. */
   next_plan_id: z.string().nullable(),
   next_plan_at: z.string().nullable(),
+  /** There was a paid plan at least once, so there are bills to look at. */
+  has_bills: z.boolean(),
 });
 export type MyPlan = z.infer<typeof myPlan>;

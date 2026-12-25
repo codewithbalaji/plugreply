@@ -555,13 +555,136 @@ export async function claimAlert(
 }
 
 /**
- * Accounts whose plan is over go to Free. `ended`: how many. `overdue`: plans whose payment date is long past without
- * news, only counted; always 0 until plans can be bought. Twice at once does no harm.
+ * Accounts whose plan is over go to Free. `ended`: how many. `overdue`: plans whose payment date is 7 days past without
+ * news from Dodo, only counted. Twice at once does no harm.
  */
 export async function endExpiredPlans(db: Db): Promise<{ ended: number; overdue: number }> {
   const [row] = await call(db, "end_expired_plans", {});
   if (!row) throw new DbError("NO_ANSWER", "end_expired_plans");
   return { ended: row.ended, overdue: row.overdue };
+}
+
+/** All eight states at Dodo, as in shared/schemas/billing. */
+export type SubscriptionStatus =
+  "pending" | "active" | "past_due" | "on_hold" | "paused" | "cancelled" | "failed" | "expired";
+
+export type Billing = {
+  /** Dodo's number for the account. */
+  customerId: string | null;
+  /**
+   * The one that gives the plan, or one whose payment is still open, also after the plan ended because of it. Else one
+   * that was never paid (`isPaid` false) and isn't over: it gives no plan, but its money can still come. So end it at
+   * Dodo before the owner buys another one. Null when there is none: then the owner can buy. `planId` is what Dodo has.
+   */
+  subscription: {
+    id: string;
+    planId: string;
+    status: SubscriptionStatus;
+    cancelAtEnd: boolean;
+    nextPlanId: string | null;
+    isPaid: boolean;
+  } | null;
+  /** The payment page that is under 15 minutes old, and that nobody has used. */
+  checkout: { planId: string; url: string } | null;
+};
+
+export async function billingOf(db: Db, { accountId }: { accountId: string }): Promise<Billing> {
+  const [row] = await call(db, "billing_of", { p_account_id: accountId });
+  if (!row) return { customerId: null, subscription: null, checkout: null };
+  // The generated types don't say that these may be null.
+  const subscriptionId = row.subscription_id as string | null;
+  const url = row.checkout_url as string | null;
+  return {
+    customerId: row.customer_id,
+    subscription: subscriptionId
+      ? {
+          id: subscriptionId,
+          planId: row.plan_id,
+          status: row.status as SubscriptionStatus,
+          cancelAtEnd: row.cancel_at_end,
+          nextPlanId: row.next_plan_id,
+          isPaid: row.is_paid,
+        }
+      : null,
+    checkout: url ? { planId: row.checkout_plan_id, url } : null,
+  };
+}
+
+/** Saves the customer that Dodo made. The first one of an account stays: use the one that comes back. */
+export function saveCustomer(
+  db: Db,
+  { accountId, customerId }: { accountId: string; customerId: string },
+): Promise<string> {
+  return call(db, "save_customer", { p_account_id: accountId, p_customer_id: customerId });
+}
+
+/**
+ * Keeps the payment page for billingOf, and gives the one to use: a page for the same plan that is still good wins, so
+ * two requests at the same moment get one. Raises NOT_FOUND when the customer isn't saved yet.
+ */
+export function saveCheckout(
+  db: Db,
+  { accountId, planId, url }: { accountId: string; planId: string; url: string },
+): Promise<string> {
+  return call(db, "save_checkout", { p_account_id: accountId, p_plan_id: planId, p_url: url });
+}
+
+/** The subscription as Dodo has it now. Dates as Dodo writes them. */
+export type DodoState = {
+  id: string;
+  customerId: string;
+  /** Null: a product that isn't ours. */
+  planId: string | null;
+  status: SubscriptionStatus;
+  /** At least one of its payments succeeded, ever. Without that it gives no plan, whatever its status. */
+  isPaid: boolean;
+  cancelAtEnd: boolean;
+  /** The next payment date. */
+  paidUntil: string;
+  createdAt: string;
+  nextPlanId: string | null;
+  nextPlanAt: string | null;
+};
+
+/**
+ * One message from Dodo, all in one step. `lookedAt` is the moment before we asked Dodo for `subscription`: an older
+ * look changes nothing. No subscription: the message is about something else. `twoSubscriptions`: the account pays twice.
+ */
+export async function applyBillingEvent(
+  db: Db,
+  event: {
+    eventId: string;
+    type: string;
+    lookedAt: string;
+    pastDueEndsAt: string | null;
+    subscription: DodoState | null;
+  },
+): Promise<{
+  result: "applied" | "repeated" | "older" | "unknown_customer" | "unknown_product" | "ignored";
+  twoSubscriptions: boolean;
+}> {
+  const { subscription } = event;
+  const [row] = await call(db, "apply_billing_event", {
+    p_event_id: event.eventId,
+    p_type: event.type,
+    p_looked_at: event.lookedAt,
+    p_past_due_ends_at: event.pastDueEndsAt,
+    p_subscription: subscription && {
+      id: subscription.id,
+      customer_id: subscription.customerId,
+      plan_id: subscription.planId,
+      status: subscription.status,
+      is_paid: subscription.isPaid,
+      cancel_at_end: subscription.cancelAtEnd,
+      paid_until: subscription.paidUntil,
+      created_at: subscription.createdAt,
+      next_plan_id: subscription.nextPlanId,
+      next_plan_at: subscription.nextPlanAt,
+    },
+  });
+  if (!row) throw new DbError("NO_ANSWER", "apply_billing_event");
+  type Result = Awaited<ReturnType<typeof applyBillingEvent>>["result"];
+  return { result: row.result as Result, twoSubscriptions: row.two_subscriptions };
 }
 
 /** No error: sent. An error with seconds: it waits so long. An error alone: it is never tried again. */
