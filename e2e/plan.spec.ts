@@ -1,4 +1,3 @@
-import { execFileSync } from "node:child_process";
 import { once } from "node:events";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
@@ -10,6 +9,7 @@ import {
   newOwner,
   openChat,
   picture,
+  sql,
   visitor,
   watchForBlocked,
 } from "./helpers";
@@ -17,11 +17,8 @@ import {
 /** Nobody can ask 99 questions here, so the test writes the count itself. The owner's sign-in never could. */
 function haveUsed(accountId: string, messages: number) {
   expect(accountId).toMatch(/^[0-9a-f-]{36}$/);
-  const database = "postgresql://postgres:postgres@127.0.0.1:54622/postgres";
-  const count = `insert into public.usage (account_id, period_start, messages_used)
-    values ('${accountId}', public.current_period_start('${accountId}'), ${messages})`;
-  const env = { PATH: process.env.PATH }; // PGHOSTADDR and friends would win over the address
-  execFileSync("psql", ["-X", "-v", "ON_ERROR_STOP=1", "-c", count, database], { env });
+  sql(`insert into public.usage (account_id, period_start, messages_used)
+    values ('${accountId}', public.current_period_start('${accountId}'), ${messages})`);
 }
 
 test("the last message is used, visitors get the contact buttons, and the owner sees it and the plans", async ({

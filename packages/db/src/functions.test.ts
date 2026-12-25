@@ -25,6 +25,7 @@ import {
   listExpiredFiles,
   markBotSeen,
   matchChunks,
+  morningNumbers,
   pauseJob,
   purgeExpiredHistory,
   releaseMessage,
@@ -341,6 +342,27 @@ test("each email about the account comes with only its own facts", async () => {
     kind: "plan_smaller",
     chatsGoOn: "2027-01-24",
   });
+});
+
+test("the email about an enquiry comes without a name, also of the business", async () => {
+  const row = { kind: "new_enquiry", attempts: 1, email: "a@example.com", wait_seconds: null };
+  const more = { store_name: "Shop", website_url: "https://a.example", pages: 3, is_last: true };
+  expect(await claimAlert(answering(200, [{ ...row, ...more }]).db, { alertId: "e1" })).toEqual({
+    ...{ kind: "new_enquiry", attempts: 1, email: "a@example.com", isLast: true },
+  });
+});
+
+test("the numbers of the morning", async () => {
+  const row = { chats: 1, answers: 2, not_found: 3, ai_answers: 4, enquiries: 5 };
+  const { db, sent } = answering(200, [
+    { ...row, failed_pages: 6, failed_emails: 7, database_mb: 8 },
+  ]);
+  expect(await morningNumbers(db)).toEqual({
+    ...{ chats: 1, answers: 2, notFound: 3, aiAnswers: 4, enquiries: 5 },
+    ...{ failedPages: 6, failedEmails: 7, databaseMb: 8 },
+  });
+  expect(sent()).toEqual({});
+  await expect(morningNumbers(answering(200, []).db)).rejects.toThrow("NO_ANSWER");
 });
 
 test("plans whose time is over", async () => {

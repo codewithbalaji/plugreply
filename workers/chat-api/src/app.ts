@@ -1,6 +1,7 @@
 import { type AnswerModel, workersAi } from "@plugreply/ai/index";
 import { fakeAi } from "@plugreply/ai/testing";
 import {
+  alertsToQueue,
   type Bot,
   beginMessage,
   DbError,
@@ -128,11 +129,12 @@ export function createApp(env: Settings) {
   }
 
   /**
-   * The button is on a website: the bot is live. The database writes the email about it, and gives back which
-   * emails wait. The learning worker sends them. When the queue fails, a later visit gets the same ones again.
+   * The button is on a website: the bot is live. Or a visitor sent the form. The database writes the email about it, and
+   * gives back which emails wait. The learning worker sends them. When the queue fails, a later visit gets the same ones
+   * again.
    */
-  async function markSeen(c: Context<App>, bot: Bot) {
-    const waiting = await markBotSeen(db, bot);
+  async function queueAlerts(c: Context<App>, alertIds: Promise<string[]>) {
+    const waiting = await alertIds;
     if (waiting.length === 0) return;
     await c.env.LEARN_QUEUE.sendBatch(
       waiting.map((alertId) => ({ body: { type: "alert", alertId } })),
@@ -149,7 +151,7 @@ export function createApp(env: Settings) {
     else {
       answer = botConfig(env, key, bot);
       // Our own dashboard is never the owner's website: there it is a try-out.
-      if (origin !== env.APP_URL) later(c, "mark_bot_seen", markSeen(c, bot));
+      if (origin !== env.APP_URL) later(c, "mark_bot_seen", queueAlerts(c, markBotSeen(db, bot)));
     }
     const saved: Saved = { at, botId: bot?.botId, accountId: bot?.accountId, answer };
     // A look stays for an hour, for when we can't ask.
@@ -415,7 +417,9 @@ export function createApp(env: Settings) {
       const { pass } = c.var;
       // The same limit as for messages, but a count of its own: a quick chat never closes the form.
       await checkSpeed(c.env, "messagesPerChat", `lead ${pass.conversationId}`);
-      return c.json(await saveEnquiry(db, pass, lead).catch(noAnswerYet));
+      const saved = await saveEnquiry(db, pass, lead).catch(noAnswerYet);
+      later(c, "enquiry_email", queueAlerts(c, alertsToQueue(db)));
+      return c.json(saved);
     },
   );
 
@@ -450,7 +454,7 @@ const windowPage = (env: Settings, key: string, isPreview: boolean) => `<!doctyp
 <script type="module" src="/window/window.js"></script>
 </head>
 <body>
-<div id="app" data-key="${key}" data-turnstile="${env.TURNSTILE_SITE_KEY}" data-preview="${isPreview}"></div>
+<div id="app" data-key="${key}" data-turnstile="${env.TURNSTILE_SITE_KEY}" data-privacy="${env.APP_URL}/privacy" data-preview="${isPreview}"></div>
 </body>
 </html>
 `;

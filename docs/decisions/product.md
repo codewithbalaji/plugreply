@@ -51,3 +51,8 @@ Who it is for, what it does, and the words we use.
 | 25 Dec 2026 | After a smaller plan old chats stay for 30 more days, counted from our warning email | Balaji, with the plan for plans and billing |
 | 25 Dec 2026 | While Dodo is in test mode only the accounts that Balaji names can buy a plan, because Dodo’s test cards are public | Balaji, with the plan for plans and billing |
 | 25 Dec 2026 | The plan cards show only what works today. Switching between 3 websites, learning by itself, reports and emails about enquiries are built, or left out for good, before phase 8 | Balaji, with the plan for plans and billing |
+| 25 Dec 2026 | Beta businesses get Starter, free for 3 months. Growth only for a website with more than 500 pages, because all businesses share about 360 free answers a day | Balaji, with the plan for the free beta |
+| 25 Dec 2026 | Owners get an email for each new enquiry already in the beta: at most 5 a day for each bot, with no name or number in it. Starter and Growth only | Balaji, with the plan for the free beta |
+| 25 Dec 2026 | “Tell us what you think” opens WhatsApp to Balaji. No form, nothing saved | Balaji, with the plan for the free beta |
+| 25 Dec 2026 | The WordPress plugin waits for the first owner with WordPress. None of the first three websites uses it | Balaji, 25 Dec |
+| 25 Dec 2026 | The line on a website can say how high our button sits, because many businesses have a WhatsApp button in the same corner | Balaji, 25 Dec |

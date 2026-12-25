@@ -153,6 +153,18 @@ await withAccount(async (account) => {
 });
 
 await withAccount(async (account) => {
+  await sql(`select public.grant_beta('${account}', 'starter', now() + interval '1 day')`);
+  const saved = await atOnce((n) => send(account, n));
+  check("many visitors send the form of a Starter bot", saved, { saved: visitors });
+  // By their numbers: the script can run while the day changes in India, and then there are more.
+  const emails = await sql(
+    `select string_agg(distinct right(dedupe_key, 1), '') || ' ' || (count(*) = 5 * count(distinct left(dedupe_key, -2)))
+     from public.alerts where account_id = '${account}' and kind = 'new_enquiry'`,
+  );
+  check("the owner gets 5 emails", { [emails]: 1 }, { "12345 true": 1 });
+});
+
+await withAccount(async (account) => {
   await sql(
     `insert into public.conversations (account_id, bot_id, visitor_id, visitor_message_count, started_at, last_message_at)
      select account_id, id, 'old', 1, now() - interval '15 days', now() - interval '15 days'

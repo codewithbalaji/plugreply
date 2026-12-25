@@ -141,6 +141,7 @@ const pages = {
     "swap",
     "twice",
     "left",
+    "lifted",
     "contact",
     "fails",
     "check",
@@ -185,6 +186,13 @@ body{transform:translateX(0);filter:none}.top{z-index:2147483647}</style>`,
   ),
   "/twice": page(`<h1>Twice</h1>${script()}${script()}`),
   "/left": page(`<h1>Left</h1>${lorem}${script("data-position=left")}`),
+  // A website with its own WhatsApp button in our corner, and on phones a bar
+  "/lifted": page(
+    `<h1>Lifted</h1>${lorem}<div class="theirs">WhatsApp</div>${script("data-bottom=96")}`,
+    `<style>.theirs{position:fixed;right:24px;bottom:24px;width:60px;height:60px;border-radius:30px;background:#25d366;font-size:11px;line-height:60px}
+@media(max-width:600px){.theirs{right:0;left:0;bottom:0;width:auto;height:64px;border-radius:0}}</style>`,
+  ),
+  "/privacy": page("<h1>Our privacy page</h1>"),
   "/contact": page(`<h1>Contact</h1>${lorem}${script("data-open=true")}`),
   "/fails": page(`<h1>The human check fails</h1>${script("", key("b"))}`),
   "/check": page(`<h1>The human check asks something</h1>${script("", key("c"))}`),
@@ -344,7 +352,7 @@ async function chatServer(request, response) {
       .end(`<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Chat</title>
 <link rel="stylesheet" href="/window/window.css"><script type="module" src="/window/window.js"></script></head>
-<body><div id="app" data-key="${last}" data-turnstile="${turnstile[last]}" data-preview="${searchParams.get("preview") === "1"}"></div></body></html>`);
+<body><div id="app" data-key="${last}" data-turnstile="${turnstile[last]}" data-privacy="${site}/privacy" data-preview="${searchParams.get("preview") === "1"}"></div></body></html>`);
   }
   if (pathname.startsWith("/api/v1/config/")) {
     if (!turnstile[last]) return refuse(403, "DOMAIN_NOT_ALLOWED", "Not in the list.");

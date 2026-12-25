@@ -7,10 +7,10 @@ import {
 } from "@plugreply/db/functions";
 import type { Files } from "@plugreply/shared/files";
 
-// On the free plan one run may ask other servers 50 times. 1 for the plans, 20 for chats,
-// 8 x 3 for files, and 2 for the emails (queueAlerts in index.ts): 47 at most.
+// On the free plan one run may ask other servers 50 times. 1 for the plans, 20 for chats, 7 x 3 for files,
+// 3 for the morning email and 2 for the owners' emails (both in index.ts): 47 at most.
 const maxChatCalls = 20; // 200 chats each
-const maxFileRounds = 8; // 100 files each
+const maxFileRounds = 7; // 100 files each
 const callMs = 10_000;
 
 /** Its request may still arrive. That does no harm: every call here can run twice. */
@@ -18,7 +18,7 @@ class TooSlow extends Error {
   override name = "TooSlow";
 }
 
-async function inTime<T>(work: Promise<T>): Promise<T> {
+export async function inTime<T>(work: Promise<T>): Promise<T> {
   let timer: number | null = null;
   const late = new Promise<never>((_, reject) => {
     timer = setTimeout(() => reject(new TooSlow()), callMs);
@@ -32,12 +32,13 @@ async function inTime<T>(work: Promise<T>): Promise<T> {
 
 /**
  * Each night: plans whose time is over, old chats, then the files that are left over. What doesn't fit or fails,
- * the next night does. Never throws, and may run twice, also at the same moment.
+ * the next night does. Never throws, and may run twice, also at the same moment. Gives how many of the three failed.
  */
-export async function cleanUp(db: Db, files: Pick<Files, "remove">): Promise<void> {
+export async function cleanUp(db: Db, files: Pick<Files, "remove">): Promise<number> {
   const started = Date.now();
   const done = { ended: 0, overdue: 0, chats: 0, files: 0 };
   let step = "";
+  let failed = 0;
   const call = <T>(name: string, work: Promise<T>) => {
     step = name;
     return inTime(work);
@@ -69,10 +70,12 @@ export async function cleanUp(db: Db, files: Pick<Files, "remove">): Promise<voi
     try {
       await part();
     } catch (error) {
+      failed++;
       // Codes only: the text of an error can hold a file's name.
       const { name, code } = error as { name?: unknown; code?: unknown };
       console.error({ event: "clean_up_failed", step, name, code });
     }
   }
   console.log({ event: "clean_up", ...done, ms: Date.now() - started });
+  return failed;
 }

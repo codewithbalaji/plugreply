@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { env } from "../src/env";
 import worker from "../src/index";
-import { createSender } from "../src/send-email";
+import { createSender, resend } from "../src/send-email";
 import config from "../wrangler.jsonc?raw";
 
 vi.mock("../src/send-email", { spy: true });
@@ -16,6 +17,8 @@ type Step =
   | "list_files"
   | "delete_files"
   | "forget_files"
+  | "read_numbers"
+  | "send_morning"
   | "list_emails"
   | "queue";
 const steps: Record<string, Step> = {
@@ -24,6 +27,8 @@ const steps: Record<string, Step> = {
   "/rest/v1/rpc/list_expired_files": "list_files",
   "/storage/v1/object/private-files": "delete_files",
   "/rest/v1/rpc/forget_expired_files": "forget_files",
+  "/rest/v1/rpc/morning_numbers": "read_numbers",
+  "/emails": "send_morning",
   "/rest/v1/rpc/alerts_to_queue": "list_emails",
 };
 
@@ -38,9 +43,15 @@ function supabase(
     /** A plan that ends writes an email. */
     emails: [] as string[],
     queued: [] as unknown[],
+    /** What Resend sent, by its key: the same key twice is one email. */
+    mornings: new Map<string | null, { to: string; subject: string; text: string; html: string }>(),
     stored: new Set(Array.from({ length: files }, (_, n) => fileKey(n))),
     listed: new Set(Array.from({ length: files }, (_, n) => fileKey(n))),
     calls: [] as Step[],
+    numbers: {
+      ...{ chats: 12, answers: 1040, not_found: 3, ai_answers: 45, enquiries: 2 },
+      ...{ failed_pages: 4, failed_emails: 0, database_mb: 31 },
+    },
   };
   vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
     const step = steps[new URL(String(input)).pathname];
@@ -54,6 +65,14 @@ function supabase(
       world.plans = 0;
       world.emails = Array.from({ length: ended }, (_, n) => `email-${n}`);
       return Response.json([{ ended, overdue: 2 }]);
+    }
+    if (step === "read_numbers") return Response.json([world.numbers]);
+    if (step === "send_morning") {
+      const key = new Headers(init?.headers).get("idempotency-key");
+      const isOther = world.mornings.has(key) && world.mornings.get(key)?.text !== body.text;
+      if (isOther) return Response.json({ name: "invalid_idempotent_request" }, { status: 409 });
+      world.mornings.set(key, body);
+      return Response.json({ id: "1" });
     }
     if (step === "list_emails") return Response.json(world.emails.splice(0, 10));
     if (step === "delete_chats") {
@@ -83,16 +102,32 @@ function supabase(
 }
 
 const lines: unknown[] = [];
+/** The lines about the morning email, on their own. */
+const morningLines: unknown[] = [];
 beforeEach(() => {
   vi.useFakeTimers({ now: night });
   lines.length = 0;
+  morningLines.length = 0;
   for (const level of ["log", "warn", "error"] as const) {
-    vi.spyOn(console, level).mockImplementation((line) => void lines.push(line));
+    vi.spyOn(console, level).mockImplementation((line) => {
+      (String(line.event).startsWith("morning") ? morningLines : lines).push(line);
+    });
   }
 });
+/** With the secret, and with the real sender: only the network is made up. */
+function wantMorning() {
+  env.MORNING_EMAIL_TO = "me@operator.example";
+  vi.mocked(createSender).mockImplementation((_env, fetch) =>
+    resend({ apiKey: "re_test", from: "PlugReply <hello@app.example>", fetch }),
+  );
+}
 afterEach(() => {
   // Whatever happened, no line names a file, an account or Supabase's own words.
-  expect(JSON.stringify(lines)).not.toMatch(/pdf\/|account-a|is broken/);
+  expect(JSON.stringify([lines, morningLines])).not.toMatch(
+    /pdf\/|account-a|is broken|operator\.example/,
+  );
+  delete env.MORNING_EMAIL_TO;
+  vi.mocked(createSender).mockReset();
   vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
@@ -131,17 +166,23 @@ test("nothing to do: four questions and one line", async () => {
 });
 
 test("more than one night's work: it stops under 50 calls, and the next night goes on", async () => {
-  const world = supabase({ plans: 12, chats: 4300, files: 850 });
-  await world.run();
+  wantMorning();
+  const world = supabase({ plans: 12, chats: 4300, files: 850 }, (step, call) =>
+    step === "send_morning" && call === 1 ? broken() : undefined,
+  );
+  const running = world.run();
+  await vi.advanceTimersByTimeAsync(5000);
+  await running;
   expect(world.chats).toBe(300);
-  expect(world.stored.size).toBe(50);
-  expect(world.calls).toHaveLength(47); // everything it can ever ask: Cloudflare allows 50
+  expect(world.stored.size).toBe(150);
+  // Everything it can ever ask, with a second try for the morning email: Cloudflare allows 50
+  expect(world.calls).toHaveLength(47);
   expect(world.queued).toHaveLength(10);
   await world.run();
   expect(world).toMatchObject({ chats: 0, stored: new Set(), listed: new Set() });
   expect(lines).toEqual([
-    { event: "clean_up", ended: 12, overdue: 2, chats: 4000, files: 800, ms: 0 },
-    { event: "clean_up", ended: 0, overdue: 2, chats: 300, files: 50, ms: 0 },
+    { event: "clean_up", ended: 12, overdue: 2, chats: 4000, files: 700, ms: 0 },
+    { event: "clean_up", ended: 0, overdue: 2, chats: 300, files: 150, ms: 0 },
   ]);
 });
 
@@ -258,4 +299,123 @@ test("two runs at the same moment do no harm", async () => {
   expect(lines).toHaveLength(2);
   const chats = (lines as { chats: number }[]).reduce((sum, line) => sum + line.chats, 0);
   expect(chats).toBe(450);
+});
+
+// ---- The morning email ----
+
+const key = "morning:local:2027-01-08"; // 3 at night on the 8th in India, still the 7th for the Worker
+const onlyMorning = (world: {
+  mornings: Map<string | null, { subject: string; text: string }>;
+}) => {
+  expect([...world.mornings.keys()]).toEqual([key]);
+  return world.mornings.get(key);
+};
+
+test("the morning email: only numbers, to the address in the secret", async () => {
+  wantMorning();
+  const world = supabase({});
+  await world.run();
+  expect(world.calls).toEqual([
+    ...["end_plans", "delete_chats", "list_files"],
+    ...["read_numbers", "send_morning", "list_emails"],
+  ]);
+  expect(onlyMorning(world)).toMatchObject({
+    to: "me@operator.example",
+    subject: "PlugReply local: all is well",
+    html: expect.stringContaining("New chats: 12<br>Answers: 1,040<br>"),
+    text: `PlugReply local: all is well
+
+The last 24 hours
+New chats: 12
+Answers: 1,040
+The bot didn't know: 3
+Written by the AI, try-outs too: 45 of about 360
+New enquiries: 2
+Pages that failed: 4
+Emails that failed: 0
+Size of the database: 31 of 500 MB
+Parts of the clean-up that failed: 0
+
+Open PlugReply: http://localhost:3000/app
+
+This email comes each morning. When it doesn't, the work of the night didn't run.
+`,
+  });
+  expect(morningLines).toEqual([{ event: "morning_email", result: "sent" }]);
+});
+
+test.each([{ failed_emails: 1 }, { ai_answers: 288 }, { database_mb: 400 }])(
+  "%j: please look",
+  async (numbers) => {
+    wantMorning();
+    const world = supabase({});
+    Object.assign(world.numbers, numbers);
+    await world.run();
+    expect(onlyMorning(world)?.subject).toBe("PlugReply local: please look");
+  },
+);
+
+test("the night runs twice: one email, also when the numbers changed meanwhile", async () => {
+  wantMorning();
+  const world = supabase({});
+  await world.run();
+  world.numbers.chats++;
+  await world.run();
+  expect(onlyMorning(world)?.text).toContain("New chats: 12");
+  expect(morningLines).toEqual(Array(2).fill({ event: "morning_email", result: "sent" }));
+  vi.setSystemTime(night.getTime() + 24 * 60 * 60 * 1000);
+  await world.run();
+  expect([...world.mornings.keys()]).toEqual([key, "morning:local:2027-01-09"]);
+});
+
+test("the morning email goes also when every other part of the night failed, and says so", async () => {
+  wantMorning();
+  const world = supabase({ plans: 1, chats: 1, files: 1 }, (step) =>
+    step === "send_morning" ? undefined : broken(),
+  );
+  await world.run();
+  const email = onlyMorning(world);
+  expect(email?.subject).toBe("PlugReply local: please look");
+  expect(email?.text).toContain(`The numbers of the last 24 hours couldn't be read.
+Parts of the clean-up that failed: 3`);
+  expect(morningLines).toEqual([
+    { event: "morning_numbers_failed", name: "DbError", code: "57014" },
+    { event: "morning_email", result: "sent" },
+  ]);
+});
+
+test("the numbers never come: after 10 seconds the email goes without them", async () => {
+  wantMorning();
+  const world = supabase({}, (step) =>
+    step === "read_numbers" ? new Promise<Response>(() => {}) : undefined,
+  );
+  const running = world.run();
+  await vi.advanceTimersByTimeAsync(10_000);
+  await running;
+  expect(onlyMorning(world)?.text).toContain("couldn't be read");
+  expect(world.calls.at(-1)).toBe("list_emails");
+});
+
+test("Resend is down: a second try with the same key, then only a line", async () => {
+  wantMorning();
+  const world = supabase({ plans: 1 }, (step) => (step === "send_morning" ? broken() : undefined));
+  const running = world.run();
+  await vi.advanceTimersByTimeAsync(5000);
+  await running;
+  expect(world.calls.filter((step) => step === "send_morning")).toHaveLength(2);
+  expect(world.queued).toHaveLength(1); // the owners' emails go on
+  expect(morningLines).toEqual([{ event: "morning_email", result: "again", error: "500" }]);
+});
+
+test("without the secret, or without a key: no email, and one line", async () => {
+  const world = supabase({});
+  await world.run();
+  wantMorning();
+  vi.mocked(createSender).mockReturnValueOnce(undefined);
+  await world.run();
+  expect(world.calls).not.toContain("read_numbers");
+  expect(morningLines).toEqual([
+    { event: "morning_email", result: "no_address" },
+    { event: "morning_email", result: "no_key" },
+  ]);
 });

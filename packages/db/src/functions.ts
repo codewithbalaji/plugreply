@@ -510,6 +510,8 @@ export type Alert = {
   | { kind: "payment_failed"; planName: string; endsAt: string }
   /** `planName` is the smaller plan. `chatsGoOn`: from this day old chats go. */
   | { kind: "plan_smaller"; planName: string; chatsGoOn: string }
+  /** Nothing about the visitor. `isLast`: the last one of a day, so later enquiries come without an email. */
+  | { kind: "new_enquiry"; isLast: boolean }
 );
 
 /**
@@ -542,6 +544,8 @@ export async function claimAlert(
       return { kind, attempts, email, planName, endsAt: row.ends_at };
     case "plan_smaller":
       return { kind, attempts, email, planName, chatsGoOn: row.chats_go_on };
+    case "new_enquiry":
+      return { kind, attempts, email, isLast: row.is_last };
     default:
       return {
         kind,
@@ -562,6 +566,35 @@ export async function endExpiredPlans(db: Db): Promise<{ ended: number; overdue:
   const [row] = await call(db, "end_expired_plans", {});
   if (!row) throw new DbError("NO_ANSWER", "end_expired_plans");
   return { ended: row.ended, overdue: row.overdue };
+}
+
+/** What happened in the last 24 hours. */
+export type MorningNumbers = {
+  chats: number;
+  answers: number;
+  notFound: number;
+  /** Everything the AI wrote, try-outs too. */
+  aiAnswers: number;
+  enquiries: number;
+  failedPages: number;
+  failedEmails: number;
+  databaseMb: number;
+};
+
+/** For the morning email to the operator. Only numbers. */
+export async function morningNumbers(db: Db): Promise<MorningNumbers> {
+  const [row] = await call(db, "morning_numbers", {});
+  if (!row) throw new DbError("NO_ANSWER", "morning_numbers");
+  return {
+    chats: row.chats,
+    answers: row.answers,
+    notFound: row.not_found,
+    aiAnswers: row.ai_answers,
+    enquiries: row.enquiries,
+    failedPages: row.failed_pages,
+    failedEmails: row.failed_emails,
+    databaseMb: row.database_mb,
+  };
 }
 
 /** All eight states at Dodo, as in shared/schemas/billing. */
@@ -920,8 +953,8 @@ export async function listChats(
 }
 
 /**
- * Saves what the visitor typed in the form, once per chat: sent again, it takes the place of the first. Give it what
- * leadRequest (shared/schemas/leads) gives. Raises NOT_FOUND (no such chat any more, or a try-out), BOT_NOT_FOUND
+ * Saves what the visitor typed in the form, once per chat: sent again, it takes the place of the first. A new one also
+ * writes an email to the owner, so call alertsToQueue after it. Give it what leadRequest (shared/schemas/leads) gives. Raises NOT_FOUND (no such chat any more, or a try-out), BOT_NOT_FOUND
  * (paused) or TOO_SOON (5 times in this chat, or 100 new ones for this bot in 24 hours).
  */
 export async function saveLead(
