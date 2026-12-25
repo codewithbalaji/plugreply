@@ -171,7 +171,7 @@ Build PlugReply in 10 phases, each ending in something you can click and test, a
 
 ## Phase 5: Plans, limits, billing
 
-**State:** next. [The plan](../plans/phase-5-plans-and-billing.md) waits for Balaji’s yes.
+**State:** next. [The plan](../plans/phase-5-plans-and-billing.md) was approved by Balaji on 25 Dec 2026 and is being built.
 
 **Goal:** each plan’s limits are enforced on the server, and an owner can upgrade, downgrade and cancel through Dodo Payments, all tested in Dodo’s test mode.
 

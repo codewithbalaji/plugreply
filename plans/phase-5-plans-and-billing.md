@@ -1,6 +1,6 @@
 # Phase 5: plans, limits and billing
 
-Status: **waiting for Balaji's yes** · Written 25 Dec 2026 · Comes after [chats and enquiries](phase-4-chats-and-leads.md) · Nothing is built yet
+Status: **approved by Balaji on 25 Dec 2026, with all eight suggestions** · Written 25 Dec 2026 · Comes after [chats and enquiries](phase-4-chats-and-leads.md) · Being built
 
 **Goal:** the owner sees how many messages are left, hears about it before they run out, and can buy, change and cancel a plan. Everything runs in Dodo's test mode, so no real money moves before phase 8.
 
@@ -148,7 +148,7 @@ Seven parts, **two pull requests**. GitHub's free minutes are more than half use
 
 | Round | Side by side | Starts when |
 | --- | --- | --- |
-| 1 | **1** shapes and database for limits | You say yes |
+| 1 | **1** shapes and database for limits | Now |
 | 2 | **2** screens · **3** emails and the night · **4** Dodo trial | 1 is committed. 4 needs only your Dodo account, so it can start before 1 |
 | | **Pull request A, `feat/plans`: 1, 2, 3** | |
 | 3 | **5** shapes and database for Dodo | 4 is finished, and 1 |
