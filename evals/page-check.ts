@@ -108,7 +108,7 @@ export function shopItems(ai: Pick<LearnAi, "toMarkdown">): Item[] {
     return `${nameContact(contact)}\n${text}`;
   }
   const names = readdirSync(pages).sort();
-  return names.flatMap((name, i) => {
+  return names.flatMap((_, i) => {
     if (i % 2 === 1) return [];
     const both = names.slice(i, i + 2);
     const page = async () => (await Promise.all(both.map(read))).join("\n");
