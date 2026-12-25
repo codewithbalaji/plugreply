@@ -204,7 +204,34 @@ export function createApp(env: Settings) {
     return errorResponse(new AppError("NOT_FOUND", "There is nothing here."));
   });
 
-  app.get("/api/v1/health", (c) => c.json({ ok: true, version: env.VERSION }));
+  app.get("/api/v1/health", async (c) => {
+    const health = { ok: true, version: env.VERSION };
+    if (c.req.query("deep") !== "1") return c.json(health);
+
+    // Can we ask the database? Anybody may ask us, so an answer counts for a minute, also a bad one.
+    const place = `${env.CHAT_URL}/api/v1/health?deep=1&v=${env.VERSION}`;
+    const saved = await caches.default.match(place).catch(() => undefined);
+    if (saved) {
+      health.ok = await saved.json<boolean>();
+      c.var.log.outcome = "saved";
+    } else {
+      await checkSpeed(c.env, "requestsPerIp", ipKey(visitorIp(c)));
+      try {
+        // The same small question as for a visitor, about a bot that can't exist.
+        await resolveBot(
+          plainDb(env.SUPABASE_URL, env.SUPABASE_SECRET_KEY, () => 5000),
+          { publicKey: "health" },
+        );
+      } catch (error) {
+        const { name, code } = error as { name: string; code?: string };
+        Object.assign(c.var.log, { outcome: "INTERNAL", reason: code ?? name });
+        health.ok = false;
+      }
+      const headers = { "Cache-Control": "max-age=60" };
+      later(c, "save_health", caches.default.put(place, Response.json(health.ok, { headers })));
+    }
+    return c.json(health, health.ok ? 200 : 503);
+  });
 
   app.get("/api/v1/config/:publicKey", async (c) => {
     const key = c.req.param("publicKey");
