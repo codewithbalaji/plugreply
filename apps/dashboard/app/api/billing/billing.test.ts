@@ -620,7 +620,7 @@ test.each([
 );
 
 test.each([
-  ["PLAN_CHANGE_PAYMENT_IN_PROGRESS", "If you didn't pay, please try again in 15 minutes."],
+  ["PLAN_CHANGE_PAYMENT_IN_PROGRESS", "If you didn't pay, please try again later today."],
   ["PLAN_CHANGE_PAYMENT_ALREADY_COMPLETED", "You have already paid for this change."],
   ["PREVIOUS_PAYMENT_PENDING", "With UPI this can take 2 to 3 days."],
 ])("no second payment for a change while Dodo says %s", async (code, words) => {

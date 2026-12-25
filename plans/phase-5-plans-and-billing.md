@@ -188,11 +188,12 @@ Dodo's docs don't say these, or say two things. We look before we build on them.
 | 1 | The state becomes `cancelled`, not `expired`, under a second after the date. "Cancel at the end" is then false again, and the date doesn't move |
 | 2 | Never seen: both first payments were `active` and paid within about 10 seconds. The code waits for the money all the same |
 | 3 | It stays `active`, and the next payment date moves a month on **before** the money has come. So a later date proves nothing |
-| 4 | By UPI: yes, on Growth within 7 seconds. By card: not seen yet. A UPI payment that is started and dropped blocks a new try for some minutes; how long is still being measured |
+| 4 | By UPI: yes, on Growth within 7 seconds. By card: not seen yet. A UPI payment that is started and dropped blocks every new try: after 15 minutes it still did, and nobody saw it end |
 | 5 | Both stay planned next to each other. While a cancellation is planned, Dodo refuses every change of plan |
 | New | The second monthly payment was made for exactly ₹999.00. What happens when the dollar rate changes wasn't seen |
 | New | Dodo lists payments of ₹0, for example when a card is changed. They never count as paid |
-| New | A monthly payment that is still on its way when the plan ends isn't stopped by Dodo. The owner could be charged after the end. Open: how we notice it |
+| New | A monthly payment that is still on its way when the plan ends isn't stopped by Dodo. It can only happen with a cancel at once, and our door refuses that while money is on its way |
+| New | A failed monthly payment, paid late (in dollars): `past_due`, then a new payment, then `active` again. The next date is a month after the late payment. `active` was never seen before the money |
 
 If 4 fails, moving up gets another way, and I come back to you before anything is built on it.
 
