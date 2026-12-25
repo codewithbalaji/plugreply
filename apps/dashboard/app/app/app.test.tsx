@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, expect, test, vi } from "vitest";
 import { OwnerGate } from "../../components/Owner";
+import { env } from "../../env";
 import { answers, getSession, type Query, signOut, tell } from "../../test/fake-db";
 import YourBot from "./(menu)/bot/page";
 import MenuLayout from "./(menu)/layout";
@@ -100,6 +101,38 @@ test("owner text stays text", async () => {
   expect(await screen.findByText(bot.name)).toBeDefined();
   expect(document.querySelector("img[src=x]")).toBeNull();
 });
+
+test.each([
+  ["919876543210", true],
+  ["", false],
+  ["+91 98765 43210", false],
+  ["wa.me/919876543210", false],
+  ["12", false],
+])(
+  "with the number %j Settings has the button for what owners think: %s",
+  async (number, shown) => {
+    const before = env.NEXT_PUBLIC_FEEDBACK_WHATSAPP;
+    env.NEXT_PUBLIC_FEEDBACK_WHATSAPP = number;
+    try {
+      open("/app/settings", <Settings />);
+      expect((await screen.findByRole("link", { name: "Privacy" })).getAttribute("href")).toBe(
+        "/privacy",
+      );
+      expect(screen.getByRole("link", { name: "Terms" }).getAttribute("href")).toBe("/terms");
+      const link = screen.queryByRole<HTMLAnchorElement>("link", {
+        name: "Tell us what you think",
+      });
+      expect(!!link).toBe(shown);
+      if (!link) return;
+      const url = new URL(link.href);
+      expect(url.origin + url.pathname).toBe("https://wa.me/919876543210");
+      expect(url.searchParams.get("text")).toBe("Hi! I use PlugReply, and this is what I think: ");
+      expect([link.target, link.rel]).toEqual(["_blank", "noreferrer"]);
+    } finally {
+      env.NEXT_PUBLIC_FEEDBACK_WHATSAPP = before;
+    }
+  },
+);
 
 test("signing out ends it everywhere and goes to sign-in, or says it failed", async () => {
   signOut.mockResolvedValueOnce({ error: {} }).mockResolvedValue({ error: null });

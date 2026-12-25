@@ -42,12 +42,12 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 
 ### Privacy, terms, refunds, data addendum
 - Route: /privacy (and /terms, /refunds, /dpa)
-- Phase: 1 · Build plan phase 8
+- Phase: 1 · `/privacy` and `/terms` in build plan phase 6, the other two in phase 8
 - Features: #10 Security
-- Shows: One layout for the 4 legal pages, with tabs between them.
+- Shows: One layout for the legal pages, with links between them. Today Privacy and Terms, open to everybody. Privacy speaks to visitors first, then to owners: what we keep, for how long (14, 90 or 365 days, 30 more after a smaller plan, 14 in backups), that an AI at Cloudflare answers, that we read chats in the beta, and which companies help us. Both say they are for the beta.
 - Main action: None (reading page)
 - Data: Static pages.
-- Rules: Needed before taking payments (feature doc). Text comes from a lawyer or a vetted template, not from the AI agent.
+- Rules: Needed before taking payments (feature doc). The text for the beta is a draft from what the code does, and someone who knows the law must read it before the first real business. What only Balaji or a lawyer can fill in has the word LEGAL-GAP next to it in the code. Change the words and the date in `LegalPage.tsx` together with the code they describe.
 
 ### Page not found
 - Route: any unknown path
@@ -132,7 +132,7 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Shows: Everything on one page: the line with its copy button, three tabs (Shopify, WordPress, Other) with numbered steps, if we have seen the button, “Send on WhatsApp” and “Send by email” for the developer, and the website addresses.
 - Main action: Copy the line
 - Data: bots.public_key, bots.allowed_domains, bots.last_seen_at. The line’s address is the setting NEXT_PUBLIC_CHAT_URL.
-- Rules: The line is the same for every kind of website. "I’ll do this later" goes to Home; once the bot is live it is "Go to Home". When the browser refuses to copy, the line is selected and we say so. Later: guess the kind of website and open its tab first.
+- Rules: The line is the same for every kind of website. One thing can be added by hand, for a website that has something of its own in our corner, like a WhatsApp button: `data-bottom="96"` lifts our button, its note and, on a computer, the open window 96 pixels above the bottom edge. From 0 to 200, whole numbers only; anything else counts as not given, and then it is 20. One number counts for phones and computers. A phone’s safe area comes on top of it, and the full-screen window on a phone stays as it is. 96 clears a button of 60 pixels that sits 24 from the edge, and a bar of 64. Only the message for the developer names it. "I’ll do this later" goes to Home; once the bot is live it is "Go to Home". When the browser refuses to copy, the line is selected and we say so. Later: guess the kind of website and open its tab first.
 
 ### Setup step 3: Shopify steps
 - Route: /app/setup/install, tab Shopify
@@ -168,7 +168,7 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Shows: "Does somebody else take care of your website?" with Send on WhatsApp and Send by email.
 - Main action: Opens the owner’s own WhatsApp or email app with the message filled in.
 - Data: We send nothing and keep nothing.
-- Rules: The message has the line, the place for Shopify and WordPress, the website addresses, and what a website with its own Content-Security-Policy must allow: our chat address in script-src, connect-src and frame-src.
+- Rules: The message has the line, the place for Shopify and WordPress, the website addresses, and what a website with its own Content-Security-Policy must allow: our chat address in script-src, connect-src and frame-src, and the nonce on our line if the website works with one. Nothing for img-src: the logo is inside our own window. It also names `data-bottom`, for a corner that is taken.
 
 ## Home
 
@@ -404,10 +404,10 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Route: /app/settings
 - Phase: 1 · Build plan phase 4
 - Features: #14 Alerts, #9 Billing
-- Shows: On top Plan and billing, with the plan’s name; then account, email alerts, appearance, Reports, sign out, delete account. Today: Plan and billing, the email, sign out.
+- Shows: On top Plan and billing, with the plan’s name; then account, email alerts, appearance, Reports, sign out, delete account. Today: Plan and billing, the email, sign out, and About PlugReply with "Tell us what you think", Privacy and Terms.
 - Main action: Save
 - Data: accounts (name, alert_settings); email from the sign-in; light or dark is kept on the device.
-- Rules: Alerts are phase 2. On a phone this page is where Reports and Plan and billing live in the menu.
+- Rules: "Tell us what you think" opens the owner’s own WhatsApp with a short text to our number (`NEXT_PUBLIC_FEEDBACK_WHATSAPP`), and we save nothing. Without a number, or with one that isn’t only digits, it isn’t there. Alerts are phase 2. On a phone this page is where Reports and Plan and billing live in the menu.
 
 ### Delete account
 - Route: /app/settings (dialog)
@@ -427,13 +427,13 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Shows: The round chat button in the chosen corner, with an optional first nudge. Its note and edges are light or dark, as the owner chose (`look.theme`). Its shape follows the design (`look.design`): Classic is a circle in the owner’s colour, Clean has the colour only as its edge, Friendly is wider, and Bold is a square with a strong line.
 - Main action: Open chat
 - Data: GET bot config by public key; session token after allowed-website check + Turnstile.
-- Rules: Under 10 KB loader, shadow DOM so website styles can’t break it. Won’t start on a website that isn’t allowed.
+- Rules: 20 pixels above the bottom edge, or as `data-bottom` on our line says. Under 10 KB loader, shadow DOM so website styles can’t break it. Won’t start on a website that isn’t allowed.
 
 ### Chat open: welcome
 - Route: widget iframe
 - Phase: 1 · Build plan phase 3
 - Features: #4 Make it yours, #10 Security
-- Shows: On top, in the owner’s colour (Clean and Bold: on white or dark, with the colour in the mark and, in Bold, in a stripe): a mark with the first letters of the business, the bot’s name, and "Replies instantly". Then the welcome message, 3 suggested questions, "AI answers. Check important details with us.", a Privacy policy link, "Powered by" on Free.
+- Shows: On top, in the owner’s colour (Clean and Bold: on white or dark, with the colour in the mark and, in Bold, in a stripe): a mark with the first letters of the business, the bot’s name, and "Replies instantly". Then the welcome message, 3 suggested questions, "AI answers. Check important details with us.", a link "Privacy" that opens our privacy page in a new tab, "Powered by" on Free.
 - Main action: Ask a question
 - Data: bots (name, store_name, welcome, suggestions, color, theme, design).
 - Rules: Full screen on phones, 376px wide on desktop. Light or dark as the owner chose; ready-made like the visitor’s phone. The four designs have the same parts in the same order, and only the styles differ. In Friendly the welcome is still the first message, drawn big in the owner’s colour, and it scrolls away with the others. "Replies instantly" goes away while the chat has a problem or the visitor is offline. The mark has two letters (Priya’s Sarees: PS), one for a name of one word, and one whole letter when it has signs, as in श्री or கோ. Letters that are too wide for it, or a phone with big text, make them smaller, never cut. A name with only a picture shows that; a name with neither shows the chat icon. It opens at the start of the welcome, however long that is; with messages, a problem or no internet it opens at the end.
