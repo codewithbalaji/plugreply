@@ -299,8 +299,8 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Features: #2 Teach the bot
 - Shows: Pages, PDFs and answers with status, and Learn again.
 - Main action: Add an answer
-- Data: sources (type, url, title, status, status_reason), jobs, plans.
-- Rules: Page statuses: Waiting, Learned, Skipped, Couldn’t read, with the reason. 50 pages at a time. Removing a page asks first, and learning again doesn’t bring it back. Once it is being removed, the box stays until it worked or failed. Learn again only updates changed pages. Tabs: Pages, PDFs and Answers. Page, PDF and answer counts show against plan limits; after a smaller plan: "You have 500 pages, and your plan has room for 50. Your bot keeps what it has learned." A page we couldn’t read, or that the website closes to us, has Add an answer. Answer statuses: Waiting, Learned, Not learned, and Not updated (the old text is still used), with the reason and Try again. Newest answers first.
+- Data: sources (type, url, title, status, status_reason, left_out), jobs, plans.
+- Rules: Page statuses: Waiting, Learned, Skipped, Couldn’t read, with the reason. 50 pages at a time. Removing a page asks first, and learning again doesn’t bring it back. Once it is being removed, the box stays until it worked or failed. Learn again only updates changed pages. Tabs: Pages, PDFs and Answers. Page, PDF and answer counts show against plan limits; after a smaller plan: "You have 500 pages, and your plan has room for 50. Your bot keeps what it has learned." A page we couldn’t read, or that the website closes to us, has Add an answer. Answer statuses: Waiting, Learned, Not learned, and Not updated (the old text is still used), with the reason and Try again. Newest answers first. When a note to a chatbot was left out of a page or PDF, a yellow box stands above that list, with Show and Hide. Show lists only those pages or PDFs, and below each what was left out, as plain text, what to do, and Add an answer with an empty box. Hide counts on this phone, until there is a new note.
 
 ### Add an answer
 - Route: /app/bot/knows (dialog)

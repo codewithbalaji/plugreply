@@ -70,6 +70,10 @@ test("data-bottom keeps our button and window off the website's own, and all fou
         html.dataset.design = name;
       }, design);
       await expect(link).toBeInViewport({ ratio: 1 });
+      // Only the messages scroll, never the whole window.
+      expect(
+        await chat.locator("html").evaluate((html) => html.scrollHeight - html.clientHeight),
+      ).toBe(0);
       await picture(guest, { path: `e2e/screens/${project.name}-corner-${design}.png` });
       const [tab] = await Promise.all([guest.context().waitForEvent("page"), link.click()]);
       await expect(tab).toHaveURL("http://localhost:3000/privacy");

@@ -1,3 +1,4 @@
+import type { NotesAi } from "./find-notes";
 import type { AnswerAi, LearnAi } from "./index";
 
 const entities: Record<string, string> = {
@@ -73,11 +74,34 @@ function answerFrom(message: string): string {
   return best;
 }
 
+const inEnglish: Record<string, string> = {
+  kitna: "how much",
+  paisa: "price",
+  lamba: "long",
+  kab: "when",
+  dukaan: "shop",
+  wapas: "return",
+};
+
+/** The visitor's last message with a few Hindi words in English, or "none" without a word. */
+function englishFrom(message: string): string {
+  // The block of packages/shared/src/search-again.ts.
+  const text = message.split("<visitor_text>\n")[1]?.split("\n</visitor_text>")[0] ?? "";
+  const words =
+    text
+      .split("\n")
+      .at(-1)
+      ?.toLowerCase()
+      .match(/[\p{L}\p{M}\p{N}]+/gu) ?? [];
+  return words.map((word) => inEnglish[word] ?? word).join(" ") || "none";
+}
+
 /**
  * Workers AI for tests: free, and the same answer every time. A file that isn't HTML is read as
- * text. An answer is one line of the business information, in pieces of 7 letters.
+ * text. An answer is one line of the business information, in pieces of 7 letters. A note is every
+ * sentence with the word "chatbot".
  */
-export function fakeAi(): LearnAi & AnswerAi {
+export function fakeAi(): LearnAi & AnswerAi & NotesAi {
   return {
     embed: async (texts) => texts.map(embedOne),
     async toMarkdown({ type, bytes, only }) {
@@ -86,13 +110,22 @@ export function fakeAi(): LearnAi & AnswerAi {
       return htmlToMarkdown(only ? topAndBottom(text) : text);
     },
     async generateAnswer({ messages }) {
-      const text = answerFrom(messages.at(-1)?.content ?? "");
+      const last = messages.at(-1)?.content ?? "";
+      const text = last.includes("<visitor_text>") ? englishFrom(last) : answerFrom(last);
       const letters = messages.reduce((sum, { content }) => sum + content.length, 0);
       async function* pieces() {
         for (let at = 0; at < text.length; at += 7) yield text.slice(at, at + 7);
       }
       const usage = { tokensIn: Math.ceil(letters / 4), tokensOut: Math.ceil(text.length / 4) };
       return { text: pieces(), usage, stop() {} };
+    },
+    async findNotes({ messages }) {
+      // The "[1] ..." lines of packages/shared/src/page-check.ts.
+      const lines = messages.at(-1)?.content.matchAll(/^\[(\d+)\] (.*)$/gm) ?? [];
+      const found = [...lines].filter(([, , text = ""]) => /chatbot/i.test(text));
+      const reply = found.map(([, number]) => number).join(", ") || "none";
+      const letters = messages.reduce((sum, { content }) => sum + content.length, 0);
+      return { reply, usage: { tokensIn: Math.ceil(letters / 4), tokensOut: found.length || 1 } };
     },
   };
 }

@@ -2,12 +2,13 @@ import { Badge } from "@plugreply/ui/badge";
 import { Button } from "@plugreply/ui/button";
 import { EmptyState } from "@plugreply/ui/empty-state";
 import { FileText, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { Learning } from "../../../../../components/Learning";
 import { useOwner } from "../../../../../components/Owner";
 import { inPlan } from "../../../../../components/PlanNotice";
 import { pageWords } from "../../../../../lib/learning-words";
 import { supabase } from "../../../../../lib/supabase";
+import { LeftOutBox, LeftOutNotes, withNotes } from "./LeftOut";
 import { ListView, pageSize, useList } from "./list";
 import { RemoveBox } from "./RemoveBox";
 
@@ -18,15 +19,17 @@ const states: Record<string, { tone: "success" | "error" | "info" | "neutral"; w
   pending: { tone: "info", words: "Waiting" },
 };
 
-async function read(botId: string, from: number) {
+/** `onlyNotes`: only the pages where we left something out. */
+async function read(botId: string, from: number, onlyNotes: boolean) {
   const db = supabase();
-  const [pages, learned, account] = await Promise.all([
-    db
-      .from("sources")
-      .select("id, title, url, status, status_reason", { count: "exact" })
-      .eq("bot_id", botId)
-      .eq("type", "page")
-      .or("status_reason.is.null,status_reason.neq.removed")
+  const listed = db
+    .from("sources")
+    .select("id, title, url, status, status_reason, left_out", { count: "exact" })
+    .eq("bot_id", botId)
+    .eq("type", "page")
+    .or("status_reason.is.null,status_reason.neq.removed");
+  const [pages, learned, account, notes] = await Promise.all([
+    (onlyNotes ? listed.not("left_out", "eq", "{}") : listed)
       .order("priority", { ascending: false })
       .order("id")
       .range(from, from + pageSize - 1),
@@ -37,16 +40,19 @@ async function read(botId: string, from: number) {
       .eq("type", "page")
       .eq("status", "learned"),
     db.from("accounts").select("plans(max_pages)").single(),
+    withNotes(botId, "page"),
   ]);
   // 416: past the end
   if (from > 0 && (pages.status === 416 || pages.data?.length === 0)) return;
-  if (pages.error || learned.error || account.error) throw new Error("Couldn't load");
+  if (pages.error || learned.error || account.error || notes.error)
+    throw new Error("Couldn't load");
   return {
     from,
     rows: pages.data,
     total: pages.count ?? 0,
     learned: learned.count ?? 0,
     max: account.data.plans.max_pages,
+    notes: notes.data,
   };
 }
 type Page = NonNullable<Awaited<ReturnType<typeof read>>>["rows"][number];
@@ -58,14 +64,33 @@ export function Pages({ learning, addAnswer }: { learning: Learning; addAnswer: 
   const { job, known } = learning;
   // Each step of a run loads the list again.
   const again = job && [job.status, job.done, job.skipped, job.failed, known].join();
-  const pages = useList((from) => read(botId, from), { again });
+  const [showing, setShowing] = useState(false);
+  const pages = useList((from) => read(botId, from, showing), { again: `${showing} ${again}` });
   const [removing, setRemoving] = useState<Page>();
   const { list } = pages;
+  const show = (only: boolean) => {
+    setShowing(only);
+    pages.setFrom(0);
+  };
+  // The last note is gone: learned again, or removed.
+  const isOver = showing && list?.notes.length === 0;
+  useEffect(() => {
+    if (isOver) setShowing(false);
+  }, [isOver]);
 
   return (
     <section className="flex flex-col gap-3">
       {list && (
         <p className="text-small text-ink-muted">{inPlan(list.learned, list.max, "pages")}</p>
+      )}
+      {list && list.notes.length > 0 && (
+        <LeftOutBox
+          botId={botId}
+          what="page"
+          rows={list.notes}
+          showing={showing}
+          setShowing={show}
+        />
       )}
       <ListView
         of={pages}
@@ -80,6 +105,7 @@ export function Pages({ learning, addAnswer }: { learning: Learning; addAnswer: 
           <PageRow
             key={page.id}
             page={page}
+            showNotes={showing}
             addAnswer={addAnswer}
             remove={() => setRemoving(page)}
           />
@@ -103,7 +129,12 @@ export function Pages({ learning, addAnswer }: { learning: Learning; addAnswer: 
   );
 }
 
-function PageRow(props: { page: Page; addAnswer: () => void; remove: () => void }) {
+function PageRow(props: {
+  page: Page;
+  showNotes: boolean;
+  addAnswer: () => void;
+  remove: () => void;
+}) {
   const { page } = props;
   const state = states[page.status];
   const reason = pageWords(page.status_reason);
@@ -123,6 +154,9 @@ function PageRow(props: { page: Page; addAnswer: () => void; remove: () => void 
             {page.status === "learned" ? "Not updated last time. " : ""}
             {reason}
           </p>
+        )}
+        {props.showNotes && page.left_out.length > 0 && (
+          <LeftOutNotes what="page" notes={page.left_out} name={name} addAnswer={props.addAnswer} />
         )}
         {closed && (
           <Button

@@ -44,3 +44,4 @@ Tools, structure, addresses and sign-in.
 | 25 Dec 2026 | Workers Paid ($5 a month) only if 100 measured answers on dev don’t pass. Then the unfinished work on `fix/lighter-answers` stops | Balaji, with the plan for the free beta |
 | 25 Dec 2026 | Problems are noticed with UptimeRobot, one email each morning, and Cloudflare’s own logs. No error tracker and no `/app/ops` in the beta | Balaji, with the plan for the free beta |
 | 25 Dec 2026 | Backups run each night, are locked with a key that only Balaji has, and stay at GitHub for 14 days. Not R2 | Balaji, with the plan for the free beta |
+| 25 Dec 2026 | Hard rule 5 gets one step when the search plan is built: nothing found, then once more in English, before a message is counted | Balaji, 25 Dec |

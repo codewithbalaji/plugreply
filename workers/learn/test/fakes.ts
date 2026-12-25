@@ -81,6 +81,8 @@ type Source = {
   reason: string | null;
   contentHash: string | null;
   chunks: { heading: string | null; content: string; tokenCount: number; embedding: number[] }[];
+  /** The notes to a chatbot that the owner sees. */
+  leftOut?: string[];
 };
 
 type Faq = {
@@ -100,6 +102,7 @@ type Pdf = {
   reason: string | null;
   /** What the search finds. */
   chunks: Source["chunks"];
+  leftOut?: string[];
 };
 
 type FakeAlert = Alert & {
@@ -241,8 +244,10 @@ export function fakeDatabase(websiteUrl = "https://priya.example.in", maxPages =
       if (source.reason === "removed") {
         throw Object.assign(new Error("REMOVED"), { code: "REMOVED" });
       }
-      const { title, contentHash, chunks } = input;
-      Object.assign(source, { title, contentHash, chunks, status: "learned", reason: null });
+      const { contentHash, chunks, leftOut } = input;
+      const title = input.title ?? source.title;
+      Object.assign(source, { title, contentHash, chunks, leftOut });
+      Object.assign(source, { status: "learned", reason: null });
     }),
     getFaq: vi.fn<Deps["store"]["getFaq"]>(async ({ sourceId }) => {
       const faq = faqs.get(sourceId);
@@ -272,10 +277,11 @@ export function fakeDatabase(websiteUrl = "https://priya.example.in", maxPages =
         isLearned: status === "learned",
       };
     },
-    learnPdf: vi.fn<Deps["store"]["learnPdf"]>(async ({ sourceId, reason, chunks }) => {
+    learnPdf: vi.fn<Deps["store"]["learnPdf"]>(async (input) => {
+      const { sourceId, reason, chunks, leftOut } = input;
       const pdf = pdfs.get(sourceId);
       if (!pdf) return false;
-      Object.assign(pdf, { status: "learned", reason, chunks, isFinished: true });
+      Object.assign(pdf, { status: "learned", reason, chunks, leftOut, isFinished: true });
       return true;
     }),
     failPdf: vi.fn<Deps["store"]["failPdf"]>(async ({ sourceId, reason }) => {

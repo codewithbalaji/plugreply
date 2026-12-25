@@ -28,3 +28,4 @@ Plans, order of work, GitHub and testing.
 | 25 Dec 2026 | The first three websites are made with Next.js, and we add the button to their code. Our own `bkads.in` is the rehearsal and doesn’t count for the goal of three owners. Owners do everything inside PlugReply alone | Balaji, 25 Dec |
 | 25 Dec 2026 | In the beta we read visitors’ chats, but no enquiries, when the owner said yes in writing. The privacy page says so | Balaji, with the plan for the free beta |
 | 25 Dec 2026 | The full round of Gemma 4 may start | Balaji, 25 Dec |
+| 25 Dec 2026 | Deleting is built in two parts. Hiding, ending the plan and undo now, on dev only; deleting at night after the lawyer’s answer. Real owners get the buttons with the second part | Balaji, 25 Dec |

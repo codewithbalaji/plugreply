@@ -40,7 +40,7 @@ export default function Knows() {
       <LearningCard learning={learning} addAnswer={addAnswer} />
       <Tabs label="What it knows" tabs={tabs} open={tab} onOpen={setTab}>
         {tab === "pages" && <Pages learning={learning} addAnswer={addAnswer} />}
-        {tab === "pdfs" && <Pdfs />}
+        {tab === "pdfs" && <Pdfs addAnswer={addAnswer} />}
         {tab === "answers" && (
           <Answers adding={adding} setAdding={setAdding} draft={draft} setDraft={setDraft} />
         )}
