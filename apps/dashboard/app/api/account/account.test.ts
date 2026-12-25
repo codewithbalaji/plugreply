@@ -2,7 +2,17 @@
 import { DbError } from "@plugreply/db/functions";
 import { beforeEach, expect, test, vi } from "vitest";
 import { answers as rows } from "../../../test/fake-db";
-import { answers, asked, atDodo, db, hasPlan, me, startDodo } from "../../../test/fake-dodo";
+import {
+  answers,
+  asked,
+  atDodo,
+  db,
+  hasPlan,
+  me,
+  paymentsOf,
+  recorded,
+  startDodo,
+} from "../../../test/fake-dodo";
 import {
   called,
   functions,
@@ -234,7 +244,7 @@ test.each([
         [null, 5],
       ]),
   ],
-  ["active, and its payment isn't in the list yet", () => atDodoWith("active", [])],
+  ["active, and its payment isn't in the list yet", () => atDodoWith("active", [], 5)],
   ["a first payment was begun just now", () => atDodoWith("pending", [[null, 5]], 5)],
   ["a first page that nobody paid on yet", () => atDodoWith("pending", [], 5)],
   [
@@ -254,6 +264,7 @@ test.each([
   ["a payment that failed", () => atDodoWith("on-hold", [["failed", 5]])],
   ["a page that was left an hour ago", () => atDodoWith("pending", [[null, 60]], 61)],
   ["an old page without a payment", () => atDodoWith("pending", [], 60)],
+  ["a trial, which has no payment", () => atDodoWith("active", [], 60)],
   [
     "a move up that was left an hour ago",
     () =>
@@ -266,6 +277,29 @@ test.each([
   make();
   expect((await doors.account()).status).toBe(200);
   expect(asked().at(-1)?.[0]).toBe(end);
+});
+
+test("the answer to ending it got lost: Dodo says that it is over, so the account is deleted", async () => {
+  hasPlan("active");
+  delete answers[end];
+  atDodo("active");
+  Object.assign(answers, { "GET /subscriptions/sub_test_0001": recorded("expired").subscription });
+  expect((await doors.account()).status).toBe(200);
+  expect(db.deleteAccount).toHaveBeenCalledOnce();
+});
+
+test("the paid plan ends last: when the other one gets its money just now, nothing is lost", async () => {
+  hasPlan("active");
+  const paid = atDodo("active");
+  const created_at = new Date(Date.now() - 60 * 60_000).toISOString();
+  answers[list] = {
+    items: [paid, { ...paid, status: "pending", subscription_id: "sub_2", created_at }],
+  };
+  paymentsOf.sub_2 = [{ status: null, created_at }];
+  answers["PATCH /subscriptions/sub_2"] = [409, { code: "PAYMENT_IN_PROGRESS", message: "" }];
+  expect(await problem(await doors.account())).toEqual(onItsWay);
+  expect(asked().filter(([call]) => call === end)).toEqual([]);
+  untouched();
 });
 
 test("the plan has ended, but our database fails: it says so, and the next try goes on", async () => {

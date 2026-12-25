@@ -60,6 +60,8 @@ export function recorded(state: State) {
 
 /** What Dodo answers to "GET /subscriptions/sub_test_0001": a body, or [status, body]. None: it doesn't answer. */
 export const answers: Record<string, unknown> = {};
+/** The payments of one subscription, where "GET /payments" isn't right for all. */
+export const paymentsOf: Record<string, object[]> = {};
 const fetched = vi.fn();
 /** Every call to Dodo, in order: "PATCH /subscriptions/sub_1" and its body. */
 export const asked = () =>
@@ -96,6 +98,7 @@ export function startDodo() {
   db.deleteAccount.mockReset().mockResolvedValue("2027-01-01T10:00:00+00:00");
 
   for (const name of Object.keys(answers)) delete answers[name];
+  for (const id of Object.keys(paymentsOf)) delete paymentsOf[id];
   answers["GET /subscriptions"] = { items: [] };
   fetched.mockReset().mockImplementation(async (url: string, init: RequestInit) => {
     const name = `${init.method} ${new URL(url).pathname}`;
@@ -103,7 +106,11 @@ export function startDodo() {
     const answer = answers[name];
     let [status, body] = Array.isArray(answer) ? answer : [200, answer];
     if (name === "GET /payments" && body.items) {
-      const items = body.items.map((one: object) => ({ total_amount: 99_900, ...one }));
+      const id = new URL(url).searchParams.get("subscription_id") ?? "";
+      const items = (paymentsOf[id] ?? body.items).map((one: object) => ({
+        total_amount: 99_900,
+        ...one,
+      }));
       body = { items };
     }
     return new Response(status === 204 ? null : JSON.stringify(body), { status });

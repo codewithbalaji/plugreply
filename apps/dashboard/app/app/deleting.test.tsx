@@ -130,7 +130,7 @@ test("deleting a bot: the words, a wrong word, and then the first setup screen",
   const note = await screen.findByText(
     "Your bot is deleted. You can take our line out of your website. If it stays there, it does nothing.",
   );
-  expect(document.activeElement).toBe(note);
+  await waitFor(() => expect(document.activeElement).toBe(note));
   expect(screen.getByText("What's your website address?")).toBeDefined();
 });
 
@@ -240,7 +240,7 @@ test("deleting the account, keeping it, and going on", async () => {
   const title = await screen.findByRole("heading", {
     name: "Your account will be deleted after 9 January.",
   });
-  expect(document.activeElement).toBe(title);
+  await waitFor(() => expect(document.activeElement).toBe(title));
   expect(screen.getByText("Your bot is off your website. Changed your mind?")).toBeDefined();
   expect(screen.queryByRole("navigation")).toBeNull();
   expect(screen.getAllByRole("button").map((one) => one.textContent)).toEqual([

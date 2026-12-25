@@ -25,6 +25,12 @@ export function POST(request: Request) {
     if (bot.error?.message === "LIMIT_REACHED") {
       throw new AppError("LIMIT_REACHED", "Your plan doesn't allow more bots.");
     }
+    if (bot.error?.message === "TOO_SOON") {
+      throw new AppError(
+        "TOO_SOON",
+        "You've deleted 5 bots in 24 hours. Please try again tomorrow.",
+      );
+    }
     if (bot.error) throw bot.error;
 
     // The bot is saved. If learning can't start, Home offers to start it, so this isn't an error.

@@ -40,10 +40,14 @@ async function stillOpen(dodo: Dodo, customerId: string) {
 }
 
 /** Ends them now. When Dodo says 409, the first payment is paid or under way after all. */
-const endEach = (dodo: Dodo, ends: { subscription_id: string }[], notFinished: () => AppError) =>
+const endEach = (
+  endNow: Dodo["endNow"],
+  ends: { subscription_id: string }[],
+  notFinished: () => AppError,
+) =>
   Promise.all(
     ends.map(({ subscription_id }) =>
-      dodo.endNow(subscription_id).catch((error: unknown) => {
+      endNow(subscription_id).catch((error: unknown) => {
         throw error instanceof DodoError && error.status === 409 ? notFinished() : error;
       }),
     ),
@@ -57,16 +61,28 @@ const endEach = (dodo: Dodo, ends: { subscription_id: string }[], notFinished: (
 export async function endEverything(dodo: Dodo, customerId: string): Promise<boolean> {
   const open = await stillOpen(dodo, customerId);
   const waits = open.some(({ payments, ...one }) =>
-    // The first payment of an active one can be missing in the list for a moment.
+    // The first payment can be missing in the list for a moment. Later there is none: a trial, or a page that was left.
     payments.length === 0
-      ? one.status !== "pending" || isNew(one)
+      ? isNew(one)
       : payments.some((payment) => {
           const money = moneyOf(payment);
           return money === "comes" || (money === "begun" && isNew(payment));
         }),
   );
   if (waits) throw notDeleted();
-  await endEach(dodo, open, notDeleted);
+  // Its answer can get lost, and two requests can come at once: what counts is that it is over.
+  const end = (id: string) =>
+    dodo.endNow(id).catch(async (error: unknown) => {
+      const now = await dodo.subscription(id).catch(() => undefined);
+      if (!now || !isOver(now.status)) throw error;
+    });
+  // The paid ones last: Dodo can still refuse to end one whose first payment comes just now, and then the owner, whose
+  // account stays, must not have lost the plan.
+  const isPaid = ({ payments }: (typeof open)[number]) =>
+    payments.some((one) => moneyOf(one) === "paid");
+  const unpaid = open.filter((one) => !isPaid(one));
+  await endEach(end, unpaid, notDeleted);
+  await endEach(end, open.filter(isPaid), notDeleted);
   return open.length > 0;
 }
 const notDeleted = () =>
@@ -104,7 +120,7 @@ export async function refuseSecond(dodo: Dodo, customerId: string, goesOn: boole
     if (waits && !goesOn) throw notFinished();
     return !waits;
   });
-  await endEach(dodo, ends, notFinished);
+  await endEach(dodo.endNow, ends, notFinished);
 }
 
 /** True for an owner who has just paid, and for one who left the page: Dodo doesn't know which for some minutes. */
