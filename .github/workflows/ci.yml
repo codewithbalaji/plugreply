@@ -80,6 +80,15 @@ jobs:
         run: node packages/db/scripts/at-once.mjs
       - name: Types match the database
         run: pnpm db:types && git diff --exit-code packages/db/src/database.types.ts
+      # It empties the local database, so nothing that needs its rows may come after it.
+      - name: A backup can be brought back
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: 54622
+          PGUSER: postgres
+          PGPASSWORD: postgres
+          PGDATABASE: postgres
+        run: sh packages/db/scripts/rehearse.sh
       # The deploy looks for this name, and must find it only when all steps above passed: keep it last.
       - name: Passed with files ${{ needs.changes.outputs.tree }}
         run: "true"
