@@ -1373,6 +1373,22 @@ test("every try ends within 40 seconds, however slow everything is", async () =>
       setTimeout(done, 1_800, stream.readable);
     });
   cases.push([slowTwice, fakeBinding(() => aiStream().readable, undefined, almostLate)]);
+  // The first search ends at 26.5 seconds. So little time is left that the second one gets no whole wait
+  const lateAnswers = {
+    begin_message: slow(9_000, [begunRow]),
+    match_chunks: slow(8_500, [far]),
+  };
+  const lateEmbeds = () => {
+    let count = 0;
+    return () => {
+      const isFirst = ++count === 1;
+      const numbers = { data: [new Array(1024).fill(0.03)] };
+      return new Promise((done) => isFirst && setTimeout(done, 9_000, numbers));
+    };
+  };
+  const hangs = () => aiStream().readable;
+  cases.push([lateAnswers, fakeBinding("", lateEmbeds(), hangs)]);
+  cases.push([lateAnswers, fakeBinding("", lateEmbeds(), english)]);
   const all: number[] = [];
   for (const [answers, binding] of cases) {
     fakeEdge(answers);
@@ -1386,6 +1402,7 @@ test("every try ends within 40 seconds, however slow everything is", async () =>
   expect(Math.abs((all[3] ?? 0) - 27_000)).toBeLessThan(500);
   expect(searches).toBe(2);
   expect(all[4]).toBeGreaterThan(38_000); // 27, and three calls of 4
+  for (const took of all.slice(5)) expect(Math.abs(took - 27_000)).toBeLessThan(400);
 });
 
 // ---- The log ----
