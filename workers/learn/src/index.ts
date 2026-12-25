@@ -1,7 +1,8 @@
 import { workersAi } from "@plugreply/ai/index";
 import { fakeAi } from "@plugreply/ai/testing";
-import { serverClient } from "@plugreply/db/client";
+import { type Db, serverClient } from "@plugreply/db/client";
 import { createFiles } from "@plugreply/shared/files";
+import { queueAlerts } from "./alert";
 import { cleanUp } from "./clean-up";
 import { consume } from "./consume";
 import { env } from "./env";
@@ -14,15 +15,20 @@ function createAi(binding: Ai | undefined) {
   return workersAi(binding);
 }
 
+/** What it takes to send the owners their emails. */
+const emailDeps = (db: Db, bindings: Bindings) => ({
+  store: createStore(db),
+  queue: bindings.LEARN_QUEUE,
+  sendEmail: createSender(env, (...args) => fetch(...args)),
+});
+
 export default {
   queue: (batch, bindings) => {
     const db = serverClient(env.SUPABASE_URL, env.SUPABASE_SECRET_KEY);
     return consume(batch, {
-      store: createStore(db),
+      ...emailDeps(db, bindings),
       ai: createAi(bindings.AI),
       files: createFiles(db),
-      queue: bindings.LEARN_QUEUE,
-      sendEmail: createSender(env, (...args) => fetch(...args)),
       visits: {
         fetch: (...args) => fetch(...args),
         appUrl: env.APP_URL,
@@ -31,8 +37,9 @@ export default {
     });
   },
   // Every night at 3:00 in India: "triggers" in wrangler.jsonc.
-  scheduled: async () => {
+  scheduled: async (_controller, bindings) => {
     const db = serverClient(env.SUPABASE_URL, env.SUPABASE_SECRET_KEY);
     await cleanUp(db, createFiles(db));
+    await queueAlerts(emailDeps(db, bindings)); // last: a plan that ended writes an email
   },
 } satisfies ExportedHandler<Bindings>;

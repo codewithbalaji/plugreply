@@ -43,3 +43,11 @@ Who it is for, what it does, and the words we use.
 | 24 Dec 2026 | A chat where the visitor asked nothing and left no details isn’t shown, and is deleted after 2 days | Balaji, with the plan for chats and enquiries |
 | 24 Dec 2026 | A picture for the logo may have up to 10 MB, not 1 MB as the plan first said: phone photos have 3 to 8 MB, and only a tiny copy (128 × 128) leaves the owner’s phone | Orchestrator; Balaji was told |
 | 24 Dec 2026 | When a website keeps refusing us, the owner goes on starting the run again by hand. Doing it by ourselves would need its own small plan; we look at it again when real owners ask for it | Balaji, 24 Dec |
+| 25 Dec 2026 | Prices and limits stay for now: Free ₹0, Starter ₹999, Growth ₹2,499 a month, with the limits in the `plans` table. Only monthly, no yearly price yet | Balaji, with the plan for plans and billing |
+| 25 Dec 2026 | GST is in the price: the owner pays exactly what our page says | Balaji, with the plan for plans and billing |
+| 25 Dec 2026 | Moving up counts at once: a new month, minus what is left of the old one. Moving down and cancelling count at the end of the paid month. No money back for part of a month | Balaji, with the plan for plans and billing |
+| 25 Dec 2026 | After a failed payment the plan stays for 3 days, then becomes Free. We look once each night, so it can be up to a day more. Dodo’s own retries stay off until phase 8, because they cost 5% of what they save | Balaji, with the plan for plans and billing |
+| 25 Dec 2026 | After a smaller plan the bot keeps everything it knows, and goes on answering from it. The owner can’t add more until there is room. This replaces the words in docs/01 that pages over the limit stop being used | Balaji, with the plan for plans and billing |
+| 25 Dec 2026 | After a smaller plan old chats stay for 30 more days, counted from our warning email | Balaji, with the plan for plans and billing |
+| 25 Dec 2026 | While Dodo is in test mode only the accounts that Balaji names can buy a plan, because Dodo’s test cards are public | Balaji, with the plan for plans and billing |
+| 25 Dec 2026 | The plan cards show only what works today. Switching between 3 websites, learning by itself, reports and emails about enquiries are built, or left out for good, before phase 8 | Balaji, with the plan for plans and billing |

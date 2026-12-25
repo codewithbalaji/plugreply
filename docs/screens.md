@@ -1,4 +1,4 @@
-# PlugReply screens (59)
+# PlugReply screens (60)
 
 Build notes for each screen in the prototype. Routes follow [01-product.md](01-product.md) and column names follow [03-database.md](03-database.md); the route labels inside the prototype are older.
 
@@ -114,7 +114,7 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Shows: Live progress of the first learn, and the 5 newest pages it learned.
 - Main action: Next: make it yours. Also Try your bot, once a page is learned, and Go to Home
 - Data: jobs (done, skipped, failed, total, paused_until), read every 3 seconds.
-- Rules: The owner can move on while learning runs. Over the plan page limit: "We read your most important pages. 70 pages were left out, because your plan is full." An Upgrade button joins in phase 5. While the run waits for the website: “Your website asked us to slow down. Next try at 4:13 PM.”, in the phone’s own time, and “We’ll go on in a moment.” once that time has passed. The count stays. A run with no change for 15 minutes shows as stopped, with Try again. On a Google Sites or free Wix website there is no Next: our button can’t work there.
+- Rules: The owner can move on while learning runs. Over the plan page limit: "We read your most important pages. 70 pages were left out, because your plan is full.", with See plans in the menu’s screens, but not during setup, because it leads out of setup. While the run waits for the website: “Your website asked us to slow down. Next try at 4:13 PM.”, in the phone’s own time, and “We’ll go on in a moment.” once that time has passed. The count stays. A run with no change for 15 minutes shows as stopped, with Try again. On a Google Sites or free Wix website there is no Next: our button can’t work there.
 
 ### Setup step 2: make it yours
 - Route: /app/setup/look
@@ -194,32 +194,50 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Route: /app
 - Phase: 1 · Build plan phase 5
 - Features: #8 Plans and usage limits
-- Shows: An amber banner above every dashboard page.
-- Main action: Upgrade
-- Data: usage.messages_used vs plan limit.
-- Rules: Same day the 80% email goes out.
+- Shows: An amber banner above every dashboard page: "You’re running low on messages", "20 of 100 left this month. New messages on 14 Jan."
+- Main action: See plans
+- Data: my_plan (used, msg_limit, resets_on). Asked when the dashboard opens, every minute while somebody looks, and when they come back to the tab.
+- Rules: From 80% on. Only one banner at a time: payment failed, messages used up, old chats will be deleted, a free offer ends, 80% used. If it can’t load, there is no banner and the screen works as before. The email can come later on a quiet day.
 
 ### Home: messages used up
 - Route: /app
 - Phase: 1 · Build plan phase 5
 - Features: #8 Plans and usage limits
-- Shows: A red banner. The bot has paused AI answers.
-- Main action: Upgrade
-- Data: usage, plans.
+- Shows: A red banner: "This month’s messages are used up", "Your bot can’t answer until 14 Jan. Visitors see your contact buttons, if you added a WhatsApp number or email in ‘Your bot’."
+- Main action: See plans
+- Data: my_plan.
 - Rules: The chat window shows contact options only (see "Messages used up" chat screen). No extra charges.
 
 ### Home: payment failed
 - Route: /app
 - Phase: 1 · Build plan phase 5
 - Features: #9 Billing
-- Shows: A red banner with 3 days of grace.
-- Main action: Update payment
-- Data: subscription status from Dodo webhooks.
-- Rules: After 3 days the account drops to Free limits, nothing is deleted.
+- Shows: A red banner: "Your payment didn’t go through", "Your plan stays until 17 Jan."
+- Main action: See plans; Update payment comes with buying
+- Data: my_plan (is_unpaid, ends_at).
+- Rules: After 3 days the account moves to Free; we look once each night. The bot keeps what it knows, and old chats stay 30 more days after our email.
+
+### Banner: a free offer ends
+- Route: every screen of the menu
+- Phase: 1 · Build plan phase 5
+- Features: #8 Plans and usage limits
+- Shows: An amber banner: "Your free Growth plan ends on 1 May", "After that you’re on the Free plan. Your bot keeps what it has learned."
+- Main action: See plans
+- Data: my_plan (ends_at, ends_because).
+- Rules: In the last 7 days of a free offer, until the night that ends it.
+
+### Banner: old chats will be deleted
+- Route: every screen of the menu
+- Phase: 1 · Build plan phase 5
+- Features: #8 Plans and usage limits
+- Shows: An amber banner: "Some of your old chats will be deleted", with the day from which chats older than the plan keeps go, that chats can’t be downloaded, and that enquiries stay.
+- Main action: See plans
+- Data: my_plan (chats_go_on).
+- Rules: Only when there are chats that will be older than the plan keeps on that day, and only after our email went out: the 30 days start then.
 
 ### Switch website (Growth plan)
 - Route: /app (menu open)
-- Phase: 1 · Build plan phase 4
+- Phase: not placed yet, needs its own plan; built or left out for good before phase 8
 - Features: #8 Plans and usage limits
 - Shows: The website switcher with each bot and "Add another website".
 - Main action: Pick a website
@@ -253,7 +271,7 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Shows: The enquiry on top, then every question and answer with its time, “From: Shipping policy” under an answer (up to 3), and “Couldn’t answer” with Add an answer where the bot didn’t know.
 - Main action: Reply on WhatsApp, or Send an email
 - Data: conversations (last_message_at), messages (role, content, outcome, question_id, source_ids), sources (title), leads, plans (history_days, max_faqs).
-- Rules: Owner can’t type into the chat window at launch (no live chat). All text is shown as text: bold words are bold, links can’t be tapped. New questions appear by themselves. A page or PDF that was removed has no “From:”. “Add an answer” opens the box with the question filled in, in one line and without phone numbers and emails, because its answer shows the question to others (“From: …”). A name can still be in it, so the box says: “Other visitors can see this question. Take out names and numbers.” Closed without saving, the text is there again until the owner leaves the chat. On a full plan the reason stands in its place. “Delete this chat” asks first, and the enquiry stays. Then the list shows from its top, with “The chat is deleted.” Before 24 hours have passed: “You can delete this chat 24 hours after its last message.” Not there, or somebody else’s: “We couldn’t find this chat. Old chats are deleted after 14 days.”, with the plan’s number.
+- Rules: Owner can’t type into the chat window at launch (no live chat). All text is shown as text: bold words are bold, links can’t be tapped. New questions appear by themselves. A page or PDF that was removed has no “From:”. “Add an answer” opens the box with the question filled in, in one line and without phone numbers and emails, because its answer shows the question to others (“From: …”). A name can still be in it, so the box says: “Other visitors can see this question. Take out names and numbers.” Closed without saving, the text is there again until the owner leaves the chat. On a full plan the reason stands in its place, with See plans. “Delete this chat” asks first, and the enquiry stays. Then the list shows from its top, with “The chat is deleted.” Before 24 hours have passed: “You can delete this chat 24 hours after its last message.” Not there, or somebody else’s: “We couldn’t find this chat. Old chats are deleted after 14 days.”, with the plan’s number.
 
 ### Enquiries
 - Route: /app/leads
@@ -282,7 +300,7 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Shows: Pages, PDFs and answers with status, and Learn again.
 - Main action: Add an answer
 - Data: sources (type, url, title, status, status_reason), jobs, plans.
-- Rules: Page statuses: Waiting, Learned, Skipped, Couldn’t read, with the reason. 50 pages at a time. Removing a page asks first, and learning again doesn’t bring it back. Once it is being removed, the box stays until it worked or failed. Learn again only updates changed pages. Tabs: Pages, PDFs and Answers. Page, PDF and answer counts show against plan limits. A page we couldn’t read, or that the website closes to us, has Add an answer. Answer statuses: Waiting, Learned, Not learned, and Not updated (the old text is still used), with the reason and Try again. Newest answers first.
+- Rules: Page statuses: Waiting, Learned, Skipped, Couldn’t read, with the reason. 50 pages at a time. Removing a page asks first, and learning again doesn’t bring it back. Once it is being removed, the box stays until it worked or failed. Learn again only updates changed pages. Tabs: Pages, PDFs and Answers. Page, PDF and answer counts show against plan limits; after a smaller plan: "You have 500 pages, and your plan has room for 50. Your bot keeps what it has learned." A page we couldn’t read, or that the website closes to us, has Add an answer. Answer statuses: Waiting, Learned, Not learned, and Not updated (the old text is still used), with the reason and Try again. Newest answers first.
 
 ### Add an answer
 - Route: /app/bot/knows (dialog)
@@ -291,7 +309,7 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Shows: Question and answer boxes. Opened from Home, Reports or a chat with the question already filled in.
 - Main action: Save answer
 - Data: sources (type faq), one chunk, through the learning queue.
-- Rules: Answered correctly within 1 minute of saving. Also changes an answer. Says how much is left to type near the end, and never cuts what was typed. The box stays open with the text until saving worked. A new answer that wasn’t saved comes back when the box opens again (Not now, Escape, the phone’s back gesture), until the owner leaves the screen. On a full plan no Add an answer opens the box, and the reason is shown. After 100 saves in 24 hours: "You’ve saved many answers in the last 24 hours. Please try again later." From another screen: `/app/bot/knows#add-answer`.
+- Rules: Answered correctly within 1 minute of saving. Also changes an answer. Says how much is left to type near the end, and never cuts what was typed. The box stays open with the text until saving worked. A new answer that wasn’t saved comes back when the box opens again (Not now, Escape, the phone’s back gesture), until the owner leaves the screen. On a full plan no Add an answer opens the box, and the reason is shown, with See plans. After 100 saves in 24 hours: "You’ve saved many answers in the last 24 hours. Please try again later." From another screen: `/app/bot/knows#add-answer`.
 
 ### Upload a PDF
 - Route: /app/bot/knows (the PDFs tab)
@@ -300,7 +318,7 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Shows: The PDFs with status, how many the plan allows, and how far an upload is.
 - Main action: Upload a PDF (the phone’s own file picker)
 - Data: Supabase Storage for the file, sources (type pdf), plans.
-- Rules: One upload at a time, up to 10 MB. It goes on while the owner looks at another tab or screen, but not when PlugReply is closed. A failed upload has Try again with the same file. It stops when the PDF is removed on another phone. Statuses: Uploading (on another screen), Not finished, Waiting, Learned (also when only the first part fitted), Couldn’t read, with the reason, and Try again where it can help. On a full plan the button is off: "Your plan is full. Remove a PDF to add a new one." Always shown: "Once your bot has learned a PDF, we delete the file and keep only its text." Removing asks first. Only when the file is still there it says "We delete the file too."; when that fails, the owner reads that we’ll try again.
+- Rules: One upload at a time, up to 10 MB. It goes on while the owner looks at another tab or screen, but not when PlugReply is closed. A failed upload has Try again with the same file. It stops when the PDF is removed on another phone. Statuses: Uploading (on another screen), Not finished, Waiting, Learned (also when only the first part fitted), Couldn’t read, with the reason, and Try again where it can help. On a full plan the button is off: "Your plan is full. Remove a PDF to add a new one.", with See plans. Always shown: "Once your bot has learned a PDF, we delete the file and keep only its text." Removing asks first. Only when the file is still there it says "We delete the file too."; when that fails, the owner reads that we’ll try again.
 
 ### Your bot: look
 - Route: /app/bot/look
@@ -353,10 +371,10 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Route: /app/plan
 - Phase: 1 · Build plan phase 5
 - Features: #8 Plans and usage limits, #9 Billing
-- Shows: Current plan, usage bar, plan choices, invoices, cancel.
-- Main action: Upgrade
-- Data: plans, usage, subscription + invoices from Dodo.
-- Rules: Upgrade raises limits within 1 minute of payment (webhook). Limits enforced on the server.
+- Shows: The plan, messages left with a bar, and a card for each plan with the current one marked. Buying, bills and cancelling come with the second half of phase 5.
+- Main action: None yet: "You can’t buy a plan yet."
+- Data: my_plan, plans.
+- Rules: The cards show only what works today: messages a month and in 24 hours, pages, PDFs, answers, how long chats are kept, languages, "Powered by PlugReply". A business with a free offer reads "You have Growth for free until 1 May" and sees no cards. In the menu this screen belongs to Settings. A paid plan raises limits within 1 minute of payment (webhook). Limits enforced on the server.
 
 ### Upgrade: confirm and pay
 - Route: /app/plan (dialog)
@@ -374,13 +392,13 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Shows: What the owner keeps and loses, and when.
 - Main action: Keep my plan (cancel is the second button)
 - Data: Dodo subscription cancel.
-- Rules: Plan runs to the end of the paid month. Chats past the Free 14-day history are removed after that.
+- Rules: Plan runs to the end of the paid month. Chats that are older than the new plan keeps stay for 30 more days after our email.
 
 ### Settings
 - Route: /app/settings
 - Phase: 1 · Build plan phase 4
 - Features: #14 Alerts, #9 Billing
-- Shows: Account, email alerts, appearance, links to Plan and billing and Reports, sign out, delete account.
+- Shows: On top Plan and billing, with the plan’s name; then account, email alerts, appearance, Reports, sign out, delete account. Today: Plan and billing, the email, sign out.
 - Main action: Save
 - Data: accounts (name, alert_settings); email from the sign-in; light or dark is kept on the device.
 - Rules: Alerts are phase 2. On a phone this page is where Reports and Plan and billing live in the menu.
@@ -535,10 +553,10 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Route: transactional email
 - Phase: 1 · Build plan phase 5
 - Features: #8 Plans and usage limits
-- Shows: Sent at 80% and at 100%. This is the 80% version.
-- Main action: Upgrade
-- Data: usage.
-- Rules: Each sent once per month.
+- Shows: Sent at 80% and at 100%, each with its own words: how many are used, the day new messages come, and that visitors see the contact buttons if the owner added a WhatsApp number or email in “Your bot”.
+- Main action: Open Plan and billing
+- Data: usage, plans.
+- Rules: Each sent once in a month of messages. The words of all emails: docs/01, "Emails".
 
 ### Email: new enquiry
 - Route: transactional email

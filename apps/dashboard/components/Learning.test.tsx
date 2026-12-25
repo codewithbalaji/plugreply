@@ -6,8 +6,9 @@ import { OwnerGate } from "./Owner";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => router,
-  usePathname: () => "/app",
+  usePathname: () => path,
 }));
+let path = "/app";
 const router = { replace: vi.fn() };
 vi.mock("../lib/supabase", () => import("../test/fake-db"));
 
@@ -64,6 +65,7 @@ beforeEach(() => {
   vi.resetAllMocks();
   vi.useFakeTimers({ now });
   known = 0;
+  path = "/app";
   getSession.mockResolvedValue({ data: { session: { user: { email: "priya@example.com" } } } });
   bots.mockReturnValue({ data: [bot] });
   answers.bots = bots;
@@ -111,6 +113,15 @@ test("it asks for this bot's newest run, and counts only its learned pages", asy
   ]);
 });
 
+test("setup has no link to the plans, because it leads out of setup", async () => {
+  path = "/app/setup/reading";
+  known = 50;
+  newest({ left_out: 70 });
+  await open();
+  expect(screen.getByText(/70 pages were left out/)).toBeDefined();
+  expect(screen.queryByRole("link", { name: "See plans" })).toBeNull();
+});
+
 test("when it can't load it says so, and keeps asking by itself", async () => {
   jobs.mockReturnValue({ error: {} });
   await open();
@@ -136,6 +147,7 @@ test("progress counts every page that is finished, and asking stops when the run
   await pass(3000);
   expect(title()).toBe("Your bot has learned 1 page");
   expect(screen.getByText(/70 pages were left out/)).toBeDefined();
+  expect(screen.getByRole("link", { name: "See plans" })).toBeDefined();
   expect(screen.getByText("We didn't read 3 pages. The list of pages says why.")).toBeDefined();
   expect(bots).toHaveBeenCalledTimes(2); // the run gave the bot its real name
   const asked = jobs.mock.calls.length;

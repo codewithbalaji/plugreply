@@ -1,13 +1,17 @@
 "use client";
 
-import { Button } from "@plugreply/ui/button";
+import { Button, buttonClass } from "@plugreply/ui/button";
 import { Card } from "@plugreply/ui/card";
+import Link from "next/link";
 import { useState } from "react";
 import { useOwner } from "../../../../components/Owner";
+import { usePlan } from "../../../../components/PlanNotice";
 import { supabase } from "../../../../lib/supabase";
+import { planWords } from "../plan/words";
 
 export default function Settings() {
   const { email } = useOwner();
+  const { plan } = usePlan();
   const [state, setState] = useState<"ready" | "busy" | "failed">("ready");
 
   async function signOut() {
@@ -19,6 +23,15 @@ export default function Settings() {
   return (
     <>
       <h1 className="font-heading text-h1">Settings</h1>
+      <Card className="flex flex-col items-start gap-4">
+        <div>
+          <h2 className="font-heading text-h3">Plan and billing</h2>
+          <p>{plan ? `${planWords(plan)}.` : "Your plan, and the messages you have left."}</p>
+        </div>
+        <Link href="/app/plan" className={buttonClass({ variant: "secondary" })}>
+          See your plan
+        </Link>
+      </Card>
       <Card className="flex flex-col items-start gap-4">
         <div className="w-full">
           <p className="text-small text-ink-muted">You're signed in as</p>

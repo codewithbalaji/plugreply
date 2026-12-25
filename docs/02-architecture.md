@@ -115,7 +115,7 @@ One page per queue message keeps each run inside the free plan’s 50 subrequest
 5. If the best similarity is under the threshold and nothing matched by keyword, send the `not_found` fallback: the bot’s “doesn’t know” reply plus contact options. This doesn’t use a message.
 6. Otherwise `use_message`, but not for a try-out. If it says no, send `limit_reached`. If yes, build the prompt (bot rules + top 5 chunks + the last 6 messages) and stream the answer from `generateAnswer` as server-sent events, whole checked sentences only.
 7. The AI doesn’t know (`NO_ANSWER`, or a first sentence that says only that, in English, Hindi or Tamil), or its first sentence isn’t true: `not_found`. The AI fails, or takes over 15 s for the first word: `ai_unavailable`. Both give the message back. If it breaks off later, what was shown stays, the visitor also gets “Please check this with us.” and the contact options, and it counts.
-8. Save the answer with sources, outcome, model, token counts and the time to the first words, and bump the conversation counters (`save_answer`, which also gives the message back). The question itself was saved in step 2, so a resend isn’t counted twice. Later: queue `usage_80` or `usage_100` alerts when a threshold is crossed.
+8. Save the answer with sources, outcome, model, token counts and the time to the first words, and bump the conversation counters (`save_answer`, which also gives the message back). The question itself was saved in step 2, so a resend isn’t counted twice. It also writes the `usage_80` or `usage_100` email when the month reaches 80% or 100%.
 
 The worker goes on when the visitor leaves (`waitUntil`), and a resend then gets the saved answer. Everything before the saving has 27 seconds, because Cloudflare gives a worker 30 once the visitor has left; with the saving, a try ends within 40. If the database fails between steps 2 and 6, the visitor reads “Chat is busy, please try again in a minute.” and nothing is saved, so asking again after a minute gets a real answer.
 
@@ -134,16 +134,19 @@ The target is the first sentence on screen in under 2 seconds.
 
 ### 6. Billing
 
-1. Owner taps Upgrade. A server route creates a Dodo checkout with the plan’s product id and `metadata.account_id`, and redirects.
-2. Dodo calls `POST /api/webhooks/dodo`. The route verifies the Standard Webhooks signature on the raw body, rejects timestamps over 5 minutes old, inserts the `webhook-id` into `webhook_events` (a duplicate means “already done”, reply 200), then updates `subscriptions` and `accounts.plan_id` in one transaction.
-3. The dashboard reads the new plan through RLS. Limits change at once because every check reads the plan from the database.
+Ending a plan at night is built. Buying (1 and 2) is planned, not built yet: [phase 5](../plans/phase-5-plans-and-billing.md), pull request B.
+
+1. The owner chooses a plan. A server route makes the account’s customer at Dodo once and saves its number, then opens Dodo’s payment page for the plan’s product.
+2. Dodo calls `POST /api/webhooks/dodo`. The route checks the Standard Webhooks signature on the raw body, refuses timestamps over 5 minutes old, and asks Dodo for the subscription as it is now. Then **one step** in the database, `apply_billing_event`, saves the `webhook-id`, the subscription, the plan and the emails. If it fails, or Dodo doesn’t answer, nothing is kept, the reply is 500, and Dodo sends the message again. The same id twice changes nothing. The account comes from Dodo’s customer number, never from the browser.
+3. Only `move_plan` in the database changes a plan. Limits change at once, because every check reads the plan from the database.
+4. A plan whose time is over (a beta offer; later also a failed payment or a cancelled plan) ends at night: see “Scheduled jobs”.
 
 ### Emails to the owner
 
-“Your bot is ready” and “Your bot is live”, from phase 3. A queue of their own comes in phase 7, when an enquiry must arrive within a minute.
+“Your bot is ready” and “Your bot is live”, from phase 3. From phase 5 four about the plan: 80% of the messages used, all used, a payment that failed (nothing writes this one before plans can be bought), and old chats that will be deleted because the plan got smaller. Their words are in `workers/learn/src/emails.ts`. A queue of their own comes in phase 7, when an enquiry must arrive within a minute.
 
-1. The database writes the row in `alerts` in the same transaction as what it tells about: `refresh_bot` when the bot becomes ready, `mark_bot_seen` when the button is first seen. So it can’t get lost, and its `dedupe_key` allows one.
-2. After every message about learning, the learning worker asks `alerts_to_queue` and puts an `alert` message with the id in its own queue, `learn-pages`. `mark_bot_seen` returns the same list, and the chat Worker does the same. Each email is given out once in 10 minutes, so 20 pages don’t queue it 20 times. An email whose message got lost goes with the next bot that learns, or the next visit that is written down, after those 10 minutes. No timer looks for them.
+1. The database writes the row in `alerts` in the same transaction as what it tells about: `refresh_bot` when the bot becomes ready, `mark_bot_seen` when the button is first seen, `save_answer` when 80% or 100% of the messages are used, `move_plan` when the plan changed and old chats would go. So it can’t get lost, and its `dedupe_key` allows one.
+2. After every message about learning, the learning worker asks `alerts_to_queue` and puts an `alert` message with the id in its own queue, `learn-pages`. `mark_bot_seen` returns the same list, and the chat Worker does the same. The nightly run asks too, after it has ended plans. Each email is given out once in 10 minutes, so 20 pages don’t queue it 20 times. An email whose message got lost goes with the next bot that learns, the next visit that is written down, or the night, after those 10 minutes. One question gives at most 10 emails, so on a quiet day the 11th waits for the next night. “80% used” can take hours too; the banner in the dashboard is there at once.
 3. The learning worker takes the email with `claim_alert` (only one worker gets it, for 5 minutes), sends it with Resend, and says how it ended with `finish_alert`. The alert’s id is Resend’s idempotency key: within 24 hours the same email is never sent twice, also when the worker died after sending. The message of a worker that died comes back when the 5 minutes are over.
 4. Resend is down, slow or busy: again after 1, 5 and 25 minutes, 2 hours, then every 6 hours. Our key or domain is refused (400, 401 or 403; a malformed key is a 400), or the day’s emails are used up: after 6 hours. Resend refuses the email or its address (422): `failed`, never again. An address that Resend accepts and that later bounces isn’t seen by us. After a week an email that didn’t go isn’t news any more and stays. The week starts again when the bot becomes ready, also after a pause, and when its button is first seen, also on another address.
 5. At most 50 of these emails go in 24 hours, for all owners together. The rest wait. Sign-in emails share Resend’s 100 a day, and nobody gets in without one.
@@ -153,10 +156,12 @@ The target is the first sentence on screen in under 2 seconds.
 
 The free plan allows 5 Cron Triggers for the whole Cloudflare account, Balaji’s other websites included. PlugReply uses one, on the learning worker: `30 21 * * *` (UTC), 3:00 at night in India. `src/clean-up.ts` does this:
 
-1. `purge_expired_history` deletes 200 old chats a time, until it says 0, at most 20 times: 4,000 a night.
-2. `list_expired_files` names 100 files a time of removed PDFs. They are deleted from the store, and only when that worked does `forget_expired_files` take their names off the list. Until the list is empty, at most 9 times: 900 a night.
+1. `end_expired_plans` moves accounts whose plan is over to Free. It can only end a plan, never give one. If it fails, the plan stays one more night.
+2. `purge_expired_history` deletes 200 old chats a time, until it says 0, at most 20 times: 4,000 a night. After a smaller plan, old chats stay for 30 more days, counted from the day the email about it went out.
+3. `list_expired_files` names 100 files a time of removed PDFs. They are deleted from the store, and only when that worked does `forget_expired_files` take their names off the list. Until the list is empty, at most 8 times: 800 a night.
+4. Last, `src/index.ts` asks `alerts_to_queue` and puts the waiting emails in the queue, also those of the plans that just ended. Without `RESEND_API_KEY` it doesn’t ask.
 
-What doesn’t fit, the next night does. So one run asks Supabase 47 times at most; the free plan allows 50. Each call gets 10 seconds. The first call that fails or takes longer ends its half for that night, and the other half goes on. A run that starts twice, also at the same moment, does no harm. Waiting for the database isn’t computing time, but how much a run uses isn’t measured yet.
+What doesn’t fit, the next night does. One run asks other servers 47 times at most (1 for the plans, 20 for chats, 24 for files, 2 for emails); the free plan allows 50. Each call of the first three parts gets 10 seconds. The first call that fails or takes longer ends its part for that night, and the other parts go on. The log line `clean_up` has the numbers: `ended` (plans), `overdue` (plans whose payment date is long past without news from Dodo; only counted, and 0 until plans can be bought), `chats` and `files`. A run that starts twice, also at the same moment, does no harm. Waiting for the database isn’t computing time, but how much a run uses isn’t measured yet.
 
 The timer starts a run of its own, so learning stays as it is. A computer has no timer: it is only under `env.dev` in `wrangler.jsonc`, and `wrangler dev` never starts one by itself.
 
@@ -164,7 +169,7 @@ Thought of for later, not built. Each would take one more of the 5, so ask first
 
 | Cron (UTC) | India time | Would do |
 | --- | --- | --- |
-| `*/5 * * * *` | Every 5 minutes | Re-queues stuck jobs and alerts still pending after 2 minutes; ends beta plans past `plan_expires_at`; applies payment grace endings |
+| `*/5 * * * *` | Every 5 minutes | Re-queues stuck jobs and alerts still pending after 2 minutes |
 | `30 3 * * *` | 9:00 AM daily | Queues daily summary alerts for accounts that turned them on |
 | With the clean-up | 3:00 AM daily | `purge_deleted_accounts`, old jobs, alerts and webhook events; queues weekly (Starter, Sundays) and daily (Growth) re-learn jobs. Only pages whose sitemap date changed get a message: one full Growth business (2,000 pages) would use 6,000 of the day’s 10,000 free queue operations |
 
@@ -195,7 +200,7 @@ Limits checked on 21 to 22 December 2026 unless marked.
 | --- | --- | --- | --- |
 | Workers requests | 100,000 a day, all Workers | Config and chat calls, dashboard pages | Workers Paid, $5 a month |
 | Workers CPU | 10 ms per run, queue messages too. Cloudflare lets a Worker go over “infrequently”, and stops one that does so “consistently” ([limits](https://developers.cloudflare.com/workers/platform/limits/#cpu-time)) | Chat API is mostly waiting on AI and database, which doesn’t count. **The learning worker is over it:** on dev on 23 Dec 2026 a page took 11 to 14 ms in the middle and up to 45, a PDF of 9.4 MB about 200. No run was stopped. Next.js server rendering may go over too | Its message fails after 4 tries, so a page or PDF isn’t learned. Workers Paid allows 30 seconds; see Open |
-| Workers AI | 10,000 neurons a day (R&D doc) | About 480 answered messages a day | Workers Paid, then pay per use |
+| Workers AI | 10,000 neurons a day (R&D doc) | About 360 answered messages a day | Workers Paid, then pay per use |
 | Queues | 10,000 operations a day, messages kept 24 hours | About 3 operations per message, so roughly 3,000 pages learned a day | Workers Paid |
 | Cron Triggers | 5 per account, 10 ms of computing time and 50 calls each run | 1 on dev, 1 more on prod later | The deploy stops at the learning worker, see docs/07 |
 | Supabase | 500 MB database, 50,000 monthly users, pauses after a week idle, no backups | About 30 to 50 businesses | Supabase Pro, $25 a month |

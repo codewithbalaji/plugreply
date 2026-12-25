@@ -7,14 +7,14 @@ export type Database = {
           Tables: {
             "accounts": {
                   Row: {
-                    "alert_settings": NonNullable<Json>,"answer_uses": (string)[],"created_at": string,"deleted_at": string | null,"id": string,"name": string,"owner_user_id": string,"pdf_uses": (string)[],"period_anchor": string,"plan_expires_at": string | null,"plan_id": string,"plan_source": string,"updated_at": string
+                    "alert_settings": NonNullable<Json>,"answer_uses": (string)[],"chats_kept_until": string | null,"created_at": string,"deleted_at": string | null,"id": string,"name": string,"owner_user_id": string,"pdf_uses": (string)[],"period_anchor": string,"plan_expires_at": string | null,"plan_id": string,"plan_source": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "alert_settings"?: NonNullable<Json>,"answer_uses"?: (string)[],"created_at"?: string,"deleted_at"?: string | null,"id"?: string,"name"?: string,"owner_user_id": string,"pdf_uses"?: (string)[],"period_anchor"?: string,"plan_expires_at"?: string | null,"plan_id"?: string,"plan_source"?: string,"updated_at"?: string
+                    "alert_settings"?: NonNullable<Json>,"answer_uses"?: (string)[],"chats_kept_until"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"id"?: string,"name"?: string,"owner_user_id": string,"pdf_uses"?: (string)[],"period_anchor"?: string,"plan_expires_at"?: string | null,"plan_id"?: string,"plan_source"?: string,"updated_at"?: string
                   }
                   Update: {
-                    "alert_settings"?: NonNullable<Json>,"answer_uses"?: (string)[],"created_at"?: string,"deleted_at"?: string | null,"id"?: string,"name"?: string,"owner_user_id"?: string,"pdf_uses"?: (string)[],"period_anchor"?: string,"plan_expires_at"?: string | null,"plan_id"?: string,"plan_source"?: string,"updated_at"?: string
+                    "alert_settings"?: NonNullable<Json>,"answer_uses"?: (string)[],"chats_kept_until"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"id"?: string,"name"?: string,"owner_user_id"?: string,"pdf_uses"?: (string)[],"period_anchor"?: string,"plan_expires_at"?: string | null,"plan_id"?: string,"plan_source"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -27,14 +27,14 @@ isOneToOne: false
                   ]
                 },"alerts": {
                   Row: {
-                    "account_id": string,"attempts": number,"bot_id": string,"created_at": string,"dedupe_key": string,"fresh_until": string,"id": string,"kind": string,"last_error": string | null,"queued_at": string | null,"sent_at": string | null,"status": string,"try_after": string
+                    "account_id": string,"attempts": number,"bot_id": string | null,"created_at": string,"dedupe_key": string,"fresh_until": string,"id": string,"kind": string,"last_error": string | null,"queued_at": string | null,"sent_at": string | null,"status": string,"try_after": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "account_id": string,"attempts"?: number,"bot_id": string,"created_at"?: string,"dedupe_key": string,"fresh_until"?: string,"id"?: string,"kind": string,"last_error"?: string | null,"queued_at"?: string | null,"sent_at"?: string | null,"status"?: string,"try_after"?: string
+                    "account_id": string,"attempts"?: number,"bot_id"?: string | null,"created_at"?: string,"dedupe_key": string,"fresh_until"?: string,"id"?: string,"kind": string,"last_error"?: string | null,"queued_at"?: string | null,"sent_at"?: string | null,"status"?: string,"try_after"?: string
                   }
                   Update: {
-                    "account_id"?: string,"attempts"?: number,"bot_id"?: string,"created_at"?: string,"dedupe_key"?: string,"fresh_until"?: string,"id"?: string,"kind"?: string,"last_error"?: string | null,"queued_at"?: string | null,"sent_at"?: string | null,"status"?: string,"try_after"?: string
+                    "account_id"?: string,"attempts"?: number,"bot_id"?: string | null,"created_at"?: string,"dedupe_key"?: string,"fresh_until"?: string,"id"?: string,"kind"?: string,"last_error"?: string | null,"queued_at"?: string | null,"sent_at"?: string | null,"status"?: string,"try_after"?: string
                   }
                   Relationships: [
                     {
@@ -364,7 +364,7 @@ isOneToOne: false
                            },
 "claim_alert":
 { Args: { "p_alert_id": string }; Returns: {
-              "attempts": number,"email": string,"kind": string,"pages": number,"store_name": string,"wait_seconds": number,"website_url": string
+              "attempts": number,"chats_go_on": string,"email": string,"ends_at": string,"kind": string,"msg_limit": number,"pages": number,"plan_name": string,"resets_on": string,"store_name": string,"used": number,"wait_seconds": number,"website_url": string
             }[]
                            },
 "confirm_website":
@@ -381,6 +381,14 @@ isOneToOne: false
                            },
 "delete_source":
 { Args: { "p_account_id": string,"p_source_id": string }; Returns: string
+                           },
+"drop_alerts":
+{ Args: { "p_account_id": string,"p_kinds": (string)[] }; Returns: undefined
+                           },
+"end_expired_plans":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "ended": number,"overdue": number
+            }[]
                            },
 "enqueue_alert":
 { Args: { "p_account_id": string,"p_bot_id": string,"p_kind": string }; Returns: undefined
@@ -434,6 +442,9 @@ isOneToOne: false
               "account_id": string,"bot_id": string,"content_hash": string,"job_id": string,"source_id": string,"status": string,"title": string,"type": string,"url": string,"website_url": string
             }[]
                            },
+"grant_beta":
+{ Args: { "p_account": string,"p_plan": string,"p_until": string }; Returns: undefined
+                           },
 "learn_faq":
 { Args: { "p_answer": string,"p_embedding": Json,"p_embedding_model": string,"p_question": string,"p_source_id": string,"p_token_count": number }; Returns: boolean
                            },
@@ -451,6 +462,9 @@ isOneToOne: false
 "lock_account":
 { Args: { "p_account_id": string,"p_bot_id": string }; Returns: undefined
                            },
+"loses_chats":
+{ Args: { "p_account_id": string,"p_at": string }; Returns: boolean
+                           },
 "mark_bot_seen":
 { Args: { "p_bot_id": string }; Returns: string[]
                            },
@@ -459,11 +473,22 @@ isOneToOne: false
               "chunk_id": number,"content": string,"heading": string,"keyword_match": boolean,"score": number,"similarity": number,"source_id": string,"url": string
             }[]
                            },
+"move_plan":
+{ Args: { "p_account_id": string,"p_expires_at": string,"p_plan_id": string,"p_source": string }; Returns: undefined
+                           },
 "my_account_id":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
+"my_plan":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "chats_go_on": string,"ends_at": string,"ends_because": string,"is_unpaid": boolean,"msg_limit": number,"next_plan_at": string,"next_plan_id": string,"pays_next_at": string,"plan_id": string,"plan_name": string,"plan_source": string,"resets_on": string,"used": number
+            }[]
+                           },
 "name_business":
 { Args: { "p_bot_id": string,"p_name": string }; Returns: undefined
+                           },
+"next_period_start":
+{ Args: { "p_account_id": string }; Returns: string
                            },
 "pause_job":
 { Args: { "p_job_id": string,"p_round": number,"p_seconds": number,"p_source_id"?: string }; Returns: number
@@ -521,6 +546,9 @@ isOneToOne: false
               "conversation_id": string,"history": Json
             }[]
                            },
+"usage_alert_key":
+{ Args: { "p_account_id": string,"p_kind": string }; Returns: string
+                           },
 "use_answer":
 { Args: { "p_account_id": string }; Returns: undefined
                            },
@@ -534,6 +562,9 @@ isOneToOne: false
                            },
 "waiting_alerts":
 { Args: { "p_alert_id": string }; Returns: string[]
+                           },
+"write_usage_alerts":
+{ Args: { "p_account_id": string }; Returns: undefined
                            }
           }
           Enums: {

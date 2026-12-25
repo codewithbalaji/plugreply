@@ -484,17 +484,33 @@ export function alertsToQueue(db: Db): Promise<string[]> {
   return call(db, "alerts_to_queue", {});
 }
 
+/** Dates are strings: a day like 2027-01-14, only `endsAt` has a time too. */
 export type Alert = {
-  kind: "learn_done" | "bot_live";
   /** This try included. */
   attempts: number;
   /** The address the owner signs in with. Never log it. */
   email: string | null;
-  storeName: string;
-  websiteUrl: string;
-  /** Learned pages. */
-  pages: number;
-};
+} & (
+  | {
+      kind: "learn_done" | "bot_live";
+      storeName: string;
+      websiteUrl: string;
+      /** Learned pages. */
+      pages: number;
+    }
+  | {
+      kind: "usage_80" | "usage_100";
+      /** As it is now, so it can be more than when the email was written. */
+      used: number;
+      limit: number;
+      planName: string;
+      /** The day the count starts again. */
+      resetsOn: string;
+    }
+  | { kind: "payment_failed"; planName: string; endsAt: string }
+  /** `planName` is the smaller plan. `chatsGoOn`: from this day old chats go. */
+  | { kind: "plan_smaller"; planName: string; chatsGoOn: string }
+);
 
 /**
  * Takes an email for 5 minutes. `waitSeconds`: another worker has it, or it rests after a failure, for so long.
@@ -505,18 +521,47 @@ export async function claimAlert(
   { alertId }: { alertId: string },
 ): Promise<Alert | { waitSeconds: number } | undefined> {
   const [row] = await call(db, "claim_alert", { p_alert_id: alertId });
+  if (!row) return undefined;
   // The generated types don't say that it may be null.
-  if (row && (row.wait_seconds as number | null) !== null) return { waitSeconds: row.wait_seconds };
-  return (
-    row && {
-      kind: row.kind as Alert["kind"],
-      attempts: row.attempts,
-      email: row.email,
-      storeName: row.store_name,
-      websiteUrl: row.website_url,
-      pages: row.pages,
-    }
-  );
+  if ((row.wait_seconds as number | null) !== null) return { waitSeconds: row.wait_seconds };
+  const { attempts, email, plan_name: planName } = row;
+  const kind = row.kind as Alert["kind"];
+  switch (kind) {
+    case "usage_80":
+    case "usage_100":
+      return {
+        kind,
+        attempts,
+        email,
+        used: row.used,
+        limit: row.msg_limit,
+        planName,
+        resetsOn: row.resets_on,
+      };
+    case "payment_failed":
+      return { kind, attempts, email, planName, endsAt: row.ends_at };
+    case "plan_smaller":
+      return { kind, attempts, email, planName, chatsGoOn: row.chats_go_on };
+    default:
+      return {
+        kind,
+        attempts,
+        email,
+        storeName: row.store_name,
+        websiteUrl: row.website_url,
+        pages: row.pages,
+      };
+  }
+}
+
+/**
+ * Accounts whose plan is over go to Free. `ended`: how many. `overdue`: plans whose payment date is long past without
+ * news, only counted; always 0 until plans can be bought. Twice at once does no harm.
+ */
+export async function endExpiredPlans(db: Db): Promise<{ ended: number; overdue: number }> {
+  const [row] = await call(db, "end_expired_plans", {});
+  if (!row) throw new DbError("NO_ANSWER", "end_expired_plans");
+  return { ended: row.ended, overdue: row.overdue };
 }
 
 /** No error: sent. An error with seconds: it waits so long. An error alone: it is never tried again. */

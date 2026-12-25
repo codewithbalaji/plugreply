@@ -249,6 +249,7 @@ test("a full plan says so before anyone types", async () => {
   used = 20;
   await open();
   expect(screen.getByText(/^Your plan is full/)).toBeDefined();
+  expect(screen.getByRole("link", { name: "See plans" })).toBeDefined();
   expect(screen.queryByRole("button", { name: /Add an answer/ })).toBeNull();
 });
 

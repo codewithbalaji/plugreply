@@ -21,6 +21,20 @@ language sql stable security definer set search_path = public as $$
 $$;
 revoke all on function public.current_period_start(uuid) from public, anon, authenticated;
 
+-- The day the count starts again: the first one on which current_period_start gives another month. A month that began
+-- on the 31st starts on the last day of a shorter one, but only the day after that sees it (that is how age() counts).
+create or replace function public.next_period_start(p_account_id uuid) returns date
+language sql stable security definer set search_path = '' as $$
+  select m.starts::date + (extract(day from m.starts) < extract(day from m.anchor))::int
+  from (
+    select d.anchor, d.anchor + make_interval(months => 1 +
+      (extract(year from age(d.today, d.anchor)) * 12 + extract(month from age(d.today, d.anchor)))::int) as starts
+    from (select (a.period_anchor at time zone 'utc')::date as anchor, (now() at time zone 'utc')::date as today
+          from public.accounts a where a.id = p_account_id) d
+  ) m
+$$;
+revoke all on function public.next_period_start(uuid) from public, anon, authenticated;
+
 -- This month's messages, without a change. Nothing for a deleted account.
 create or replace function public.peek_usage(p_account_id uuid)
 returns table (used integer, msg_limit integer)

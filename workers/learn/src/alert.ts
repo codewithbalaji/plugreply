@@ -45,9 +45,14 @@ export async function alert(
 
 /**
  * Puts the emails that wait in the queue. Runs after every message about learning: that is when a bot becomes
- * ready, and it finds what got lost earlier. Never throws: learning doesn't depend on email.
+ * ready, and it finds what got lost earlier. And each night, after plans have ended. Never throws: nothing here
+ * depends on email.
  */
-export async function queueAlerts({ store, sendEmail, queue }: Deps): Promise<void> {
+export async function queueAlerts({
+  store,
+  sendEmail,
+  queue,
+}: Pick<Deps, "store" | "sendEmail" | "queue">): Promise<void> {
   if (!sendEmail) return;
   try {
     const alertIds = await store.alertsToQueue();

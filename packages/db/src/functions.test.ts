@@ -8,6 +8,7 @@ import {
   claimAlert,
   confirmWebsite,
   createJob,
+  endExpiredPlans,
   failFaq,
   finishAlert,
   forgetExpiredFiles,
@@ -295,6 +296,53 @@ test("an email is claimed with its facts, or not at all", async () => {
     waitSeconds: 285,
   });
   expect(await claimAlert(answering(200, []).db, { alertId: "e1" })).toBeUndefined();
+});
+
+test("each email about the account comes with only its own facts", async () => {
+  const row = {
+    attempts: 1,
+    email: "a@example.com",
+    store_name: null,
+    website_url: null,
+    pages: null,
+    wait_seconds: null,
+    used: null,
+    msg_limit: null,
+    plan_name: "Free",
+    resets_on: null,
+    ends_at: null,
+    chats_go_on: null,
+  };
+  const claimed = (facts: object) =>
+    claimAlert(answering(200, [{ ...row, ...facts }]).db, { alertId: "e1" });
+  const about = { attempts: 1, email: "a@example.com", planName: "Free" };
+  const usage = { used: 80, msg_limit: 100, resets_on: "2027-01-14" };
+  for (const kind of ["usage_80", "usage_100"]) {
+    expect(await claimed({ kind, ...usage })).toEqual({
+      ...about,
+      kind,
+      used: 80,
+      limit: 100,
+      resetsOn: "2027-01-14",
+    });
+  }
+  const ends_at = "2027-01-17T10:00:00+00:00";
+  expect(await claimed({ kind: "payment_failed", ends_at })).toEqual({
+    ...about,
+    kind: "payment_failed",
+    endsAt: ends_at,
+  });
+  expect(await claimed({ kind: "plan_smaller", chats_go_on: "2027-01-24" })).toEqual({
+    ...about,
+    kind: "plan_smaller",
+    chatsGoOn: "2027-01-24",
+  });
+});
+
+test("plans whose time is over", async () => {
+  const { db, sent } = answering(200, [{ ended: 2, overdue: 0 }]);
+  expect(await endExpiredPlans(db)).toEqual({ ended: 2, overdue: 0 });
+  expect(sent()).toEqual({});
 });
 
 test("an email ends as sent, waiting or failed", async () => {

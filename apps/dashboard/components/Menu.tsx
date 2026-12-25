@@ -14,7 +14,9 @@ const places = [
 
 /** Screens inside a place count too, except for Home, which is the start of every address. */
 const isHere = (href: string, here: string) =>
-  here === href || (href !== "/app" && here.startsWith(`${href}/`));
+  here === href ||
+  (href !== "/app" && here.startsWith(`${href}/`)) ||
+  (href === "/app/settings" && here === "/app/plan"); // the way there is in Settings
 
 /** On the left on a computer, a bar at the bottom on a phone. */
 export function Menu() {

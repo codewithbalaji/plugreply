@@ -26,17 +26,19 @@ create table public.accounts (
   id uuid primary key default gen_random_uuid(),
   owner_user_id uuid not null unique references auth.users (id) on delete cascade,
   name text not null default '' check (char_length(name) <= 80),
-  plan_id text not null default 'free' references public.plans (id),
+  plan_id text not null default 'free' references public.plans (id), -- only move_plan changes it
   plan_source text not null default 'default'
     check (plan_source in ('default', 'subscription', 'beta')),
-  plan_expires_at timestamptz, -- end of a beta offer; null = no end
+  plan_expires_at timestamptz, -- the plan becomes Free then (end_expired_plans); null = no end
   period_anchor timestamptz not null default now(), -- the usage month starts on this day
   alert_settings jsonb not null default '{"lead":true,"handover":true,"daily_summary":false}',
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   deleted_at timestamptz, -- set when the owner deletes the account
   pdf_uses timestamptz[] not null default '{}', -- PDFs started or read again in the last 24 hours, see use_pdf
-  answer_uses timestamptz[] not null default '{}' -- answers saved or tried again in the last 24 hours, see use_answer
+  answer_uses timestamptz[] not null default '{}', -- answers saved or tried again in the last 24 hours, see use_answer
+  -- Until then no chat is deleted for its age. infinity: the plan changed, and the email about old chats isn't out yet
+  chats_kept_until timestamptz
 );
 create trigger set_updated_at before update on public.accounts
   for each row execute function public.set_updated_at();

@@ -1,10 +1,16 @@
 import type { Db } from "@plugreply/db/client";
-import { forgetExpiredFiles, listExpiredFiles, purgeExpiredHistory } from "@plugreply/db/functions";
+import {
+  endExpiredPlans,
+  forgetExpiredFiles,
+  listExpiredFiles,
+  purgeExpiredHistory,
+} from "@plugreply/db/functions";
 import type { Files } from "@plugreply/shared/files";
 
-// On the free plan one run may ask other servers 50 times. These ask 20 and 9 x 3 times, so 47 at most.
+// On the free plan one run may ask other servers 50 times. 1 for the plans, 20 for chats,
+// 8 x 3 for files, and 2 for the emails (queueAlerts in index.ts): 47 at most.
 const maxChatCalls = 20; // 200 chats each
-const maxFileRounds = 9; // 100 files each
+const maxFileRounds = 8; // 100 files each
 const callMs = 10_000;
 
 /** Its request may still arrive. That does no harm: every call here can run twice. */
@@ -25,18 +31,22 @@ async function inTime<T>(work: Promise<T>): Promise<T> {
 }
 
 /**
- * Each night: old chats, then the files that are left over. What doesn't fit or fails, the next night does.
- * Never throws, and may run twice, also at the same moment.
+ * Each night: plans whose time is over, old chats, then the files that are left over. What doesn't fit or fails,
+ * the next night does. Never throws, and may run twice, also at the same moment.
  */
 export async function cleanUp(db: Db, files: Pick<Files, "remove">): Promise<void> {
   const started = Date.now();
-  const done = { chats: 0, files: 0 };
+  const done = { ended: 0, overdue: 0, chats: 0, files: 0 };
   let step = "";
   const call = <T>(name: string, work: Promise<T>) => {
     step = name;
     return inTime(work);
   };
 
+  async function plans() {
+    const { ended, overdue } = await call("end_plans", endExpiredPlans(db));
+    Object.assign(done, { ended, overdue });
+  }
   async function chats() {
     for (let i = 0; i < maxChatCalls; i++) {
       const deleted = await call("delete_chats", purgeExpiredHistory(db));
@@ -54,7 +64,8 @@ export async function cleanUp(db: Db, files: Pick<Files, "remove">): Promise<voi
     }
   }
 
-  for (const part of [chats, leftOverFiles]) {
+  // When the plans fail, the chats may still go: each account has its old plan for one more night.
+  for (const part of [plans, chats, leftOverFiles]) {
     try {
       await part();
     } catch (error) {

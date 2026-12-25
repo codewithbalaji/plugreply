@@ -11,6 +11,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Fragment, Suspense, useEffect, useRef, useState } from "react";
 import { useOwner } from "../../../../../components/Owner";
+import { SeePlans } from "../../../../../components/PlanNotice";
 import { supabase } from "../../../../../lib/supabase";
 import { AnswerBox, type AnswerText } from "../../bot/knows/AnswerBox";
 import { Time, useKept, usePoll } from "../kept";
@@ -284,9 +285,12 @@ function Messages(props: Pick<Chat, "messages" | "titles"> & { isFull: boolean }
                     </Button>
                   )}
                   {!saved.includes(id) && props.isFull && (
-                    <p className="text-small">
-                      Your plan is full. Remove an answer in What it knows to add a new one.
-                    </p>
+                    <>
+                      <p className="text-small">
+                        Your plan is full. To add an answer, first make room in What it knows.
+                      </p>
+                      <SeePlans />
+                    </>
                   )}
                 </>
               )}

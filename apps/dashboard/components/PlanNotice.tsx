@@ -1,0 +1,167 @@
+"use client";
+
+import { type MyPlan, myPlan } from "@plugreply/shared/schemas/plan";
+import { buttonClass } from "@plugreply/ui/button";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { createContext, type ReactNode, useContext, useEffect, useEffectEvent } from "react";
+import { supabase } from "../lib/supabase";
+import { useUntil } from "../lib/until";
+
+const refreshMs = 60_000;
+const betaWarningMs = 7 * 24 * 60 * 60_000;
+
+async function read(): Promise<MyPlan> {
+  const { data, error } = await supabase()
+    .rpc("my_plan")
+    .abortSignal(AbortSignal.timeout(20_000))
+    .single();
+  if (error) throw error;
+  return myPlan.parse(data);
+}
+
+type Plan = {
+  plan?: MyPlan;
+  /** Couldn't load, and there is nothing older to show. */
+  failed: boolean;
+  again: () => void;
+};
+const PlanContext = createContext<Plan>({ failed: false, again: () => {} });
+
+/** The owner's plan and the messages left. Empty until it has loaded, and outside the menu. */
+export const usePlan = () => useContext(PlanContext);
+
+/**
+ * Loads the plan once for all screens of the menu, not at each click. Again every minute while somebody looks, and
+ * when they come back to the tab: visitors use up messages meanwhile.
+ */
+export function PlanProvider({ children }: { children: ReactNode }) {
+  const { data, failed, again } = useUntil("", read, () => true);
+  const refresh = useEffectEvent(() => {
+    if (!document.hidden) again();
+  });
+  useEffect(() => {
+    const look = () => refresh();
+    const timer = setInterval(look, refreshMs);
+    document.addEventListener("visibilitychange", look);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", look);
+    };
+  }, []);
+  return <PlanContext value={{ plan: data, failed, again }}>{children}</PlanContext>;
+}
+
+/** 14 Jan, with the year when it is far away. In India, like the dates in our emails. */
+export function day(at: string) {
+  const isFar = Math.abs(Date.parse(at) - Date.now()) > 300 * 24 * 60 * 60_000;
+  return new Date(at).toLocaleDateString("en-IN", {
+    day: "numeric",
+    month: "short",
+    ...(isFar && { year: "numeric" }),
+    timeZone: "Asia/Kolkata",
+  });
+}
+
+/** 2,000 */
+export const amount = (n: number) => n.toLocaleString("en-IN");
+
+type Notice = { tone: "error" | "warning"; title: string; text: string };
+
+/** The one thing about the plan that the owner should know now. The most urgent comes first. */
+export function noticeOf(plan: MyPlan): Notice | undefined {
+  const { used, msg_limit: limit } = plan;
+  if (plan.is_unpaid) {
+    return {
+      tone: "error",
+      title: "Your payment didn't go through",
+      text: plan.ends_at
+        ? `Your plan stays until ${day(plan.ends_at)}.`
+        : `You're on the ${plan.plan_name} plan now.`,
+    };
+  }
+  if (used >= limit) {
+    return {
+      tone: "error",
+      title: "This month's messages are used up",
+      text: `Your bot can't answer until ${day(plan.resets_on)}. Visitors see your contact buttons, if you added a WhatsApp number or email in "Your bot".`,
+    };
+  }
+  if (plan.chats_go_on) {
+    return {
+      tone: "warning",
+      // Not "your plan is smaller": from Growth to Free and then up to Starter, this comes too.
+      title: "Some of your old chats will be deleted",
+      text: `Chats that are older than your plan keeps will be deleted from ${day(plan.chats_go_on)}. You can't download chats, so please copy what you need before then. Your enquiries stay.`,
+    };
+  }
+  // Still there in the hours between the end and the night that moves the account.
+  if (
+    plan.ends_because === "beta" &&
+    plan.ends_at &&
+    Date.parse(plan.ends_at) - Date.now() <= betaWarningMs
+  ) {
+    return {
+      tone: "warning",
+      title: `Your free ${plan.plan_name} plan ends on ${day(plan.ends_at)}`,
+      text: "After that you're on the Free plan. Your bot keeps what it has learned.",
+    };
+  }
+  if (used * 5 >= limit * 4) {
+    return {
+      tone: "warning",
+      title: "You're running low on messages",
+      text: `${amount(limit - used)} of ${amount(limit)} left this month. New messages on ${day(plan.resets_on)}.`,
+    };
+  }
+}
+
+const tones = {
+  error: "border-error bg-error-tint",
+  warning: "border-warning bg-warning-tint",
+};
+
+/** At most one banner, on top of every screen of the menu. */
+export function PlanNotice() {
+  const { plan } = usePlan();
+  const here = usePathname();
+  const notice = plan && noticeOf(plan);
+  if (!notice) return null;
+  return (
+    <div
+      className={`flex flex-wrap items-center justify-between gap-3 rounded-lg border p-4 ${tones[notice.tone]}`}
+    >
+      <div>
+        {/* Only the title is read out by itself: the text has a count that changes every minute. */}
+        <p role="status" className="font-semibold">
+          {notice.title}
+        </p>
+        <p>{notice.text}</p>
+      </div>
+      {here !== "/app/plan" && <SeePlans />}
+    </div>
+  );
+}
+
+/** Stands next to each "Your plan is full". */
+export function SeePlans() {
+  return (
+    <Link href="/app/plan" className={`${buttonClass({ variant: "secondary" })} self-start`}>
+      See plans
+    </Link>
+  );
+}
+
+/** How many there are. After a move to a smaller plan that can be more than it has room for. */
+export const inPlan = (used: number, max: number, what: "pages" | "PDFs" | "answers") =>
+  used > max
+    ? `You have ${amount(used)} ${what}, and your plan has room for ${amount(max)}. Your bot keeps what it has learned.`
+    : `${amount(used)} of the ${amount(max)} ${what} in your plan`;
+
+/** Why no new one can be added, with the way out. */
+export function PlanIsFull(props: { used: number; max: number; one: string; many: string }) {
+  const { used, max, one, many } = props;
+  return used > max
+    ? `Your plan is full. You can add a new one when you have fewer than ${amount(max)} ${many}.`
+    : `Your plan is full. Remove ${one} to add a new one.`;
+}

@@ -368,6 +368,7 @@ test("a full plan is said before anyone chooses a file, and by the server too", 
   await open();
   expect(button("Upload a PDF").disabled).toBe(true);
   expect(screen.getByText("Your plan is full. Remove a PDF to add a new one.")).toBeDefined();
+  expect(screen.getByRole("link", { name: "See plans" })).toBeDefined();
   // An upload that can't finish any more doesn't count.
   const { steps } = used.mock.calls[0]?.[0] ?? { steps: [] };
   expect(steps.find(([name]) => name === "or")?.[1]).toBe(

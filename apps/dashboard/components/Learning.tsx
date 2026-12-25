@@ -6,11 +6,13 @@ import { Button, buttonClass } from "@plugreply/ui/button";
 import { Card } from "@plugreply/ui/card";
 import { Progress } from "@plugreply/ui/progress";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { runWords } from "../lib/learning-words";
 import { send } from "../lib/send";
 import { supabase } from "../lib/supabase";
 import { useOwner } from "./Owner";
+import { SeePlans } from "./PlanNotice";
 import { MayUse, WebsiteForm } from "./WebsiteForm";
 
 const pollMs = 3000;
@@ -141,6 +143,7 @@ export function LearningCard({
   addAnswer?: () => void;
 }) {
   const { bot } = useOwner();
+  const inSetup = usePathname().startsWith("/app/setup/");
   const { job, running, known = 0, restsUntil, start } = learning;
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
@@ -334,10 +337,13 @@ export function LearningCard({
     <Card className="flex flex-col items-start gap-4">
       <h2 className="font-heading text-h3">Your bot has learned {count(known)}</h2>
       {job.left_out > 0 && (
-        <p>
-          We read your most important pages. {count(job.left_out)}{" "}
-          {job.left_out === 1 ? "was" : "were"} left out, because your plan is full.
-        </p>
+        <>
+          <p>
+            We read your most important pages. {count(job.left_out)}{" "}
+            {job.left_out === 1 ? "was" : "were"} left out, because your plan is full.
+          </p>
+          {!inSetup && <SeePlans />}
+        </>
       )}
       {missed > 0 && <p>We didn't read {count(missed)}. The list of pages says why.</p>}
       {problem}

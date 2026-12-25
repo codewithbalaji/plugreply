@@ -394,6 +394,16 @@ test("a full plan says so before anyone types", async () => {
   expect(button("Add an answer").disabled).toBe(true);
   expect(button("Change Question 1").disabled).toBe(false);
   expect(document.activeElement).not.toBe(note);
+  expect(screen.getByRole("link", { name: "See plans" })).toBeDefined();
+});
+
+test("with more answers than a smaller plan has room for, it says how many must go", async () => {
+  max = 2;
+  rows = [row("1"), row("2"), row("3")];
+  await open();
+  expect(screen.getByText(/^You have 3 answers, and your plan has room for 2\./)).toBeDefined();
+  expect(screen.getByText(/when you have fewer than 2 answers/)).toBeDefined();
+  expect(button("Add an answer").disabled).toBe(true);
 });
 
 test("on a full plan no other way opens the box either, and leads to the reason", async () => {

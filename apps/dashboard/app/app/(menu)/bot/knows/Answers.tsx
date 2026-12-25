@@ -4,6 +4,7 @@ import { EmptyState } from "@plugreply/ui/empty-state";
 import { MessageCircleQuestion, Pencil, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useOwner } from "../../../../../components/Owner";
+import { inPlan, PlanIsFull, SeePlans } from "../../../../../components/PlanNotice";
 import { send } from "../../../../../lib/send";
 import { supabase } from "../../../../../lib/supabase";
 import { AnswerBox, type AnswerText } from "./AnswerBox";
@@ -85,16 +86,17 @@ export function Answers(props: {
     <section className="flex flex-col gap-3">
       {list && list.total > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-small text-ink-muted">
-            {list.used} of the {list.max} answers in your plan
-          </p>
+          <p className="text-small text-ink-muted">{inPlan(list.used, list.max, "answers")}</p>
           {addButton}
         </div>
       )}
       {isFull && (
-        <p ref={fullNote} tabIndex={-1} className="outline-none">
-          Your plan is full. Remove an answer to add a new one.
-        </p>
+        <div className="flex flex-col gap-3">
+          <p ref={fullNote} tabIndex={-1} className="outline-none">
+            <PlanIsFull used={list.used} max={list.max} one="an answer" many="answers" />
+          </p>
+          <SeePlans />
+        </div>
       )}
       <ListView
         of={answers}

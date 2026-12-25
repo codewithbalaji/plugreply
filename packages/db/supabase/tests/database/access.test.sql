@@ -67,7 +67,8 @@ select is(
      and has_function_privilege(r.oid, p.oid, 'execute')),
   array_to_string(array[
     'authenticated:list_chats',
-    'authenticated:my_account_id'
+    'authenticated:my_account_id',
+    'authenticated:my_plan'
   ], ' '),
   'browsers can call only these functions'
 );
