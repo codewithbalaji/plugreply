@@ -1189,6 +1189,28 @@ test("the visitor leaves in the middle of the answer: we read it to its end", as
   });
 });
 
+test("the visitor leaves during the second search: the question still gets its end", async () => {
+  const edge = twoSearches([shipping]);
+  const { come, go, wait } = gate();
+  const late = async () => {
+    await wait();
+    const stream = aiStream();
+    stream.write(bit(english) + ending).then(stream.close);
+    return stream.readable;
+  };
+  const { response, finished } = await open(
+    where,
+    await request({ text: hinglish }),
+    place({ binding: inEnglish(late) }),
+  );
+  await come;
+  await response.body?.cancel();
+  go();
+  await finished();
+  expect(edge.to("use_message")).toHaveLength(1);
+  expect(edge.to("save_answer")[0]?.body).toMatchObject({ p_outcome: "answered" });
+});
+
 test("a visitor who reads nothing doesn't hold us up", async () => {
   const edge = fakeEdge();
   const { finished } = await open(where, await request({}), place({}));
@@ -1226,6 +1248,28 @@ const slow = (ms: number, answer: unknown) => (_: unknown) =>
     signal.addEventListener("abort", () => reject(new Error("too slow")));
     setTimeout(() => resolve(Response.json(answer)), ms);
   });
+
+test.each([
+  ["it hangs in the middle", 0],
+  ["it starts after we stopped waiting", 2_100],
+])("a late question in English doesn't go on using the free AI: %s", async (_, startsAfter) => {
+  const edge = twoSearches([shipping], {
+    // Cloudflare runs our code only until the question has its end.
+    save_answer: async () => {
+      await new Promise((done) => setTimeout(done, 1_000));
+      return Response.json([{ saved: true, counted: false, sources: [] }]);
+    },
+  });
+  const stream = aiStream();
+  stream.write(bit("How many "));
+  const start = () => new Promise((done) => setTimeout(done, startsAfter, stream.readable));
+  fakeClock();
+  const asked = ask({ text: hinglish, binding: inEnglish(start) });
+  await runClock(asked);
+  expect(edge.to("save_answer")).toHaveLength(1);
+  expect((await asked).events.slice(1)).toEqual(notSure);
+  expect(await stream.stopped()).toBe(true);
+});
 
 test("no word from the AI for 15 seconds: buttons", async () => {
   const edge = fakeEdge();

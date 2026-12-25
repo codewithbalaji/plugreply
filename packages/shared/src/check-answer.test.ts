@@ -385,7 +385,7 @@ test("the size a visitor gives of a body may be said in inches", () => {
     expect(allows(visitor, "For 36 inches, take size M."), visitor).toBe(true);
     expect(allows(visitor, "36 இன்ச்"), visitor).toBe(true);
     // Only that number, and only inches.
-    for (const wrong of ["38 inches", "36 cm", "₹36", "36 days", "36 kg"]) {
+    for (const wrong of ["38 inches", "36 cm", "36 செ.மீ", "36 से.मी.", "₹36", "36 days", "36 kg"]) {
       expect(allows(visitor, `It is ${wrong}.`), `${visitor}: ${wrong}`).toBe(false);
     }
   }
@@ -393,6 +393,8 @@ test("the size a visitor gives of a body may be said in inches", () => {
     "sarees for 36 people",
     "36 cm chest",
     "chest 36 in cm",
+    "மார்பு 36 செ.மீ",
+    "छाती 36 सेंटीमीटर",
     "Rs. 36 chest",
     "chest 36 days",
     "a chest. 36 pieces please",
@@ -402,6 +404,11 @@ test("the size a visitor gives of a body may be said in inches", () => {
   ]) {
     expect(allows(visitor, "The saree is 36 inches wide."), visitor).toBe(false);
   }
+  const later = (...visitor: string[]) =>
+    factChecker([page, ...visitor], visitor)("It is 36 inches.");
+  expect(later("my chest is 36", "which size")).toBe(true);
+  expect(later("my chest is 36", "I mean cm")).toBe(false);
+  expect(later("in cm?", "my chest is 36")).toBe(true);
   expect(allows("36 chest", "It is 3 feet.")).toBe(false);
   // The known gap: it doesn't know what is 36 inches long.
   expect(allows("36 chest", "The blouse is 36 inches long.")).toBe(true);

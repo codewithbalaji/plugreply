@@ -49,7 +49,7 @@ const unitOf = dictionary({
   gram: "g gm gms gram grams ग्राम* கிராம*",
   ml: "ml",
   litre: "l litre litres liter liters लीटर* லிட்டர*",
-  cm: "cm cms centimetre centimetres centimeter centimeters सेमी செமீ*",
+  cm: "cm cms centimetre centimetres centimeter centimeters सेमी से.मी सेंटीमीटर* सेंटिमीटर* செமீ* செ.மீ சென்டிமீட்ட*",
   mm: "mm",
   metre: "m mtr mtrs metre metres meter meters मीटर* மீட்டர*",
   inch: "inch inches इंच* இன்ச்* அங்குல*",
@@ -176,7 +176,7 @@ const phone =
 const splitNumber =
   /(?<![\d,.₹]|[₹\d] )[1-9]\d\d \d{3}(?![\d,]| \d)|(?<![\d,]|\d\.)\d{1,3}(?:,\d{2,3})*,\d{3}(?!\d)/g;
 const part =
-  /\d+(?::\d\d|\.\d+)?|[ap]\.m(?![a-z])|o'clock|कि\.मी|கி\.மீ|[a-z]+|[\u0900-\u0963\u0966-\u0d7f]+| +|[\s\S]/g;
+  /\d+(?::\d\d|\.\d+)?|[ap]\.m(?![a-z])|o'clock|कि\.मी|கி\.மீ|से\.मी|செ\.மீ|[a-z]+|[\u0900-\u0963\u0966-\u0d7f]+| +|[\s\S]/g;
 
 const plainLink = (text: string) =>
   text
@@ -636,7 +636,11 @@ function bodySizes(messages: string[]): Set<number> {
       .replace(/\bchest of drawers\b/g, ";")
       .replace(splitNumber, (found) => found.replace(/[ ,]/g, ""));
     const words = (text.match(part) ?? []).filter((word) => !word.startsWith(" "));
-    if (words.some((word) => /^(?:cm|mm)$/.test(unitOf(word)))) continue;
+    // Also when it is said only now: "my chest is 36", and then "in cm".
+    if (words.some((word) => /^(?:cm|mm)$/.test(unitOf(word)))) {
+      sizes.clear();
+      continue;
+    }
     /** The first word that isn't only between, at most 4 away. */
     const beside = (from: number, step: 1 | -1) => {
       let i = from + step;
