@@ -1,0 +1,49 @@
+name: Backup
+
+# Each night, and before each deploy to production: the whole production database, locked. Only the public key is
+# here. The key that opens a backup is only with Balaji (docs/07, "Backups").
+on:
+  schedule:
+    - cron: "37 20 * * *" # 2:07 in India, before the clean-up at 3:00
+  workflow_dispatch:
+  workflow_call:
+    secrets:
+      SUPABASE_ACCESS_TOKEN: { required: true }
+      SUPABASE_PROJECT_REF_PROD: { required: true }
+      SUPABASE_DB_PASSWORD_PROD: { required: true }
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    # Skipped until production exists: this variable is the last thing that is set (docs/production-setup.md).
+    if: vars.BACKUP_PUBLIC_KEY != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Back up and lock
+        env:
+          PROJECT: ${{ secrets.SUPABASE_PROJECT_REF_PROD }}
+          TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          PGPASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD_PROD }}
+          RECIPIENT: ${{ vars.BACKUP_PUBLIC_KEY }}
+        run: |
+          mkdir backup
+          sh packages/db/scripts/pooler.sh > "$RUNNER_TEMP/database"
+          set -a
+          . "$RUNNER_TEMP/database"
+          sh packages/db/scripts/in-postgres.sh backup sh /scripts/backup.sh plugreply.age
+      # Only a file that says at its start that it is locked goes on, and nothing else that lies next to it.
+      - name: Is it really locked?
+        run: test "$(head -c 21 backup/plugreply.age)" = "age-encryption.org/v1"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: backup-${{ github.run_id }}-${{ github.run_attempt }}
+          path: backup/plugreply.age
+          if-no-files-found: error
+          compression-level: 0 # it is packed already
+          retention-days: 14

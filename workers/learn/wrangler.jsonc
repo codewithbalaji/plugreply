@@ -1,6 +1,7 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
-  "name": "plugreply-learn",
+  // Not a real Worker. Without --env, `wrangler deploy` would otherwise put a computer's settings on production.
+  "name": "plugreply-learn-local",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
   // Strictly public: opening a website never takes a shortcut inside our own Cloudflare account.
@@ -9,8 +10,9 @@
   "workers_dev": false,
   "preview_urls": false,
   "observability": { "enabled": true },
-  // SUPABASE_SECRET_KEY is a secret: .dev.vars here, `wrangler secret put` on dev. So is RESEND_API_KEY, only
-  // on dev: a computer sends no email. Without it emails wait, and learning goes on.
+  // SUPABASE_SECRET_KEY is a secret: .dev.vars here, `wrangler secret put` on dev and prod. So are
+  // RESEND_API_KEY (without it emails wait, and learning goes on) and MORNING_EMAIL_TO, but never on a computer:
+  // it sends no email.
   "vars": {
     "APP_ENV": "local",
     "APP_URL": "http://localhost:3000",
@@ -31,14 +33,15 @@
       { "queue": "learn-dlq", "max_batch_size": 1, "max_retries": 3 }
     ]
   },
-  // Deployed as plugreply-learn-dev. The deploy sets SUPABASE_URL. Prod is set up in phase 6.
+  // The deploy sets SUPABASE_URL in both.
   "env": {
     "dev": {
+      "name": "plugreply-learn-dev",
       "vars": {
         "APP_ENV": "dev",
         "APP_URL": "https://plugreply.bkads.in",
         "AI_EMBED_MODEL": "@cf/baai/bge-m3",
-        "EMAIL_FROM": "PlugReply <hello@plugreply.bkads.in>"
+        "EMAIL_FROM": "PlugReply dev <hello@plugreply.bkads.in>"
       },
       "ai": { "binding": "AI" },
       // The clean-up, at 3:00 in India (the time here is UTC). One of the 5 timers of our whole Cloudflare
@@ -54,6 +57,30 @@
             "dead_letter_queue": "learn-dlq-dev"
           },
           { "queue": "learn-dlq-dev", "max_batch_size": 1, "max_retries": 3 }
+        ]
+      }
+    },
+    "prod": {
+      "name": "plugreply-learn",
+      "vars": {
+        "APP_ENV": "prod",
+        "APP_URL": "https://plugreply.bkads.in",
+        "AI_EMBED_MODEL": "@cf/baai/bge-m3",
+        "EMAIL_FROM": "PlugReply <hello@plugreply.bkads.in>"
+      },
+      "ai": { "binding": "AI" },
+      // The second of the 5 timers, at the same time as dev's.
+      "triggers": { "crons": ["30 21 * * *"] },
+      "queues": {
+        "producers": [{ "binding": "LEARN_QUEUE", "queue": "learn-pages" }],
+        "consumers": [
+          {
+            "queue": "learn-pages",
+            "max_batch_size": 1,
+            "max_retries": 3,
+            "dead_letter_queue": "learn-dlq"
+          },
+          { "queue": "learn-dlq", "max_batch_size": 1, "max_retries": 3 }
         ]
       }
     }

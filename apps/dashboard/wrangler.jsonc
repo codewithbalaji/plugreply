@@ -1,6 +1,7 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
-  "name": "plugreply-dashboard",
+  // Not a real Worker. Without --env, `wrangler deploy` would otherwise put a computer's settings on production.
+  "name": "plugreply-dashboard-local",
   "main": "worker/index.ts",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
@@ -19,10 +20,15 @@
   },
   "queues": { "producers": [{ "binding": "LEARN_QUEUE", "queue": "learn-pages" }] },
   "env": {
-    // Deployed as plugreply-dashboard-dev; the deploy adds SUPABASE_URL and CHAT_URL. Prod is set up in phase 6.
+    // The deploy adds SUPABASE_URL and CHAT_URL to both.
     "dev": {
-      // The only address, until plugreply.com is bought.
-      "routes": [{ "pattern": "plugreply.bkads.in", "custom_domain": true }],
+      "name": "plugreply-dashboard-dev",
+      // Dev is moving to the second address, and the first one goes to production. The steps are in docs/07, "Dev
+      // moves to its new address". While an address is written under dev and prod, production can't be deployed.
+      "routes": [
+        { "pattern": "plugreply.bkads.in", "custom_domain": true },
+        { "pattern": "dev.plugreply.bkads.in", "custom_domain": true }
+      ],
       "workers_dev": false,
       "preview_urls": false,
       // Secrets, with `wrangler secret put`: SUPABASE_SECRET_KEY, DODO_API_KEY, DODO_WEBHOOK_SECRET and
@@ -37,6 +43,15 @@
         "DODO_PRODUCT_GROWTH_MONTHLY": "pdt_0NupWZ029ifZ4jJBMswYJ"
       },
       "queues": { "producers": [{ "binding": "LEARN_QUEUE", "queue": "learn-pages-dev" }] }
+    },
+    "prod": {
+      "name": "plugreply-dashboard",
+      "routes": [{ "pattern": "plugreply.bkads.in", "custom_domain": true }],
+      "workers_dev": false,
+      "preview_urls": false,
+      // One secret: SUPABASE_SECRET_KEY. None of Dodo's settings is here on purpose, so nobody can buy a plan.
+      "vars": { "APP_ENV": "prod", "APP_URL": "https://plugreply.bkads.in" },
+      "queues": { "producers": [{ "binding": "LEARN_QUEUE", "queue": "learn-pages" }] }
     }
   }
 }

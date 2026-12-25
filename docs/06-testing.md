@@ -208,7 +208,7 @@ GitHub Actions on every pull request (the repo is private, with 2,000 free minut
 
 1. `pnpm install --frozen-lockfile`, Biome lint and format check, `tsc --noEmit`.
 2. Unit, component and Worker tests.
-3. When `packages/db` changed: `supabase db start`, check that `schemas/` and `migrations/` match, then the pgTAP tests.
+3. When `packages/db` changed: `supabase db start`, check that `schemas/` and `migrations/` match, then the pgTAP tests, and a backup that is made and brought back (docs/07, “Backups”).
 4. Playwright end-to-end with axe (only when `apps`, `packages`, `workers`, `evals/store`, `e2e`, the lockfile or `.github` changed). It may take 20 minutes at most. The system packages for the browsers get 2 minutes; after that they come from another server.
 5. Loader size check, bundle secret check, gitleaks, `pnpm audit --prod`.
 

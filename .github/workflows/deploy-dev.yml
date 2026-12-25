@@ -21,6 +21,9 @@ jobs:
     needs: ci
     runs-on: ubuntu-latest
     timeout-minutes: 25 # the last step may wait 10 for a new address
+    permissions:
+      contents: read
+      actions: read # to see if production exists
     env:
       NEXT_TELEMETRY_DISABLED: 1
       SUPABASE_TELEMETRY_DISABLED: 1
@@ -29,16 +32,27 @@ jobs:
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY_DEV }}
       # Until the real one is set, Cloudflare's public test key, which always passes.
       NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${{ secrets.TURNSTILE_SITE_KEY_DEV || '1x00000000000000000000AA' }}
+      # For "Tell us what you think" in Settings. Empty: no button.
+      NEXT_PUBLIC_FEEDBACK_WHATSAPP: ${{ vars.FEEDBACK_WHATSAPP }}
+      # Where our pages tell people to write. Empty: hello@plugreply.bkads.in.
+      NEXT_PUBLIC_CONTACT_EMAIL: ${{ vars.CONTACT_EMAIL }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup
-      - name: Take the chat's address from its own settings
+      # From production's first deploy on, its addresses are never dev's again. A deploy takes an address away from
+      # another Worker without asking: so would an old run that somebody starts again, or a change that is undone.
+      - name: Does production keep its addresses?
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          chat=$(sed -n 's/^ *"CHAT_URL": "\(https:[^"]*\)".*/\1/p' workers/chat-api/wrangler.jsonc)
-          test "$(echo "$chat" | grep -c .)" = 1 # with prod's there too, say here which one
-          echo "NEXT_PUBLIC_CHAT_URL=$chat" >> "$GITHUB_ENV"
+          runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/deploy-prod.yml/runs?status=success" --jq .total_count)
+          if [ "$runs" != 0 ]; then node scripts/addresses.mjs prod; fi
+      - uses: ./.github/actions/setup
+      - name: Take the addresses from the Workers' own settings
+        run: |
+          node scripts/addresses.mjs dev > "$RUNNER_TEMP/addresses"
+          sed 's/^CHAT_URL=/NEXT_PUBLIC_&/' "$RUNNER_TEMP/addresses" >> "$GITHUB_ENV"
       - name: Build the dashboard
         run: pnpm --filter @plugreply/dashboard build
       - name: Look for secrets in browser files
@@ -69,7 +83,5 @@ jobs:
         env:
           SUBDOMAIN: ${{ vars.WORKERS_SUBDOMAIN }}
         run: |
-          sh scripts/check-live.sh "$VERSION" \
-            "https://plugreply.bkads.in" \
-            "https://chat.plugreply.bkads.in" \
-            "https://plugreply-chat-dev.$SUBDOMAIN.workers.dev"
+          sh scripts/check-live.sh "$VERSION" "$DASHBOARDS" \
+            "$CHATS https://plugreply-chat-dev.$SUBDOMAIN.workers.dev"

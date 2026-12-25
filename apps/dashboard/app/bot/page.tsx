@@ -1,6 +1,7 @@
 import { Card } from "@plugreply/ui/card";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ContactLink } from "../../components/ContactLink";
 import { Logo } from "../../components/Logo";
 
 export const metadata: Metadata = { title: "PlugReplyBot · PlugReply" };
@@ -50,13 +51,7 @@ export default function AboutPlugReplyBot() {
           for your website without asking you, please write to us.
         </p>
         <p>
-          Email{" "}
-          <a
-            href="mailto:hello@plugreply.bkads.in"
-            className="inline-flex min-h-12 items-center rounded-md font-semibold text-action-text underline outline-none focus-visible:shadow-focus"
-          >
-            hello@plugreply.bkads.in
-          </a>
+          Email <ContactLink />
         </p>
       </Card>
     </main>
