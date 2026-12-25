@@ -211,10 +211,10 @@ If 4 fails, moving up gets another way, and I come back to you before anything i
 ## What you do
 
 1. Say yes, or change numbers in the table.
-2. **Now, about 20 minutes:** make a Dodo Payments account and stay in **test mode**. It costs nothing, and needs no proof of who you are yet. You make the account yourself, I can't.
-3. In test mode, make two monthly products in rupees, with tax included: Starter ₹999 and Growth ₹2,499. Set the subscription period to 20 years. With 1 month it would end after one payment.
+2. **Done on 25 Dec 2026:** the Dodo account, in test mode, as an individual, and Dodo's plugin for Claude Code. **Leave "Start verification" for phase 8:** website, identity and bank are only needed for real payments.
+3. **Sign the plugin in:** open `claude` in a terminal, type `/mcp`, choose `dodopayments`. On Dodo's page choose **test mode**. Then an agent can make the two monthly products for you and show them to you: Starter ₹999 and Growth ₹2,499, with tax included, for 20 years. With 1 month they would end after one payment. An agent never uses the plugin in live mode.
 4. Switch **on**: Subscription Grace Period, 3 days, then "on hold"; and Collect Plan Change Payments by Payment Link. Switch **off**: both kinds of cancelling, and changing or pausing the plan, on the customers' page.
-5. **For the trial:** make a key, and put it in a file on your laptop that git ignores. Then about 15 minutes with an agent: you pay with Dodo's test card and test UPI while it records the messages. To catch them it needs Dodo's own small command line tool, or a tiny Worker of ours. I ask before installing anything.
+5. **For the trial:** about 15 minutes with an agent. You pay with Dodo's test card and test UPI while it records the messages. To catch them it needs Dodo's own small command line tool, or a tiny Worker of ours. I ask before installing anything.
    **Before B is merged:** make a webhook to `https://plugreply.bkads.in/api/webhooks/dodo`, and put its secret and the key in Cloudflare. I give you the exact commands. **Never put a key in the chat.**
 6. Tell me which of your accounts may buy (decision 7).
 7. After B is on dev: buy Starter with Dodo's test UPI on your phone, and cancel it again.
