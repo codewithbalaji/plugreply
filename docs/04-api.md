@@ -43,6 +43,8 @@ type ApiError = {
 | `NOT_FOUND` | 404 | Dashboard route: no such bot or page, or it belongs to another owner | “We couldn’t find that. Please open the page again.” (for a bot: “We couldn’t find your bot.”) |
 | `LIMIT_REACHED` | 409 | A plan limit on pages, PDFs, FAQs or bots | Plain limit message, with Upgrade from phase 5. For answers: “Your plan is full. Remove an answer to add a new one.” |
 | `CANT_BUY_YET` | 403 | Buying while the account isn’t on our list, during a free offer, or while Dodo isn’t set up | “You can’t buy a plan yet.” |
+| `ACCOUNT_DELETED` | 403 | Any dashboard route but deleting and keeping, for an account that its owner deleted | “This account will be deleted. To keep it, open PlugReply again.” |
+| `TOO_LATE` | 409 | Keeping a deleted account after its 7 days | “The 7 days are over, so you can’t keep this account any more.” |
 | `HAS_PLAN` | 409 | Buying a plan while one runs, isn’t paid, or is being paid, or the plan the owner has already | “You already have a plan. Open Plan and billing again.” |
 | `PLAN_CLOSED` | 409 | The plan can’t change now: a payment is open or on its way, or the plan ends or has ended | What to do first, below |
 | `PAYMENTS_DOWN` | 502 | Dodo refused or didn’t answer. Also cancelling, undoing and bills while Dodo isn’t set up: “That doesn’t work right now. Please try again later.” | “We couldn’t open the payment page. Please try again.” For cancelling and undoing: “That didn’t work. Please try again.” |
@@ -245,7 +247,7 @@ These exist only for work the browser can’t do with RLS alone: anything needin
 | Method and path | Purpose | Plan check |
 | --- | --- | --- |
 | `POST /api/bots` | Create a bot and start learning | Bot count |
-| `DELETE /api/bots/:botId` | Delete a bot, its chats and its files | None |
+| `DELETE /api/bots/:botId` | Delete a bot | Typed confirmation |
 | `POST /api/bots/:botId/learn` | Learn again, or try again after a failure; can change the address first | Once an hour after a run that worked or was refused, 10 runs a day |
 | `POST /api/bots/:botId/faqs` | Add or edit an FAQ, queue it | FAQ count |
 | `POST /api/uploads/pdf` | Make room for a PDF, and give an address to send it to | PDF count, 10 MB each |
@@ -258,7 +260,8 @@ These exist only for work the browser can’t do with RLS alone: anything needin
 | `POST /api/billing/keep` | Undo a planned end or a planned smaller plan | Has a plan |
 | `POST /api/billing/portal` | Dodo’s page with the bills and the payment method | Has been to a payment page |
 | `POST /api/webhooks/dodo` | Dodo events | Signature, no login |
-| `POST /api/account/delete` | Delete the account | Typed confirmation |
+| `POST /api/account/delete` | Delete the account, after ending its plan at Dodo | Typed confirmation |
+| `POST /api/account/keep` | Undo that | Within the 7 days |
 | `GET /api/account/export` | Download all your data as JSON | None, once a day |
 
 ### POST /api/bots
@@ -384,9 +387,22 @@ Dodo’s messages come late, twice, and in the wrong order. So a message is only
 
 When an account has two paid subscriptions, the log says `two_subscriptions`, with the number of the one the message was about (docs/07, Runbooks).
 
-### Account delete and export
+When the account is deleted, the message is handled as always, and then the plan is ended at Dodo if it still runs. The log says `paid_after_delete` when money came (docs/07, Runbooks). When Dodo refuses to end it, the answer is 500: the same message comes again, is `repeated`, and tries again.
 
-`POST /api/account/delete` with `{ confirm: 'DELETE' }`: cancels any Dodo subscription first, sets `accounts.deleted_at`, signs the user out and pauses all bots at once. The nightly cleanup removes the data within 30 days (PlugReply database design, retention). Not built yet. When it is, we keep the website’s address, the date and an account number of the owner’s yes for 12 months (docs/03, retention). `GET /api/account/export` returns bots, sources (no files), chats, leads and usage as one JSON file.
+### Deleting a bot or the account
+
+Both doors take `{ confirm: "delete" }`, in big or small letters, and nothing else (`schemas/deleting.ts`). Both answer `FORBIDDEN`, “You can’t delete this here yet.”, unless the build has `NEXT_PUBLIC_DELETING=on` (docs/07). Both are safe to repeat.
+
+- **`DELETE /api/bots/:botId`** calls `delete_bot` with the signed-in owner’s account, then deletes the PDF files that are left. Answers `{}`. The log line is `bot_deleted`.
+- **`POST /api/account/delete`** answers `{ deletedAt }`:
+  1. No customer number at Dodo (Free, and a free offer): go to step 4.
+  2. Close an open payment page. Then ask Dodo, not our database, for all subscriptions of this customer that aren’t over, and for the payments of each. Money on its way, or a payment begun in the last 30 minutes: `HAS_PLAN`, “A payment was started and isn’t finished yet, so we deleted nothing. Please try again in 30 minutes. With UPI it can take up to 3 days.” Nothing is ended then.
+  3. End each of them now. Any error or no answer: `PAYMENTS_DOWN`, “We couldn’t end your plan, so we deleted nothing. Please try again in a few minutes.”
+  4. `delete_account`, the log line `account_deleted`, and the email into the queue. When only the database fails: “Your plan has ended, but we couldn’t delete your account. Please try again.”
+- **`POST /api/account/keep`** calls `keep_account` and answers `{ wasPaid }`: whether “You’re on the Free plan now” is true. It works also while deleting is switched off, so nobody is stuck.
+- The owner stays signed in. The browser reads `accounts.deleted_at` and shows only the way back. Row-level security hides everything else, and all other routes answer `ACCOUNT_DELETED`.
+
+`GET /api/account/export` isn’t built: bots, sources (no files), chats, leads and usage as one JSON file.
 
 ## Messages between the loader and the chat window
 

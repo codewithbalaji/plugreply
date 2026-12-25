@@ -93,7 +93,7 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Route: /app/setup?step=website
 - Phase: 1 · Build plan phase 2
 - Features: #1 Sign up and create a bot, #2 Teach the bot
-- Shows: The website address, and one box to tick: “This is my website, or I’m allowed to use it for my bot.”
+- Shows: The website address, and one box to tick: “This is my website, or I’m allowed to use it for my bot.” Below, a link to Settings.
 - Main action: Start learning
 - Data: Creates bots row and a learn job (jobs table).
 - Rules: Nothing starts before the box is ticked; pressing without it says why. Accept "priyasarees.in" without https. Google Sites and free Wix addresses are refused at once, with the reason: our chat button can’t be put there. The bot is saved at once; the learning worker checks whether the website opens.
@@ -404,19 +404,28 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Route: /app/settings
 - Phase: 1 · Build plan phase 4
 - Features: #14 Alerts, #9 Billing
-- Shows: On top Plan and billing, with the plan’s name; then account, email alerts, appearance, Reports, sign out, delete account. Today: Plan and billing, the email, sign out, and About PlugReply with "Tell us what you think", Privacy and Terms.
+- Shows: On top Plan and billing, with the plan’s name; then account, email alerts, appearance, Reports, sign out, delete account. Today: Plan and billing, the email, sign out, About PlugReply with "Tell us what you think", Privacy and Terms, and at the bottom "Delete my account" (dev only). Opens without a bot too.
 - Main action: Save
 - Data: accounts (name, alert_settings); email from the sign-in; light or dark is kept on the device.
 - Rules: "Tell us what you think" opens the owner’s own WhatsApp with a short text to our number (`NEXT_PUBLIC_FEEDBACK_WHATSAPP`), and we save nothing. Without a number, or with one that isn’t only digits or starts with 0, it isn’t there. Alerts are phase 2. On a phone this page is where Reports and Plan and billing live in the menu.
 
-### Delete account
-- Route: /app/settings (dialog)
-- Phase: 1 · Build plan phase 4
+### Delete a bot, delete the account
+- Route: /app/bot and /app/settings (one box for both, `components/DeleteBox.tsx`)
+- Phase: 1 · On dev since phase 6. On production with the second part of plans/delete-account.md
 - Features: #10 Security
-- Shows: Plain warning and a typed confirmation.
-- Main action: Delete everything (danger)
-- Data: Marks account for deletion; daily job removes data, files and chats within 30 days; cancels Dodo subscription.
-- Rules: The bot stops on the website straight away.
+- Shows: What goes and when, a link to download the enquiries, what happens to a paid plan, and a field for the word “delete”.
+- Main action: Keep my bot, Keep my account (deleting is the second button)
+- Data: `DELETE /api/bots/:botId`, `POST /api/account/delete`.
+- Rules: Opens at its title, so the words are read before the phone’s keyboard comes. Another word: “Please type the word delete.” After a bot the first setup screen says that our line in the website does nothing any more. When Dodo doesn’t answer, the box stays and says that nothing was deleted.
+
+### Account deleted
+- Route: every address under /app, for 7 days
+- Phase: 1 · The same
+- Features: #10 Security
+- Shows: “Your account will be deleted after 8 January.” Nothing else opens, and there is no menu.
+- Main action: Keep my account
+- Data: accounts (deleted_at), `POST /api/account/keep`.
+- Rules: The other button is Sign out everywhere. After keeping: “Your account is back”, that the bot shows again within a minute, and after a paid plan “You’re on the Free plan now”.
 
 ## Chat window (what visitors see)
 

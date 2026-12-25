@@ -65,6 +65,7 @@ The most important tests in the project, because the database is the wall betwee
 12. `list_chats` goes around row-level security, so it has its own two-business test: another owner’s bot with and without a filter and a search, signed out, no account, a deleted account. Also the search in Hindi and Tamil and with odd signs, and pages while a new chat arrives.
 13. `save_lead`: once per chat, the 6th try, the 101st of the day, try-outs, paused and foreign bots. 50 at once with one left give one yes (`at-once.mjs`).
 14. Deleting a chat: not within 24 hours, so the day’s AI answers stay counted, also while an old question is being answered again.
+15. Deleting a bot and an account (`deleting.test.sql`): two businesses; what a visitor, the owner and a late message still reach; the messages, runs and AI answers of the day after a new bot; deleting twice; the one email; Dodo’s message about a deleted account; the last moment to keep it; 2,000 pages in under 2 seconds. 50 presses at once (`at-once.mjs`).
 
 ## Worker tests
 
@@ -110,6 +111,7 @@ Against the local stack (`pnpm stack:start:files`, which also starts Supabase St
 | Message limit | Seed usage at 99 of 100, send 2 messages, second shows contact options, Home shows the red banner |
 | Wrong site | In the same test: the same website under `127.0.0.2`, which isn’t in the list: no button, and the bot isn’t live |
 | Upgrade | `e2e/billing.spec.ts`: buy Starter on the stand-in’s payment page, see the new limits after its signed message, cancel, undo |
+| Delete | `e2e/delete.spec.ts`, needs `NEXT_PUBLIC_DELETING=on` in the build: delete a bot with a wrong word first, Settings and the plan without a bot; delete an account with a paid plan, money that comes after all, keep the account. Phone and computer, light and dark |
 | Two stores | Sign in as Store A, try Store B’s chat URL: “Not found” |
 | Phone | The visitor chat and setup tests again at 390×844 in WebKit |
 | Dark mode | Home and Chats in dark mode; axe passes |

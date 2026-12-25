@@ -122,8 +122,10 @@ The crawler fetches addresses an owner typed, so it must not become a way to rea
 - The browser sends a PDF to a signed address for that one name. It works for 2 hours, takes one file and never replaces one. It can’t be taken back, so a deleted file is deleted again later (`removed_files` in docs/03). One account can start or try again only so many PDFs a day (`use_pdf`), or it could fill the space that all businesses share. The security header already lets the browser talk to our Supabase project, and to nothing else.
 - Names of files and what is in them never go in a log or an error, only the `sourceId` and a code.
 - Logos: the owner’s browser draws the picture into a small PNG, so what else was in the file (a photo’s place) never reaches us. The server accepts only such a PNG, by its bytes: at most 128 × 128 and 100 KB, nothing cut off and nothing behind it. SVG is refused. The bucket `logos` is closed like the one for PDFs. Visitors get a logo only from the chat server, by an exact path, with `Content-Type: image/png`, `nosniff` and a CSP that allows nothing. Owners can write `bots.look` by hand, so the path is checked when it is read, and again in the window.
-- Deleting a bot, once it is built, must delete its folder in `logos` too.
+- Deleting a bot deletes its PDFs at once. Its folder in `logos` stays until the night is built that deletes the bot itself.
 - Deleting a source deletes its file and chunks.
+- **Deleting a bot or an account** needs a typed word, which our server checks too. The ids come from the signed-in owner, and the database refuses another account’s bot. A deleted account opens nothing: `my_account_id()` is empty for it, so every row is hidden, and the routes refuse it. Somebody with the owner’s open phone can delete the account, so there is an email at once and 7 days to undo it; for a bot there is no way back.
+- **Nobody goes on paying for a deleted account:** its plans end at Dodo before it is deleted, and money that comes after all makes our webhook end the plan again.
 
 ## Payments
 

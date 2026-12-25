@@ -53,6 +53,7 @@ Every value is read through a zod-checked `env` object in each app; a missing va
 | `EMAIL_FROM` |  |  | ✓ | No |
 | `APP_URL` | ✓ | ✓ | ✓ | No |
 | `NEXT_PUBLIC_CHAT_URL` (dashboard pages), `CHAT_URL` (chat API, and the dashboard’s for its security header) | ✓ | ✓ |  | No |
+| `NEXT_PUBLIC_DELETING` (`on`: owners can delete their bot and their account. Anything else, or nothing: no buttons, and the server refuses) | ✓ (at build time) |  |  | No |
 | `APP_ENV` (`local`, `dev` or `prod`) | ✓ | ✓ | ✓ | No |
 | `VERSION` (the commit, set by the deploy) |  | ✓ |  | No |
 | `AI_ANSWER_MODEL`, `AI_EMBED_MODEL` |  | ✓ | ✓ | No |
@@ -249,6 +250,7 @@ Commands in the root `package.json`. The ones for tests in a browser, the widget
 | Emails | Resend dashboard; `alerts` with `last_error`; `"type":"alert"` with an `error` in the learning worker’s logs (400, 401 or 403: our key or domain) | Over 80 in a day (of 100) |
 | Payments | The dashboard’s logs: `dodo_failed`, `dodo_message_failed` (`"code"` says why), and `dodo_message` with the result `unknown_customer` or `unknown_product` | Any |
 | Two paid plans for one account | `two_subscriptions` in the dashboard’s logs | Any |
+| Money for a deleted account | `paid_after_delete` in the dashboard’s logs | Any |
 | Signups and activation | `product_events` | Weekly look, no alert |
 
 Alerts to the operator are emails through the same `alerts` outbox, to an operator address in `settings`.
@@ -267,6 +269,8 @@ An operator view at `/app/ops`, visible only to accounts listed in the `settings
 | A payment didn’t change the plan | Look for `dodo_message_failed` in the dashboard’s logs, and in `webhook_events` whether the message is there. Then send it again from Dodo’s website (Developer, Webhooks): that is always safe, because we ask Dodo for the state of today. Never change `plan_id` by hand |
 | `billing_out_of_step` in the logs | Dodo and our database disagree about this subscription. Once is normal: Dodo’s message is some seconds behind. When it comes again after a few minutes, a message got lost: open the subscription at Dodo and send its newest message again (Developer, Webhooks). Never change our rows by hand |
 | `two_subscriptions` in the logs | The owner has paid twice. The newer plan counts. At Dodo, cancel the older subscription at once and pay it back |
+| `paid_after_delete` in the logs | Money came for an account that its owner deleted. Our server has ended the plan at Dodo, or tries again with Dodo’s next message. Open the subscription at Dodo: check that it is cancelled, and pay back what came after the deletion. A message that Dodo sent late can be about an older payment; then there is nothing to pay back |
+| `plan_ended_not_deleted` in the logs | The plan ended at Dodo, but the database didn’t delete the account. The owner was asked to try again, and that is safe. Never set `deleted_at` by hand |
 | Money paid back, or a payment disputed | Nothing happens here by itself. To end the plan, cancel the subscription at Dodo at once |
 | `PLAN_CHANGE_PAYMENT_LINK_DISABLED` in the logs | Owners can’t move up: the switch for payment links is off at Dodo (“The dashboard before owners can pay”, step 2) |
 | Abuse on one bot | Set `bots.status = 'paused'` and email the owner. The button is gone from new page views within a minute |
