@@ -27,10 +27,10 @@ test("the fake AI and the made-up shop are impossible outside a computer or CI",
   ).toThrow();
 });
 
-test("dev's own settings use the real AI and no test server", () => {
-  const devConfig = config.slice(config.indexOf('"env": {'));
-  expect(devConfig).toContain('"APP_ENV": "dev"');
-  expect(devConfig).not.toMatch(/fake|TEST_SITE_ORIGIN|127\.0\.0\.1/);
+test("dev and production use the real AI and no test server", () => {
+  const own = config.slice(config.indexOf('"env": {'));
+  for (const name of ["dev", "prod"]) expect(own).toContain(`"APP_ENV": "${name}"`);
+  expect(own).not.toMatch(/fake|TEST_SITE_ORIGIN|127\.0\.0\.1/);
 });
 
 test("the Worker starts with the settings for a computer", async () => {
