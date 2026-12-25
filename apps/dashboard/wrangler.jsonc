@@ -12,6 +12,7 @@
   // SUPABASE_URL and CHAT_URL aren't named NEXT_PUBLIC_..., because OpenNext would then use them instead of the
   // build's values.
   "vars": {
+    "APP_ENV": "local",
     "SUPABASE_URL": "http://127.0.0.1:54621",
     "APP_URL": "http://localhost:3000",
     "CHAT_URL": "http://localhost:8787"
@@ -24,8 +25,17 @@
       "routes": [{ "pattern": "plugreply.bkads.in", "custom_domain": true }],
       "workers_dev": false,
       "preview_urls": false,
-      // SUPABASE_SECRET_KEY is a secret: `wrangler secret put`. On your computer it is in .env.local.
-      "vars": { "APP_URL": "https://plugreply.bkads.in" },
+      // Secrets, with `wrangler secret put`: SUPABASE_SECRET_KEY, DODO_API_KEY, DODO_WEBHOOK_SECRET and
+      // BILLING_ACCOUNTS. On your computer they are in .env.local. Without the last three nobody can buy a plan,
+      // and everything else works.
+      "vars": {
+        "APP_ENV": "dev",
+        "APP_URL": "https://plugreply.bkads.in",
+        // Dodo's test mode: no real money. Live mode has its own products.
+        "DODO_ENV": "test_mode",
+        "DODO_PRODUCT_STARTER_MONTHLY": "pdt_0NupWYwUHWYoilcXirpqY",
+        "DODO_PRODUCT_GROWTH_MONTHLY": "pdt_0NupWZ029ifZ4jJBMswYJ"
+      },
       "queues": { "producers": [{ "binding": "LEARN_QUEUE", "queue": "learn-pages-dev" }] }
     }
   }

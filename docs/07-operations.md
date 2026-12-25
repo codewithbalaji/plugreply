@@ -34,7 +34,7 @@ PDFs and logos go in Supabase Storage (1 GB free), because R2 needs a checkout t
 
 ## Configuration
 
-Every value is read through a zod-checked `env` object in each app; a missing value stops the app at start with the variable’s name. `.env.example` (dashboard) and `.dev.vars.example` (each Worker) list every name with a fake value. On your computer the dashboard’s `SUPABASE_SECRET_KEY` is in `.env.local` and the Workers’ secrets are in each one’s `.dev.vars`: copy `.dev.vars.example`. Without it the chat Worker doesn’t start, so `pnpm dev` needs it too. CI does the same. Don’t give the dashboard a `.dev.vars`: Wrangler would then ignore its `.env.local`.
+Every value is read through a zod-checked `env` object in each app; a missing value stops the app at start with the variable’s name. The ones for Dodo are different: while one is missing or wrong, nobody can buy a plan, the log names it (`dodo_settings`), and everything else works. `.env.example` (dashboard) and `.dev.vars.example` (each Worker) list every name with a fake value. On your computer the dashboard’s `SUPABASE_SECRET_KEY` is in `.env.local` and the Workers’ secrets are in each one’s `.dev.vars`: copy `.dev.vars.example`. Without it the chat Worker doesn’t start, so `pnpm dev` needs it too. CI does the same. Don’t give the dashboard a `.dev.vars`: Wrangler would then ignore its `.env.local`.
 
 | Name | Dashboard | Chat API | Learning | Secret? |
 | --- | --- | --- | --- | --- |
@@ -47,6 +47,8 @@ Every value is read through a zod-checked `env` object in each app; a missing va
 | `DODO_API_KEY`, `DODO_WEBHOOK_SECRET` | ✓ |  |  | Yes |
 | `DODO_PRODUCT_STARTER_MONTHLY`, `DODO_PRODUCT_GROWTH_MONTHLY` | ✓ |  |  | No |
 | `DODO_ENV` (`test_mode` or `live_mode`) | ✓ |  |  | No |
+| `BILLING_ACCOUNTS` (the accounts that may buy: ids with commas) | ✓ |  |  | Yes |
+| `DODO_API_ORIGIN` (the stand-in for Dodo; only on a computer and on GitHub) | ✓ |  |  | No |
 | `RESEND_API_KEY` |  |  | ✓ | Yes |
 | `EMAIL_FROM` |  |  | ✓ | No |
 | `APP_URL` | ✓ | ✓ | ✓ | No |
@@ -111,6 +113,26 @@ Once per environment:
 
 1. The queue `learn-pages-dev`, which the learning worker already needs. The dashboard sends to it through the binding `LEARN_QUEUE`.
 2. The secret `SUPABASE_SECRET_KEY` on the Worker `plugreply-dashboard-dev` (its own Supabase secret key, named `dashboard`, so it can be changed without touching the Workers’ one). Without it the deploy still works and bots are saved, but nothing is learned and no page can be removed.
+
+### The dashboard before owners can pay
+
+Once per environment. Test mode and live mode at Dodo share nothing: each has its own products, key and webhook.
+
+1. At Dodo, two monthly products in rupees with tax included, for 20 years. Their ids go into `apps/dashboard/wrangler.jsonc` (`DODO_PRODUCT_…`); they aren’t secret.
+2. At Dodo, Settings, Subscriptions. **On:** Subscription Grace Period, 3 days, then on hold; Collect Plan Change Payments by Payment Link. **Off:** customers cancelling, changing or pausing a plan by themselves; Allow Multiple Subscriptions.
+3. At Dodo, Developer, API Keys: a key that may write customers, checkout sessions and subscriptions.
+4. At Dodo, Developer, Webhooks: `https://plugreply.bkads.in/api/webhooks/dodo`, with every kind that starts with `subscription.`.
+5. Three secrets on the dashboard’s Worker. Each command asks for the value, so it is never in the history of the terminal:
+
+```sh
+pnpm --filter @plugreply/dashboard exec wrangler secret put DODO_API_KEY --env dev --profile plugreply
+pnpm --filter @plugreply/dashboard exec wrangler secret put DODO_WEBHOOK_SECRET --env dev --profile plugreply
+pnpm --filter @plugreply/dashboard exec wrangler secret put BILLING_ACCOUNTS --env dev --profile plugreply
+```
+
+Without them the deploy still works, and owners read “You can’t buy a plan yet.”
+
+On a computer and on GitHub, `e2e/dodo.mjs` stands in for Dodo. Its first lines say how to start it and what a test can ask of it.
 
 ### Worker config sketch
 
@@ -225,6 +247,8 @@ Commands in the root `package.json`. The ones for tests in a browser, the widget
 | Nightly clean-up | `clean_up` and `clean_up_failed` in the learning worker’s logs | It failed two nights in a row, or there is no line |
 | Database size | `pg_database_size` stored daily | Over 400 MB of 500 |
 | Emails | Resend dashboard; `alerts` with `last_error`; `"type":"alert"` with an `error` in the learning worker’s logs (400, 401 or 403: our key or domain) | Over 80 in a day (of 100) |
+| Payments | The dashboard’s logs: `dodo_failed`, `dodo_message_failed` (`"code"` says why), and `dodo_message` with the result `unknown_customer` or `unknown_product` | Any |
+| Two paid plans for one account | `two_subscriptions` in the dashboard’s logs | Any |
 | Signups and activation | `product_events` | Weekly look, no alert |
 
 Alerts to the operator are emails through the same `alerts` outbox, to an operator address in `settings`.
@@ -240,7 +264,10 @@ An operator view at `/app/ops`, visible only to accounts listed in the `settings
 | An owner’s website keeps refusing us (`refused` in `jobs.error`) | Look for `visit_refused` in the Worker’s logs. `x-request-id` and `Retry-After`: the website’s own limit. `cf-mitigated`: Cloudflare stopped us. Never try to get around it; see `plans/shopify-websites.md` |
 | Queue messages in a dead-letter queue | Open the operator view, read the error, fix, then re-queue with `pnpm ops:requeue <jobId>` |
 | A business reports wrong answers | Read the chat, add an FAQ for them or fix their pages; if it’s the model, add the question to the golden set |
-| A webhook didn’t update a plan | Check `webhook_events`; replay from Dodo’s dashboard; never change `plan_id` by hand without a matching Dodo record |
+| A payment didn’t change the plan | Look for `dodo_message_failed` in the dashboard’s logs, and in `webhook_events` whether the message is there. Then send it again from Dodo’s website (Developer, Webhooks): that is always safe, because we ask Dodo for the state of today. Never change `plan_id` by hand |
+| `two_subscriptions` in the logs | The owner has paid twice. The newer plan counts. At Dodo, cancel the older subscription at once and pay it back |
+| Money paid back, or a payment disputed | Nothing happens here by itself. To end the plan, cancel the subscription at Dodo at once |
+| `PLAN_CHANGE_PAYMENT_LINK_DISABLED` in the logs | Owners can’t move up: the switch for payment links is off at Dodo (“The dashboard before owners can pay”, step 2) |
 | Abuse on one bot | Set `bots.status = 'paused'` and email the owner. The button is gone from new page views within a minute |
 | Something is badly wrong | In Cloudflare, Workers & Pages, the chat Worker, Settings, Domains & Routes: switch off its addresses. No website shows the button then. After that, follow incident response in PlugReply security |
 | Restore a backup | Download the newest dump from R2, decrypt, restore into a new Supabase project, check it, then switch the Workers’ Supabase secrets; practise once before the paid launch |

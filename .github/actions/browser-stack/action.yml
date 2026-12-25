@@ -44,3 +44,6 @@ runs:
         echo "SUPABASE_SECRET_KEY=$key" | tee apps/dashboard/.env.local > workers/learn/.dev.vars
         sed "s|^SUPABASE_SECRET_KEY=.*|SUPABASE_SECRET_KEY=$key|" workers/chat-api/.dev.vars.example > workers/chat-api/.dev.vars
       shell: bash
+    - name: Let the dashboard use the stand-in for Dodo
+      run: node e2e/dodo.mjs settings >> apps/dashboard/.env.local
+      shell: bash

@@ -3,7 +3,6 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, expect, test, vi } from "vitest";
 import { PlanProvider } from "../../../../components/PlanNotice";
 import { answers } from "../../../../test/fake-db";
-import { PlanCards } from "./PlanCards";
 import PlanAndBilling from "./page";
 
 vi.mock("../../../../lib/supabase", () => import("../../../../test/fake-db"));
@@ -67,7 +66,6 @@ test("the plan, what is left of it, and three plans to compare", async () => {
   open();
   expect(await screen.findByText("You're on the Free plan")).toBeDefined();
   expect(screen.getByText("Messages left this month: 61 of 100")).toBeDefined();
-  expect(screen.getByText("You can't buy a plan yet.")).toBeDefined();
   const cards = await screen.findAllByRole("heading", { level: 3 });
   expect(cards.map((name) => name.textContent)).toEqual(["Free", "Starter", "Growth"]);
   const [first, , last] = screen.getAllByRole("listitem");
@@ -98,7 +96,9 @@ test("the plan, what is left of it, and three plans to compare", async () => {
   expect(last?.textContent).toMatch(/₹2,499 a month/);
   expect(within(first as HTMLElement).getByText("Your plan")).toBeDefined();
   expect(screen.getAllByText("Your plan")).toHaveLength(1);
-  expect(screen.queryByRole("button")).toBeNull(); // nothing to buy
+  // Nothing to choose on the plan of today, and no bills yet.
+  const buttons = screen.getAllByRole("button").map((button) => button.textContent);
+  expect(buttons).toEqual(["Choose Starter", "Choose Growth"]);
 });
 
 test("a beta business sees until when it is free, and nothing to choose", async () => {
@@ -111,6 +111,7 @@ test("a beta business sees until when it is free, and nothing to choose", async 
   expect(screen.getByText("Messages left this month: 5,961 of 6,000")).toBeDefined();
   expect(screen.queryByText("All plans")).toBeNull();
   expect(plans).not.toHaveBeenCalled();
+  expect(screen.queryByRole("button")).toBeNull();
 });
 
 test("while it loads it says so, and when it can't the owner tries again", async () => {
@@ -126,11 +127,4 @@ test("while it loads it says so, and when it can't the owner tries again", async
   fireEvent.click(screen.getByRole("button", { name: "Try again" }));
   expect(await screen.findByRole("heading", { name: "Starter" })).toBeDefined();
   expect(screen.queryByRole("alert")).toBeNull();
-});
-
-test("each card has a place for what can be done with it", async () => {
-  const action = ({ id }: { id: string }) => id !== "starter" && <p>Choose {id}</p>;
-  render(<PlanCards current="starter" action={action} />);
-  expect(await screen.findByText("Choose growth")).toBeDefined();
-  expect(screen.queryByText("Choose starter")).toBeNull();
 });

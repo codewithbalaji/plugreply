@@ -4,9 +4,17 @@ import { type MyPlan, myPlan } from "@plugreply/shared/schemas/plan";
 import { buttonClass } from "@plugreply/ui/button";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { createContext, type ReactNode, useContext, useEffect, useEffectEvent } from "react";
+import {
+  createContext,
+  type ReactNode,
+  useContext,
+  useEffect,
+  useEffectEvent,
+  useRef,
+} from "react";
 import { supabase } from "../lib/supabase";
 import { useUntil } from "../lib/until";
+import { BillsButton } from "./PaymentPage";
 
 const refreshMs = 60_000;
 
@@ -24,8 +32,10 @@ type Plan = {
   /** Couldn't load, and there is nothing older to show. */
   failed: boolean;
   again: () => void;
+  /** While it is on, the plan is loaded every few seconds: a change is on its way. */
+  watch: (on: boolean) => void;
 };
-const PlanContext = createContext<Plan>({ failed: false, again: () => {} });
+const PlanContext = createContext<Plan>({ failed: false, again: () => {}, watch: () => {} });
 
 /** The owner's plan and the messages left. Empty until it has loaded, and outside the menu. */
 export const usePlan = () => useContext(PlanContext);
@@ -35,7 +45,12 @@ export const usePlan = () => useContext(PlanContext);
  * when they come back to the tab: visitors use up messages meanwhile.
  */
 export function PlanProvider({ children }: { children: ReactNode }) {
-  const { data, failed, again } = useUntil("", read, () => true);
+  const watching = useRef(false);
+  const { data, failed, again } = useUntil("", read, () => !watching.current);
+  const watch = (on: boolean) => {
+    watching.current = on;
+    if (on && data) again(); // without data it is loading right now
+  };
   const refresh = useEffectEvent(() => {
     if (!document.hidden) again();
   });
@@ -48,7 +63,7 @@ export function PlanProvider({ children }: { children: ReactNode }) {
       document.removeEventListener("visibilitychange", look);
     };
   }, []);
-  return <PlanContext value={{ plan: data, failed, again }}>{children}</PlanContext>;
+  return <PlanContext value={{ plan: data, failed, again, watch }}>{children}</PlanContext>;
 }
 
 /** 14 Jan, with the year when it is far away. In India, like the dates in our emails. */
@@ -123,7 +138,8 @@ export function PlanNotice() {
         <p className="font-semibold">{notice.title}</p>
         <p>{notice.text}</p>
       </div>
-      {here !== "/app/plan" && <SeePlans />}
+      {here !== "/app/plan" &&
+        (plan.is_unpaid ? <BillsButton>Update payment</BillsButton> : <SeePlans />)}
     </div>
   );
 }

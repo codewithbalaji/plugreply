@@ -25,7 +25,7 @@ These five docs turn the research into a build plan for a plug-and-play AI chatb
 - **AI model:** Gemma 4 26B-A4B is the pick, but run 30 to 50 real Hindi and Tamil questions through it, GLM-4.7-flash and Llama 3.3 70B before you commit.
 - **Hindi and Tamil demand:** not proven, and Hinglish may matter more. Ask in the 3 to 5 store owner talks.
 - **Prices and limits:** the numbers in doc 5 are a starting point to test with the first 10 stores.
-- **GST on prices:** whether prices are shown with GST included when Dodo is the merchant of record. Ask Dodo support, along with its payout fee.
+- **GST on prices:** prices are with GST (Balaji, 25 Dec 2026). Still open: whether 18% is right when Dodo is the merchant of record. Ask Dodo support, along with its payout fee.
 - **WhatsApp alerts:** sending alerts through the WhatsApp Business API costs money per message, so launch alerts go by email. Revisit once stores pay.
 - **Email provider:** alerts and sign-in emails need a free sending tier (for example Resend or Brevo). Limits not checked.
 
@@ -53,7 +53,7 @@ The product is a website chatbot that an Indian store owner sets up in about 5 m
 
 **How stores find it.** The WordPress.org plugin directory, Shopify Community and Indian seller groups on Facebook, your own posts on LinkedIn and X, and later the Shopify App Store. Start with a free beta for 10 to 20 stores.
 
-**Money.** Monthly plans at ₹0, ₹999 and ₹2,499 (doc 5). Running costs stay at ₹0 until about 480 AI messages a day or about 30 stores; then Cloudflare Workers Paid ($5 a month) and Supabase Pro ($25 a month).
+**Money.** Monthly plans at ₹0, ₹999 and ₹2,499 (doc 5). Running costs stay at ₹0 until about 360 AI messages a day or about 30 stores; then Cloudflare Workers Paid ($5 a month) and Supabase Pro ($25 a month).
 
 **One number to watch.** Active stores: stores whose bot answered at least 20 shopper messages in the last 7 days.
 
@@ -329,7 +329,7 @@ Keep the model name and settings in one function (`generateAnswer`) so you can s
 
 ## 5. Pricing and plans
 
-Three plans priced by AI messages a month: Free at ₹0, Starter at ₹999 and Growth at ₹2,499, each keeping about 90% of the price after AI and payment costs. Test these numbers with the first 10 stores before fixing them.
+Three plans priced by AI messages a month: Free at ₹0, Starter at ₹999 and Growth at ₹2,499, each keeping about 75% of the price after GST, AI and payment costs. Test these numbers with the first 10 stores before fixing them.
 
 ### Plans
 
@@ -352,15 +352,16 @@ Agentic actions (order status, COD confirmation, returns) come after launch as a
 
 ### What each plan costs you
 
-AI costs about ₹19 per 1,000 messages and Dodo takes about 4.5% + ₹15 per payment (R&D doc). The table assumes a store uses every message.
+AI costs about ₹19 per 1,000 messages and Dodo takes about 4.5% + 15 cents (about ₹13) per payment. GST is in the price: the owner pays exactly what our page says. 18% GST is our assumption; Dodo’s support must confirm it. The table assumes a store uses every message.
 
 |  | Free | Starter | Growth |
 | --- | --- | --- | --- |
 | AI at full use | ₹2 | ₹38 | ₹114 |
-| Dodo fee | ₹0 | ₹60 | ₹127 |
-| Left over | −₹2 | ₹901 | ₹2,258 |
+| GST in the price | ₹0 | ₹152 | ₹381 |
+| Dodo fee | ₹0 | ₹58 | ₹125 |
+| Left over | −₹2 | about ₹750 | about ₹1,880 |
 
-Fixed costs stay at ₹0 until about 480 AI messages a day across all stores or about 30 stores. After that, Workers Paid ($5) and Supabase Pro ($25) come to about ₹2,550 a month, which 3 Starter stores cover. Rupee figures assume about ₹85 to the dollar.
+Fixed costs stay at ₹0 until about 360 AI messages a day across all stores or about 30 stores. After that, Workers Paid ($5) and Supabase Pro ($25) come to about ₹2,550 a month, which 4 Starter stores cover. Rupee figures assume about ₹85 to the dollar.
 
 ### Rules
 
@@ -373,6 +374,6 @@ Fixed costs stay at ₹0 until about 480 AI messages a day across all stores or 
 
 ### Open
 
-- Whether these prices include GST when Dodo is the merchant of record.
+- Which GST rate Dodo puts on a sale to an Indian business. The price includes it (Balaji, 25 Dec 2026).
 - Whether Hindi and Tamil are worth paying for, from the store owner talks.
 - Whether 2,000 messages is the right size for Starter, from beta usage.

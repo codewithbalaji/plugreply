@@ -1,0 +1,231 @@
+// @vitest-environment node
+import { DbError } from "@plugreply/db/functions";
+import { Webhook } from "standardwebhooks";
+import { beforeEach, expect, test, vi } from "vitest";
+import {
+  answers,
+  asked,
+  db,
+  products,
+  recorded,
+  secret,
+  startDodo,
+} from "../../../../test/fake-dodo";
+import { queueSend, startServer } from "../../../../test/fake-server";
+import { POST } from "./route";
+
+vi.mock(
+  "@opennextjs/cloudflare",
+  async () => (await import("../../../../test/fake-server")).cloudflare,
+);
+vi.mock("@plugreply/db/functions", async (original) => ({
+  ...(await original<object>()),
+  ...(await import("../../../../test/fake-dodo")).db,
+}));
+
+const sub = "GET /subscriptions/sub_test_0001";
+const lines = {
+  log: vi.spyOn(console, "log"),
+  warn: vi.spyOn(console, "warn"),
+  error: vi.spyOn(console, "error"),
+};
+const logged = () => Object.values(lines).flatMap((line) => line.mock.calls.flat());
+
+/** A message signed as Dodo signs it. */
+function message(
+  body: unknown,
+  { key = secret, at = new Date(), sent = JSON.stringify(body) } = {},
+): Request {
+  return new Request("https://app.test/api/webhooks/dodo", {
+    method: "POST",
+    headers: {
+      "webhook-id": "msg_1",
+      "webhook-timestamp": String(Math.floor(at.getTime() / 1000)),
+      "webhook-signature": new Webhook(key).sign("msg_1", at, JSON.stringify(body)),
+    },
+    body: sent,
+  });
+}
+
+beforeEach(() => {
+  startServer();
+  startDodo();
+  for (const line of Object.values(lines)) line.mockReset().mockImplementation(() => {});
+});
+
+const untouched = () => {
+  expect(asked()).toEqual([]);
+  expect(db.applyBillingEvent).not.toHaveBeenCalled();
+};
+
+const minutes = (n: number) => new Date(Date.now() + n * 60_000);
+const active = recorded("active").message;
+test.each([
+  ["another secret", () => message(active, { key: `whsec_${btoa("somebody else's secret")}` })],
+  [
+    "a changed text",
+    () => message(active, { sent: JSON.stringify(active).replace("active", "expired") }),
+  ],
+  ["6 minutes old", () => message(active, { at: minutes(-6) })],
+  ["6 minutes too early", () => message(active, { at: minutes(6) })],
+  ["no signature", () => new Request("https://app.test", { method: "POST", body: "{}" })],
+  ["a huge text", () => message({ ...active, more: "a".repeat(200_000) })],
+])("%s: refused, and nothing is asked or saved", async (_, make) => {
+  expect((await POST(make())).status).toBe(401);
+  untouched();
+});
+
+test("4 minutes old is fine", async () => {
+  answers[sub] = recorded("active").subscription;
+  expect((await POST(message(active, { at: minutes(-4) }))).status).toBe(200);
+});
+
+test("what Dodo says now counts, not what the message says", async () => {
+  // The message is from before the cancellation.
+  answers[sub] = recorded("active-cancel-at-end").subscription;
+  let askedAt = 0;
+  const real = fetch;
+  vi.stubGlobal("fetch", (url: string, init: RequestInit) => {
+    askedAt = Date.now();
+    return real(url, init);
+  });
+  expect((await POST(message(active))).status).toBe(200);
+  const [, event] = db.applyBillingEvent.mock.lastCall ?? [];
+  expect(event).toEqual({
+    eventId: "msg_1",
+    type: active.type,
+    lookedAt: expect.any(String),
+    pastDueEndsAt: null,
+    subscription: {
+      id: "sub_test_0001",
+      customerId: "cus_test_0001",
+      planId: "starter",
+      status: "active",
+      cancelAtEnd: true,
+      paidUntil: "2027-02-10T06:30:00.021294Z",
+      createdAt: "2027-01-10T06:30:00.084810Z",
+      nextPlanId: null,
+      nextPlanAt: null,
+    },
+  });
+  expect(Date.parse(event.lookedAt)).toBeLessThanOrEqual(askedAt);
+});
+
+test("a failed payment: the deadline comes from the message", async () => {
+  answers[sub] = recorded("past-due").subscription;
+  const failed = recorded("past-due").message;
+  Object.assign(failed.data, { past_due_ends_at: "2027-02-13T06:30:00Z" });
+  await POST(message(failed));
+  expect(db.applyBillingEvent.mock.lastCall?.[1]).toMatchObject({
+    pastDueEndsAt: "2027-02-13T06:30:00Z",
+    subscription: { status: "past_due" },
+  });
+});
+
+test("a planned move down, and a product that isn't ours", async () => {
+  const planned = recorded("active-move-down-planned").subscription;
+  answers[sub] = planned;
+  await POST(message(active));
+  expect(db.applyBillingEvent.mock.lastCall?.[1].subscription).toMatchObject({
+    planId: "growth",
+    nextPlanId: "starter",
+    nextPlanAt: (planned.scheduled_change as { effective_at: string }).effective_at,
+  });
+  answers[sub] = {
+    ...planned,
+    product_id: "pdt_other",
+    scheduled_change: { product_id: "pdt_other", effective_at: "2027-02-10T06:30:00Z" },
+  };
+  await POST(message(active));
+  expect(db.applyBillingEvent.mock.lastCall?.[1].subscription).toMatchObject({
+    planId: null,
+    nextPlanId: null,
+    nextPlanAt: null,
+  });
+  expect(products.growth).not.toBe(products.starter);
+});
+
+test("a message about something else is written down, without asking Dodo", async () => {
+  db.applyBillingEvent.mockResolvedValue({ result: "ignored", twoSubscriptions: false });
+  const payment = {
+    type: "payment.succeeded",
+    data: {
+      payload_type: "Payment",
+      subscription_id: "sub_test_0001",
+      customer: { email: "owner@example.com" },
+    },
+  };
+  expect((await POST(message(payment))).status).toBe(200);
+  expect(asked()).toEqual([]);
+  expect(db.applyBillingEvent.mock.lastCall?.[1]).toMatchObject({
+    type: "payment.succeeded",
+    subscription: null,
+  });
+});
+
+test.each(["repeated", "older", "unknown_customer", "unknown_product"])(
+  "%s: 200, a line with the code, and no emails",
+  async (result) => {
+    answers[sub] = recorded("active").subscription;
+    db.applyBillingEvent.mockResolvedValue({ result, twoSubscriptions: false });
+    expect((await POST(message(active))).status).toBe(200);
+    expect(logged()).toEqual([
+      JSON.stringify({ event: "dodo_message", type: active.type, result }),
+    ]);
+    expect(db.alertsToQueue).not.toHaveBeenCalled();
+  },
+);
+
+test("two paid plans are told to us", async () => {
+  answers[sub] = recorded("active").subscription;
+  db.applyBillingEvent.mockResolvedValue({ result: "applied", twoSubscriptions: true });
+  expect((await POST(message(active))).status).toBe(200);
+  expect(lines.error.mock.calls.flat()).toEqual([
+    JSON.stringify({ event: "two_subscriptions", subscriptionId: "sub_test_0001" }),
+  ]);
+});
+
+test("waiting emails go to the queue, and trouble with them changes nothing", async () => {
+  answers[sub] = recorded("active").subscription;
+  db.alertsToQueue.mockResolvedValue(["alert-1", "alert-2"]);
+  expect((await POST(message(active))).status).toBe(200);
+  expect(queueSend.mock.calls).toEqual([
+    [{ type: "alert", alertId: "alert-1" }],
+    [{ type: "alert", alertId: "alert-2" }],
+  ]);
+  queueSend.mockRejectedValue(new Error("over the limit"));
+  expect((await POST(message(active))).status).toBe(200);
+  db.alertsToQueue.mockRejectedValue(new DbError("NO_ANSWER", "alerts_to_queue"));
+  expect((await POST(message(active))).status).toBe(200);
+});
+
+test.each([
+  ["Dodo doesn't answer", () => delete answers[sub]],
+  [
+    "Dodo refuses",
+    () => Object.assign(answers, { [sub]: [500, { code: "X", message: "owner@example.com" }] }),
+  ],
+  [
+    "the database doesn't answer",
+    () => db.applyBillingEvent.mockRejectedValue(new DbError("NO_ANSWER", "apply_billing_event")),
+  ],
+  ["our secret key is missing", () => vi.stubEnv("SUPABASE_SECRET_KEY", undefined)],
+  ["a setting is missing", () => vi.stubEnv("DODO_PRODUCT_GROWTH_MONTHLY", undefined)],
+  ["the message can't be read", () => vi.stubEnv("DODO_WEBHOOK_SECRET", "whsec_%%%")],
+])("%s: 500, so Dodo sends it again", async (_, breakIt) => {
+  answers[sub] = recorded("active").subscription;
+  breakIt();
+  expect((await POST(message(active))).status).toBe(500);
+  expect(queueSend).not.toHaveBeenCalled();
+  expect(logged()).toHaveLength(1);
+});
+
+test("no line in the log has the owner's name, email or a key", async () => {
+  answers[sub] = recorded("active").subscription;
+  await POST(message(active));
+  await POST(message(active, { key: `whsec_${btoa("somebody else's secret")}` }));
+  answers[sub] = [500, { code: "X", message: "owner@example.com" }];
+  await POST(message(active));
+  expect(logged()).toHaveLength(3);
+  expect(logged().join()).not.toMatch(/example\.com|Test Shop|dodo-key|whsec_|sb_secret/);
+});

@@ -3,16 +3,23 @@
 import type { MyPlan } from "@plugreply/shared/schemas/plan";
 import { Button } from "@plugreply/ui/button";
 import { Card } from "@plugreply/ui/card";
-import { usePlan } from "../../../../components/PlanNotice";
+import { type ReactNode, useState } from "react";
+import { BillsButton, Problem } from "../../../../components/PaymentPage";
+import { day, usePlan } from "../../../../components/PlanNotice";
+import { send } from "../../../../lib/send";
+import { SmallerBox, UnpaidBox, UpBox } from "./boxes";
+import { ChangeNote, type Changing, useChange } from "./change";
 import { MessagesLeft } from "./MessagesLeft";
-import { PlanCards } from "./PlanCards";
+import { type Plan, PlanCards, usePlans } from "./PlanCards";
 import { planWords } from "./words";
 
 export default function PlanAndBilling() {
   const { plan, failed, again } = usePlan();
+  const changing = useChange();
   return (
     <>
       <h1 className="font-heading text-h1">Plan and billing</h1>
+      {changing.now && <ChangeNote now={changing.now} />}
       {failed && (
         <Card className="flex flex-col items-start gap-4">
           <p role="alert">We couldn't load your plan. Check your internet and try again.</p>
@@ -26,39 +33,183 @@ export default function PlanAndBilling() {
           </p>
         </Card>
       )}
-      {plan && (
-        <>
-          <Current plan={plan} />
-          {plan.plan_source !== "beta" && <Choices plan={plan} />}
-        </>
+      {plan?.plan_source === "beta" && (
+        <Current plan={plan}>{plan.ends_at && <p>Then you move to the Free plan.</p>}</Current>
       )}
+      {plan && plan.plan_source !== "beta" && <Changeable plan={plan} changing={changing} />}
     </>
   );
 }
 
-/** The plan of today, and what is left of it. */
-function Current({ plan }: { plan: MyPlan }) {
+/** The plan of today, what comes next, and what is left of it. */
+function Current({ plan, children }: { plan: MyPlan; children?: ReactNode }) {
+  const isBeta = plan.plan_source === "beta";
   return (
     <Card className="flex flex-col items-start gap-5">
-      <div>
-        <p className="font-heading text-h2">{planWords(plan)}</p>
-        {plan.plan_source === "beta" && plan.ends_at && <p>Then you move to the Free plan.</p>}
+      <div className="flex flex-col items-start gap-3">
+        <p className="font-heading text-h2">
+          {isBeta ? planWords(plan) : `You're on the ${plan.plan_name} plan`}
+        </p>
+        {children}
       </div>
       <MessagesLeft plan={plan} />
     </Card>
   );
 }
 
-function Choices({ plan }: { plan: MyPlan }) {
+type Props = { plan: MyPlan; changing: Changing };
+
+/** Everybody's plan but one that is free as an offer. */
+function Changeable({ plan, changing }: Props) {
+  const plans = usePlans();
+  // As it was when it opened: the plan is loaded again behind it, and the box must not turn into another one.
+  const [box, setBox] = useState<{ plan: MyPlan; from?: Plan; to?: Plan }>();
+  const close = () => setBox(undefined);
+
+  const { data: all = [] } = plans;
+  const from = all.find(({ id }) => id === plan.plan_id);
+  const free = all.find(({ price_inr_paise }) => price_inr_paise === 0);
+  const next = all.find(({ id }) => id === plan.next_plan_id);
+  const isEnding = plan.ends_because === "cancelled";
+  const canChange = !changing.isWaiting && !plan.is_unpaid && !isEnding;
+  const isPaid = plan.plan_source === "subscription";
+
+  const isUp = (from: Plan, to: Plan) => to.price_inr_paise > from.price_inr_paise;
+  function action(to: Plan) {
+    if (to === next && plan.next_plan_at) return <p>{`Starts on ${day(plan.next_plan_at)}`}</p>;
+    if (!canChange || !from || to === from) return null;
+    return (
+      <Button
+        variant={isUp(from, to) ? "primary" : "secondary"}
+        className="mt-auto w-full"
+        onClick={() => setBox({ plan, from, to })}
+      >{`Choose ${to.name}`}</Button>
+    );
+  }
+
   return (
-    <section aria-labelledby="plans" className="flex flex-col gap-4">
-      <div>
-        <h2 id="plans" className="font-heading text-h2">
-          All plans
-        </h2>
-        <p>You can't buy a plan yet.</p>
-      </div>
-      <PlanCards current={plan.plan_id} />
-    </section>
+    <>
+      <Current plan={plan}>
+        <ComesNext plan={plan} nextName={next?.name} changing={changing} />
+      </Current>
+      <section aria-labelledby="plans" className="flex flex-col gap-4">
+        <div>
+          <h2 id="plans" className="font-heading text-h2">
+            All plans
+          </h2>
+          <p>
+            {plan.is_unpaid
+              ? "To choose another plan, update your payment or cancel the unpaid plan first."
+              : isEnding
+                ? "Your plan is about to end. To change it, choose “Keep my plan” first."
+                : "Prices are with GST. You can cancel at any time."}
+          </p>
+        </div>
+        <PlanCards plans={plans} current={plan.plan_id} action={action} />
+      </section>
+      {(isPaid || plan.is_unpaid) && (
+        <Card className="flex flex-col items-start gap-4">
+          <p>
+            Your bills and how you pay are on the page of Dodo Payments. You pay us through them.
+          </p>
+          <BillsButton variant="secondary">Bills and payment method</BillsButton>
+          {isPaid && canChange && (
+            <Button variant="ghost" onClick={() => setBox({ plan, from })}>
+              Cancel plan
+            </Button>
+          )}
+        </Card>
+      )}
+      {box?.from && box.to && isUp(box.from, box.to) ? (
+        <UpBox plan={box.plan} from={box.from} to={box.to} close={close} />
+      ) : (
+        box && (
+          <SmallerBox
+            plan={box.plan}
+            from={box.from}
+            free={free}
+            to={box.to === free ? undefined : box.to}
+            begin={changing.begin}
+            close={close}
+          />
+        )
+      )}
+    </>
+  );
+}
+
+/** The next payment, or that the plan ends, gets smaller or isn't paid, with the way out. */
+function ComesNext({ plan, nextName, changing }: Props & { nextName?: string }) {
+  const [asking, setAsking] = useState(false);
+  if (plan.is_unpaid) {
+    return (
+      <>
+        <p>
+          {plan.plan_source === "subscription"
+            ? "Update your payment to keep your plan."
+            : "Update your payment to get your plan back."}{" "}
+          Paid already? It can take a few minutes to show here.
+        </p>
+        <div className="flex flex-wrap gap-3">
+          <BillsButton>Update payment</BillsButton>
+          {!changing.isWaiting && (
+            <Button variant="secondary" onClick={() => setAsking(true)}>
+              Cancel it and choose again
+            </Button>
+          )}
+        </div>
+        {asking && <UnpaidBox plan={plan} begin={changing.begin} close={() => setAsking(false)} />}
+      </>
+    );
+  }
+  if (plan.ends_because === "cancelled") {
+    return (
+      <>
+        <div>
+          <p className="font-semibold">
+            {plan.ends_at ? `Your plan ends on ${day(plan.ends_at)}` : "Your plan ends soon"}
+          </p>
+          <p>Then you move to the Free plan. Your bot keeps what it has learned.</p>
+        </div>
+        <Keep changing={changing} />
+      </>
+    );
+  }
+  if (plan.next_plan_at) {
+    return (
+      <>
+        <p className="font-semibold">
+          {`Your plan becomes ${nextName ?? "smaller"} on ${day(plan.next_plan_at)}`}
+        </p>
+        <Keep changing={changing} />
+      </>
+    );
+  }
+  return plan.pays_next_at && <p>{`Next payment on ${day(plan.pays_next_at)}`}</p>;
+}
+
+/** Undoes a planned end or a planned move to a smaller plan. */
+function Keep({ changing }: { changing: Changing }) {
+  const { again } = usePlan();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string>();
+  if (changing.isWaiting) return null;
+
+  async function keep() {
+    setBusy(true);
+    const error = await send("POST", "/api/billing/keep");
+    setBusy(false);
+    setError(error);
+    if (error)
+      again(); // it can have worked all the same, or the plan has ended
+    else changing.begin("kept");
+  }
+  return (
+    <>
+      <Button disabled={busy} onClick={keep}>
+        {busy ? "One moment…" : "Keep my plan"}
+      </Button>
+      <Problem>{error}</Problem>
+    </>
   );
 }

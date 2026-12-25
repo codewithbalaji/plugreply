@@ -213,7 +213,7 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Phase: 1 · Build plan phase 5
 - Features: #9 Billing
 - Shows: A red banner: "Your payment didn’t go through", "Your plan stays until 17 Jan."
-- Main action: See plans; Update payment comes with buying
+- Main action: Update payment. It opens Dodo’s page with the bills and the payment method. On Plan and billing the button stands below, with Cancel it and choose again
 - Data: my_plan (is_unpaid, ends_at).
 - Rules: After 3 days the account moves to Free; we look once each night. The bot keeps what it knows, and old chats stay 30 more days after our email.
 
@@ -362,28 +362,33 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Route: /app/plan
 - Phase: 1 · Build plan phase 5
 - Features: #8 Plans and usage limits, #9 Billing
-- Shows: The plan, messages left with a bar, and a card for each plan with the current one marked. Buying, bills and cancelling come with the second half of phase 5.
-- Main action: None yet: "You can’t buy a plan yet."
-- Data: my_plan, plans.
+- Shows: The plan, the day of the next payment, messages left with a bar, a card for each plan with the current one marked, Bills and payment method, Cancel plan.
+- Main action: Choose Starter, Choose Growth
+- Data: my_plan, plans; `/api/billing/*` for each change.
 - Rules: The cards show only what works today: messages a month and in 24 hours, pages, PDFs, answers, how long chats are kept, languages, "Powered by PlugReply". A business with a free offer reads "You have Growth for free until 1 May" and sees no cards. In the menu this screen belongs to Settings. A paid plan raises limits within 1 minute of payment (webhook). Limits enforced on the server.
+- After a change: The screen shows only what my_plan says. Until Dodo’s message has come, it asks every 5 seconds, says "One moment. We’re saving your change…", and offers no other change. After 2 minutes: "Your change is saved. It takes longer than usual to show here. You don’t need to do it again."
+- Cancelled: "Your plan ends on 14 Jan", with Keep my plan. Moving down: "Your plan becomes Starter on 14 Jan", with Keep my plan. While a cancellation is planned, no other plan can be chosen; the screen says to choose Keep my plan first.
+- Payment failed: Update payment, and Cancel it and choose again, also when the plan has already become Free because of it. No other plan can be chosen until then.
+- Bills and payment method: for a plan that runs or isn’t paid. After it has ended there is no button yet, because my_plan doesn’t say that there was one.
+- Who may buy: while Dodo is in test mode, only named accounts. Others see the buttons too, and read "You can’t buy a plan yet." after Continue to payment.
 
 ### Upgrade: confirm and pay
 - Route: /app/plan (dialog)
 - Phase: 1 · Build plan phase 5
 - Features: #9 Billing
-- Shows: What changes, the price, then hands over to Dodo Payments’ checkout page.
+- Shows: What changes, the price with GST, that it is paid each month until cancelled, then hands over to Dodo Payments’ checkout page. From Starter to Growth: the new month starts today, and what is left of the old one is taken off.
 - Main action: Continue to payment
-- Data: Creates a Dodo checkout session; result comes back by webhook.
-- Rules: Payment happens on Dodo’s page. Back on PlugReply: "You’re on Growth now" toast, or the failed payment banner.
+- Data: Creates a Dodo checkout session, or a payment page for the change; the result comes back by webhook.
+- Rules: Payment happens on Dodo’s page. Back on PlugReply (`/app/plan?paid=1`): "Confirming your payment…", then "You’re on Growth now" at the top, only when my_plan shows it. After 2 minutes: "This is taking longer than usual. Your plan changes by itself as soon as the payment is confirmed. You don’t need to pay again." The address never proves a payment; when Dodo says there that it failed: "The payment didn’t go through. You can try again." Dodo adds the owner’s email to the address, so all but `paid=1` is taken off at once.
 
 ### Cancel or move to a lower plan
 - Route: /app/plan (dialog)
 - Phase: 1 · Build plan phase 5
 - Features: #9 Billing
-- Shows: What the owner keeps and loses, and when.
-- Main action: Keep my plan (cancel is the second button)
-- Data: Dodo subscription cancel.
-- Rules: Plan runs to the end of the paid month. Chats that are older than the new plan keeps stay for 30 more days after our email.
+- Shows: Until which day the plan stays, what changes then, what stays (the bot, what it has learned, enquiries), and that old chats go and can’t be downloaded.
+- Main action: Keep my plan (cancel, or Move to Starter, is the second button)
+- Data: `/api/billing/cancel`, or `/api/billing/change` for Starter; `/api/billing/keep` undoes both.
+- Rules: Plan runs to the end of the paid month. One that isn’t paid ends at once. Chats that are older than the new plan keeps stay for 30 more days after our email.
 
 ### Settings
 - Route: /app/settings
