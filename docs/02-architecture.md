@@ -157,7 +157,7 @@ Ending a plan at night is built. Buying (1 and 2) is planned, not built yet: [ph
 Two steps: hidden at once, deleted at night. **Only the first is built, and only dev has its buttons** (docs/07, `NEXT_PUBLIC_DELETING`).
 
 1. **A bot:** `delete_bot` sets `bots.deleted_at` and deletes what it learned. Its chats, enquiries and learning runs stay for the night: the day’s limits count them, or a new bot would get free AI again.
-2. **An account:** our server closes an open payment page, asks Dodo for everything this customer has, and ends each plan that isn’t over. Only then `delete_account` sets `accounts.deleted_at`. Any trouble before that, or money on its way: nothing is deleted. Each step can be repeated.
+2. **An account:** our server closes an open payment page, asks Dodo for everything this customer has, and ends each plan that isn’t over. Only then `delete_account` sets `accounts.deleted_at`. Any trouble before that, or money on its way: nothing is deleted. Each step can be repeated. A PDF or an answer that still waits isn’t read or learned any more; an owner who keeps the account presses “Try again”.
 3. The chat server keeps a bot’s look for 60 seconds, so the button is gone within a minute, and questions stop at once. A page that is open already keeps its button until it loads again.
 4. **Money that comes after all:** Dodo’s message about it reaches our webhook, `apply_billing_event` says that the account is deleted, and the webhook ends the plan at Dodo. While Dodo refuses, we answer 500, so the message comes again.
 

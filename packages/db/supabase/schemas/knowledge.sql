@@ -718,12 +718,14 @@ begin
 end $$;
 revoke all on function public.fail_faq(uuid, text) from public, anon, authenticated;
 
--- What the owner typed, for the learning worker. is_learned: this text needs no more work.
+-- What the owner typed, for the learning worker. is_learned: this text needs no more work. Nothing for a deleted
+-- account: when its owner keeps it, the screen offers "Try again".
 create or replace function public.get_faq(p_source_id uuid)
 returns table (question text, answer text, is_learned boolean)
 language sql stable security definer set search_path = public as $$
-  select faq_question, faq_answer, status = 'learned' and status_reason is null
-  from public.sources where id = p_source_id and type = 'faq'
+  select s.faq_question, s.faq_answer, s.status = 'learned' and s.status_reason is null
+  from public.sources s join public.accounts a on a.id = s.account_id and a.deleted_at is null
+  where s.id = p_source_id and s.type = 'faq'
 $$;
 revoke all on function public.get_faq(uuid) from public, anon, authenticated;
 
@@ -839,11 +841,13 @@ $$;
 revoke all on function public.release_file(uuid) from public, anon, authenticated;
 
 -- A PDF for the learning worker. No file_key when it is finished. is_waiting: false when it is learned, or already says why it can't be.
+-- Nothing for a deleted account, as in get_faq.
 create or replace function public.get_pdf(p_source_id uuid)
 returns table (file_key text, title text, is_learned boolean, is_waiting boolean)
 language sql stable security definer set search_path = public as $$
-  select file_key, title, status = 'learned', status = 'pending' from public.sources
-  where id = p_source_id and type = 'pdf'
+  select s.file_key, s.title, s.status = 'learned', s.status = 'pending'
+  from public.sources s join public.accounts a on a.id = s.account_id and a.deleted_at is null
+  where s.id = p_source_id and s.type = 'pdf'
 $$;
 revoke all on function public.get_pdf(uuid) from public, anon, authenticated;
 

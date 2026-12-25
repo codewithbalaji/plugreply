@@ -1,7 +1,7 @@
 -- An owner deletes a bot, or the whole account and keeps it after all. Here both are only hidden: the night that deletes
 -- them comes later. Many presses at the same moment are in scripts/at-once.mjs.
 begin;
-select plan(59);
+select plan(63);
 
 -- Runs one statement and gives its first value, or the error.
 create function pg_temp.try(statement text) returns text language plpgsql as $$
@@ -81,7 +81,8 @@ insert into public.leads (account_id, bot_id, conversation_id, email, consent_te
 values (:'a', :'bot_a', :'chat', 'v@example.com', 'I agree');
 insert into public.sources (account_id, bot_id, job_id, type, url)
 values (:'a', :'bot_a', :'job', 'page', 'https://a.example/') returning id as page \gset
-insert into public.sources (account_id, bot_id, type, title, file_key) values (:'a', :'bot_a', 'pdf', 'Prices', 'test/prices.pdf');
+insert into public.sources (account_id, bot_id, type, title, file_key) values (:'a', :'bot_a', 'pdf', 'Prices', 'test/prices.pdf')
+returning id as pdf \gset
 insert into public.sources (account_id, bot_id, type, faq_question, faq_answer, status)
 values (:'a', :'bot_a', 'faq', 'Open on Sunday?', 'No', 'learned') returning id as faq \gset
 insert into public.chunks (account_id, bot_id, source_id, chunk_index, content, token_count, embedding, embedding_model)
@@ -130,6 +131,10 @@ select ok((select s.saved from public.save_answer(:'a', :'bot_a', :'chat', :ques
 select public.mark_bot_seen(:'bot_a');
 select is((select last_seen_at from public.bots where id = :'bot_a'), null, 'its button isn''t seen any more');
 select is((select count(*)::integer from public.get_source(:'page')), 0, 'a late message finds no page');
+select is(concat_ws(' ',
+  pg_temp.try(format('select public.replace_source_chunks(%L, null, %L, %L, %L, %L)', :'page', 'h', 'test', '[]', '{Bots}')),
+  pg_temp.try(format('select public.learn_pdf(%L, null, %L, %L, %L)', :'pdf', 'test', '[]', '{Bots}'))),
+  'REMOVED false', 'nothing is saved of a page or PDF whose check was still going on');
 select is((select count(*)::integer from public.add_sources(:'job', '[{"url": "https://a.example/new", "priority": 1, "blocked": false}]')), 0, 'and a late run no work');
 select is((select count(*)::integer from public.sources where bot_id = :'bot_a'), 0, 'and saves no page');
 
@@ -212,8 +217,16 @@ update public.accounts set deleted_at = ((now() at time zone 'Asia/Kolkata')::da
 select is(pg_temp.try(format('select case when public.keep_account(%L) then %L end', :'b', 'kept')), 'kept', 'on the last day it is not too late');
 update public.accounts set deleted_at = ((now() at time zone 'Asia/Kolkata')::date - 7)::timestamp at time zone 'Asia/Kolkata' - interval '1 microsecond' where id = :'b';
 select is(pg_temp.try(format('select public.keep_account(%L)', :'b')), 'TOO_LATE', 'a moment later it is');
+insert into public.sources (account_id, bot_id, type, title, file_key)
+values (:'a', :'bot_new', 'pdf', 'Prices', 'test/new.pdf') returning id as pdf_new \gset
+insert into public.sources (account_id, bot_id, type, faq_question, faq_answer)
+values (:'a', :'bot_new', 'faq', 'Open on Sunday?', 'No') returning id as faq_new \gset
+prepare waits as select concat_ws(' ', (select count(*) from public.get_pdf(:'pdf_new')), (select count(*) from public.get_faq(:'faq_new')));
+select results_eq('waits', array['1 1'], 'a PDF and an answer wait to be learned');
 select public.delete_account(:'a');
+select results_eq('waits', array['0 0'], 'not for a deleted account');
 select is(public.keep_account(:'a'), false, 'an offer that costs nothing is still there');
+select results_eq('waits', array['1 1'], 'and what waited can be learned after all');
 
 -- Again and again: all businesses share 50 emails a day
 select public.delete_account(:'c'), public.keep_account(:'c') from generate_series(1, 5);
