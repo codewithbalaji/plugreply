@@ -8,7 +8,8 @@ export const shortModel = "@cf/google/gemma-4-26b-a4b-it";
  */
 export async function askShort(
   ai: AnswerAi,
-  request: Required<Pick<AnswerRequest, "messages" | "maxTokens" | "until">>,
+  request: Required<Pick<AnswerRequest, "messages" | "maxTokens" | "until">> &
+    Pick<AnswerRequest, "inBatches">,
 ): Promise<{ text: string; usage: AiAnswer["usage"] }> {
   const answer = await ai.generateAnswer({ ...request, model: shortModel });
   let text = "";
