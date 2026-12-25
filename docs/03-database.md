@@ -28,8 +28,9 @@ PlugReply keeps all its data in one Supabase Postgres database with pgvector, an
 | `leads` | A visitor’s name and phone or email, one per chat | `save_lead()` | Read, delete |
 | `handovers` | A visitor asking for the business | Chat API | Read |
 | `usage` | Messages used by one account in one month | `use_message()` | Read |
-| `subscriptions` | The account’s Dodo subscription | Billing webhook | Read |
-| `webhook_events` | A webhook already handled | Billing webhook | Nothing |
+| `subscriptions` | One Dodo subscription, as it was when we last looked. An account can have several | `apply_billing_event()` | Nothing: `my_plan` says what the owner needs |
+| `billing_accounts` | An account that wanted to pay: its Dodo customer number, which subscription gives its plan, and the payment page opened last | Server routes, `apply_billing_event()` | Nothing |
+| `webhook_events` | A message from Dodo that we had: id, kind, times and what we did, never its text | `apply_billing_event()` | Nothing |
 | `alerts` | An email waiting to be sent, or sent | Database functions, in the same step as what it tells about | Nothing |
 | `product_events` | A product milestone for your own metrics, without any text, email or phone | Database functions | Nothing |
 | `settings` | A global switch for the operator | You, by SQL | Nothing |
@@ -392,28 +393,43 @@ create table public.usage (
 );
 
 create table public.subscriptions (
-  account_id uuid primary key references public.accounts(id) on delete cascade,
-  provider text not null default 'dodo',
-  provider_customer_id text,
-  provider_subscription_id text unique,
-  plan_id text references public.plans(id),
+  id text primary key, -- Dodo's number
+  account_id uuid not null references public.accounts (id) on delete cascade,
+  plan_id text not null references public.plans (id), -- of its product
   status text not null check (status in
-    ('pending','active','past_due','on_hold','cancelled','expired','failed')),
-  current_period_start timestamptz,
-  current_period_end timestamptz,
-  cancel_at_period_end boolean not null default false,
-  grace_until timestamptz,                     -- payment failed: plan stays until this time (3 days)
-  updated_at timestamptz not null default now()
+    ('pending', 'active', 'past_due', 'on_hold', 'paused', 'cancelled', 'failed', 'expired')),
+  is_paid boolean not null, -- one of its payments came, ever. Until then it gives no plan, whatever its status
+  cancel_at_end boolean not null,
+  -- The next payment date. No proof of a payment: Dodo moves it a month on before the money for that month is there.
+  -- Null while it is pending: then Dodo gives the moment it was made
+  paid_until timestamptz check (paid_until is not null or status = 'pending'),
+  next_plan_id text references public.plans (id), -- a planned move to a smaller plan
+  next_plan_at timestamptz,
+  -- A later payment failed and is still open: the plan stays until then. Set once for each failed payment
+  unpaid_until timestamptz,
+  -- It gives no plan from then on. infinity: it goes on. -infinity: it is over, or was never paid
+  ends_at timestamptz not null,
+  created_at timestamptz not null,
+  looked_at timestamptz not null -- an older look at Dodo changes nothing any more
+);
+
+create table public.billing_accounts (
+  account_id uuid primary key references public.accounts (id) on delete cascade,
+  customer_id text not null unique, -- Dodo's number. It says which account a message is about
+  -- The one that gives the account its plan, as long as plan_source is 'subscription'. After that the last one that did
+  subscription_id text references public.subscriptions (id) on delete set null,
+  checkout_plan_id text references public.plans (id), -- the payment page that was opened last, see billing_of
+  checkout_url text,
+  checkout_at timestamptz
 );
 
 create table public.webhook_events (
-  provider text not null,
-  event_id text not null,                      -- Dodo’s webhook-id header
-  type text not null,
+  id text primary key, -- Dodo's webhook-id, the same each time it is sent again
+  type text not null, -- subscription.renewed, ...
   received_at timestamptz not null default now(),
-  processed_at timestamptz,
-  error text,
-  primary key (provider, event_id)
+  looked_at timestamptz, -- when we asked Dodo for the subscription
+  result text not null check (result in
+    ('applied', 'older', 'ignored', 'unknown_customer', 'unknown_product', 'not_at_dodo'))
 );
 
 create table public.alerts (
@@ -452,12 +468,12 @@ The unique `dedupe_key` is what makes “no alert is sent twice” true: inserti
 `alerts` and `product_events` are built with only what the phases so far need. Later phases add their part when they need it:
 
 - **`alerts.kind`:** later also `lead`, `handover`, `daily_summary`, `payment_method`, `account_deleted`, `operator`. Their keys: `lead:<id>`, `daily:<account>:<date>`. An operator alert has no account.
-- **Emails about the account, not a bot** (phase 5): `usage_80`, `usage_100`, `payment_failed`, `plan_smaller`. They have no `bot_id`, and go out also while a bot learns or is paused. The key of the two about messages names the month's first day **and** the moment the account got its plan: a new plan can start a new month on the same day. `payment_failed` can wait in the table, but nothing writes it before plans can be bought.
+- **Emails about the account, not a bot** (phase 5): `usage_80`, `usage_100`, `payment_failed`, `plan_smaller`. They have no `bot_id`, and go out also while a bot learns or is paused. The key of the two about messages names the month’s first day **and** the moment the account got its plan: a new plan can start a new month on the same day. The key of `payment_failed` names the subscription and the last day of that failed payment, so each failed payment has one.
 - **`product_events.name`:** the rest of the list in PlugReply product spec, “What we measure”. An event that may happen many times, like `lead_captured`, doesn’t fit the unique rule: limit the rule to the six names of now.
 
 ### Changing the plan
 
-`move_plan` is the only function that writes `plan_id`. `grant_beta` (you, by hand) and `end_expired_plans` (each night, and only to Free) call it. The same plan again only gets its new source and end. Another plan does all of this in one step:
+`move_plan` is the only function that writes `plan_id`. `grant_beta` (you, by hand), `end_expired_plans` (each night, and only to Free) and `settle_plan` (what is paid at Dodo) call it. The same plan again only gets its new source and end. Another plan does all of this in one step:
 
 - **A new month of messages at 0.** `period_anchor` is now. The month is saved as a day, and a plan often ends on the day its month began, so what was used that day is set back to 0 too.
 - **Emails that wait** about the old plan's messages or chats are dropped.
@@ -471,6 +487,31 @@ The unique `dedupe_key` is what makes “no alert is sent twice” true: inserti
 
 An email that is on its way while the plan changes again doesn't start the 30 days: they belong to the new email. Empty chats go after 2 days all the time.
 
+### What is paid at Dodo
+
+`apply_billing_event` saves how a subscription is now, and `settle_plan` works the plan out from all subscriptions of the account. The account’s row is locked first, and everything is one transaction: if a step fails, nothing is kept, and Dodo sends the message again.
+
+`subscriptions.ends_at` says until when a subscription may give a plan:
+
+| Dodo says | `ends_at` |
+| --- | --- |
+| Any state, but no payment of it ever came (`is_paid` is false) | `-infinity`: no plan, no 3 days and no email. Dodo can say `active` before the money is there. Once paid it stays paid |
+| `active` | `infinity`. With a planned end: the paid day |
+| `past_due`, `on_hold` | `unpaid_until`: Dodo’s day (`past_due_ends_at`), or 3 days after we first saw it. It is set once for each failed payment, and only `active` clears it |
+| `cancelled` with a planned end | The paid day, but not later than the end we knew, or than `unpaid_until` when a payment is still open. A safety net: when Dodo carries out a planned end, it says `cancelled` without one (seen in test mode, 25 Dec 2026) |
+| `cancelled`, `expired`, `failed` | `-infinity`: over |
+| `pending`, `paused` | `infinity`, or `unpaid_until` when a payment is still open. They never start a plan. For `pending`, `paid_until` stays empty: Dodo gives the moment it was made, not a paid day |
+
+`paid_until` is the next payment date, and no proof of a payment: Dodo moves it a month on within seconds, and says `active` while the money is still on its way. So the days after a failed payment never count from it.
+
+Then, in this order:
+
+1. **The newest active one that was ever paid counts**, by Dodo’s `created_at`. It also takes the place of Free or a beta. Two active ones: the answer says `two_subscriptions`.
+2. **The one that gives the plan today goes on until its `ends_at`**, with the plan the account has: a failed payment never moves up or down. Only a newer active one takes its place before that. An older active one waits until it is over.
+3. **Else, when the plan came from a subscription, it is Free.** A beta or Free stays as it is. So the end of an old subscription changes nothing, and a plan that has ended comes back only with `active`.
+
+A month that is paid on time, or late but before the plan ended, keeps `period_anchor`: the count of messages began by itself on its day, and doesn’t begin again. When the plan had ended, paying brings it back with a new month.
+
 ## Row-level security policies
 
 In the same schema file as each table, right after it: turn RLS on, `revoke all` from `anon` and `authenticated`, then grant only what this table lists. Everything else stays closed.
@@ -480,10 +521,10 @@ In the same schema file as each table, right after it: turn RLS on, `revoke all`
 | `plans` | Everyone, `is_active` rows (also `anon`, for the pricing page) | No | No | No |
 | `accounts` | `owner_user_id = auth.uid()` | No (trigger) | Columns `name`, `alert_settings` | No (server route) |
 | `bots` | Own account | Own account, limit trigger | Columns `name`, `store_name`, `allowed_domains`, `look`, `rules`, `languages` | No (server route) |
-| `sources`, `jobs`, `messages`, `handovers`, `usage`, `subscriptions` | Own account | No | No | No (sources: server route) |
+| `sources`, `jobs`, `messages`, `handovers`, `usage` | Own account | No | No | No (sources: server route) |
 | `conversations` | Own account | No | No | Own account, when `last_message_at` is more than 24 hours ago. The day’s limit counts the AI answers of the last 24 hours, and each of them moves `last_message_at`, also one that is only being written. So deleting never takes one off that count |
 | `leads` | Own account | No | No | Own account |
-| `chunks`, `webhook_events`, `alerts`, `product_events`, `settings` | No | No | No | No |
+| `chunks`, `subscriptions`, `billing_accounts`, `webhook_events`, `alerts`, `product_events`, `settings` | No | No | No | No |
 
 ```sql
 alter table public.bots enable row level security;
@@ -555,7 +596,7 @@ All functions below are `security definer` with a fixed `search_path` (not `chat
 | `enqueue_alert(p_account_id, p_bot_id, p_kind)`, `add_event(p_account_id, p_bot_id, p_name)` | Only inside other functions | One row in `alerts` or `product_events`; nothing when it is there already |
 | `write_usage_alerts(p_account_id)` | Only inside `save_answer` | At 80% or more of the month’s messages the email `usage_80`, at 100% `usage_100`, each once a month. Below 80% it only reads the count. At 100% a waiting `usage_80` is dropped, because the other email says it all |
 | `usage_alert_key(p_account_id, p_kind)` | Only inside the two around it | The `dedupe_key` of this month’s email about messages |
-| `drop_alerts(p_account_id, p_kinds)` | Only inside `write_usage_alerts`, `move_plan` and `claim_alert` | Waiting emails that aren’t true any more: `failed`, with `not_needed`. One that is being sent right now may still end as sent |
+| `drop_alerts(p_account_id, p_kinds)` | Only inside `write_usage_alerts`, `move_plan`, `settle_plan` and `claim_alert` | Waiting emails that aren’t true any more: `failed`, with `not_needed`. One that is being sent right now may still end as sent |
 | `alerts_to_queue()` | Learning worker, and inside `mark_bot_seen` | At most 10 emails that the caller puts in the queue. Each is given out once in 10 minutes |
 | `waiting_alerts(p_alert_id)` | Only inside `alerts_to_queue` and `claim_alert` | The oldest 10 emails that may go now and aren’t in the queue, or only this one. About a bot: not when it isn’t `ready` (paused, or nothing learned), or when a “live” bot got another website address and wasn’t seen there yet. About messages: only while the count still says so, in the same month and plan. About a payment: only before the plan ends. Never when the account is deleted, after its week (`fresh_until`), or when 50 went in 24 hours for all accounts. This is the only place with that number |
 | `renew_alerts()` | Trigger on `bots` | Starts the week of the bot’s waiting emails again when it becomes `ready` or its button is first seen |
@@ -565,11 +606,17 @@ All functions below are `security definer` with a fixed `search_path` (not `chat
 | `chat_words(p_text)` | Only inside `list_chats`, and the index `messages_words` | The words of a message for the search |
 | `save_lead(p_account_id, p_bot_id, p_conversation_id, p_name, p_phone, p_email, p_consent_text)` | Chat API | One enquiry per chat, with the sentence the visitor agreed to and the time. Sent again, the new one takes the place of the old. Moves the chat’s `last_message_at`. `NOT_FOUND` when the ids don’t belong together, for a try-out, and when the chat or account was deleted. `BOT_NOT_FOUND` when the bot is paused. `TOO_SOON` after 5 times in one chat, or 100 new ones for the bot in 24 hours. `limits.ts` has the same two numbers, and a test compares them |
 | `purge_expired_history(p_limit)` | Nightly clean-up | Deletes up to 200 chats, messages included, and gives their number. A chat goes when it was started and last used before the plan’s `history_days`, or after 2 days when it has no question and no enquiry. Skips a chat that is in use at that moment. An account without a readable plan loses nothing. Until `chats_kept_until` only the empty ones go |
-| `move_plan(p_account_id, p_plan_id, p_source, p_expires_at)` | Only inside `grant_beta` and `end_expired_plans` | Changes the plan, see “Changing the plan”. `NOT_FOUND` for an unknown account |
+| `move_plan(p_account_id, p_plan_id, p_source, p_expires_at)` | Only inside `grant_beta`, `end_expired_plans` and `settle_plan` | Changes the plan, see “Changing the plan”. `NOT_FOUND` for an unknown account |
 | `loses_chats(p_account_id, p_at)` | Only inside `move_plan`, `claim_alert` and `my_plan` | Whether the account has chats, visible to the owner, that its plan would have deleted by then |
 | `grant_beta(p_account, p_plan, p_until)` | You, by SQL | See “Operator tools” |
-| `end_expired_plans()` | Nightly, before the clean-up | Accounts whose `plan_expires_at` is over go to Free. Returns `ended`, how many, and `overdue`, always 0 until plans can be bought. Twice at once is safe |
-| `my_plan()` | **The owner’s browser** | One row: plan, messages used and left, the day of the new ones, the day old chats go (only when there are such chats and the email is out), and the end of a beta. The account comes from `auth.uid()`. `packages/shared/src/schemas/plan.ts` says what each column means |
+| `end_expired_plans()` | Nightly, before the clean-up | Accounts whose `plan_expires_at` is over go to Free, or to another subscription that is active. Returns `ended`, how many, and `overdue`: plans that go on, but whose payment date is 7 days past without news from Dodo. Those are only counted. Twice at once is safe |
+| `my_plan()` | **The owner’s browser** | One row: plan, messages used and left, the day of the new ones, the day old chats go (only when there are such chats and the email is out), when the plan ends and why, whether a payment is open, the next payment, a planned smaller plan, and whether there are bills at Dodo (`has_bills`, also after the plan has ended). The account comes from `auth.uid()`. `packages/shared/src/schemas/plan.ts` says what each column means |
+| `apply_billing_event(p_event_id, p_type, p_looked_at, p_past_due_ends_at, p_subscription, p_problem)` | The door for Dodo’s messages | One message, see “What is paid at Dodo”. `p_subscription` is what Dodo said when we asked, at `p_looked_at`; null for a message about something else. Returns `result`: `applied`, `repeated` (we had this message), `older` (a newer look was faster), `ignored`, `unknown_customer`, `unknown_product`, `not_at_dodo` (as `p_problem`: Dodo doesn’t know the subscription that its message names). The last three change no plan, and the same message may be sent again after it is put right. A subscription that we know can fail and end also when its product has left our settings. Also returns `two_subscriptions` |
+| `settle_plan(p_account_id)` | Only inside `apply_billing_event` and `end_expired_plans` | Gives the account the plan its subscriptions say. Writes the email `payment_failed`, or drops it when nothing is open |
+| `current_subscription(p_account_id)` | Only inside `billing_of` and `my_plan` | The subscription that gives the plan, or else the newest with an open payment, also after the plan ended because of it. Else the newest that was never paid and isn’t over. Null when there is none: the owner can buy |
+| `billing_of(p_account_id)` | Server routes for paying | The customer number, that subscription, and the payment page with its time, for the 20 minutes it can be paid at Dodo, unless a subscription was made after it was opened. A subscription with `is_paid` false gives no plan, but its money can still come: the door must end it at Dodo before it opens a new payment page |
+| `save_customer(p_account_id, p_customer_id)` | Server route | Saves Dodo’s customer number. The first one stays and is returned |
+| `save_checkout(p_account_id, p_plan_id, p_url, p_replaces)` | Server route | Keeps the payment page opened last, and returns the one to use: a page for the same plan that is under 15 minutes old wins over the new one, but not `p_replaces`, the page that the door found used up or closed. `NOT_FOUND` before the customer is saved |
 | `list_expired_files(p_limit)`, `forget_expired_files(p_file_keys)` | Nightly clean-up | Up to 100 keys in `removed_files` older than 3 hours, of all accounts, and taking them off when the files are really gone |
 | `purge_deleted_accounts()` | Daily cleanup | Deletes the sign-in user of accounts with `deleted_at` older than 7 days (assumption; must be within 30). Everything else goes with it. Deleting only the `accounts` row would leave the owner’s email behind |
 
@@ -581,7 +628,7 @@ The rule that server code touches data only through functions means each phase a
 | 3 | `start_conversation`, `begin_message`, `save_answer`, `answer_sources`, and with the emails `enqueue_alert`, `add_event`, `alerts_to_queue`, `waiting_alerts`, `claim_alert`, `finish_alert`, `renew_alerts` |
 | 4 | `list_chats`, `chat_words`, `save_lead`, `purge_expired_history`, `list_expired_files`, `forget_expired_files` |
 | Before the first real shop | `request_account_deletion`, `purge_deleted_accounts`, `delete_bot` (returns the file keys to remove; deleting a bot deletes its runs, so it must not give the account 10 new ones), with their screens |
-| 5 | `move_plan`, `loses_chats`, `grant_beta`, `end_expired_plans`, `my_plan`, `next_period_start`, `write_usage_alerts`, `usage_alert_key`, `drop_alerts`. Then with buying: `apply_billing_event` (one transaction per webhook) |
+| 5 | `move_plan`, `loses_chats`, `grant_beta`, `end_expired_plans`, `my_plan`, `next_period_start`, `write_usage_alerts`, `usage_alert_key`, `drop_alerts`. With buying: `apply_billing_event` (one transaction per message), `settle_plan`, `current_subscription`, `billing_of`, `save_customer`, `save_checkout` |
 | 6 | `db_ping` for the deep health check |
 | 7 | `save_handover` |
 
@@ -774,7 +821,7 @@ Each migration is written in the phase that first needs it:
 | | | Handovers in phase 7. `settings` when it is needed: Cloudflare’s own switch is enough for now | 7 |
 | 8 | `cleanup` | `purge_deleted_accounts` and the other purge functions | With deleting an account |
 | 9 | `plans` | `move_plan` and the functions around it, `chats_kept_until`, the emails about messages and plans | 5 |
-| 10 | `billing` | Subscriptions, webhook events | 5 |
+| 10 | `billing` | Subscriptions, billing accounts, webhook events, and the functions around them | 5 |
 | 11 | `operator` | `settings` | 6 |
 
 After each migration, run `supabase gen types typescript --local > packages/db/src/database.types.ts` and commit the result. The RLS tests in the Testing doc run against these migrations in CI.

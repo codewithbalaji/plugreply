@@ -19,7 +19,7 @@ PlugReply is a chatbot that businesses of every kind in India, from shops and cl
 | 01 | PlugReply product spec | Screens, routes, flows, fields, defaults, emails, out of scope | [01-product.md](01-product.md) |
 | – | PlugReply screens prototype | How each screen looks (clickable) | [prototype](../design/prototype/index.html) |
 | – | PlugReply design system, light and dark | Colours, fonts, components | [design system](../design/system/README.md) and [light-and-dark.html](../design/light-and-dark.html) |
-| – | PlugReply screens as text | Route, data, rules and main action of all 58 screens | [screens.md](screens.md) |
+| – | PlugReply screens as text | Route, data, rules and main action of all 60 screens | [screens.md](screens.md) |
 | 02 | PlugReply architecture | Parts, hosts, request flows, free-tier budget | [02-architecture.md](02-architecture.md) |
 | 03 | PlugReply database design | Every table, RLS, functions, retention, migrations | [03-database.md](03-database.md) |
 | 04 | PlugReply API spec | Every endpoint, shapes, errors, limits | [04-api.md](04-api.md) |
@@ -94,8 +94,7 @@ They are in [decisions/](decisions/README.md), one file per topic.
 
 | Question | Blocks | Who |
 | --- | --- | --- |
-| Final prices, yearly prices, GST shown on prices | Phase 5 | Balaji |
-| Message, page, PDF and FAQ limits per plan | Phase 5 | Balaji |
+| Final prices and limits. Those of now are decided for the beta; yearly prices don’t exist yet | Phase 8 | Balaji |
 | When to buy `plugreply.com` (costs money). Until then `plugreply.bkads.in` is used, for emails too. Move before real businesses add the chat button, because their website holds our chat address | Phase 6 | Balaji |
 | Should a visitor’s left message reach Free owners by email? Planning feature 13 says yes, the product spec says no | Phase 7 | Balaji |
 | Answer model: Gemma 4 won the short round and stays on dev. Final after the full round, when people have read the Hindi and Tamil answers | Before the first real shop | Balaji, after the full round |
@@ -107,7 +106,7 @@ They are in [decisions/](decisions/README.md), one file per topic.
 ## Assumptions in these docs
 
 - The domain `plugreply.com` with a `chat.` subdomain; `plugreply.bkads.in` until bought.
-- Dodo’s subscription status values (the event names were checked on 22 Dec 2026).
+- How Dodo behaves over time: when a cancelled plan reaches its end, and how long a monthly UPI payment stays open. Its eight states are from its docs (25 Dec 2026); test payments must show the rest.
 - The not-found similarity threshold of 0.5: kept after the first search score (22 Dec 2026), to check again on real websites.
 - Rate limit numbers, FAQ limits, 3-day payment grace, manual relearn once an hour.
 - The Workers rate limiting binding is usable on the free plan; if not, a Postgres counter.

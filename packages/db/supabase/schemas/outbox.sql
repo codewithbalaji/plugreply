@@ -171,15 +171,16 @@ returns table (kind text, attempts integer, email text, store_name text, website
                ends_at timestamptz, chats_go_on date)
 language plpgsql security definer set search_path = public as $$
 #variable_conflict use_column
-declare v_account uuid;
+declare v_account uuid; v_kind text;
 begin
-  select a.account_id into v_account from public.alerts a where a.id = p_alert_id and a.kind = 'plan_smaller';
+  -- An email about the account: a change of its plan can drop it, so take turns with that.
+  select a.account_id, a.kind into v_account, v_kind from public.alerts a where a.id = p_alert_id and a.bot_id is null;
   if v_account is not null then
     perform from public.accounts where id = v_account for no key update; -- before anything else, as everywhere
   end if;
   -- One at a time, so that two can't both be the 50th of the day.
   perform pg_advisory_xact_lock(hashtext('claim_alert'));
-  if v_account is not null and exists (select from public.waiting_alerts(p_alert_id))
+  if v_kind = 'plan_smaller' and exists (select from public.waiting_alerts(p_alert_id))
     and not public.loses_chats(v_account, now() + interval '30 days') then
     perform public.drop_alerts(v_account, array['plan_smaller']);
     update public.accounts set chats_kept_until = null where id = v_account and chats_kept_until = 'infinity';

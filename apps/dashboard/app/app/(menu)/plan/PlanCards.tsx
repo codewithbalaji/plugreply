@@ -19,6 +19,14 @@ async function read() {
 }
 export type Plan = Awaited<ReturnType<typeof read>>[number];
 
+/** All plans, the cheapest first. */
+export const usePlans = () => useUntil("", read, () => true);
+
+/** ₹2,499 */
+export const price = (plan: Plan) => `₹${amount(plan.price_inr_paise / 100)}`;
+export const chatsAreKept = ({ history_days: days }: Plan) =>
+  days === 365 ? "1 year" : `${days} days`;
+
 /** Only what works today (docs/decisions/product.md, 25 Dec 2026). */
 const rows = (plan: Plan): [name: string, value: string][] => [
   ["Messages a month", amount(plan.messages_per_month)],
@@ -26,7 +34,7 @@ const rows = (plan: Plan): [name: string, value: string][] => [
   ["Pages", amount(plan.max_pages)],
   ["PDFs", amount(plan.max_pdfs)],
   ["Answers", amount(plan.max_faqs)],
-  ["Chats are kept", plan.history_days === 365 ? "1 year" : `${plan.history_days} days`],
+  ["Chats are kept", chatsAreKept(plan)],
   [
     "The bot answers in",
     plan.languages.some((language) => language !== "en") ? "The visitor's language" : "English",
@@ -34,9 +42,36 @@ const rows = (plan: Plan): [name: string, value: string][] => [
   ["“Powered by PlugReply”", plan.show_powered_by ? "Shown" : "Not shown"],
 ];
 
+/** What is different in another plan. */
+export function Differences({ from, to }: { from: Plan; to: Plan }) {
+  const before = new Map(rows(from));
+  return (
+    <dl className="flex flex-col">
+      {rows(to)
+        .filter(([name, value]) => before.get(name) !== value)
+        .map(([name, value]) => (
+          <div
+            key={name}
+            className="flex items-baseline justify-between gap-4 border-t border-border py-2"
+          >
+            <dt className="text-small text-ink-muted">{name}</dt>
+            <dd className="text-right">
+              <span className="font-semibold">{value}</span>{" "}
+              <span className="text-small text-ink-muted">(now {before.get(name)})</span>
+            </dd>
+          </div>
+        ))}
+    </dl>
+  );
+}
+
 /** All plans side by side, on a phone one below the other. `action` is what stands at the bottom of each card. */
-export function PlanCards(props: { current: string; action?: (plan: Plan) => ReactNode }) {
-  const { data, failed, again } = useUntil("", read, () => true);
+export function PlanCards(props: {
+  plans: ReturnType<typeof usePlans>;
+  current: string;
+  action?: (plan: Plan) => ReactNode;
+}) {
+  const { data, failed, again } = props.plans;
   if (failed) {
     return (
       <Card className="flex flex-col items-start gap-4">
@@ -62,8 +97,7 @@ export function PlanCards(props: { current: string; action?: (plan: Plan) => Rea
               {plan.id === props.current && <Badge tone="success">Your plan</Badge>}
             </div>
             <p>
-              <span className="font-heading text-h2">₹{amount(plan.price_inr_paise / 100)}</span> a
-              month
+              <span className="font-heading text-h2">{price(plan)}</span> a month
             </p>
             <dl className="flex flex-col">
               {rows(plan).map(([name, value]) => (

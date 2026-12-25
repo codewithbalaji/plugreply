@@ -200,6 +200,54 @@ await withAccount(async (account) => {
   check("with one email about old chats", { [smaller]: 1 }, { "free 1": 1 });
 });
 
+await withAccount(async (account) => {
+  const customers = await atOnce(
+    (n) => `select public.save_customer('${account}', '${account} ${n}')`,
+  );
+  check("many phones make a customer, and all get one", Object.values(customers), [visitors]);
+  const pages = await atOnce(
+    (n) => `select public.save_checkout('${account}', 'starter', 'https://pay.example/${n}', null)`,
+  );
+  check("many presses open one payment page", Object.values(pages), [visitors]);
+  const [closed] = Object.keys(pages);
+  const again = await atOnce(
+    (n) =>
+      `select public.save_checkout('${account}', 'starter', 'https://pay.example/new${n}', '${closed}')`,
+  );
+  check("and one more when that one is closed", Object.values(again), [visitors]);
+  const message = `msg_${account}`;
+  const looked = new Date().toISOString();
+  const dodo = (id, status) =>
+    `select result from public.apply_billing_event('${id}', 'subscription.updated', '${looked}', null,
+       (select jsonb_build_object('id', 'sub_${account}', 'customer_id', customer_id, 'plan_id', 'starter', 'status', '${status}',
+          'is_paid', true, 'cancel_at_end', false, 'paid_until', now() + interval '1 month', 'created_at', now())
+        from public.billing_accounts where account_id = '${account}'), null)`;
+  const told = await atOnce(() => dodo(message, "active"));
+  check("one message from Dodo sent many times", told, { applied: 1, repeated: visitors - 1 });
+  const plan = await sql(
+    `select plan_id || ' ' || plan_source from public.accounts where id = '${account}'`,
+  );
+  check("gives the plan", { [plan]: 1 }, { "starter subscription": 1 });
+
+  await sql(dodo(`${message}_failed`, "past_due"));
+  const alert = await sql(
+    `select id from public.alerts where account_id = '${account}' and kind = 'payment_failed'`,
+  );
+  // A deadlock would be an error that stops this script.
+  const both = await atOnce((n) =>
+    n % 2
+      ? dodo(`${message}_${n}`, "active")
+      : `select count(email) from public.claim_alert('${alert}')`,
+  );
+  const sent = (both[0] ?? 0) + (both[1] ?? 0);
+  check(
+    "it is paid while many workers take the email about it",
+    { paid: both.applied, sent, twice: (both[1] ?? 0) > 1 },
+    { paid: visitors / 2, sent: visitors / 2, twice: false },
+  );
+  await sql(`delete from public.webhook_events where id like '${message}%'`);
+});
+
 /**
  * 25 chats of yesterday, each with a question that got no answer. In the same moment the owner deletes each one, and
  * its visitor does something in it. Either the owner is first, and the visitor hears that the chat is gone. Or the

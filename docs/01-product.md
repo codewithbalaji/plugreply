@@ -76,7 +76,7 @@ Every owner screen sits under `/app`. Names match the features list and the prot
 | Your bot: Add to website | `/app/bot/install` | Add to website (#3) | The line, steps for each kind of website, website addresses |
 | Your bot: Try your bot | `/app/bot/try` | Teach (#2), Bot rules (#5) | A chat with their own bot, before or after it is on the website |
 | Reports | `/app/insights` | Insights (#12) | Top questions, couldn’t-answer list, trends |
-| Plan and billing | `/app/plan` | Plans (#8), Billing (#9) | The plan, messages left, the three plans; later also buying, bills and cancelling |
+| Plan and billing | `/app/plan` | Plans (#8), Billing (#9) | The plan, messages left, the three plans, buying, changing, bills and cancelling |
 | Settings | `/app/settings` | Alerts (#14), Security (#10) | Name, email, alerts, light or dark, delete account |
 | Operator view | `/app/ops` | None (you only) | Health numbers, errors, failed jobs |
 
@@ -105,7 +105,13 @@ From One chat or Reports, a bot answer marked “Couldn’t answer” or a visit
 
 ### Upgrade
 
-Each “Your plan is full” has a link “See plans” to Plan and billing, which shows the three plans with the current one marked. The cards show only what works today. **Until plans can be bought** there is no button on them, and the screen says “You can’t buy a plan yet.” A business with a free offer reads “You have Growth for free until 1 May”, and sees no plans to choose. Later: choosing a plan goes to Dodo’s checkout; coming back shows “Confirming your payment…” until the webhook lands (PlugReply API spec, Billing).
+Each “Your plan is full” has a link “See plans” to Plan and billing, which shows the three plans with the current one marked. The cards show only what works today. A business with a free offer reads “You have Growth for free until 1 May”, and sees no plans to choose.
+
+“Choose Starter” opens a box with what changes and the price. “Continue to payment” goes to Dodo’s page. Coming back shows “Confirming your payment…” until the plan has changed, then “You’re on Starter now” (PlugReply API spec, Billing). Moving up counts at once: a new month starts, and what is left of the old one is taken off. While Dodo is in test mode only named accounts can buy; others read “You can’t buy a plan yet.” after “Continue to payment”.
+
+### Move down or cancel
+
+A box says until which day the plan stays, what changes then, what stays, and that old chats go. The big button is “Keep my plan”. Afterwards the screen says “Your plan ends on 14 Jan”, or “Your plan becomes Starter on 14 Jan”, and “Keep my plan” undoes it until that day. Before choosing another plan, a cancellation must be undone.
 
 ### Message limit reached
 
@@ -119,7 +125,7 @@ In the last 7 days an amber banner says “Your free Growth plan ends on 1 May�
 
 ### Payment fails
 
-The plan stays for 3 days, with a banner “Your payment didn’t go through. Your plan stays until 17 Jan.” Then the account moves to Free. We look once each night, so it can be up to a day more.
+The plan stays for 3 days, with a banner “Your payment didn’t go through. Your plan stays until 17 Jan.” Then the account moves to Free. We look once each night, so it can be up to a day more. “Update payment” opens Dodo’s page; when the owner pays later, the plan comes back by itself. “Cancel it and choose again” ends the unpaid plan at once.
 
 ### The plan gets smaller
 

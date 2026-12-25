@@ -35,5 +35,10 @@ export default defineConfig({
       url: "http://127.0.0.1:8799/robots.txt",
       reuseExistingServer: !process.env.CI,
     },
+    {
+      command: "node dodo.mjs", // the stand-in for Dodo, where owners pay
+      url: "http://127.0.0.1:8798/",
+      reuseExistingServer: !process.env.CI,
+    },
   ],
 });

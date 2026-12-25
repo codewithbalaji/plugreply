@@ -128,9 +128,12 @@ The crawler fetches addresses an owner typed, so it must not become a way to rea
 ## Payments
 
 - Dodo is the merchant of record: card and UPI details never touch PlugReply.
-- The webhook route verifies the signature on the raw body, rejects old timestamps, and stores every event id so a replayed event does nothing.
-- The plan changes only from webhooks (or the operator’s beta grant), never from the checkout return page or anything the browser sends.
-- The amount and plan in a webhook are checked against the `plans` table and Dodo product ids from the environment; a mismatch is logged and ignored.
+- The webhook route verifies the signature on the raw body with `standardwebhooks`, before anything is asked or saved, and refuses a message older than 5 minutes. Every message’s id is saved together with what it changed, so the same message twice does nothing. A signed message is still only a hint: the state comes from Dodo itself, when we ask.
+- The plan changes only from webhooks (or the operator’s beta grant; the night can only end one), never from the checkout return page or anything the browser sends.
+- Which plan it is comes from the product’s number, compared with our own settings, and which account from Dodo’s customer number, compared with our own table. One we don’t know is logged and changes nothing. The amount isn’t compared, because tax and what is left of the old month change it.
+- Dodo gets the owner’s email from the sign-in, and the name when the sign-in gave us one (Google does), for the bill. Nothing else. Of its messages we keep the id, the kind and the time, never the text: it holds the name and the email. The address of the page with the bills opens it for everybody, so it is made new for each press and never saved or logged.
+- While Dodo is in test mode, only the accounts in the secret `BILLING_ACCOUNTS` may buy.
+- `DODO_API_ORIGIN` sends our calls to the stand-in for Dodo, which gives plans away. The dashboard accepts it only with `APP_ENV` `local` or `ci`. Anywhere else payments switch off.
 - Beta plans: granted only by the operator with a SQL function (`grant_beta(account_id, plan_id, until)`) run from the Supabase dashboard; no endpoint exists for it.
 
 ## Secrets
@@ -147,7 +150,7 @@ The crawler fetches addresses an owner typed, so it must not become a way to rea
 - `.dev.vars` and `.env*.local` are in `.gitignore`; examples live in `.env.example` with fake values.
 - gitleaks runs in CI and as a pre-commit hook. A leaked key is rotated the same day, whatever the repo’s visibility.
 - Dev and prod use different keys for everything, and different Supabase projects.
-- The bundle check in CI fails if the dashboard’s client JavaScript contains a Supabase secret key (`sb_secret_` and what follows; the library itself contains the bare word), `service_role`, the name `SUPABASE_SECRET_KEY` (then server code got into the browser) or the Dodo key prefix. It is `scripts/check-bundle.sh`, and the deploy runs it too, before anything goes online. The Dodo prefix joins in phase 5.
+- The bundle check in CI fails if the dashboard’s client JavaScript contains a Supabase secret key (`sb_secret_` and what follows; the library itself contains the bare word), `service_role`, a Dodo key (`dodo_test_…`, `dodo_live_…`, `whsec_…`), or the name of a setting that only the server has: `SUPABASE_SECRET_KEY`, `DODO_…`, `BILLING_ACCOUNTS` (then server code got into the browser). It is `scripts/check-bundle.sh`, and the deploy runs it too, before anything goes online.
 
 ## HTTP headers
 

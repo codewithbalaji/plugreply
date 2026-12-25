@@ -171,7 +171,14 @@ Build PlugReply in 10 phases, each ending in something you can click and test, a
 
 ## Phase 5: Plans, limits, billing
 
-**State:** next. [The plan](../plans/phase-5-plans-and-billing.md) was approved by Balaji on 25 Dec 2026 and is being built.
+**State:** the first half (messages left, warnings, old chats) is on dev since 25 Dec 2026 (#45). Buying with Dodo is built for its test mode, not yet merged or tried on dev. [The plan](../plans/phase-5-plans-and-billing.md) was approved by Balaji on 25 Dec 2026.
+
+**What is left**
+
+- [ ] By hand on dev, in test mode: buy, move up, move down, cancel, and a failed monthly payment. Before it, the webhook at Dodo and the keys at Cloudflare
+- [ ] The last questions to the Dodo trial, and real messages in place of the ones we wrote from its docs
+- [ ] **Two things that no phase has yet, and Growth and Starter promise in the [planning docs](planning.md#5-pricing-and-plans):** switching between up to 3 websites, with pausing the ones over the limit; and learning by itself every week or day. Each needs its own plan and a place **before phase 8**, or is left out for good. The plan cards don’t show them until then
+- [ ] Before phase 8: Workers Paid, because one full Growth plan uses more than half of the free AI; Dodo’s answers about GST; reports and emails about enquiries (phase 7)
 
 **Goal:** each plan’s limits are enforced on the server, and an owner can upgrade, downgrade and cancel through Dodo Payments, all tested in Dodo’s test mode.
 
@@ -181,7 +188,7 @@ Build PlugReply in 10 phases, each ending in something you can click and test, a
 
 - `plans` rows for Free ₹0, Starter ₹999, Growth ₹2,499 with their limits; `usage` counters updated in the same database call that saves a message.
 - “Messages left this month” in the dashboard, emails at 80% and 100%, and at the limit the chat shows the owner’s contact options instead of AI answers.
-- Dodo checkout, customer portal for invoices and cancelling, and a webhook endpoint that updates `subscriptions`.
+- Dodo checkout, customer portal for invoices and the payment method, changing and cancelling on our own screen, and a webhook endpoint that updates `subscriptions`.
 
 **Done when:** the #8 and #9 “Done when” checks pass in test mode: upgrade, downgrade, failed payment and cancel each land on the right plan.
 

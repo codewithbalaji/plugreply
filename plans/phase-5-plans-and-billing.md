@@ -1,6 +1,6 @@
 # Phase 5: plans, limits and billing
 
-Status: **approved by Balaji on 25 Dec 2026, with all eight suggestions** · Written 25 Dec 2026 · Comes after [chats and enquiries](phase-4-chats-and-leads.md) · Being built
+Status: **approved by Balaji on 25 Dec 2026, with all eight suggestions** · Written 25 Dec 2026 · Comes after [chats and enquiries](phase-4-chats-and-leads.md) · Pull request A is merged and on dev (#45). Pull request B, buying with Dodo, is being checked
 
 **Goal:** the owner sees how many messages are left, hears about it before they run out, and can buy, change and cancel a plan. Everything runs in Dodo's test mode, so no real money moves before phase 8.
 
@@ -13,7 +13,7 @@ Status: **approved by Balaji on 25 Dec 2026, with all eight suggestions** · Wri
 - [ ] Moving up, moving down, a failed payment and a cancellation each end on the right plan, with real messages from Dodo's test mode
 - [ ] A message with a wrong signature is refused, and the same message twice changes nothing
 - [ ] Nobody can change their plan from the browser. **Refused in the database since phase 1; the new tables and doors get the same test**
-- [ ] When a plan gets smaller, no chat is deleted for that reason before the owner was warned and had 30 days (decision 6)
+- [ ] When a plan gets smaller, no chat is deleted for that reason before the owner was warned and had 30 days (decision 6). The email comes when a chat would go within 30 days. From Growth to Starter, a chat of 50 days goes 40 days later without an email; the box for moving down says that Starter keeps chats for 90 days
 
 ## Decisions for Balaji
 
@@ -180,6 +180,19 @@ Dodo's docs don't say these, or say two things. We look before we build on them.
 3. What is the state in the about 48 hours that a monthly UPI payment takes?
 4. Does the payment page for moving up work with UPI and Indian cards, and how long until the plan changes?
 5. What happens to a planned move down when the owner then cancels?
+
+**What we saw on 25 Dec 2026, in test mode:**
+
+| # | Seen |
+| --- | --- |
+| 1 | The state becomes `cancelled`, not `expired`, under a second after the date. "Cancel at the end" is then false again, and the date doesn't move |
+| 2 | Never seen: both first payments were `active` and paid within about 10 seconds. The code waits for the money all the same |
+| 3 | It stays `active`, and the next payment date moves a month on **before** the money has come. So a later date proves nothing |
+| 4 | By UPI: yes, on Growth within 7 seconds. By card: not seen yet. A UPI payment that is started and dropped blocks a new try for some minutes; how long is still being measured |
+| 5 | Both stay planned next to each other. While a cancellation is planned, Dodo refuses every change of plan |
+| New | The second monthly payment was made for exactly ₹999.00. What happens when the dollar rate changes wasn't seen |
+| New | Dodo lists payments of ₹0, for example when a card is changed. They never count as paid |
+| New | A monthly payment that is still on its way when the plan ends isn't stopped by Dodo. The owner could be charged after the end. Open: how we notice it |
 
 If 4 fails, moving up gets another way, and I come back to you before anything is built on it.
 

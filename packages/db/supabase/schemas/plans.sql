@@ -17,8 +17,8 @@ language sql stable security definer set search_path = '' as $$
 $$;
 revoke all on function public.loses_chats(uuid, timestamptz) from public, anon, authenticated;
 
--- The only one that writes plan_id. Who calls it decides if the account may have the plan: grant_beta, by hand, and
--- end_expired_plans, which only gives Free. NOT_FOUND: no such account.
+-- The only one that writes plan_id. Who calls it decides if the account may have the plan: grant_beta, by hand,
+-- end_expired_plans, which only gives Free, and settle_plan, for what is paid at Dodo. NOT_FOUND: no such account.
 -- The same plan again only gets its new source and end. Another plan starts a new month of messages at 0. The month is
 -- saved as a day, and a plan can end on the day its own month began: so what was used that day goes too.
 -- Chats that the new plan would delete within the next 30 days stay until the owner was told and had 30 days, see
@@ -78,21 +78,33 @@ begin
 end $$;
 revoke all on function public.grant_beta(uuid, text, timestamptz) from public, anon, authenticated;
 
--- Each night: plans whose time is over become Free. Says how many. overdue: always 0 until plans can be bought.
+-- Each night: plans whose time is over become Free, or go to another subscription that is still paid. Says how many.
+-- overdue: plans that go on, but whose payment date is 7 days past without news from Dodo. They are only counted: a
+-- fault on our side must not take away a plan that is paid.
 -- Each account is locked first and then looked at again, so a second run, or a plan that was made longer just now, is
 -- safe. Always in the same order, so two runs can't block each other for ever.
 create or replace function public.end_expired_plans() returns table (ended integer, overdue integer)
 language plpgsql security definer set search_path = '' as $$
-declare v_account uuid; v_ended integer := 0;
+declare v_account uuid; v_source text; v_ended integer := 0;
 begin
   for v_account in select a.id from public.accounts a where a.plan_expires_at <= now() order by a.id loop
-    perform from public.accounts a where a.id = v_account and a.plan_expires_at <= now() for no key update;
+    select a.plan_source into v_source from public.accounts a
+    where a.id = v_account and a.plan_expires_at <= now()
+    for no key update;
     if found then
-      perform public.move_plan(v_account, 'free', 'default', null);
+      if v_source = 'subscription' then
+        perform public.settle_plan(v_account);
+      else
+        perform public.move_plan(v_account, 'free', 'default', null);
+      end if;
       v_ended := v_ended + 1;
     end if;
   end loop;
-  return query select v_ended, 0;
+  return query select v_ended, (
+    select count(*)::integer from public.accounts a
+    join public.billing_accounts b on b.account_id = a.id
+    join public.subscriptions s on s.id = b.subscription_id
+    where a.plan_source = 'subscription' and a.plan_expires_at is null and s.paid_until <= now() - interval '7 days');
 end $$;
 revoke all on function public.end_expired_plans() from public, anon, authenticated;
 
@@ -101,18 +113,25 @@ revoke all on function public.end_expired_plans() from public, anon, authenticat
 create or replace function public.my_plan()
 returns table (plan_id text, plan_name text, plan_source text, used integer, msg_limit integer, resets_on date,
                chats_go_on date, ends_at timestamptz, ends_because text, is_unpaid boolean, pays_next_at timestamptz,
-               next_plan_id text, next_plan_at timestamptz)
+               next_plan_id text, next_plan_at timestamptz, has_bills boolean)
 language sql stable security definer set search_path = '' as $$
   select a.plan_id, p.name, a.plan_source, u.used, u.msg_limit, public.next_period_start(a.id),
     case when a.chats_kept_until > now() and a.chats_kept_until < 'infinity'
         and public.loses_chats(a.id, a.chats_kept_until)
       then (a.chats_kept_until at time zone 'utc')::date end,
-    case when a.plan_source = 'beta' then a.plan_expires_at end,
-    case when a.plan_source = 'beta' and a.plan_expires_at is not null then 'beta' end,
-    false, null::timestamptz, null::text, null::timestamptz
+    a.plan_expires_at,
+    case when a.plan_expires_at is null then null when a.plan_source = 'beta' then 'beta'
+      when s.status in ('past_due', 'on_hold') then 'unpaid' else 'cancelled' end,
+    a.plan_source <> 'beta' and coalesce(s.status in ('past_due', 'on_hold'), false),
+    case when d.goes_on then s.paid_until end,
+    case when d.goes_on and s.next_plan_id <> a.plan_id then s.next_plan_id end,
+    case when d.goes_on and s.next_plan_id <> a.plan_id then s.next_plan_at end,
+    exists (select from public.subscriptions o where o.account_id = a.id and o.is_paid)
   from public.accounts a
   join public.plans p on p.id = a.plan_id
   cross join lateral public.peek_usage(a.id) u
+  left join public.subscriptions s on s.id = public.current_subscription(a.id) and s.is_paid
+  cross join lateral (select s.status = 'active' and not s.cancel_at_end as goes_on) d
   where a.id = public.my_account_id()
 $$;
 revoke all on function public.my_plan() from public, anon, authenticated;

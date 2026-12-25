@@ -111,7 +111,7 @@ test("the last message is used, visitors get the contact buttons, and the owner 
   await expect(page).toHaveURL(/\/app\/plan$/);
   await expect(page.getByRole("heading", { level: 1, name: "Plan and billing" })).toBeVisible();
   await expect(page.getByText("You're on the Free plan")).toBeVisible();
-  await expect(page.getByText("You can't buy a plan yet.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Choose Starter" })).toBeVisible();
   await expect(page.getByRole("heading", { level: 3 })).toHaveText(["Free", "Starter", "Growth"]);
   const cards = page.locator("main").getByRole("listitem");
   await expect(cards.filter({ hasText: "Your plan" })).toHaveText(/^Free/);
