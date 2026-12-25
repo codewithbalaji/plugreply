@@ -97,8 +97,7 @@ function englishFrom(message: string): string {
 
 /**
  * Workers AI for tests: free, and the same answer every time. A file that isn't HTML is read as
- * text. An answer is one line of the business information, in pieces of 7 letters. Asked to put a question into
- * English, it knows a few words of Hindi.
+ * text. An answer is one line of the business information, in pieces of 7 letters.
  */
 export function fakeAi(): LearnAi & AnswerAi {
   return {
