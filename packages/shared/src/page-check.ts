@@ -182,21 +182,87 @@ export function leaveOut(
 }
 
 /** The AI replied with something else than numbers. The page must not be learned unchecked. */
-export class UnreadableReply extends Error {}
+export class UnreadableReply extends Error {
+  code = "UNREADABLE_REPLY"; // for the log
+}
+
+/** Enough for the 100 pieces we keep of one page (workers/learn), about 50,000 tokens. */
+const maxParts = 12;
+/** What the owner sees of the notes on one page. The database refuses more than 5. */
+const maxNotes = 5;
+const maxNoteLetters = 300;
+
+/** The start of a note. Postgres refuses half an emoji, which the cut can leave. */
+const shortNote = (note: string) =>
+  note.length <= maxNoteLetters
+    ? note
+    : `${note.slice(0, maxNoteLetters - 1).replace(/\p{Cs}/gu, "")}…`;
 
 /**
- * Takes the notes to a chatbot out of a page's text (plans/page-check.md). `ask` puts one question to the
- * AI. It can only name sentences, so a note that talks it round can't add a word.
+ * Takes the notes to a chatbot out of the texts of one page (plans/page-check.md). `ask` puts one question to
+ * the AI. It can only name sentences, so a note that talks it round can't add a word. What is too long to be
+ * checked is cut off, never passed on.
  */
-export async function leaveOutNotes(
-  text: string,
+export async function leaveOutNotes<Texts extends string[]>(
+  texts: readonly [...Texts],
   ask: (messages: PromptMessage[]) => Promise<string>,
-): Promise<{ text: string; leftOut: string[] }> {
-  const notes: number[] = [];
-  for (const part of pageParts(numberSentences(text))) {
+): Promise<{
+  texts: { [K in keyof Texts]: string };
+  /** Every sentence that was left out, once. */
+  leftOut: string[];
+  /** The same for the owner: sentences that stood together are one note. */
+  notes: string[];
+  isCut: boolean;
+}> {
+  const sentences = numberSentences(texts.join("\n"));
+  const parts = pageParts(sentences);
+  const checked = parts.slice(0, maxParts);
+  const found = new Set<number>();
+  for (const part of checked) {
     const numbers = readNumbers(await ask(noteQuestion(part)), part);
     if (!numbers) throw new UnreadableReply("The page check didn't get numbers");
-    notes.push(...numbers);
+    for (const number of numbers) found.add(number);
   }
-  return leaveOut(text, notes);
+  const isCut = parts.length > maxParts;
+  const last = isCut ? (checked.at(-1)?.at(-1)?.number ?? 0) : Number.POSITIVE_INFINITY;
+
+  // A note that stands on the page twice, as in its title and its heading, goes twice.
+  const words = new Set<string>();
+  for (const { number, text } of sentences) if (found.has(number ?? 0)) words.add(text.trim());
+  const out = new Set<number>();
+  const leftOut = new Set<string>();
+  const notes: string[] = [];
+  let before = 0;
+  for (const { number, text } of sentences) {
+    if (number === undefined) continue;
+    const sentence = text.trim();
+    if (number > last) out.add(number);
+    else if (words.has(sentence)) {
+      out.add(number);
+      if (leftOut.has(sentence)) continue;
+      leftOut.add(sentence);
+      if (before === number - 1 && notes.length > 0) notes.push(`${notes.pop()} ${sentence}`);
+      else notes.push(sentence);
+      before = number;
+    }
+  }
+
+  let first = 0; // each text has the numbers after those of the one before it
+  const kept = texts.map((text) => {
+    if (out.size === 0) return text;
+    const count = numberSentences(text).filter(({ number }) => number !== undefined).length;
+    const own = [...out].filter((number) => number > first && number <= first + count);
+    const rest = leaveOut(
+      text,
+      own.map((number) => number - first),
+    );
+    first += count;
+    return rest.text;
+  });
+  return {
+    texts: kept as { [K in keyof Texts]: string },
+    leftOut: [...leftOut],
+    notes: notes.slice(0, maxNotes).map(shortNote),
+    isCut,
+  };
 }

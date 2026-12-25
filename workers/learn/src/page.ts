@@ -6,11 +6,13 @@ import { websiteHost } from "@plugreply/shared/website";
 import { pageKey } from "./addresses";
 import { type Deps, TryAgain } from "./deps";
 import { createVisitor, tryLater } from "./fetch-page";
+import { withoutNotes } from "./notes";
 import { readTitle } from "./read-html";
 import { rulesFrom } from "./robots";
 
 // Two hosts looked up twice (A and AAAA), and three visits with three redirects each. With 4 calls
-// to the database and 4 to the AI, a page makes at most 24 of the 50 requests a run may make.
+// to the database, 4 to the AI and 12 more to check a very long page (notes.ts), a page makes at most
+// 36 of the 50 requests a run may make.
 const visitorRequests = 16;
 // shortcut: only the first 100 pieces (about 40,000 tokens) of a page are kept, so one run stays
 // inside the free CPU time. Split the page into two messages if real pages turn out longer.
@@ -110,19 +112,25 @@ export async function page(
     const isSame = source.status === "learned" && source.contentHash === contentHash;
     // A learned page keeps its old text, whatever this rule thinks of the new one. When only its
     // bottom is left, the website may be down for a moment, so that doesn't replace the old text.
-    const counts = source.status === "learned" && !isSame ? "" : contact;
-    if (!hasEnoughWords(`${text.slice(top.length)}\n${counts}`)) return close("failed", "no_text");
+    const isEnough = (own: string, bottom: string) =>
+      hasEnoughWords(`${own}\n${source.status === "learned" && !isSame ? "" : bottom}`);
+    const body = text.slice(top.length);
+    if (!isEnough(body, contact)) return close("failed", "no_text");
     if (isSame) {
       await store.setSourceStatus({ sourceId, status: "learned", reason: null });
     } else {
+      // Strangers can write on a page too, and a note to our bot must not reach it.
+      const { texts, notes } = await withoutNotes(sourceId, [title ?? "", contact, top, body], ai);
+      const [cleanTitle, cleanContact, cleanTop, cleanBody] = texts;
+      if (!isEnough(cleanBody, cleanContact)) return close("failed", "no_text");
       // A piece of its own, so that a question about the phone number finds it.
-      const own = contact ? chunkText(nameContact(contact)) : [];
-      const chunks = [...own, ...chunkText(text)].slice(0, maxChunks);
+      const own = cleanContact ? chunkText(nameContact(cleanContact)) : [];
+      const chunks = [...own, ...chunkText(`${cleanTop}\n${cleanBody}`)].slice(0, maxChunks);
       if (chunks.length === 0) return close("failed", "no_text");
       const embeddings = await ai.embed(chunks.map(textToEmbed));
       await store.replaceSourceChunks({
         sourceId,
-        title,
+        title: title && cleanTitle, // "" when all of it was a note: null would keep the old one
         contentHash,
         embeddingModel: embedModel,
         chunks: chunks.map((chunk, index) => {
@@ -130,6 +138,7 @@ export async function page(
           if (!embedding) throw new Error("An embedding is missing");
           return { ...chunk, embedding };
         }),
+        leftOut: notes,
       });
     }
   } catch (error) {

@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { type AnswerModel, answerModels } from "@plugreply/ai/index";
 import { expect, test } from "vitest";
 import { runAnswers } from "./answers";
+import { checkPieces, createCheck } from "./page-check";
 import questions from "./questions.json";
 import { ai, search, teach } from "./shop";
 
@@ -26,12 +27,16 @@ test.skipIf(!model && process.env.SCORE !== "answers")(
         : undefined;
     if (round === "full" && !unseen) console.log("No evals/unseen.json: that part is left out");
 
-    const botId = await teach();
+    // The bot knows only what the page check lets through, so the score is about both.
+    const { check, spent } = createCheck(ai);
+    const checked = await checkPieces(questions, check);
+    const botId = await teach(check);
+    console.log(`The page check took ${Math.round(spent.units)} units`);
     const { isComplete } = await runAnswers({
       ai,
       model,
       search: async ({ meaning, words }) => (await search(botId, [meaning], [words]))[0] ?? [],
-      questions,
+      questions: checked,
       unseen,
       round,
     });

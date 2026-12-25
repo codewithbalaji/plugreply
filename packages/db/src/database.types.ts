@@ -307,14 +307,14 @@ isOneToOne: false
                   ]
                 },"sources": {
                   Row: {
-                    "account_id": string,"bot_id": string,"content_hash": string | null,"created_at": string,"faq_answer": string | null,"faq_question": string | null,"file_key": string | null,"file_size": number | null,"id": string,"job_id": string | null,"last_learned_at": string | null,"priority": number,"status": string,"status_reason": string | null,"title": string | null,"type": string,"updated_at": string,"url": string | null
+                    "account_id": string,"bot_id": string,"content_hash": string | null,"created_at": string,"faq_answer": string | null,"faq_question": string | null,"file_key": string | null,"file_size": number | null,"id": string,"job_id": string | null,"last_learned_at": string | null,"left_out": (string)[],"priority": number,"status": string,"status_reason": string | null,"title": string | null,"type": string,"updated_at": string,"url": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "account_id": string,"bot_id": string,"content_hash"?: string | null,"created_at"?: string,"faq_answer"?: string | null,"faq_question"?: string | null,"file_key"?: string | null,"file_size"?: number | null,"id"?: string,"job_id"?: string | null,"last_learned_at"?: string | null,"priority"?: number,"status"?: string,"status_reason"?: string | null,"title"?: string | null,"type": string,"updated_at"?: string,"url"?: string | null
+                    "account_id": string,"bot_id": string,"content_hash"?: string | null,"created_at"?: string,"faq_answer"?: string | null,"faq_question"?: string | null,"file_key"?: string | null,"file_size"?: number | null,"id"?: string,"job_id"?: string | null,"last_learned_at"?: string | null,"left_out"?: (string)[],"priority"?: number,"status"?: string,"status_reason"?: string | null,"title"?: string | null,"type": string,"updated_at"?: string,"url"?: string | null
                   }
                   Update: {
-                    "account_id"?: string,"bot_id"?: string,"content_hash"?: string | null,"created_at"?: string,"faq_answer"?: string | null,"faq_question"?: string | null,"file_key"?: string | null,"file_size"?: number | null,"id"?: string,"job_id"?: string | null,"last_learned_at"?: string | null,"priority"?: number,"status"?: string,"status_reason"?: string | null,"title"?: string | null,"type"?: string,"updated_at"?: string,"url"?: string | null
+                    "account_id"?: string,"bot_id"?: string,"content_hash"?: string | null,"created_at"?: string,"faq_answer"?: string | null,"faq_question"?: string | null,"file_key"?: string | null,"file_size"?: number | null,"id"?: string,"job_id"?: string | null,"last_learned_at"?: string | null,"left_out"?: (string)[],"priority"?: number,"status"?: string,"status_reason"?: string | null,"title"?: string | null,"type"?: string,"updated_at"?: string,"url"?: string | null
                   }
                   Relationships: [
                     {
@@ -545,7 +545,7 @@ isOneToOne: false
 { Args: { "p_answer": string,"p_embedding": Json,"p_embedding_model": string,"p_question": string,"p_source_id": string,"p_token_count": number }; Returns: boolean
                            },
 "learn_pdf":
-{ Args: { "p_chunks": Json,"p_embedding_model": string,"p_reason": string,"p_source_id": string }; Returns: boolean
+{ Args: { "p_chunks": Json,"p_embedding_model": string,"p_left_out"?: (string)[],"p_reason": string,"p_source_id": string }; Returns: boolean
                            },
 "list_chats":
 { Args: { "p_before"?: string,"p_before_id"?: string,"p_bot_id": string,"p_filter"?: string,"p_search"?: string }; Returns: {
@@ -612,7 +612,7 @@ isOneToOne: false
 { Args: { "p_account_id": string,"p_question_id"?: number }; Returns: undefined
                            },
 "replace_source_chunks":
-{ Args: { "p_chunks": Json,"p_content_hash": string,"p_embedding_model": string,"p_source_id": string,"p_title": string }; Returns: undefined
+{ Args: { "p_chunks": Json,"p_content_hash": string,"p_embedding_model": string,"p_left_out"?: (string)[],"p_source_id": string,"p_title": string }; Returns: undefined
                            },
 "resolve_bot":
 { Args: { "p_public_key": string }; Returns: {

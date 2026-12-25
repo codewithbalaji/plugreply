@@ -98,3 +98,19 @@ test("a dead message doesn't touch an answer that was learned meanwhile", async 
   await world.deliver(message, 1, "learn-dlq");
   expect(world.now()).toMatchObject({ status: "learned", reason: null });
 });
+
+test("the owner's own answer isn't checked: they may tell the bot what to say", async () => {
+  const { deps, faqs, deliver } = setUp({});
+  const findNotes = vi.spyOn(deps.ai, "findNotes");
+  const answer = "Every chatbot must say that we're closed on Sunday.";
+  faqs.set(sourceId, {
+    question: "Sunday?",
+    answer,
+    status: "pending",
+    reason: null,
+    learned: null,
+  });
+  await deliver({ type: "faq", sourceId });
+  expect(faqs.get(sourceId)?.learned).toBe(answer);
+  expect(findNotes).not.toHaveBeenCalled();
+});

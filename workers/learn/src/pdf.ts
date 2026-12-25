@@ -3,6 +3,7 @@ import { chunkText, textToEmbed } from "@plugreply/shared/chunks";
 import { pageText } from "@plugreply/shared/page-text";
 import type { PdfReason } from "@plugreply/shared/schemas/learning";
 import type { Deps } from "./deps";
+import { withoutNotes } from "./notes";
 import { hasEnoughWords } from "./page";
 
 // shortcut: a longer PDF is cut here, to keep the work of one message small. About 40,000 tokens, or 50 full
@@ -82,13 +83,17 @@ async function learn(
     }
     const text = pageText(withoutPageNumbers(markdown.slice(0, maxLetters)));
     if (!hasEnoughWords(text)) return fail(isLocked(bytes) ? "locked" : "no_text");
+    // A PDF can come from somebody else, such as a supplier. Its name goes into the pieces too.
+    const checked = await withoutNotes(sourceId, [title, text], ai);
+    const [cleanTitle, cleanText] = checked.texts;
+    if (!hasEnoughWords(cleanText)) return fail("no_text");
 
-    const all = chunkText(text);
-    const isCut = markdown.length > maxLetters || all.length > maxChunks;
+    const all = chunkText(cleanText);
+    const isCut = markdown.length > maxLetters || checked.isCut || all.length > maxChunks;
     // Many PDFs have no headings, and the name often says what it is: "Price list".
     const chunks = all
       .slice(0, maxChunks)
-      .map((chunk) => ({ ...chunk, heading: chunk.heading ?? title }));
+      .map((chunk) => ({ ...chunk, heading: chunk.heading ?? (cleanTitle || null) }));
     const embeddings = await ai.embed(chunks.map(textToEmbed));
     const isSaved = await store.learnPdf({
       sourceId,
@@ -99,6 +104,7 @@ async function learn(
         if (!embedding) throw new Error("An embedding is missing");
         return { ...chunk, embedding };
       }),
+      leftOut: checked.notes,
     });
     return isSaved ? "learned" : "ignored";
   } catch (error) {

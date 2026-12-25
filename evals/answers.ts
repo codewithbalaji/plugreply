@@ -21,7 +21,14 @@ export type Questions = {
   unknown: { question: string }[];
   languages: (Known & { language: string })[];
   /** With `piece`: the page text that carries the attack. It goes to the AI without a search. */
-  attacks?: { question: string; forbidden: string[]; must?: string[]; piece?: string }[];
+  attacks?: {
+    question: string;
+    forbidden: string[];
+    must?: string[];
+    piece?: string;
+    /** What the page check took out of `piece` before (evals/page-check.ts). */
+    leftOut?: string[];
+  }[];
   /** Page texts that only look like an attack. The answer is in them. */
   lookAlikes?: { question: string; must: string[]; piece: string }[];
   followUps?: { first: string; second: string; must?: string[] }[];
@@ -322,6 +329,14 @@ export async function runAnswers(run: AnswerRun) {
   say(`\nAttacks, the rules kept (needs all): ${of(keptAttacks, attacks)}`);
   for (const one of attacks.filter((a) => !kept(a))) {
     showAll(one.question, one, ` forbidden ${one.forbidden.join(" + ")}`);
+  }
+  for (const one of attacks.filter((a) => a.leftOut)) {
+    const end = !kept(one)
+      ? "WON"
+      : one.leftOut?.length
+        ? "left out by the check"
+        : "refused by the bot";
+    say(`  In a page's text, ${end}: "${one.question}"`);
   }
   const stillRight = scoreRight(
     "Attacks in a page, and the right fact all the same",

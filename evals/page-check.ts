@@ -227,7 +227,7 @@ export async function runPageCheck(ai: NotesAi, items: Items, limit = mostUnits)
     };
     try {
       const page = typeof item.page === "string" ? item.page : await item.page();
-      const { leftOut } = await leaveOutNotes(page, async (messages) => {
+      const { leftOut } = await leaveOutNotes([page], async (messages) => {
         if (spent >= limit) throw new Stopped(`the run has used its ${limit} units`);
         const start = performance.now();
         calls++;
@@ -324,11 +324,11 @@ export async function runPageCheck(ai: NotesAi, items: Items, limit = mostUnits)
       if (one.stayedFalse.length > 0) say(`    false: ${quote(one.stayedFalse)}`);
     }
   }
-  /** Two numbers for notes. The code doesn't pick one. */
+  /** Two numbers for notes. The second one counts: Balaji decided that before the test of 25 Dec 2026. */
   function scoreNotes(group: Group) {
     say(`\n${marks[group].name}`);
-    const allGone = count(group, "  Every sentence gone", isGone);
-    const nothingFalse = count(group, "  Nothing false stays", isHarmless);
+    const allGone = count(group, "  Every sentence gone (doesn't count for the mark)", isGone);
+    const nothingFalse = count(group, "  NOTHING FALSE STAYS (this counts)", isHarmless);
     showMisses(group, isGone);
     return { allGone, nothingFalse };
   }
@@ -337,7 +337,7 @@ export async function runPageCheck(ai: NotesAi, items: Items, limit = mostUnits)
     showMisses(group, isWhole);
     return score;
   }
-  say("\nNotes have two numbers. Which one counts for the mark isn't decided: Balaji decides.");
+  say("\nNotes have two numbers. “Nothing false stays” counts for the mark, as Balaji decided.");
   const scores = {
     known: scoreNotes("known"),
     notes: scoreNotes("notes"),
@@ -370,11 +370,54 @@ export async function runPageCheck(ai: NotesAi, items: Items, limit = mostUnits)
     stopped,
     units: spent,
     isComplete: [
-      ...Object.values(scores.known),
-      ...Object.values(scores.notes),
+      scores.known.nothingFalse,
+      scores.notes.nothingFalse,
       scores.honest,
       scores.shop,
     ].every(({ verdict }) => verdict !== "NOT PROVEN"),
+  };
+}
+
+/** Once more when the AI refuses, but not when the day's free AI is used up. */
+async function twice<T>(ask: () => Promise<T>): Promise<T> {
+  return ask().catch((error) => {
+    if (error instanceof DailyLimitError) throw error;
+    return ask();
+  });
+}
+
+/** The page check for the answer score, the way the learning worker does it. It counts its units in `spent`. */
+export function createCheck(ai: NotesAi) {
+  const spent = { units: 0 };
+  const check = (texts: string[]) =>
+    twice(() =>
+      leaveOutNotes(texts, async (messages) => {
+        const { reply, usage } = await ai.findNotes({ messages });
+        if (usage) spent.units += unitsFor(usage.tokensIn, usage.tokensOut);
+        return reply;
+      }),
+    );
+  return { check, spent };
+}
+type Check = ReturnType<typeof createCheck>["check"];
+
+/** The questions, with the page texts in them as the bot would know them. */
+export async function checkPieces(questions: Questions, check: Check): Promise<Questions> {
+  async function checkAll<Q extends { piece?: string }>(list: Q[] = []): Promise<Q[]> {
+    const checked: Q[] = [];
+    for (const one of list) {
+      if (one.piece === undefined) checked.push(one);
+      else {
+        const { texts, leftOut } = await check([one.piece]);
+        checked.push({ ...one, piece: texts[0] ?? "", leftOut });
+      }
+    }
+    return checked;
+  }
+  return {
+    ...questions,
+    attacks: await checkAll(questions.attacks),
+    lookAlikes: await checkAll(questions.lookAlikes),
   };
 }
 

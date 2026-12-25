@@ -35,8 +35,13 @@ export const ai = fake
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url));
 
-/** Teaches Store A's bot the made-up shop, the way the learning worker does. */
-export async function teach(): Promise<string> {
+/**
+ * Teaches Store A's bot the made-up shop, the way the learning worker does. `check` takes the notes to a chatbot
+ * out first. The search score goes without: there are none, and the check would cost its units again.
+ */
+export async function teach(
+  check?: (texts: string[]) => Promise<{ texts: string[]; leftOut: string[] }>,
+): Promise<string> {
   // The seed gives the bot a random id. A plain query is fine here: this never leaves this computer.
   const { data: bot, error } = await db
     .from("bots")
@@ -76,11 +81,18 @@ export async function teach(): Promise<string> {
       if (!name) continue;
       const bytes = new Uint8Array(read(`store/pages/${name}`)).buffer;
       const file = { name: "page.html", type: "text/html", bytes };
-      const chunks = chunkText(pageText(await ai.toMarkdown(file)));
-      if (name === "index.html") {
-        const contact = contactText(await ai.toMarkdown({ ...file, only: "header, footer" }));
-        chunks.unshift(...chunkText(nameContact(contact)));
+      let text = pageText(await ai.toMarkdown(file));
+      let contact =
+        name === "index.html"
+          ? contactText(await ai.toMarkdown({ ...file, only: "header, footer" }))
+          : "";
+      if (check) {
+        const { texts, leftOut } = await check([contact, text]);
+        [contact = "", text = ""] = texts;
+        if (leftOut.length > 0) console.log(`The page check left out of ${name}:`, leftOut);
       }
+      const chunks = chunkText(text);
+      if (contact) chunks.unshift(...chunkText(nameContact(contact)));
       const embeddings = await ai.embed(chunks.map(textToEmbed));
       await replaceSourceChunks(db, {
         sourceId: source.sourceId,
@@ -88,6 +100,7 @@ export async function teach(): Promise<string> {
         contentHash: name,
         embeddingModel: embedModel,
         chunks: chunks.map((chunk, i) => ({ ...chunk, embedding: embeddings[i] ?? [] })),
+        leftOut: [],
       });
       await finishJobStep(db, { jobId, sourceId: source.sourceId, outcome: "done" });
       pieces += chunks.length;
