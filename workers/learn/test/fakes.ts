@@ -326,8 +326,8 @@ export function fakeDatabase(websiteUrl = "https://priya.example.in", maxPages =
       if (!isWaiting(alert)) return { waitSeconds: alert.tryAfter - clock.seconds };
       alert.attempts++;
       alert.tryAfter = clock.seconds + 5 * 60;
-      const { kind, attempts, email, storeName, pages } = alert;
-      return { kind, attempts, email, storeName, websiteUrl, pages };
+      const { status, error, tryAfter, queuedAt, ...email } = alert;
+      return email;
     }),
     finishAlert: vi.fn<Deps["store"]["finishAlert"]>(async ({ alertId, error, waitSeconds }) => {
       const alert = alerts.get(alertId);

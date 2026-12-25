@@ -73,8 +73,7 @@ pnpm db:reset | pnpm db:types | pnpm build:widget | pnpm evals
 - Every plan has one Mermaid diagram of the feature's flow near the top, in plain words. Draw it and look at it before you hand over the plan.
 - Explain in short, simple words. Say what is not done or not tested.
 - Ask before every push, pull request and merge: a merge to `main` puts the change on dev.
-- Agents always do the work. The main session only plans, hands out tasks, checks and reports, because Balaji asked for that on 23 Dec 2026.
-- Never wait for CI: go on with the next part while it runs. When it fails, a new agent fixes it.
+- Agents always do the work. The main session only plans, hands out tasks, checks and reports, because Balaji asked for that on 23 Dec 2026. They work side by side, and nobody waits for CI: when it fails, a new agent fixes it.
 
 ### This computer, CI and dev
 

@@ -1,3 +1,4 @@
+import type { Alert } from "@plugreply/db/functions";
 import { parseEnv } from "@plugreply/shared/env";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { writeEmail } from "../src/emails";
@@ -16,6 +17,17 @@ const ready = {
   websiteUrl: "https://www.priya.example.in",
   pages: 45,
 };
+const to = { attempts: 0, email: "priya@owner.example" };
+const usage = { ...to, used: 1600, limit: 2000, planName: "Starter", resetsOn: "2027-01-14" };
+// 8 in the evening in London, the 17th in India
+const unpaid = { ...to, planName: "Starter", endsAt: "2027-01-16T20:00:00+00:00" };
+const smaller = { ...to, planName: "Free", chatsGoOn: "2027-02-13" };
+const aboutPlans: Alert[] = [
+  { ...usage, kind: "usage_80" },
+  { ...usage, used: 2000, kind: "usage_100" },
+  { ...unpaid, kind: "payment_failed" },
+  { ...smaller, kind: "plan_smaller" },
+];
 const site = { "priya.example.in/": text("We sell brass lamps and silk sarees in Chennai.") };
 
 /** A Worker with one email that waits, and Resend's answers. */
@@ -67,6 +79,16 @@ test("an email is sent once, also when its message comes twice", async () => {
     subject: "Your bot is ready",
   });
   expect(logged()).toContain(alertId);
+});
+
+test.each(aboutPlans)("the email $kind is sent, without a business's name", async (alert) => {
+  const world = withEmail();
+  world.alerts.set(alertId, { ...alert, status: "pending", error: null, tryAfter: 0 });
+  expect(await world.deliver(message)).toBe("closed");
+  expect(world.now()?.status).toBe("sent");
+  const body = String(world.fetch.mock.calls[0]?.[1]?.body);
+  expect(JSON.parse(body).to).toBe("priya@owner.example");
+  expect(body).not.toMatch(/undefined|null|Invalid/);
 });
 
 test("two messages at the same moment send one email", async () => {
@@ -261,7 +283,7 @@ test("nothing is waiting: no message", async () => {
 
 test("the words", () => {
   const app = "https://app.example";
-  const words = (more: Partial<Parameters<typeof writeEmail>[0]> = {}) =>
+  const words = (more: Partial<typeof ready> | { kind: "bot_live" } = {}) =>
     writeEmail({ ...ready, ...more }, app).text;
   expect(words()).toBe(`Your bot is ready
 
@@ -281,12 +303,48 @@ Open PlugReply: https://app.example/app
 
 We send this email only once.
 `);
+  expect(aboutPlans.map((alert) => writeEmail(alert, app).text)).toEqual([
+    `You've used 80% of this month's messages
+
+Your bot has used 1,600 of the 2,000 messages in your Starter plan. You get new messages on 14 January. When no messages are left, your bot can't answer, and visitors see your contact buttons.
+
+Open Plan and billing: https://app.example/app/plan
+
+You get this email because you have a PlugReply account.
+`,
+    `This month's messages are used up
+
+Your bot has used all 2,000 messages in your Starter plan. Visitors now see your contact buttons. Your bot answers again on 14 January, when you get new messages.
+
+Open Plan and billing: https://app.example/app/plan
+
+You get this email because you have a PlugReply account.
+`,
+    `Your payment didn't go through
+
+Your Starter plan stays until 17 January. To keep it, please update your payment before then. If not, you move to the Free plan.
+
+Update payment: https://app.example/app/plan
+
+You get this email because you have a PlugReply account.
+`,
+    `Some of your old chats will be deleted
+
+You're on the Free plan now. Some of your chats are older than this plan keeps. We will delete them from 13 February. You can't download chats, so please copy what you need before then. Your enquiries stay.
+
+Open Plan and billing: https://app.example/app/plan
+
+You get this email because you have a PlugReply account.
+`,
+  ]);
   // One button, to the dashboard, and the same words in both forms.
-  for (const kind of ["learn_done", "bot_live"] as const) {
-    const { html, text: plain, subject } = writeEmail({ ...ready, kind }, app);
+  for (const alert of [ready, { ...ready, kind: "bot_live" as const }, ...aboutPlans]) {
+    const { html, text: plain, subject } = writeEmail(alert, app);
     expect(html.match(/href="[^"]*"/g)).toHaveLength(1);
     expect(html).toMatch(/href="https:\/\/app\.example\/app/);
-    for (const line of plain.split("\n\n").slice(0, 2)) expect(html).toContain(line);
+    for (const line of plain.split("\n\n").slice(0, 2)) {
+      expect(html).toContain(line.replaceAll("'", "&#39;"));
+    }
     expect(plain.startsWith(subject)).toBe(true);
     // docs/01, the words we never show
     expect(plain).not.toMatch(/\bAI\b|crawl|embed|token|knowledge base|widget|install/i);

@@ -2,37 +2,85 @@ import type { Alert } from "@plugreply/db/functions";
 
 export type Email = { subject: string; html: string; text: string };
 
+// No link to Settings in either: there is nothing to turn off.
+const comesOnce = "We send this email only once.";
+const aboutPlan = "You get this email because you have a PlugReply account.";
+
+/** "14 January", in India. Takes a day (2027-01-14) and a full time. */
+const day = (date: string) =>
+  new Date(date).toLocaleDateString("en-IN", {
+    day: "numeric",
+    month: "long",
+    timeZone: "Asia/Kolkata",
+  });
+const count = (messages: number) => messages.toLocaleString("en-IN");
+
 /** The words of an email. A business's name comes from a website, so it is only ever text. */
 export function writeEmail(alert: Alert, appUrl: string): Email {
-  // Signs that nobody sees can turn the words around. The two that are left join letters in Hindi and Malayalam.
-  const name = alert.storeName.replace(/[^\P{Cf}\u200c\u200d]/gu, "").replace(/\s+/g, " ");
-  if (alert.kind === "bot_live") {
-    return build({
-      title: "Your bot is live",
-      // Never an address: the button works on up to 3, and we don't know on which one it was seen.
-      words: `The chat button is on your website. Visitors can now chat with the bot of ${name}.`,
-      button: "Open PlugReply",
-      link: `${appUrl}/app`,
-    });
+  const plan = {
+    button: "Open Plan and billing",
+    link: `${appUrl}/app/plan`,
+    footer: aboutPlan,
+  };
+  switch (alert.kind) {
+    case "bot_live":
+      return build({
+        title: "Your bot is live",
+        // Never an address: the button works on up to 3, and we don't know on which one it was seen.
+        words: `The chat button is on your website. Visitors can now chat with the bot of ${nameOf(alert)}.`,
+        button: "Open PlugReply",
+        link: `${appUrl}/app`,
+        footer: comesOnce,
+      });
+    case "learn_done": {
+      const pages = alert.pages === 1 ? "1 page" : `${alert.pages} pages`;
+      const learned = alert.pages > 0 ? `read ${pages} of your website` : "learned what you added";
+      return build({
+        title: "Your bot is ready",
+        words: `The bot of ${nameOf(alert)} has ${learned}. Try asking it a question.`,
+        button: "Try your bot",
+        link: `${appUrl}/app/bot/try`,
+        footer: comesOnce,
+      });
+    }
+    case "usage_80":
+      return build({
+        ...plan,
+        title: "You've used 80% of this month's messages",
+        words: `Your bot has used ${count(alert.used)} of the ${count(alert.limit)} messages in your ${alert.planName} plan. You get new messages on ${day(alert.resetsOn)}. When no messages are left, your bot can't answer, and visitors see your contact buttons.`,
+      });
+    case "usage_100":
+      return build({
+        ...plan,
+        title: "This month's messages are used up",
+        words: `Your bot has used all ${count(alert.limit)} messages in your ${alert.planName} plan. Visitors now see your contact buttons. Your bot answers again on ${day(alert.resetsOn)}, when you get new messages.`,
+      });
+    case "payment_failed":
+      return build({
+        ...plan,
+        title: "Your payment didn't go through",
+        words: `Your ${alert.planName} plan stays until ${day(alert.endsAt)}. To keep it, please update your payment before then. If not, you move to the Free plan.`,
+        button: "Update payment",
+      });
+    case "plan_smaller":
+      return build({
+        ...plan,
+        // Not "your plan is smaller": from Growth to Free and then up to Starter, this email comes too.
+        title: "Some of your old chats will be deleted",
+        words: `You're on the ${alert.planName} plan now. Some of your chats are older than this plan keeps. We will delete them from ${day(alert.chatsGoOn)}. You can't download chats, so please copy what you need before then. Your enquiries stay.`,
+      });
   }
-  const pages = alert.pages === 1 ? "1 page" : `${alert.pages} pages`;
-  const learned = alert.pages > 0 ? `read ${pages} of your website` : "learned what you added";
-  return build({
-    title: "Your bot is ready",
-    words: `The bot of ${name} has ${learned}. Try asking it a question.`,
-    button: "Try your bot",
-    link: `${appUrl}/app/bot/try`,
-  });
 }
 
-// No link to Settings: there is nothing to turn off, because each of these comes once.
-const footer = "We send this email only once.";
+/** Signs that nobody sees can turn the words around. The two that are left join letters in Hindi and Malayalam. */
+const nameOf = ({ storeName }: { storeName: string }) =>
+  storeName.replace(/[^\P{Cf}\u200c\u200d]/gu, "").replace(/\s+/g, " ");
 
 const asText = (text: string) => text.replace(/[&<>"']/g, (sign) => `&#${sign.charCodeAt(0)};`);
 
 /** Looks like the sign-in email (packages/db/supabase/templates). Every color is named, so dark mode can't hide a word. */
-function build(email: { title: string; words: string; button: string; link: string }): Email {
-  const { title, words, button, link } = email;
+function build(email: Record<"title" | "words" | "button" | "link" | "footer", string>): Email {
+  const { title, words, button, link, footer } = email;
   return {
     subject: title,
     text: `${title}\n\n${words}\n\n${button}: ${link}\n\n${footer}\n`,
