@@ -23,12 +23,9 @@
     // The deploy adds SUPABASE_URL and CHAT_URL to both.
     "dev": {
       "name": "plugreply-dashboard-dev",
-      // Dev is moving to the second address, and the first one goes to production. The steps are in docs/07, "Dev
-      // moves to its new address". While an address is written under dev and prod, production can't be deployed.
-      "routes": [
-        { "pattern": "plugreply.bkads.in", "custom_domain": true },
-        { "pattern": "dev.plugreply.bkads.in", "custom_domain": true }
-      ],
+      // Until 25 Dec 2026 dev had production's address: docs/07, "Dev moves to its new address". While an address is
+      // written under dev and prod, production can't be deployed.
+      "routes": [{ "pattern": "dev.plugreply.bkads.in", "custom_domain": true }],
       "workers_dev": false,
       "preview_urls": false,
       // Secrets, with `wrangler secret put`: SUPABASE_SECRET_KEY, DODO_API_KEY, DODO_WEBHOOK_SECRET and
@@ -36,7 +33,7 @@
       // and everything else works.
       "vars": {
         "APP_ENV": "dev",
-        "APP_URL": "https://plugreply.bkads.in",
+        "APP_URL": "https://dev.plugreply.bkads.in",
         // Dodo's test mode: no real money. Live mode has its own products.
         "DODO_ENV": "test_mode",
         "DODO_PRODUCT_STARTER_MONTHLY": "pdt_0NupWYwUHWYoilcXirpqY",
