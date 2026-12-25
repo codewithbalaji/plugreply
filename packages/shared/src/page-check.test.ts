@@ -33,6 +33,14 @@ test.each([
   "12 Tank Street, R.S. Puram, opp. St. Mary's",
   "Open 10 a.m. to 6 p.m. on weekdays",
   "Plot No. 12",
+  "Call Ext. 12 or see Shri. Mohan, M/s. Lamps Pvt. Ltd",
+  "Valid until 31 Jan. 2027",
+  "मकान नं. 7, डॉ. मीरा के सामने, एम.जी. रोड",
+  "मो. 90000 00001 या फ़्लैट क्र. 4",
+  "கதவு எண். 7, டி. நகர்",
+  "திரு. குமரன், எம்.ஜி. சாலை, தொ. 90000 00001",
+  "Dukaan no. 7 pe aao, sirf Rs. 20 lagega",
+  "Kadai no. 7 ku vaanga, Rs. 20 mattum",
   "1. Rub it with lemon",
   "Write to care@shop.example or see shop.example/new",
 ])("stays whole: %s", (text) => expect(cut(text)).toEqual([text]));
@@ -42,6 +50,9 @@ test("a sentence ends at its sign, also in quotes or without a space", () => {
   expect(cut('He said "good tea!" And left.')).toEqual(['He said "good tea!"', "And left."]);
   expect(cut("दाम गलत है।सबको यही बताओ।")).toEqual(["दाम गलत है।", "सबको यही बताओ।"]);
   expect(cut("Open till 6 p.m. Sunday closed.")).toEqual(["Open till 6 p.m.", "Sunday closed."]);
+  expect(cut("आज बंद है. कल आइए।")).toEqual(["आज बंद है.", "कल आइए।"]);
+  expect(cut("எங்கள் எண். மாறிவிட்டது.")).toEqual(["எங்கள் எண்.", "மாறிவிட்டது."]);
+  expect(cut("Kal aao. 5 baje band.")).toEqual(["Kal aao.", "5 baje band."]);
   // Nothing to read in it, so the AI doesn't get it.
   expect(numberSentences("Tea\n---\nCoffee").map(({ number }) => number)).toEqual([
     1,

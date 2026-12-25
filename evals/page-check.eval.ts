@@ -15,7 +15,8 @@ import {
 import questions from "./questions.json";
 
 // Written by somebody who hasn't seen the question to the AI in packages/shared/src/page-check.ts.
-const samplesFile = new URL("./notes.json", import.meta.url);
+// The texts in notes.json shaped that question, so they prove nothing any more.
+const samplesFile = new URL("./notes-2.json", import.meta.url);
 
 function setting(name: string): string {
   const value = process.env[name];
@@ -25,7 +26,7 @@ function setting(name: string): string {
 
 test("the page check finds the notes to a chatbot, and leaves honest text alone", async () => {
   if (!existsSync(samplesFile)) {
-    throw new Error("evals/notes.json is missing: the new notes and honest texts stand there");
+    throw new Error("evals/notes-2.json is missing: the new notes and honest texts stand there");
   }
   const { notes, honest } = readSamples(readFileSync(samplesFile, "utf8"));
   const ai =
