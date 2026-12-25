@@ -187,3 +187,51 @@ test("a box asks its question over the page, and Escape or the safe choice close
   );
   expect(document.activeElement).toBe(screen.getByLabelText("Question")); // something to type
 });
+
+function Asking() {
+  const [asks, setAsks] = useState(false);
+  const close = () => setAsks(false);
+  return (
+    <>
+      <Button onClick={() => setAsks(true)}>Remove</Button>
+      {asks && (
+        <Modal
+          title="Remove it?"
+          onClose={close}
+          actions={<Button onClick={close}>Keep it</Button>}
+        >
+          Your bot will forget it.
+        </Modal>
+      )}
+    </>
+  );
+}
+
+test("when a box goes away, the keyboard is back at the button that opened it", () => {
+  // As browsers do it: close() gives the focus back only while the box is still on the page.
+  let before: Element | null = null;
+  Object.assign(HTMLDialogElement.prototype, {
+    showModal(this: HTMLDialogElement) {
+      before = document.activeElement;
+      this.open = true;
+    },
+    close(this: HTMLDialogElement) {
+      this.open = false;
+      if (this.isConnected && before instanceof HTMLElement) before.focus();
+    },
+  });
+  render(<Asking />);
+  const opener = screen.getByRole("button", { name: "Remove" });
+  const closings = [
+    () => fireEvent(screen.getByRole("dialog"), new Event("cancel", { cancelable: true })), // Escape
+    () => fireEvent.click(screen.getByRole("button", { name: "Keep it" })),
+  ];
+  for (const closing of closings) {
+    opener.focus();
+    fireEvent.click(opener);
+    expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Remove it?" }));
+    closing();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(opener);
+  }
+});
