@@ -33,6 +33,12 @@ test("dev's own settings use the real AI and no test server", () => {
   expect(devConfig).not.toMatch(/fake|TEST_SITE_ORIGIN|127\.0\.0\.1/);
 });
 
+test("the Worker also starts without an address for the morning email", () => {
+  expect(parseEnv(settings, { ...dev, MORNING_EMAIL_TO: "" }).MORNING_EMAIL_TO).toBe("");
+  const typed = { ...dev, MORNING_EMAIL_TO: " me@operator.example\n" };
+  expect(parseEnv(settings, typed).MORNING_EMAIL_TO).toBe("me@operator.example");
+});
+
 test("the Worker starts with the settings for a computer", async () => {
   const message = { body: "nonsense", attempts: 1, ack: vi.fn(), retry: vi.fn() };
   const batch = { queue: "learn-pages", messages: [message] } as unknown as MessageBatch;

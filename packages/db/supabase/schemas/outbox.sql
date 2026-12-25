@@ -5,10 +5,12 @@ create table public.alerts (
   id uuid primary key default gen_random_uuid(),
   account_id uuid not null references public.accounts (id) on delete cascade,
   bot_id uuid references public.bots (id) on delete cascade, -- null: it is about the account
-  -- "Your bot is ready", "Your bot is live", 80% and all of the month's messages, a payment, old chats that will go
+  -- "Your bot is ready", "Your bot is live", 80% and all of the month's messages, a payment, old chats that will go,
+  -- an enquiry
   kind text not null check (kind in
-    ('learn_done', 'bot_live', 'usage_80', 'usage_100', 'payment_failed', 'plan_smaller')),
-  dedupe_key text not null unique, -- learn_done:<bot>, bot_live:<bot>, usage_80:<account>:..., plan_smaller:<account>:...
+    ('learn_done', 'bot_live', 'usage_80', 'usage_100', 'payment_failed', 'plan_smaller', 'new_enquiry')),
+  -- learn_done:<bot>, bot_live:<bot>, usage_80:<account>:..., plan_smaller:<account>:..., new_enquiry:<bot>:<day>:<1 to 5>
+  dedupe_key text not null unique,
   status text not null default 'pending' check (status in ('pending', 'sent', 'failed')),
   attempts integer not null default 0,
   queued_at timestamptz, -- when it was last given out for the queue, see alerts_to_queue
@@ -18,7 +20,7 @@ create table public.alerts (
   last_error text, -- codes only: the words of an error can hold the address
   created_at timestamptz not null default now(),
   sent_at timestamptz,
-  constraint alerts_bot check (bot_id is not null or kind not in ('learn_done', 'bot_live'))
+  constraint alerts_bot check (bot_id is not null or kind not in ('learn_done', 'bot_live', 'new_enquiry'))
 );
 create index alerts_pending on public.alerts (created_at) where status = 'pending';
 
@@ -116,6 +118,7 @@ revoke all on function public.write_usage_alerts(uuid) from public, anon, authen
 -- The oldest 10 emails that may go now and aren't in the queue, or only this one, in the queue or not.
 -- An email that isn't true at the moment waits. About a bot: it is paused, hasn't learned anything yet, or got another
 -- website address. About messages: some were given back, or a new month began. About old chats: claim_alert looks.
+-- About an enquiry: the owner deleted it, or it is a week old, also when renew_alerts started the bot's week again.
 -- So do all of them once 50 went in 24 hours, or are being sent now: sign-in emails share the
 -- 100 a day of Resend's free plan, and nobody gets in without one.
 create or replace function public.waiting_alerts(p_alert_id uuid) returns setof uuid
@@ -131,6 +134,8 @@ language sql stable security definer set search_path = public as $$
       when 'learn_done' then b.status = 'ready'
       when 'bot_live' then b.status = 'ready' and b.first_seen_at is not null
       when 'plan_smaller' then true
+      when 'new_enquiry' then a.created_at > now() - interval '7 days' and exists (
+        select from public.leads l where l.bot_id = a.bot_id and l.created_at >= a.created_at)
       when 'payment_failed' then c.plan_source = 'subscription' and c.plan_expires_at > now()
       else a.dedupe_key = public.usage_alert_key(a.account_id, a.kind) and exists (
         select from public.peek_usage(a.account_id) u
@@ -165,10 +170,11 @@ revoke all on function public.alerts_to_queue() from public, anon, authenticated
 -- seconds until it is free. Nothing when it is sent, refused, or may not go now.
 -- The email about old chats is dropped when the plan wouldn't delete any after all, because the owner deleted them.
 -- Then nothing has to wait for it any more.
+-- is_last: the fifth email about enquiries of a day. After it no more come that day, see save_lead.
 create or replace function public.claim_alert(p_alert_id uuid)
 returns table (kind text, attempts integer, email text, store_name text, website_url text, pages integer,
                wait_seconds integer, used integer, msg_limit integer, plan_name text, resets_on date,
-               ends_at timestamptz, chats_go_on date)
+               ends_at timestamptz, chats_go_on date, is_last boolean)
 language plpgsql security definer set search_path = public as $$
 #variable_conflict use_column
 declare v_account uuid; v_kind text;
@@ -194,7 +200,7 @@ begin
     return query
     select null::text, null::integer, null::text, null::text, null::text, null::integer,
       ceil(extract(epoch from a.try_after - now()))::integer,
-      null::integer, null::integer, null::text, null::date, null::timestamptz, null::date
+      null::integer, null::integer, null::text, null::date, null::timestamptz, null::date, null::boolean
     from public.alerts a where a.id = p_alert_id and a.status = 'pending' and a.try_after > now();
     return;
   end if;
@@ -208,7 +214,8 @@ begin
     case when b.id is null then p.name end,
     case when n.used is not null then public.next_period_start(c.id) end,
     case when a.kind = 'payment_failed' then c.plan_expires_at end,
-    case when a.kind = 'plan_smaller' then ((now() + interval '30 days') at time zone 'utc')::date end
+    case when a.kind = 'plan_smaller' then ((now() + interval '30 days') at time zone 'utc')::date end,
+    case when a.kind = 'new_enquiry' then a.dedupe_key like '%:5' end
   from public.alerts a
   join public.accounts c on c.id = a.account_id
   join public.plans p on p.id = c.plan_id
