@@ -214,6 +214,8 @@ What it does:
 
 ### Dev moves to its new address
 
+**Done on 25 Dec 2026,** steps 1 to 6 (#50 was step 4). From step 6 two checks weren’t tried yet: sign-in by email on dev, and a test payment. The old runs are deleted. **Step 7 is open:** from 1 Jan 2027, when production has worked for a week. The steps stay here because they explain why the order matters.
+
 `plugreply.bkads.in` and `chat.plugreply.bkads.in` were dev’s and go to production. An address belongs to one Worker at a time. On GitHub `wrangler deploy` never asks: **it takes an address away from another Worker**, and it takes away from a Worker each address that is no longer in its `wrangler.jsonc` (read in the code of wrangler 4.176, `publishCustomDomains`; [Cloudflare’s page](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/) describes only the first). So the steps have an order, and production can’t be deployed before step 5: `scripts/addresses.mjs` refuses.
 
 | # | Who | What | Then |
@@ -313,8 +315,8 @@ Supabase’s free plan has none, so `backup.yml` makes one each night.
 
 | What | How | When |
 | --- | --- | --- |
-| The method: dump, lock, open, bring back, compare | `restore-rehearsal.yml` with `dev` or `prod`, 5 minutes. CI does the same with the made-up shops when the database changes | Before the first business, then after big changes |
-| Balaji’s own key opens a real backup, and every table is complete | “Look into a backup”, on his computer | Before the first business, then every 3 months |
+| The method: dump, lock, open, bring back, compare | `restore-rehearsal.yml` with `dev` or `prod`, 5 minutes. CI does the same with the made-up shops when the database changes | Before the first business, then after big changes. **Done on 25 Dec 2026** for dev (run 51812088868) and production (run 51814148803): 45 of 45 counts the same, and the search works |
+| Balaji’s own key opens a real backup, and every table is complete | “Look into a backup”, on his computer | Before the first business, then every 3 months. **Not done yet** |
 
 **Why two:** the key must never be at GitHub, so GitHub can’t open a real backup. Its rehearsal makes a key pair of its own that dies with the run. Everything else is the same: the same scripts, the same database. What it can’t show is whether Balaji still has the right key, and that is the second line. For the minutes of a run, GitHub’s machine sees the rows; it is deleted afterwards. No log ever shows a row, also not when something fails: only names of tables and counts.
 
@@ -400,5 +402,5 @@ The rule from Balaji stands: no spending until there are paying customers. Each 
 ## Open and assumed
 
 - Domain not bought. Resend sends only from a domain you own: today `plugreply.bkads.in`.
-- **Nobody receives emails to `hello@plugreply.bkads.in`** (looked up on 25 Dec 2026: the address has no mail server). Our pages name it until the GitHub variable `CONTACT_EMAIL` has another one (docs/production-setup.md, step 7). Emails are sent from it, so a “Reply” to one of them reaches nobody.
+- **Nobody receives emails to `hello@plugreply.bkads.in`** (looked up on 25 Dec 2026: the address has no mail server). Production’s pages name another address since 25 Dec 2026, from the GitHub variable `CONTACT_EMAIL` (docs/production-setup.md, step 7). Emails are sent from it, so a “Reply” to one of them reaches nobody.
 - Supabase region for prod: Mumbai if offered on free, else Singapore.
