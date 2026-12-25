@@ -77,19 +77,20 @@ async function refuseSecond(dodo: Dodo, customerId: string): Promise<void> {
     if (status === "failed" || status === "cancelled") return false;
     return Date.now() - Date.parse(created_at) < BEGUN_MS;
   });
-  if (waits) throw beingConfirmed();
+  if (waits) throw notFinished();
   await Promise.all(
     open.map(({ subscription_id }) =>
       dodo.endNow(subscription_id).catch((error: unknown) => {
         // Dodo says so when the first payment is paid or under way after all.
-        throw error instanceof DodoError && error.status === 409 ? beingConfirmed() : error;
+        throw error instanceof DodoError && error.status === 409 ? notFinished() : error;
       }),
     ),
   );
 }
 
-const beingConfirmed = () =>
+/** True for an owner who has just paid, and for one who left the page: Dodo doesn't know which for some minutes. */
+const notFinished = () =>
   new AppError(
     "HAS_PLAN",
-    "Your payment is being confirmed. Your plan changes by itself as soon as that is done. You don't need to pay again.",
+    "A payment was started and isn't finished yet. If you paid, your plan changes by itself soon. If you didn't, please try again in 30 minutes.",
   );

@@ -277,7 +277,7 @@ test.each([
   neverPaid("active", status, at);
   const [code, error] = await problem(await press("checkout"));
   expect([code, error.code]).toEqual([409, "HAS_PLAN"]);
-  expect(error.message).toContain("Your payment is being confirmed.");
+  expect(error.message).toContain("If you didn't, please try again in 30 minutes.");
   expect(names().every((call) => String(call).startsWith("GET "))).toBe(true);
 });
 
