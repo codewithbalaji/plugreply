@@ -4,6 +4,7 @@ import type { AddressInfo } from "node:net";
 import { expect, test } from "@playwright/test";
 import {
   ask,
+  askBot,
   checkScreen,
   direct,
   newOwner,
@@ -185,4 +186,99 @@ test("an owner changes the design, the colour and the name, and a visitor sees a
   expect((await direct(other, path, change)).body).toEqual([]);
   expect((await saved()).name).toBe("Asha");
   nothingBlocked();
+});
+
+/** What is wrong with the open chat in this design, with its text as it is or twice as big. */
+function problems(html: HTMLElement, { design, big }: { design: string; big: boolean }) {
+  html.dataset.design = design; // all that main.tsx does with it, so one chat is enough for all four
+  const parts = [...document.body.querySelectorAll<HTMLElement>("*")];
+  for (const { style } of parts) {
+    style.fontSize = "";
+    style.lineHeight = "";
+  }
+  if (big) {
+    const sizes = parts.map((part) => {
+      const { fontSize, lineHeight } = getComputedStyle(part);
+      return { fontSize, lineHeight };
+    });
+    parts.forEach(({ style }, i) => {
+      style.fontSize = `calc(2 * ${sizes[i]?.fontSize})`;
+      style.lineHeight = `calc(2 * ${sizes[i]?.lineHeight})`;
+    });
+  }
+  const found: string[] = [];
+  const get = (part: string) => document.querySelector(part) as HTMLElement;
+  if (innerWidth !== 320) found.push(`the window is ${innerWidth} wide`);
+  const letters = Number.parseFloat(getComputedStyle(get(".welcome")).fontSize);
+  if (big !== letters >= 30) found.push(`the welcome has ${letters} px`);
+  for (const part of [html, get(".log")]) {
+    if (part.scrollWidth > part.clientWidth) found.push(`${part.localName} scrolls sideways`);
+  }
+  const messages = get(".log").clientHeight;
+  if (messages < 60) found.push(`only ${messages} px of messages are left`);
+  for (const part of ["textarea", ".send"]) {
+    const { left, top, right, bottom } = get(part).getBoundingClientRect();
+    if (left < 0 || top < 0 || right > innerWidth || bottom > innerHeight || bottom - top < 48) {
+      found.push(`${part} isn't whole on the screen`);
+    }
+  }
+  return found;
+}
+
+test("on a small phone with big letters, long Hindi and Tamil words fit into all four designs, the form too", async ({
+  browser,
+}, { project }) => {
+  const page = await newOwner(browser);
+  const [account] = (await direct(page, "accounts?select=id")).body;
+  const tamil = "பட்டுப்புடவைவிற்பனையாளர்களுக்காக";
+  const hindi = "अंतरराष्ट्रीयकरणसम्बन्धी";
+  const welcome = `${tamil} ${hindi}`;
+  const reply = `${hindi} ${tamil}`;
+  const bot = {
+    account_id: account.id,
+    name: tamil,
+    store_name: `${hindi} Sarees`,
+    website_url: "https://long.example",
+    allowed_domains: ["long.example"],
+    look: { welcome, suggestions: [`${tamil}?`, `${hindi}?`] },
+    rules: { unknownReply: reply }, // it has learned nothing, so this is its answer, and then the form comes
+  };
+  const made = await direct(page, "bots", { method: "POST", body: bot });
+  expect(made.status).toBe(201);
+
+  const site = createServer((_, response) => {
+    response.setHeader("content-type", "text/html; charset=utf-8");
+    const phone = '<meta name="viewport" content="width=device-width">';
+    const script = `<script src="http://localhost:8787/v1/loader.js" data-bot="${made.body[0].public_key}" async></script>`;
+    response.end(`<!doctype html>${phone}<title>Long words</title><h1>Long words</h1>${script}`);
+  }).listen(0);
+  try {
+    await once(site, "listening");
+    const guest = await visitor(browser);
+    await guest.setViewportSize({ width: 320, height: 568 });
+    await guest.goto(`http://localhost:${(site.address() as AddressInfo).port}/`);
+    const chat = await openChat(guest, welcome);
+    const designs = ["classic", "clean", "friendly", "bold"];
+    const allFit = async () => {
+      for (const design of designs) {
+        for (const big of [true, false]) {
+          const found = await chat.locator("html").evaluate(problems, { design, big });
+          expect(found, `${design}${big ? ", big letters" : ""}`).toEqual([]);
+        }
+      }
+    };
+    await expect(chat.getByRole("button", { name: `${tamil}?` })).toBeVisible();
+    await allFit();
+    await askBot(chat, "Do you deliver to Ladakh?", reply);
+    await expect(chat.getByRole("button", { name: "Send my details" })).toBeVisible();
+    await allFit();
+    // The form in each design, for a person to look at.
+    for (const design of designs) {
+      await chat.locator("html").evaluate(problems, { design, big: false });
+      await picture(guest, { path: `e2e/screens/${project.name}-form-${design}.png` });
+    }
+  } finally {
+    site.close();
+    site.closeAllConnections();
+  }
 });

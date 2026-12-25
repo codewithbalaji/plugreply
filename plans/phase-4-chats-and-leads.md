@@ -1,20 +1,32 @@
 # Phase 4, the rest: chats, enquiries and the nightly clean-up
 
-Status: **approved by Balaji on 24 Dec 2026, with all seven suggestions** · Written 24 Dec 2026 · Comes after [the look](phase-4-look.md)
+Status: **approved by Balaji on 24 Dec 2026, with all seven suggestions** · Written 24 Dec 2026 · Comes after [the look](phase-4-look.md) · **All six parts are merged and on dev since 24 Dec 2026** (parts 1 to 5 together in #41, the form in #42). Six of the nine goals below are proved. Balaji hasn't closed the phase yet
 
 **Goal:** the owner reads every chat, gets the names and numbers of visitors who want to be contacted, and old chats delete themselves every night.
 
 **Done when** (features #6 and #7 in docs/planning.md):
 
-- [ ] A visitor's chat shows in Chats within 5 seconds, while the owner has the screen open
-- [ ] The owner opens a chat and sees every question and answer, and the page each answer came from
-- [ ] Search and filters answer within 1 second with 10,000 chats
-- [ ] A visitor leaves a name and a phone or email. The owner sees it in Enquiries, with a link to its chat
-- [ ] A wrong Indian phone number is refused before it is saved
-- [ ] The downloaded file opens rightly in Excel and Google Sheets, with Hindi and Tamil names
-- [ ] The sentence the visitor agreed to is saved with the time
-- [ ] Chats older than the plan's days (Free 14, Starter 90, Growth 365) are gone the next morning. Enquiries stay
-- [ ] One owner never sees another owner's chats or enquiries
+- [ ] A visitor's chat shows in Chats within 5 seconds, while the owner has the screen open. **It asks every 3 seconds. `e2e/chats.spec.ts` now measures the time from saving the question to the chat in the list, and allows 5 seconds. Tick this when that test has passed on GitHub. Not timed on dev**
+- [x] The owner opens a chat and sees every question and answer, and the page each answer came from. **`e2e/chats.spec.ts`; the page under an answer in `chats/one/page.test.tsx`, with made-up data**
+- [x] Search and filters answer within 1 second with 10,000 chats. **`leads.test.sql`, in the database on GitHub's computer with 60,000 messages, run 51559873713. Not measured on dev**
+- [x] A visitor leaves a name and a phone or email. The owner sees it in Enquiries, with a link to its chat. **`e2e/enquiry.spec.ts`, computer and phone size, run 51562048584**
+- [x] A wrong Indian phone number is refused before it is saved. **In the form, at our server and in the table: `e2e/enquiry.spec.ts`, `workers/chat-api/test/leads.test.ts`, `leads.test.sql`**
+- [ ] The downloaded file opens rightly in Excel and Google Sheets, with Hindi and Tamil names. **`leads/file.test.ts` checks every byte, and LibreOffice opened 20 nasty names without running one. Nobody has opened it in Excel or Google Sheets**
+- [x] The sentence the visitor agreed to is saved with the time. **`leads.test.sql` and `workers/chat-api/test/leads.test.ts`**
+- [ ] Chats older than the plan's days (Free 14, Starter 90, Growth 365) are gone the next morning. Enquiries stay. **The deleting is proved in `leads.test.sql`, one day before and after each plan's days, and the deploy of #42 set the timer on dev. It first runs on 25 Dec, 3:00 in India, so nobody has seen it work there**
+- [x] One owner never sees another owner's chats or enquiries. **`chats.test.sql` and `leads.test.sql`, two businesses**
+
+### What is still open
+
+| What | Who |
+| --- | --- |
+| Leave an enquiry with a Hindi or Tamil name on `www.bkads.in/chat-test`, download the file, and open it in Excel and in Google Sheets | Balaji |
+| Have Chats open on the computer, ask something new on the phone, and count: is it there within 5 seconds? | Balaji |
+| Read the log line of the clean-up on 25 Dec. Chats without a question go after 2 days, so it may delete the first ones on 26 or 27 Dec, and real chats around 7 Jan 2027 | An agent reads it, or Balaji in Cloudflare (docs/07) |
+| The form at the start and after 3 messages: light tests only, never in a real browser. "When it can't answer" is in one, and `e2e/look.spec.ts` now shows that form in all four designs, on a small screen | Balaji on his phone, or an agent |
+| Deleting a bot or an account, the two questions about the law, and whether owners get an email about an enquiry | On the list below |
+
+What must be done before real visitors is in [Before the first real shop](../docs/build-plan.md#before-the-first-real-shop).
 
 ## Decisions for Balaji
 
@@ -180,7 +192,7 @@ Checked online on 24 Dec 2026: [Cloudflare's limits](https://developers.cloudfla
 
 ## Where the docs, the decisions and the code disagree
 
-None of it is changed yet. Each pull request fixes its own docs.
+Written before the building. The pull requests fixed their docs.
 
 | # | What | This plan | Fixed in |
 | --- | --- | --- | --- |

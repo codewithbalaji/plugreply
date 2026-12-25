@@ -13,7 +13,7 @@ Decided: docs/decisions/.
 - packages/shared (zod schemas, limits, prompt, i18n), packages/db
   (migrations, types, function wrappers), packages/ui (Tailwind tokens),
   packages/ai (the ONLY place that calls Workers AI)
-- Supabase Postgres + pgvector, Auth; R2; Dodo Payments
+- Supabase Postgres + pgvector, Auth, Storage; Dodo Payments
 
 ## Commands
 pnpm dev | pnpm test | pnpm test:db | pnpm test:e2e | pnpm db:new <name>
@@ -78,22 +78,23 @@ pnpm db:reset | pnpm db:types | pnpm build:widget | pnpm evals
 ### This computer, CI and dev
 
 - The laptop runs out of memory. Run heavy things (dashboard build, local Supabase, all pgTAP tests, Playwright) in CI. If one must run here, ask first and run one at a time.
-- When the local database already runs, test new SQL lightly: one `psql` session with `begin; <new migration>; <test file>; rollback;`. It changes nothing and needs no reset.
+- Try SQL only in PlugReply's own local database, port 54622: another project's database runs on this laptop too. When ours already runs, test new SQL lightly: one `psql` session with `begin; <new migration>; <test file>; rollback;`. It changes nothing and needs no reset.
 - Before you push a new pgTAP file, check its own setup rows against the tables' checks and the test plan's limits: one refused row stops the whole file. Count and change only rows the test made: seed.sql has two bots of its own. Together this cost us three CI rounds.
 - The default Cloudflare and Supabase sign-ins here are work accounts without PlugReply. Use the wrangler profile `plugreply` (`--profile plugreply`), and never change anything in the default ones.
 - In a git worktree the commit hook's secret scan checks nothing ("0 commits scanned"). Before a push, run gitleaks on the main checkout's `.git` for `origin/main..<branch>`.
-- Python isn't installed. Use Node for scripts that edit files.
+- `ls` is an alias here (`eza`) that can hang in a background command. Use `command ls`.
+- Run vitest from the root only. In a worktree call tools with `node node_modules/...`, because `pnpm` there changes `core.hooksPath` for every checkout. The commit hook runs `pnpm` too: look at that setting after a commit, and put it back.
 - The docs use curly apostrophes (’) and the code uses straight ones ('). Search for both.
 - To test something from Cloudflare without deploying, run a tiny Worker with `wrangler dev --remote --profile plugreply` and stop it after. It ran from Chennai; the real worker may run elsewhere.
 - A Free account has one bot, and its address is fixed once it has learned a page. To test another website on dev, sign in with another email. Never change a plan by hand to get around that.
-- `ls` is an alias here (`eza`) that can hang in a background command. Use `command ls`.
 - A test with the real speed limiter must start and end inside one minute of the clock, or it fails by chance and stops a deploy. Use `inOneMinute` in `workers/chat-api/test/fakes.ts`.
-- After a squash-merge, merge `main` into every branch that was built on the merged one, before new work there. Git doesn't see that its commits are already in.
+- After a squash-merge, merge `main` into every branch that was built on the merged one, before new work there. Git doesn't see that its commits are already in. When `git diff <main's commit> <the merged branch>` is empty, `git merge -s ours <main's commit>` joins them without a conflict.
+- GitHub's free minutes (docs/06) go fast: about 1,000 of 2,000 in the first three days. Put parts that belong together into one pull request, and push once.
 - Merge pull requests with migrations in the order of the numbers in their file names: the deploy's `db push` refuses one that is older than the last one on dev.
 
 ### Keep the context small
 
-- Read only the doc sections the task needs: list the headings first, then read those lines. The docs are about 4,200 lines, and reading most of them at once helped fill 82% of one session.
+- Read only the doc sections the task needs: list the headings first, then read those lines. The docs are about 4,400 lines, and reading most of them at once helped fill 82% of one session.
 - Cut long output (`head`, `grep`, `sed -n`), and never load a big guide "just in case". One drawing guide we didn't use took more room than any doc.
-- After building, let a fresh agent try to break the change. In phase 2 that found about 15 real problems after every test had passed.
+- Big pieces: commit the shared shapes first, then let several agents build side by side. Then a fresh agent tries to break each part: in phase 2 that found about 15 real problems after every test had passed.
 - One session per pull request. The plan, `docs/decisions/` and this file carry everything the next session needs.

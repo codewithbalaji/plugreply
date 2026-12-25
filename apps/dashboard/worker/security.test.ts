@@ -69,6 +69,6 @@ test("other answers keep their body, status and cookies", async () => {
 
 test("the browser may talk to our own site and Supabase only", () => {
   expect(secure(page("")).headers.get("Content-Security-Policy")).toContain(
-    "connect-src 'self' https://db.test wss://db.test;",
+    "connect-src 'self' https://db.test;",
   );
 });

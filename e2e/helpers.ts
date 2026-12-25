@@ -143,10 +143,10 @@ export async function visitor(browser: Browser) {
 }
 
 /** Opens the chat on a website, as a visitor does. */
-export async function openChat(page: Page) {
+export async function openChat(page: Page, welcome = "Hi! How can I help you?") {
   await page.getByRole("button", { name: "Open chat" }).click();
   const chat = page.locator("plugreply-chat iframe").contentFrame();
-  await expect(chat.getByText("Hi! How can I help you?")).toBeVisible({ timeout: 20_000 });
+  await expect(chat.getByText(welcome)).toBeVisible({ timeout: 20_000 });
   return chat;
 }
 

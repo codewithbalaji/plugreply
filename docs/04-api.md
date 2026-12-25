@@ -12,7 +12,7 @@ Every endpoint PlugReply exposes, with request and response shapes, errors and l
 - Times are ISO 8601 in UTC (`2026-12-22T09:30:00Z`); the dashboard shows them in India time.
 - Never trust `bot_id`, `account_id` or plan data sent by a browser. The chat API takes them from the signed session token; the dashboard takes them from the signed-in user.
 - Every response carries `x-request-id` (a UUID); logs use the same id.
-- Addresses here are the production ones. In code they come from `APP_URL`, `CHAT_URL` and `PUBLIC_FILES_URL`, so local and dev work the same way.
+- Addresses here are the production ones. In code they come from `APP_URL` and `CHAT_URL`, so local and dev work the same way.
 - Version is in the path (`/api/v1`). A breaking change means `/api/v2`, with v1 kept for at least 90 days because website pages cache the loader.
 
 ### Error shape
@@ -330,7 +330,7 @@ type CheckoutResponse = { url: string }; // Dodo hosted checkout
 type PortalResponse = { url: string };
 ```
 
-Checkout passes `metadata.account_id`, the owner’s email and a return URL of `/app/plan?status=success`. The success page never changes the plan itself; it waits for the webhook and shows “Confirming your payment…” until the plan changes (Realtime on `accounts`), up to 2 minutes, then “This is taking longer than usual. We’ll email you when it’s done.” Yearly prices are open.
+Checkout passes `metadata.account_id`, the owner’s email and a return URL of `/app/plan?status=success`. The success page never changes the plan itself; it waits for the webhook and shows “Confirming your payment…” until the plan changes (the page keeps asking, without Supabase Realtime), up to 2 minutes, then “This is taking longer than usual. We’ll email you when it’s done.” Yearly prices are open.
 
 ### POST /api/webhooks/dodo
 
