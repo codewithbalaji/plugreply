@@ -826,6 +826,7 @@ Each migration is written in the phase that first needs it:
 | 9 | `plans` | `move_plan` and the functions around it, `chats_kept_until`, the emails about messages and plans | 5 |
 | 10 | `billing` | Subscriptions, billing accounts, webhook events, and the functions around them | 5 |
 | 11 | `first_shop` | The email about an enquiry, `morning_numbers`, `beta_chats` | 6 |
+| 12 | `server_rights` | Our server (`service_role`) may call every function but `beta_chats`. A new Supabase project no longer gives this right by itself | 6 |
 
 After each migration, run `supabase gen types typescript --local > packages/db/src/database.types.ts` and commit the result. The RLS tests in the Testing doc run against these migrations in CI.
 

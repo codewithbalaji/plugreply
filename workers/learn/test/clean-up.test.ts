@@ -134,7 +134,7 @@ afterEach(() => {
 });
 
 test("the timer rings at 3 at night in India, and only where it is deployed", () => {
-  expect(crons.map((found) => found[1])).toEqual(['"30 21 * * *"']);
+  expect(crons.map((found) => found[1])).toEqual(['"30 21 * * *"', '"30 21 * * *"']); // dev, prod
   expect(crons[0]?.index).toBeGreaterThan(config.indexOf('"env": {'));
   const inIndia = new Intl.DateTimeFormat("en-GB", {
     timeZone: "Asia/Kolkata",

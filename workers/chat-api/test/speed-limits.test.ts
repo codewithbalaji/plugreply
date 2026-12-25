@@ -3,7 +3,7 @@ import { expect, test, vi } from "vitest";
 import { checkSpeed, ipKey } from "../src/speed-limits";
 import config from "../wrangler.jsonc?raw";
 
-test("wrangler.jsonc has the numbers of limits.ts, on a computer and on dev", () => {
+test("wrangler.jsonc has the numbers of limits.ts, on a computer, dev and production", () => {
   const found = [
     ...config.matchAll(/"name": "(\w+)",\s*"namespace_id": "(\d+)",\s*"simple": (\{.*?\})/g),
   ];
@@ -16,8 +16,8 @@ test("wrangler.jsonc has the numbers of limits.ts, on a computer and on dev", ()
   };
   const numbers = found.map(([, name, , simple]) => [name, JSON.parse(simple ?? "")]);
   const once = Object.entries(wanted).map(([name, limit]) => [name, { limit, period: 60 }]);
-  expect(numbers).toEqual([...once, ...once]);
-  expect(new Set(found.map(([, , id]) => id)).size).toBe(10); // the same id would count together
+  expect(numbers).toEqual([...once, ...once, ...once]);
+  expect(new Set(found.map(([, , id]) => id)).size).toBe(15); // the same id would count together
 });
 
 test("over the limit it says how long to wait", async () => {

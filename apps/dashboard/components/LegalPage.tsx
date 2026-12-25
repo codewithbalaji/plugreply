@@ -1,10 +1,9 @@
 import { Card } from "@plugreply/ui/card";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { ContactLink } from "./ContactLink";
 import { Logo } from "./Logo";
 
-// LEGAL-GAP: is this mailbox read by a person? Until now we only send from it. /bot shows it too.
-const email = "hello@plugreply.bkads.in";
 /** Change it with every change of the words on these pages. */
 const changed = "25 December 2026";
 
@@ -57,9 +56,7 @@ export function LegalPage({
         {/* LEGAL-GAP: the legal name and postal address of whoever runs PlugReply, and the person for complaints. */}
         <p>Do you have a question, or is something wrong here? Write to PlugReply:</p>
         <p>
-          <a href={`mailto:${email}`} className={link}>
-            {email}
-          </a>
+          <ContactLink />
         </p>
       </Card>
     </main>

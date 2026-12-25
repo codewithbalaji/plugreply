@@ -1,5 +1,6 @@
+import { AuthImplicitGrantRedirectError } from "@supabase/supabase-js";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { FinishGoogle } from "../auth/callback/FinishGoogle";
 import CheckEmail from "./check-email/page";
 import Confirm from "./confirm/page";
@@ -63,6 +64,7 @@ test("a good email gets a link, and the address stays out of the web address", a
 test.each([
   [{ status: 429 }, /wait a minute/],
   [{ status: 400, code: "captcha_failed" }, /safety check didn't work/],
+  [{ status: 422, code: "signup_disabled" }, /by invitation for now, and this email isn't invited/],
   [{ status: 500 }, /couldn't send the email/],
 ])("when sending fails with %o the owner is told what to do", async (error, words) => {
   auth.signInWithOtp.mockResolvedValue({ error });
@@ -137,4 +139,78 @@ test("coming back from Google goes on to Home, or says it didn't finish", async 
   auth.getSession.mockResolvedValue({ data: { session: null } });
   render(<FinishGoogle />);
   expect((await screen.findByRole("alert")).textContent).toMatch(/didn't finish/);
+});
+
+test("a Google account that isn't invited reads why, and how to ask for an invitation", async () => {
+  auth.getSession.mockResolvedValue({ data: { session: null } });
+  auth.initialize.mockResolvedValue({
+    error: new AuthImplicitGrantRedirectError("Signups not allowed for this instance", {
+      error: "access_denied",
+      code: "signup_disabled",
+    }),
+  });
+  render(<FinishGoogle />);
+  expect((await screen.findByRole("alert")).textContent).toMatch(/this email isn't invited/);
+  expect(screen.getByRole("link", { name: "hello@plugreply.bkads.in" })).toBeDefined();
+  expect(screen.getByRole("link", { name: "Back to sign in" })).toBeDefined();
+  expect(router.replace).not.toHaveBeenCalled();
+});
+
+test("Supabase's own library reads that refusal from the address where Google's sign-in ends", async () => {
+  // As Supabase's sign-in server writes it (redirectErrors in supabase/auth).
+  const refusal =
+    "error=access_denied&error_code=signup_disabled&error_description=Signups+not+allowed+for+this+instance";
+  history.replaceState(null, "", `/auth/callback?${refusal}#${refusal}&sb=`);
+  const { createBrowserClient } = await import("@supabase/ssr");
+  const real = createBrowserClient("http://127.0.0.1:54621", "sb_publishable_test", {
+    isSingleton: false,
+  });
+  auth.initialize.mockImplementation(() => real.auth.initialize());
+  auth.getSession.mockResolvedValue({ data: { session: null } });
+  render(<FinishGoogle />);
+  expect((await screen.findByRole("alert")).textContent).toMatch(/this email isn't invited/);
+  history.replaceState(null, "", "/");
+});
+
+test("without the setting anybody can start, as on dev", async () => {
+  const { default: Home } = await import("../page");
+  render(<Home />);
+  expect(screen.getByRole("link", { name: "Start free" })).toBeDefined();
+  expect(screen.getByText(/Create your free account now/)).toBeDefined();
+  expect(screen.queryByText(/invitation/)).toBeNull();
+});
+
+test("the sign-in page has the privacy page and the terms", () => {
+  render(<SignIn />);
+  const place = (name: string) => screen.getByRole("link", { name }).getAttribute("href");
+  expect([place("Privacy"), place("Terms")]).toEqual(["/privacy", "/terms"]);
+});
+
+describe("by invitation", () => {
+  beforeEach(() => {
+    vi.resetModules();
+    vi.stubEnv("NEXT_PUBLIC_BY_INVITATION", "yes");
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.resetModules();
+  });
+
+  test("the sign-in page asks for the invited email, and offers no new account", async () => {
+    const { default: Page } = await import("./page");
+    render(<Page />);
+    expect(screen.getByRole("heading", { name: "Sign in" })).toBeDefined();
+    expect(screen.getByText(/Use the email that we invited/)).toBeDefined();
+    expect(screen.getByRole("link", { name: "hello@plugreply.bkads.in" })).toBeDefined();
+    expect(screen.queryByText(/free/i)).toBeNull();
+  });
+
+  test("the front page says so, and how to ask", async () => {
+    const { default: Home } = await import("../page");
+    render(<Home />);
+    expect(screen.getByText(/By invitation for now\./)).toBeDefined();
+    expect(screen.getByRole("link", { name: "Sign in" })).toBeDefined();
+    expect(screen.getByRole("link", { name: "hello@plugreply.bkads.in" })).toBeDefined();
+    expect(screen.queryByText(/free/i)).toBeNull();
+  });
 });

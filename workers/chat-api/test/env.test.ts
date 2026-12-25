@@ -38,9 +38,9 @@ test("a slash at the end of an address doesn't matter", () => {
   expect(parseEnv(settings, typed).APP_URL).toBe("https://app.example");
 });
 
-test("dev's own settings have no address of a computer and no test key", () => {
+test("the settings of dev and production have no address of a computer and no test key", () => {
   const own = config.slice(config.indexOf('"env": {'));
-  expect(own).toContain('"APP_ENV": "dev"');
+  for (const name of ["dev", "prod"]) expect(own).toContain(`"APP_ENV": "${name}"`);
   expect(own).not.toMatch(/localhost|127\.0\.0\.1|1x0000/);
 });
 

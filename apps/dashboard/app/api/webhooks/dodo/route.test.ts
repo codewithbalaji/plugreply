@@ -269,6 +269,17 @@ test.each([
   expect(logged()).toHaveLength(1);
 });
 
+test("on production, without any of Dodo's settings: 500, and nobody is asked", async () => {
+  atDodo("active");
+  vi.stubEnv("APP_ENV", "prod");
+  for (const name of Object.keys(process.env)) {
+    if (/^DODO_|^BILLING_ACCOUNTS$/.test(name)) vi.stubEnv(name, undefined);
+  }
+  expect((await POST(message(active))).status).toBe(500);
+  expect(asked()).toEqual([]);
+  expect(db.applyBillingEvent).not.toHaveBeenCalled();
+});
+
 test("no line in the log has the owner's name, email or a key", async () => {
   atDodo("active");
   await POST(message(active));

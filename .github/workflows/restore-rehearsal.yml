@@ -1,0 +1,45 @@
+name: Restore rehearsal
+
+# Only by hand: makes a backup, brings it back into an empty database that exists only for this run, and compares.
+# With a key pair made for this run (packages/db/scripts/rehearse.sh says why).
+on:
+  workflow_dispatch:
+    inputs:
+      database:
+        description: Which database to back up and bring back. It is only read
+        type: choice
+        options: [dev, prod]
+
+permissions:
+  contents: read
+
+jobs:
+  rehearse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SUPABASE_TELEMETRY_DISABLED: 1
+    steps:
+      # GitHub's machine may give one of our ports to another program, and then Supabase can't start.
+      - name: Keep our ports free
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54620-54629
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: pnpm db:start
+      - name: Back up, bring back, compare
+        env:
+          DATABASE: ${{ inputs.database }}
+          PROJECT: ${{ secrets[inputs.database == 'prod' && 'SUPABASE_PROJECT_REF_PROD' || 'SUPABASE_PROJECT_REF_DEV'] }}
+          PGPASSWORD: ${{ secrets[inputs.database == 'prod' && 'SUPABASE_DB_PASSWORD_PROD' || 'SUPABASE_DB_PASSWORD_DEV'] }}
+          TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          if [ -z "$PROJECT" ] || [ -z "$PGPASSWORD" ]; then
+            echo "GitHub doesn't have the settings of $DATABASE yet."
+            exit 1
+          fi
+          sh packages/db/scripts/pooler.sh > "$RUNNER_TEMP/database"
+          set -a
+          . "$RUNNER_TEMP/database"
+          sh packages/db/scripts/rehearse.sh
