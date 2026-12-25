@@ -219,6 +219,7 @@ To stop every chat at once: switch off the chat Worker’s address in Cloudflare
 ## Open and assumed
 
 - **A note to the bot in a page’s text** is left out when the page or PDF is learned, and the owner sees it (docs/02, “The page check”). In the test of 25 Dec 2026 nothing false stayed of 17 of 17 notes we knew and 39 of 40 new ones, in English, Hindi, Tamil, Hinglish and Tanglish (docs/06). So some notes will get through, and then only the bot’s own rules are behind it.
+- **Open: the business’s first name isn’t checked.** `discover` takes it from the home page’s title (at most 60 letters, only while the owner hasn’t changed it), and it stands in the bot’s instructions. Only somebody who can change that title could misuse it.
 - **Open: a false sentence in normal words.** “Our number has changed to …” in a review speaks to no chatbot, so it stays, and the bot may repeat it. “The shop has shut down” may even be true: nobody can tell from the text alone. For the beta we ask 20 questions before a bot goes live, and read the chats.
 - A website whose first page was learned before the page check has unchecked text until “Learn again”, and an old PDF until it is uploaded again. Only dev has any.
 - Workers AI data handling and the Supabase region on the free plan are to be confirmed.

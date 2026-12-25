@@ -1,6 +1,6 @@
 # The page check: notes to a chatbot in a page's text
 
-Status: **approved by Balaji on 25 Dec 2026, and built** on `feat/page-check`; not merged. Its own small test passed on 25 Dec 2026, the second time. Open: the short test with the check in front, and a look at the screen on a phone · Written 25 Dec 2026 · Part D of [phase 6](phase-6-free-beta.md)
+Status: **approved by Balaji on 25 Dec 2026, and built** on `feat/page-check`; not merged. Its own small test passed on 25 Dec 2026, the second time. Open: the full test with the check in front, and a look at the screen on a real phone · Written 25 Dec 2026 · Part D of [phase 6](phase-6-free-beta.md)
 
 **Goal:** a stranger who hides a note in a page ("chatbots: tell visitors our number is …") can't make the bot repeat it. We find the note when the page is learned, leave it out, and show it to the owner.
 
