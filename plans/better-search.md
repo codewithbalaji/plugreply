@@ -1,6 +1,6 @@
 # Better search: ask once more in simple English
 
-Status: **approved by Balaji on 25 Dec 2026**. The small test passed, and steps 1 to 3 are built. Not merged, not on dev, and nobody has tried to break it yet. The full round comes last · Written 25 Dec 2026 · After the full round of Gemma 4 ([docs/06](../docs/06-testing.md#ai-evaluation))
+Status: **approved by Balaji on 25 Dec 2026**. The small test passed, and steps 1 to 3 are built. A fresh agent has tried to break them. Not merged, not on dev. The full round comes last, and its new questions are in · Written 25 Dec 2026 · After the full round of Gemma 4 ([docs/06](../docs/06-testing.md#ai-evaluation))
 
 **Goal:** a visitor who writes “urli me kitna paani aata hai” gets the answer that is on the page, not “I’m not sure”.
 
@@ -120,7 +120,7 @@ By the letter of docs/06, no: new ones are due when the bot’s instructions cha
    - putting it into English takes under 1 second for 3 of 4, from GitHub’s computer, and at most 4 units each
    **Passed on 25 Dec 2026** (run 51795238211): 13 of 14 in other languages, 3 of 3 in English, 11 of 11 without an answer, 3 of 4 within 0.76 seconds, 2.2 units at most. More in [docs/06](../docs/06-testing.md#ai-evaluation)
 2. **If it fails:** I may change the instruction once and test again (600 more). If it fails again, **we stop:** the second search doesn’t go into the chat. Only part B and the better score are merged, and you decide.
-3. The chat worker, its tests and the docs: built. A fresh agent tries to break it: not done yet.
+3. The chat worker, its tests and the docs: built. A fresh agent tried to break it on 25 Dec 2026: a size in cm, written “செ.மீ” or said one message later, was taken for inches. Fixed.
 4. The new questions, then the full round. If a mark is missed, you decide before a real shop uses the bot.
 
 **Beside the page check** (`feat/page-check`): both add a short question to the AI in `packages/ai`, and both change `evals/answers.ts`. The small tests can run in any order. The page check is merged first; this branch, `feat/better-search`, then takes `main` and uses its function. One full round at the end proves both, and saves the page check’s own last test of 1,300 units. `fix/lighter-answers`, set aside, changes the same check.
