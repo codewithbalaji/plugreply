@@ -36,6 +36,8 @@ jobs:
       NEXT_PUBLIC_FEEDBACK_WHATSAPP: ${{ vars.FEEDBACK_WHATSAPP }}
       # Where our pages tell people to write. Empty: hello@plugreply.bkads.in.
       NEXT_PUBLIC_CONTACT_EMAIL: ${{ vars.CONTACT_EMAIL }}
+      # Owners can delete their bot and their account. Only here: deploy-prod.yml refuses it (docs/07).
+      NEXT_PUBLIC_DELETING: "on"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

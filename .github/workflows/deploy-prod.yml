@@ -112,6 +112,13 @@ jobs:
         run: |
           node scripts/addresses.mjs prod > "$RUNNER_TEMP/addresses"
           sed 's/^CHAT_URL=/NEXT_PUBLIC_&/' "$RUNNER_TEMP/addresses" >> "$GITHUB_ENV"
+      # Until the night deletes what was marked, "after 7 days we delete" would be false (plans/delete-account.md).
+      - name: Is deleting still switched off?
+        run: |
+          if [ "${NEXT_PUBLIC_DELETING:-}" = on ]; then
+            echo "NEXT_PUBLIC_DELETING is on. Take it away for production."
+            exit 1
+          fi
       - name: Build the dashboard
         run: pnpm --filter @plugreply/dashboard build
       - name: Look for secrets in browser files

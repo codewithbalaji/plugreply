@@ -355,8 +355,9 @@ sh packages/db/scripts/in-postgres.sh ~/plugreply-backup sh -c \
 
 It stops when the database isn’t empty or has other migrations, and it is all or nothing. At the end it counts everything again. Then close this terminal: it still knows the password.
 
-5. Change the four `SUPABASE_…_PROD` settings at GitHub that name the project, its password and its address, and the secret `SUPABASE_SECRET_KEY` on the three Workers. Then run Deploy to production.
-6. Owners sign in again. They have to upload their logo again, and a PDF that was still waiting too.
+5. Somebody may have deleted a bot or an account after the backup was made, and both are back now. Look in the old dashboard’s logs at Cloudflare for `bot_deleted` and `account_deleted` since then (they reach back 7 days). Delete each one again in the new project’s SQL Editor, before its website works again: `select public.delete_bot('<accountId>', '<botId>');` or `select public.delete_account('<accountId>');`. Not an account with a later `account_kept`. The owner gets the email again, and 7 new days.
+6. Change the four `SUPABASE_…_PROD` settings at GitHub that name the project, its password and its address, and the secret `SUPABASE_SECRET_KEY` on the three Workers. Then run Deploy to production.
+7. Owners sign in again. They have to upload their logo again, and a PDF that was still waiting too.
 
 If only the rows are lost and the project and its files are still there, ask first: then the list of files can come back too (`FILES=yes`).
 

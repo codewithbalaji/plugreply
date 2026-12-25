@@ -16,6 +16,7 @@ env:
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_fake
   NEXT_PUBLIC_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
   NEXT_PUBLIC_CHAT_URL: http://localhost:8787
+  NEXT_PUBLIC_DELETING: "on" # e2e/delete.spec.ts needs the buttons
 
 jobs:
   # Its own job, because it alone may read past runs, and no package's code runs in it.

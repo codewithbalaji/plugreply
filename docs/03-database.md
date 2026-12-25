@@ -185,7 +185,7 @@ The JSON shapes live as zod schemas in `packages/shared/src/schemas/bot-settings
 
 Triggers on `bots`:
 
-- `bots_enforce_limits` (after insert, so RLS has already refused other owners’ accounts): locks the account row (`for no key update`), then refuses the bot with `LIMIT_REACHED` when the account now has more than `plans.max_bots`. Without the lock, two requests at the same moment could both pass; 8 at once let exactly one through on 22 Dec 2026.
+- `bots_enforce_limits` (after insert, so RLS has already refused other owners’ accounts): locks the account row (`for no key update`), then refuses the bot with `LIMIT_REACHED` when the account now has more than `plans.max_bots`. After 5 deleted bots in 24 hours the next one is `TOO_SOON`: each bot writes emails, and all businesses share 50 a day. Without the lock, two requests at the same moment could both pass; 8 at once let exactly one through on 22 Dec 2026.
 - `bots_normalize` (before insert or update): lower-cases `allowed_domains`, strips `https://`, a leading `www.`, paths and ports, removes repeats, and refuses anything else that isn’t a plain host with `INVALID_WEBSITE`, because the chat window’s security header is built from them. Refuses to take away the last one with `LAST_WEBSITE`. When an address is taken away it empties `last_seen_at`: we don’t know on which address the button was seen, so it has to be seen again (`first_seen_at` stays). Drops `languages` the plan doesn’t include.
 - `set_updated_at` (before update).
 
@@ -471,7 +471,7 @@ The unique `dedupe_key` is what makes “no alert is sent twice” true: inserti
 - **`alerts.kind`:** later also `handover`, `daily_summary`, `payment_method`. The key of the summary: `daily:<account>:<date>`.
 - **`new_enquiry`** (phase 6): one for each new enquiry on a plan with `has_alerts`, at most 5 a day in India for each bot. The day and the number are in the key, so the database itself can’t hold a sixth. The row says nothing about the visitor. An owner who has `lead: false` in `alert_settings` gets none; there is no screen for it yet.
 - **Emails about the account, not a bot** (phase 5): `usage_80`, `usage_100`, `payment_failed`, `plan_smaller`. They have no `bot_id`, and go out also while a bot learns or is paused. The key of the two about messages names the month’s first day **and** the moment the account got its plan: a new plan can start a new month on the same day. The key of `payment_failed` names the subscription and the last day of that failed payment, so each failed payment has one.
-- **`account_deleted`** (deleting an account): the only email of a deleted account. Its key names the moment, so deleting, keeping and deleting again writes a second one.
+- **`account_deleted`** (deleting an account): the only email of a deleted account. Its key names the moment, so deleting, keeping and deleting again writes a second one. At most 3 in 24 hours, because all businesses share the 50 of a day.
 - **`product_events.name`:** the rest of the list in PlugReply product spec, “What we measure”. An event that may happen many times, like `lead_captured`, doesn’t fit the unique rule: limit the rule to the six names of now.
 
 ### Changing the plan
@@ -524,9 +524,9 @@ In the same schema file as each table, right after it: turn RLS on, `revoke all`
 | `plans` | Everyone, `is_active` rows (also `anon`, for the pricing page) | No | No | No |
 | `accounts` | `owner_user_id = auth.uid()` | No (trigger) | Columns `name`, `alert_settings` | No (server route) |
 | `bots` | Own account, not deleted | Own account, limit trigger. Deleted ones don’t count | Columns `name`, `store_name`, `allowed_domains`, `look`, `rules`, `languages` | No (server route) |
-| `sources`, `jobs`, `messages`, `handovers`, `usage` | Own account | No | No | No (sources: server route) |
-| `conversations` | Own account | No | No | Own account, when `last_message_at` is more than 24 hours ago. The day’s limit counts the AI answers of the last 24 hours, and each of them moves `last_message_at`, also one that is only being written. So deleting never takes one off that count |
-| `leads` | Own account | No | No | Own account |
+| `sources`, `jobs`, `messages`, `handovers`, `usage` | Own account. `jobs` and `messages`: not of a deleted bot | No | No | No (sources: server route) |
+| `conversations` | Own account, not of a deleted bot | No | No | Own account, when `last_message_at` is more than 24 hours ago. The day’s limit counts the AI answers of the last 24 hours, and each of them moves `last_message_at`, also one that is only being written. So deleting never takes one off that count |
+| `leads` | Own account, not of a deleted bot | No | No | Own account |
 | `chunks`, `subscriptions`, `billing_accounts`, `webhook_events`, `alerts`, `product_events` | No | No | No | No |
 
 ```sql
