@@ -10,6 +10,7 @@ import {
   newOwner,
   openChat,
   picture,
+  sql,
   visitor,
   watchForBlocked,
 } from "./helpers";
@@ -33,6 +34,9 @@ test("a visitor leaves a name and number, and the owner sees it, opens the chat 
   };
   const made = await direct(page, "bots", { method: "POST", body: bot });
   expect(made.status).toBe(201);
+  // Emails about enquiries need Starter, as the beta businesses have it.
+  expect(account.id).toMatch(/^[0-9a-f-]{36}$/);
+  sql(`select public.grant_beta('${account.id}', 'starter', now() + interval '1 day')`);
 
   await page.goto("/app/leads");
   await expect(page.getByRole("heading", { name: "No enquiries yet" })).toBeVisible();
@@ -67,6 +71,13 @@ test("a visitor leaves a name and number, and the owner sees it, opens the chat 
     await send.click();
     await expect(chat.getByText("Thank you. Asha Sarees has your details now.")).toBeVisible();
     await expect(send).toBeHidden();
+    // One email to the owner is written in the same step, and nothing of the visitor is in it.
+    const emails = sql(
+      `select a from public.alerts a where account_id = '${account.id}' and kind = 'new_enquiry'`,
+    ).split("\n");
+    expect(emails).toHaveLength(1);
+    expect(emails[0]).toContain(made.body[0].id);
+    expect(emails[0]).not.toMatch(/98765|Raman|பிரியா/);
     // The form doesn't come again in this chat, also after a page change.
     await guest.reload();
     const again = await openChat(guest);
