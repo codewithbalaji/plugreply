@@ -2,20 +2,19 @@ import { AppError } from "@plugreply/shared/errors";
 import { type CreateBotResponse, createBotRequest } from "@plugreply/shared/schemas/bots";
 import { startLearning } from "../../../lib/learning";
 import { startNames } from "../../../lib/names";
-import { ownerRoute } from "../../../lib/owner-route";
+import { ownAccount, ownerRoute } from "../../../lib/owner-route";
 
 /** Creates a bot for a website and starts learning it. */
 export function POST(request: Request) {
   return ownerRoute(request, async (supabase): Promise<CreateBotResponse> => {
     const { website, mayUse } = createBotRequest.parse(await request.json().catch(() => null));
-    const account = await supabase.from("accounts").select("id").single();
-    if (account.error) throw account.error;
+    const { id: accountId } = await ownAccount(supabase);
 
     const { name, storeName } = startNames(website);
     const bot = await supabase
       .from("bots")
       .insert({
-        account_id: account.data.id,
+        account_id: accountId,
         name,
         store_name: storeName,
         website_url: `https://${website}`,
@@ -31,7 +30,7 @@ export function POST(request: Request) {
     // The bot is saved. If learning can't start, Home offers to start it, so this isn't an error.
     const { id: botId, public_key: publicKey } = bot.data;
     const jobId = await startLearning({
-      accountId: account.data.id,
+      accountId,
       botId,
       type: "learn_site",
       mayUse,

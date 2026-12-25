@@ -1,7 +1,7 @@
 -- An owner deletes a bot, or the whole account and keeps it after all. Here both are only hidden: the night that deletes
 -- them comes later. Many presses at the same moment are in scripts/at-once.mjs.
 begin;
-select plan(56);
+select plan(54);
 
 -- Runs one statement and gives its first value, or the error.
 create function pg_temp.try(statement text) returns text language plpgsql as $$
@@ -187,7 +187,7 @@ select is(concat_ws(' ',
 select is(pg_temp.plan_of(:'b'), 'starter subscription', 'deleting doesn''t touch the plan');
 select is(pg_temp.dodo('evt_deleting_2', 'active', '1 minute'), 'applied t', 'a payment that comes after all is noticed');
 select is(pg_temp.dodo('evt_deleting_2', 'active', '2 minutes'), 'repeated t', 'also when Dodo has to say it twice');
-select is(pg_temp.dodo('evt_deleting_3', 'cancelled', '3 minutes') || ', ' || pg_temp.plan_of(:'b'), 'applied t, starter subscription', 'the plan ends at Dodo');
+select is(pg_temp.dodo('evt_deleting_3', 'cancelled', '3 minutes'), 'applied t', 'the plan ends at Dodo');
 select is(pg_temp.plan_of(:'b'), 'free default', 'and then here');
 
 -- Keeping it

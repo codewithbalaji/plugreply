@@ -34,3 +34,11 @@ test("the database allows as many enquiries as we say, and texts as long", () =>
   expect(number(/email text check \(char_length\(email\) <= (\d+)\)/)).toBe(limits.email);
   expect(number(/char_length\(consent_text\) <= (\d+)\)/)).toBe(limits.consentText);
 });
+
+test("an owner can keep a deleted account for as many days as we say", () => {
+  const read = (name: string) =>
+    readFileSync(new URL(`../../db/supabase/schemas/${name}.sql`, import.meta.url), "utf8");
+  const last = read("outbox").match(/c\.deleted_at \+ interval '(\d+) days'/)?.[1];
+  const over = read("deleting").match(/::date \+ (\d+) \+ 1\)::timestamp/)?.[1];
+  expect([Number(last), Number(over)]).toEqual([limits.keepDays, limits.keepDays]);
+});

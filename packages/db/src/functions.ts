@@ -512,6 +512,8 @@ export type Alert = {
   | { kind: "plan_smaller"; planName: string; chatsGoOn: string }
   /** Nothing about the visitor. `isLast`: the last one of a day, so later enquiries come without an email. */
   | { kind: "new_enquiry"; isLast: boolean }
+  /** `endsAt`: until this day the owner can keep the account. */
+  | { kind: "account_deleted"; endsAt: string }
 );
 
 /**
@@ -546,6 +548,8 @@ export async function claimAlert(
       return { kind, attempts, email, planName, chatsGoOn: row.chats_go_on };
     case "new_enquiry":
       return { kind, attempts, email, isLast: row.is_last };
+    case "account_deleted":
+      return { kind, attempts, email, endsAt: row.ends_at };
     default:
       return {
         kind,
@@ -689,7 +693,8 @@ export type DodoState = {
  * One message from Dodo, all in one step. `lookedAt` is the moment before we asked Dodo for `subscription`: an older
  * look changes nothing. No subscription: the message is about something else, or (`problem`) Dodo doesn't know the one it
  * names. A message that ended as unknown_customer, unknown_product or not_at_dodo is handled again when Dodo sends it
- * again. `twoSubscriptions`: the account pays twice.
+ * again. `twoSubscriptions`: the account pays twice. `accountDeleted`: its owner deleted it, also when the message was
+ * handled before: nobody may go on paying for it.
  */
 export async function applyBillingEvent(
   db: Db,
@@ -711,6 +716,7 @@ export async function applyBillingEvent(
     | "not_at_dodo"
     | "ignored";
   twoSubscriptions: boolean;
+  accountDeleted: boolean;
 }> {
   const { subscription } = event;
   const [row] = await call(db, "apply_billing_event", {
@@ -734,7 +740,35 @@ export async function applyBillingEvent(
   });
   if (!row) throw new DbError("NO_ANSWER", "apply_billing_event");
   type Result = Awaited<ReturnType<typeof applyBillingEvent>>["result"];
-  return { result: row.result as Result, twoSubscriptions: row.two_subscriptions };
+  return {
+    result: row.result as Result,
+    twoSubscriptions: row.two_subscriptions,
+    accountDeleted: row.account_deleted,
+  };
+}
+
+/** Hides a bot and deletes what it learned. Safe to repeat. Then clear its files (clearFiles in the dashboard). */
+export async function deleteBot(
+  db: Db,
+  { accountId, botId }: { accountId: string; botId: string },
+): Promise<void> {
+  await call(db, "delete_bot", { p_account_id: accountId, p_bot_id: botId });
+}
+
+/**
+ * Hides the account and writes the email about it. First end its plans at Dodo. Gives the moment, which stays the same
+ * when it is repeated.
+ */
+export function deleteAccount(db: Db, { accountId }: { accountId: string }): Promise<string> {
+  return call(db, "delete_account", { p_account_id: accountId });
+}
+
+/** For 7 days (TOO_LATE after them). `wasPaid`: there was a paid plan, so the account is on Free now. Safe to repeat. */
+export async function keepAccount(
+  db: Db,
+  { accountId }: { accountId: string },
+): Promise<{ wasPaid: boolean }> {
+  return { wasPaid: await call(db, "keep_account", { p_account_id: accountId }) };
 }
 
 /** No error: sent. An error with seconds: it waits so long. An error alone: it is never tried again. */

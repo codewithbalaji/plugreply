@@ -1,4 +1,5 @@
 import { AppError } from "@plugreply/shared/errors";
+import type { SubscriptionStatus } from "@plugreply/shared/schemas/billing";
 import { type Dodo, DodoError, isBegun } from "../../../lib/dodo";
 import { outOfStep } from "./door";
 
@@ -24,20 +25,63 @@ export async function moneyCanCome(dodo: Dodo, id: string): Promise<boolean> {
   });
 }
 
+const over: SubscriptionStatus[] = ["cancelled", "expired", "failed"];
+/** Dodo charges nothing for it any more. */
+export const isOver = (status: SubscriptionStatus) => over.includes(status);
+
+/** All that the customer has at Dodo and isn't over, with the payments of each. */
+async function stillOpen(dodo: Dodo, customerId: string) {
+  const found = await dodo.subscriptionsOf(customerId);
+  return Promise.all(
+    found
+      .filter(({ status }) => !isOver(status))
+      .map(async (one) => ({ ...one, payments: await dodo.paymentsOf(one.subscription_id) })),
+  );
+}
+
+/** Ends them now. When Dodo says 409, the first payment is paid or under way after all. */
+const endEach = (dodo: Dodo, ends: { subscription_id: string }[], notFinished: () => AppError) =>
+  Promise.all(
+    ends.map(({ subscription_id }) =>
+      dodo.endNow(subscription_id).catch((error: unknown) => {
+        throw error instanceof DodoError && error.status === 409 ? notFinished() : error;
+      }),
+    ),
+  );
+
+/**
+ * Before an account is deleted: ends everything that the customer has at Dodo, so nothing is charged any more. Close an
+ * open payment page first. While money can still come, it ends nothing and stops the owner. Safe to repeat. False: there
+ * was nothing to end.
+ */
+export async function endEverything(dodo: Dodo, customerId: string): Promise<boolean> {
+  const open = await stillOpen(dodo, customerId);
+  const waits = open.some(({ payments, ...one }) =>
+    // The first payment of an active one can be missing in the list for a moment.
+    payments.length === 0
+      ? one.status !== "pending" || isNew(one)
+      : payments.some((payment) => {
+          const money = moneyOf(payment);
+          return money === "comes" || (money === "begun" && isNew(payment));
+        }),
+  );
+  if (waits) throw notDeleted();
+  await endEach(dodo, open, notDeleted);
+  return open.length > 0;
+}
+const notDeleted = () =>
+  new AppError(
+    "HAS_PLAN",
+    "A payment was started and isn't finished yet, so we deleted nothing. Please try again in 30 minutes. With UPI it can take up to 3 days.",
+  );
+
 /**
  * Another page could be paid too, so before the owner gets one: a look at all that the customer has at Dodo. A plan
  * that is paid, or whose money can still come, stops the owner. The others that aren't over are ended.
  * `goesOn`: the owner gets the page back on which a payment was begun, so that payment is no reason to stop.
  */
 export async function refuseSecond(dodo: Dodo, customerId: string, goesOn: boolean): Promise<void> {
-  const over = ["cancelled", "expired", "failed"];
-  const found = await dodo.subscriptionsOf(customerId);
-  const open = await Promise.all(
-    found
-      .filter(({ status }) => !over.includes(status))
-      .map(async (one) => ({ ...one, payments: await dodo.paymentsOf(one.subscription_id) })),
-  );
-
+  const open = await stillOpen(dodo, customerId);
   const paid = open.find(({ payments }) => payments.some((one) => moneyOf(one) === "paid"));
   if (paid) {
     outOfStep(paid); // Dodo's message about it isn't here yet
@@ -60,14 +104,7 @@ export async function refuseSecond(dodo: Dodo, customerId: string, goesOn: boole
     if (waits && !goesOn) throw notFinished();
     return !waits;
   });
-  await Promise.all(
-    ends.map(({ subscription_id }) =>
-      dodo.endNow(subscription_id).catch((error: unknown) => {
-        // Dodo says so when the first payment is paid or under way after all.
-        throw error instanceof DodoError && error.status === 409 ? notFinished() : error;
-      }),
-    ),
-  );
+  await endEach(dodo, ends, notFinished);
 }
 
 /** True for an owner who has just paid, and for one who left the page: Dodo doesn't know which for some minutes. */

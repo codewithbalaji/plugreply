@@ -85,14 +85,14 @@ isOneToOne: false
                   ]
                 },"bots": {
                   Row: {
-                    "account_id": string,"allowed_domains": (string)[],"confirmed_at": string | null,"confirmed_by": string | null,"confirmed_url": string | null,"created_at": string,"first_seen_at": string | null,"id": string,"languages": (string)[],"last_seen_at": string | null,"look": NonNullable<Json>,"name": string,"public_key": string,"rules": NonNullable<Json>,"status": string,"store_name": string,"updated_at": string,"website_url": string
+                    "account_id": string,"allowed_domains": (string)[],"confirmed_at": string | null,"confirmed_by": string | null,"confirmed_url": string | null,"created_at": string,"deleted_at": string | null,"first_seen_at": string | null,"id": string,"languages": (string)[],"last_seen_at": string | null,"look": NonNullable<Json>,"name": string,"public_key": string,"rules": NonNullable<Json>,"status": string,"store_name": string,"updated_at": string,"website_url": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "account_id": string,"allowed_domains"?: (string)[],"confirmed_at"?: string | null,"confirmed_by"?: string | null,"confirmed_url"?: string | null,"created_at"?: string,"first_seen_at"?: string | null,"id"?: string,"languages"?: (string)[],"last_seen_at"?: string | null,"look"?: NonNullable<Json>,"name": string,"public_key"?: string,"rules"?: NonNullable<Json>,"status"?: string,"store_name": string,"updated_at"?: string,"website_url": string
+                    "account_id": string,"allowed_domains"?: (string)[],"confirmed_at"?: string | null,"confirmed_by"?: string | null,"confirmed_url"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"first_seen_at"?: string | null,"id"?: string,"languages"?: (string)[],"last_seen_at"?: string | null,"look"?: NonNullable<Json>,"name": string,"public_key"?: string,"rules"?: NonNullable<Json>,"status"?: string,"store_name": string,"updated_at"?: string,"website_url": string
                   }
                   Update: {
-                    "account_id"?: string,"allowed_domains"?: (string)[],"confirmed_at"?: string | null,"confirmed_by"?: string | null,"confirmed_url"?: string | null,"created_at"?: string,"first_seen_at"?: string | null,"id"?: string,"languages"?: (string)[],"last_seen_at"?: string | null,"look"?: NonNullable<Json>,"name"?: string,"public_key"?: string,"rules"?: NonNullable<Json>,"status"?: string,"store_name"?: string,"updated_at"?: string,"website_url"?: string
+                    "account_id"?: string,"allowed_domains"?: (string)[],"confirmed_at"?: string | null,"confirmed_by"?: string | null,"confirmed_url"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"first_seen_at"?: string | null,"id"?: string,"languages"?: (string)[],"last_seen_at"?: string | null,"look"?: NonNullable<Json>,"name"?: string,"public_key"?: string,"rules"?: NonNullable<Json>,"status"?: string,"store_name"?: string,"updated_at"?: string,"website_url"?: string
                   }
                   Relationships: [
                     {
@@ -431,7 +431,7 @@ isOneToOne: false
                            },
 "apply_billing_event":
 { Args: { "p_event_id": string,"p_looked_at": string,"p_past_due_ends_at": string,"p_problem": string,"p_subscription": Json,"p_type": string }; Returns: {
-              "result": string,"two_subscriptions": boolean
+              "account_deleted": boolean,"result": string,"two_subscriptions": boolean
             }[]
                            },
 "begin_message":
@@ -474,6 +474,12 @@ isOneToOne: false
                            },
 "current_subscription":
 { Args: { "p_account_id": string }; Returns: string
+                           },
+"delete_account":
+{ Args: { "p_account_id": string }; Returns: string
+                           },
+"delete_bot":
+{ Args: { "p_account_id": string,"p_bot_id": string }; Returns: undefined
                            },
 "delete_source":
 { Args: { "p_account_id": string,"p_source_id": string }; Returns: string
@@ -540,6 +546,9 @@ isOneToOne: false
                            },
 "grant_beta":
 { Args: { "p_account": string,"p_plan": string,"p_until": string }; Returns: undefined
+                           },
+"keep_account":
+{ Args: { "p_account_id": string }; Returns: boolean
                            },
 "learn_faq":
 { Args: { "p_answer": string,"p_embedding": Json,"p_embedding_model": string,"p_question": string,"p_source_id": string,"p_token_count": number }; Returns: boolean

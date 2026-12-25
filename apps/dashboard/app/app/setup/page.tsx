@@ -1,12 +1,15 @@
 "use client";
 
+import { buttonClass } from "@plugreply/ui/button";
+import Link from "next/link";
 import { Logo } from "../../../components/Logo";
 import { useOwner } from "../../../components/Owner";
 import { WebsiteForm } from "../../../components/WebsiteForm";
+import { useFocus } from "../../../lib/focus";
 import { send } from "../../../lib/send";
 
 export default function Setup() {
-  const { reload } = useOwner();
+  const { reload, botIsDeleted } = useOwner();
   async function save(website: string) {
     const error = await send("POST", "/api/bots", { website, mayUse: true });
     // OwnerGate sees the bot and goes on to the progress. After an error too: the answer can get lost, or
@@ -17,11 +20,29 @@ export default function Setup() {
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-xl flex-col gap-8 px-4 py-6">
       <Logo />
+      {botIsDeleted && <BotIsDeleted />}
       <div className="flex flex-col gap-5">
         <h1 className="font-heading text-h1">What's your website address?</h1>
         <p className="text-ink-muted">Your chatbot will learn from this website.</p>
         <WebsiteForm save={save} />
       </div>
+      <Link href="/app/settings" className={`${buttonClass({ variant: "ghost" })} self-start`}>
+        Settings
+      </Link>
     </main>
+  );
+}
+
+function BotIsDeleted() {
+  const note = useFocus<HTMLParagraphElement>();
+  return (
+    <p
+      ref={note}
+      tabIndex={-1}
+      className="rounded-lg border border-border bg-surface p-4 outline-none"
+    >
+      Your bot is deleted. You can take our line out of your website. If it stays there, it does
+      nothing.
+    </p>
   );
 }

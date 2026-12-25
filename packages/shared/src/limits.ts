@@ -21,6 +21,10 @@ export const limits = {
   avoidTopic: 60,
   unknownReply: 300,
 
+  // So many days after deleting the account the owner can keep it. The database has the same number, and a test compares
+  // them
+  keepDays: 7,
+
   // A visitor's chat
   message: 500,
   chatQuestions: 30, // begin_message has the same number, and a test compares them

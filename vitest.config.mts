@@ -35,6 +35,7 @@ export default defineConfig({
             NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test",
             NEXT_PUBLIC_TURNSTILE_SITE_KEY: "1x00000000000000000000AA",
             NEXT_PUBLIC_CHAT_URL: "https://chat.test",
+            NEXT_PUBLIC_DELETING: "on",
           },
           globals: true, // lets Testing Library clean the page after each test
         },

@@ -10,6 +10,8 @@ export function Modal(props: {
   /** The safe choice first. */
   actions: ReactNode;
   onClose: () => void;
+  /** Begins at the title although there is a field: these words must be read before anybody types. */
+  readFirst?: boolean;
 }) {
   const box = useRef<HTMLDialogElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
@@ -17,7 +19,8 @@ export function Modal(props: {
   // By itself the browser gives the focus to the first button, and a long box on a phone opens at its end.
   const open = useEffectEvent(() => {
     box.current?.showModal();
-    (box.current?.querySelector<HTMLElement>("input, textarea") ?? title.current)?.focus();
+    const field = !props.readFirst && box.current?.querySelector<HTMLElement>("input, textarea");
+    (field || title.current)?.focus();
   });
   useEffect(() => {
     const dialog = box.current;

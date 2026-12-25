@@ -1,13 +1,17 @@
 "use client";
 
-import { buttonClass } from "@plugreply/ui/button";
+import { Button, buttonClass } from "@plugreply/ui/button";
 import { Card } from "@plugreply/ui/card";
 import Link from "next/link";
+import { useState } from "react";
+import { DeleteBox, KeepEnquiries } from "../../../../components/DeleteBox";
 import { SeePages } from "../../../../components/Learning";
 import { useOwner } from "../../../../components/Owner";
+import { canDelete } from "../../../../lib/deleting";
 
 export default function YourBot() {
-  const { bot } = useOwner();
+  const { bot, botDeleted } = useOwner();
+  const [deleting, setDeleting] = useState(false);
   return (
     <>
       <h1 className="font-heading text-h1">Your bot</h1>
@@ -38,6 +42,26 @@ export default function YourBot() {
           How your bot answers
         </Link>
       </div>
+      {canDelete() && (
+        <Button variant="ghost" className="self-start" onClick={() => setDeleting(true)}>
+          Delete this bot
+        </Button>
+      )}
+      {deleting && bot && (
+        <DeleteBox
+          what="bot"
+          method="DELETE"
+          path={`/api/bots/${bot.id}`}
+          done={botDeleted}
+          close={() => setDeleting(false)}
+        >
+          <p>
+            The chat leaves your website within a minute. What your bot learned, its chats and its
+            enquiries are deleted. You can't get them back.
+          </p>
+          <KeepEnquiries> Your plan stays, and used messages stay used.</KeepEnquiries>
+        </DeleteBox>
+      )}
     </>
   );
 }

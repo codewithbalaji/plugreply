@@ -15,6 +15,7 @@ export const db = {
   saveCheckout: vi.fn(),
   applyBillingEvent: vi.fn(),
   alertsToQueue: vi.fn(),
+  deleteAccount: vi.fn(),
 };
 
 const day = "2027-02-10T06:30:00.021294Z";
@@ -90,8 +91,9 @@ export function startDodo() {
   db.saveCheckout.mockReset().mockImplementation(async (_, { url }) => url);
   db.applyBillingEvent
     .mockReset()
-    .mockResolvedValue({ result: "applied", twoSubscriptions: false });
+    .mockResolvedValue({ result: "applied", twoSubscriptions: false, accountDeleted: false });
   db.alertsToQueue.mockReset().mockResolvedValue([]);
+  db.deleteAccount.mockReset().mockResolvedValue("2027-01-01T10:00:00+00:00");
 
   for (const name of Object.keys(answers)) delete answers[name];
   answers["GET /subscriptions"] = { items: [] };

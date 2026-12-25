@@ -8,7 +8,7 @@ import { idFrom, ownAccount, ownerRoute } from "../../../../lib/owner-route";
 export function DELETE(request: Request, { params }: { params: Promise<{ sourceId: string }> }) {
   return ownerRoute(request, async (supabase): Promise<RemoveResponse> => {
     const sourceId = idFrom((await params).sourceId);
-    const accountId = await ownAccount(supabase);
+    const { id: accountId } = await ownAccount(supabase);
     // The database refuses one of another account.
     await deleteSource(secretDb(), { accountId, sourceId });
     // Also when it had no file: one that couldn't be deleted before may still be there.

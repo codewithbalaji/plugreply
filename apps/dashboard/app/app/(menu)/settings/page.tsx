@@ -1,27 +1,25 @@
 "use client";
 
+import type { DeleteAccountResponse } from "@plugreply/shared/schemas/deleting";
+import type { MyPlan } from "@plugreply/shared/schemas/plan";
 import { Button, buttonClass } from "@plugreply/ui/button";
 import { Card } from "@plugreply/ui/card";
 import Link from "next/link";
 import { useState } from "react";
+import { DeleteBox, KeepEnquiries } from "../../../../components/DeleteBox";
 import { useOwner } from "../../../../components/Owner";
 import { usePlan } from "../../../../components/PlanNotice";
+import { SignOut } from "../../../../components/SignOut";
 import { env } from "../../../../env";
+import { canDelete } from "../../../../lib/deleting";
 import { feedbackLink } from "../../../../lib/feedback";
-import { supabase } from "../../../../lib/supabase";
 import { planWords } from "../plan/words";
 
 export default function Settings() {
-  const { email } = useOwner();
+  const { email, bot, accountDeleted } = useOwner();
   const { plan } = usePlan();
   const feedback = feedbackLink(env.NEXT_PUBLIC_FEEDBACK_WHATSAPP);
-  const [state, setState] = useState<"ready" | "busy" | "failed">("ready");
-
-  async function signOut() {
-    setState("busy");
-    const { error } = await supabase().auth.signOut({ scope: "global" });
-    if (error) setState("failed"); // when it works, OwnerGate goes to sign-in
-  }
+  const [deleting, setDeleting] = useState(false);
 
   return (
     <>
@@ -40,15 +38,7 @@ export default function Settings() {
           <p className="text-small text-ink-muted">You're signed in as</p>
           <p className="font-semibold break-words">{email}</p>
         </div>
-        <Button variant="secondary" onClick={signOut} disabled={state === "busy"}>
-          {state === "busy" ? "Signing out…" : "Sign out everywhere"}
-        </Button>
-        <p className="text-small text-ink-muted">This signs you out on every phone and computer.</p>
-        {state === "failed" && (
-          <p role="alert" className="font-semibold text-error">
-            We couldn't sign you out. Check your internet and try again.
-          </p>
-        )}
+        <SignOut />
       </Card>
       <Card className="flex flex-col items-start gap-4">
         <h2 className="font-heading text-h3">About PlugReply</h2>
@@ -74,6 +64,38 @@ export default function Settings() {
           </Link>
         </div>
       </Card>
+      {canDelete() && (
+        <Button variant="ghost" className="self-start" onClick={() => setDeleting(true)}>
+          Delete my account
+        </Button>
+      )}
+      {deleting && (
+        <DeleteBox<DeleteAccountResponse>
+          what="account"
+          method="POST"
+          path="/api/account/delete"
+          done={({ deletedAt }) => accountDeleted(deletedAt)}
+          close={() => setDeleting(false)}
+        >
+          <p>
+            Your bot leaves your website within a minute. After 7 days we delete your bot, chats,
+            enquiries and your sign-in. Until then you can sign in and change your mind.
+          </p>
+          <PlanEnds plan={plan} />
+          {bot && <KeepEnquiries />}
+        </DeleteBox>
+      )}
     </>
+  );
+}
+
+/** Nothing for somebody who pays nothing. While we couldn't load the plan, it says so for any. */
+function PlanEnds({ plan }: { plan?: MyPlan }) {
+  if (plan && plan.plan_source !== "subscription") return null;
+  return (
+    <p>
+      {plan ? `Your ${plan.plan_name} plan ends now.` : "If you have a paid plan, it ends now."} You
+      won't pay again, and there is no money back for the rest of the month.
+    </p>
   );
 }

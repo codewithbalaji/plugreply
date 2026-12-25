@@ -10,6 +10,8 @@ import {
   claimAlert,
   confirmWebsite,
   createJob,
+  deleteAccount,
+  deleteBot,
   endExpiredPlans,
   failFaq,
   finishAlert,
@@ -19,6 +21,7 @@ import {
   getPdf,
   getRound,
   getSource,
+  keepAccount,
   learnFaq,
   learnPdf,
   listChats,
@@ -342,6 +345,22 @@ test("each email about the account comes with only its own facts", async () => {
     kind: "plan_smaller",
     chatsGoOn: "2027-01-24",
   });
+  expect(await claimed({ kind: "account_deleted", ends_at })).toEqual({
+    ...{ kind: "account_deleted", attempts: 1, email: "a@example.com", endsAt: ends_at },
+  });
+});
+
+test("deleting a bot or an account, and keeping the account", async () => {
+  const bot = answering(200, null);
+  await deleteBot(bot.db, { accountId: "a1", botId: "b1" });
+  expect(bot.sent()).toEqual({ p_account_id: "a1", p_bot_id: "b1" });
+  const at = "2027-01-01T10:00:00+00:00";
+  expect(await deleteAccount(answering(200, at).db, { accountId: "a1" })).toBe(at);
+  const kept = answering(200, true);
+  expect(await keepAccount(kept.db, { accountId: "a1" })).toEqual({ wasPaid: true });
+  expect(kept.sent()).toEqual({ p_account_id: "a1" });
+  const late = answering(400, { code: "P0001", message: "TOO_LATE" });
+  await expect(keepAccount(late.db, { accountId: "a1" })).rejects.toThrow("TOO_LATE");
 });
 
 test("the email about an enquiry comes without a name, also of the business", async () => {
@@ -543,7 +562,9 @@ test("the customer that was saved first comes back, and the payment page is kept
 });
 
 test("a message from Dodo goes with what Dodo says now, its dates as they came", async () => {
-  const { db, sent } = answering(200, [{ result: "applied", two_subscriptions: true }]);
+  const { db, sent } = answering(200, [
+    { result: "applied", two_subscriptions: true, account_deleted: true },
+  ]);
   const event = {
     eventId: "msg_1",
     type: "subscription.active",
@@ -565,6 +586,7 @@ test("a message from Dodo goes with what Dodo says now, its dates as they came",
   expect(await applyBillingEvent(db, { ...event, subscription })).toEqual({
     result: "applied",
     twoSubscriptions: true,
+    accountDeleted: true,
   });
   const about = {
     p_event_id: "msg_1",

@@ -14,7 +14,7 @@ export function POST(request: Request, { params }: { params: Promise<{ sourceId:
       .eq("id", sourceId)
       .maybeSingle();
     if (error) throw error;
-    const accountId = await ownAccount(supabase);
+    const { id: accountId } = await ownAccount(supabase);
     if (!data) {
       await clearFiles(accountId); // a PDF removed while it was sent: its file has arrived since
       throw new AppError("NOT_FOUND", "We couldn't find that. It may have been removed.");
