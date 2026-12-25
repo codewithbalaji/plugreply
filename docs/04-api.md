@@ -220,7 +220,9 @@ The summary is built without AI from the last 6 messages, under 500 characters, 
 
 ### GET /api/v1/health
 
-`{ ok: true, version: string }` without touching the database (so free-plan pings don’t use database time). A deeper check is `GET /api/v1/health?deep=1`, which runs `select 1` and is used only by the uptime monitor every 5 minutes.
+`{ ok: true, version: string }` without touching the database (so free-plan pings don’t use database time).
+
+`GET /api/v1/health?deep=1` also asks the database: `resolve_bot` with a key that no bot has, because that is the question a visitor needs. UptimeRobot uses it every 5 minutes, and the deploy to production once. It answers 200, or 503 with `{ ok: false, version }`: never why, that is only in our log. Anybody may call it, so one answer counts for a minute at each of Cloudflare’s places, and before asking the database it uses the limit of 60 a minute for one internet address. An uptime check may use `HEAD`.
 
 ### Rate limits
 

@@ -6,7 +6,14 @@ PlugReply is one Next.js app for owners, two Cloudflare Workers (chat and learni
 
 ## Web addresses
 
-The domain isn’t bought yet, so these assume `plugreply.com`. Until it is, dev runs on Balaji’s own domain: `plugreply.bkads.in` and `chat.plugreply.bkads.in`.
+The domain isn’t bought yet, so the second table assumes `plugreply.com`. Until it is, everything runs on Balaji’s own domain:
+
+| | Dashboard | Chat |
+| --- | --- | --- |
+| Production | `plugreply.bkads.in` | `chat.plugreply.bkads.in` |
+| Dev | `dev.plugreply.bkads.in` | `chat-dev.plugreply.bkads.in` |
+
+Dev still answers at production’s addresses until it has moved: docs/07, “Dev moves to its new address”. Every website that has our button keeps the chat’s address in its page, so with `plugreply.com` each owner has to change that line.
 
 | Address | Serves | Code |
 | --- | --- | --- |
@@ -27,7 +34,7 @@ Visitor traffic lives on a different host from the owner dashboard on purpose: a
 | Learning worker (`workers/learn`) | Cloudflare Worker: Queue consumer plus Cron Triggers | Business websites (fetch), Supabase Storage, Workers AI, Supabase with the secret key, email provider | Supabase secret key, email API key |
 | Database | Supabase Postgres + pgvector, Auth | Nobody calls out from it | n/a |
 | AI | Workers AI: Gemma 4 26B-A4B (`@cf/google/gemma-4-26b-a4b-it`) for answers (to confirm, see Open), `@cf/baai/bge-m3` for embeddings, `toMarkdown` for pages and PDFs | n/a | n/a |
-| Files | Supabase Storage: `private-files` (PDFs) and `logos`, both closed. Backups: R2 or Supabase, decided in phase 6 | n/a | n/a |
+| Files | Supabase Storage: `private-files` (PDFs) and `logos`, both closed. Backups of the database: at GitHub, locked, 14 days (docs/07) | n/a | n/a |
 | Email | A free sending tier, Resend suggested (open) | n/a | n/a |
 | Payments | Dodo Payments: checkout, customer portal, webhooks | Dashboard webhook route | n/a |
 
@@ -202,11 +209,11 @@ Limits checked on 21 to 22 December 2026 unless marked.
 | Workers CPU | 10 ms per run, queue messages too. Cloudflare lets a Worker go over “infrequently”, and stops one that does so “consistently” ([limits](https://developers.cloudflare.com/workers/platform/limits/#cpu-time)) | Chat API is mostly waiting on AI and database, which doesn’t count. **The learning worker is over it:** on dev on 23 Dec 2026 a page took 11 to 14 ms in the middle and up to 45, a PDF of 9.4 MB about 200. No run was stopped. Next.js server rendering may go over too | Its message fails after 4 tries, so a page or PDF isn’t learned. Workers Paid allows 30 seconds; see Open |
 | Workers AI | 10,000 neurons a day (R&D doc) | About 360 answered messages a day | Workers Paid, then pay per use |
 | Queues | 10,000 operations a day, messages kept 24 hours | About 3 operations per message, so roughly 3,000 pages learned a day | Workers Paid |
-| Cron Triggers | 5 per account, 10 ms of computing time and 50 calls each run | 1 on dev, 1 more on prod later | The deploy stops at the learning worker, see docs/07 |
+| Cron Triggers | 5 per account, 10 ms of computing time and 50 calls each run | 1 on dev, 1 on prod | The deploy stops at the learning worker, see docs/07 |
 | Supabase | 500 MB database, 50,000 monthly users, pauses after a week idle, no backups | About 30 to 50 businesses | Supabase Pro, $25 a month |
 | Supabase email | 2 emails an hour, team addresses only | Not usable for real owners | Custom SMTP from day one |
 | Supabase Storage | 1 GB stored, 50 MB a file | About 100 PDFs of 10 MB that wait or failed. A learned one keeps no file. A logo has at most 100 KB. Supabase also allows 5 GB of downloads a month; Cloudflare’s copies keep logos far below it | Supabase Pro |
-| R2 | 10 GB stored (R&D doc) | Encrypted dumps, if they go there (decided in phase 6) | Pay per GB |
+| R2 | 10 GB stored (R&D doc) | Not used: it needs a checkout to switch on. Backups lie at GitHub (500 MB free there, for test pictures too) | Pay per GB |
 | Resend | 100 emails a day, 3,000 a month | Sign-in links plus alerts | Paid tier or a second provider |
 | Turnstile | Free (R&D doc) | One check per chat | n/a |
 
@@ -230,7 +237,7 @@ Not built at launch, but the shapes leave room: `packages/ai` gains tool calling
 ## Open and assumed
 
 - CPU of the learning worker: decide before real owners use it. The numbers and the ways out are in the phase 2 plan, “What stays open after phase 2”.
-- Domain: `plugreply.com` assumed; nothing bought. workers.dev addresses work until launch.
+- Domain: `plugreply.com` assumed; nothing bought.
 - Answer model: Gemma 4 26B-A4B is the R&D pick, and its model id was confirmed on 22 Dec 2026; test Hindi and Tamil before phase 7.
 - Dashboard rendering: Next.js server rendering on the free plan’s 10 ms CPU may fail under real pages. Keep owner pages client-rendered (data loaded in the browser through Supabase with RLS) and only landing pages static; if that still isn’t enough, the first spend is Workers Paid at $5 a month.
 - Rate limiting: Cloudflare’s rate limiting binding counts per location and roughly, which is fine for abuse control. Cloudflare doesn’t say that the free plan has it. Without it people get through and the log says `no_speed_limit`: look for that line after the first deploy.
