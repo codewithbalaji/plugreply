@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useId, useRef } from "react";
+import { type ReactNode, useEffect, useEffectEvent, useId, useRef } from "react";
 
 /**
  * A box over the page that asks for one decision. Show it by rendering it. The browser's own <dialog>
@@ -12,10 +12,16 @@ export function Modal(props: {
   onClose: () => void;
 }) {
   const box = useRef<HTMLDialogElement>(null);
+  const title = useRef<HTMLHeadingElement>(null);
   const id = useId();
+  // By itself the browser gives the focus to the first button, and a long box on a phone opens at its end.
+  const open = useEffectEvent(() => {
+    box.current?.showModal();
+    (box.current?.querySelector<HTMLElement>("input, textarea") ?? title.current)?.focus();
+  });
   useEffect(() => {
     const dialog = box.current;
-    dialog?.showModal();
+    open();
     return () => dialog?.close(); // gives the focus back to the button that opened it
   }, []);
   return (
@@ -27,14 +33,19 @@ export function Modal(props: {
         props.onClose();
       }}
       // Chrome closes it anyway on a second Escape. Then it opens again, unless the parent takes it away.
-      onClose={(event) => {
-        event.currentTarget.showModal();
+      onClose={() => {
+        open();
         props.onClose();
       }}
       className="m-auto w-full max-w-115 rounded-xl bg-surface p-6 text-ink shadow-lg backdrop:bg-scrim max-sm:mb-0 max-sm:max-w-full max-sm:rounded-b-none"
     >
       <div className="flex flex-col gap-4">
-        <h2 id={id} className="font-heading text-h2 break-words">
+        <h2
+          ref={title}
+          id={id}
+          tabIndex={-1}
+          className="font-heading text-h2 break-words outline-none"
+        >
           {props.title}
         </h2>
         <div className="break-words">{props.children}</div>

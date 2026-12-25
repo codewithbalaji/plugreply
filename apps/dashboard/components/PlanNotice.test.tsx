@@ -102,6 +102,7 @@ test("each banner says what happens and when", () => {
   const until = { is_unpaid: true, ends_at: "2027-01-17T10:00:00Z" };
   expect(text(until)).toBe("Your plan stays until 17 Jan.");
   expect(text({ is_unpaid: true })).toBe("You're on the Free plan now.");
+  expect(text({ is_unpaid: true, ends_at: "2026-12-25T09:00:00Z" })).toMatch(/plan has ended/);
   expect(text({ used: 100 })).toBe(
     'Your bot can\'t answer until 14 Jan. Visitors see your contact buttons, if you added a WhatsApp number or email in "Your bot".',
   );

@@ -1,5 +1,5 @@
 import type { MyPlan } from "@plugreply/shared/schemas/plan";
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { PlanNotice, PlanProvider } from "../../../../components/PlanNotice";
 import { leave } from "../../../../lib/leave";
@@ -198,6 +198,54 @@ test("after 2 minutes it says that it takes longer, and still notices the plan",
   expect(screen.getByText("You're on Growth now")).toBeDefined();
 });
 
+test("the plan before paying is forgotten when it is over, so an old one can't mislead", async () => {
+  const before = () => localStorage.getItem("plan-before-paying");
+  localStorage.setItem("plan-before-paying", "free");
+  await open(starter, "/app/plan?paid=1");
+  expect(screen.getByText("You're on Starter now")).toBeDefined();
+  expect(before()).toBeNull();
+  cleanup();
+  localStorage.setItem("plan-before-paying", "free");
+  await open(free, "/app/plan?paid=1&status=failed");
+  expect(before()).toBeNull();
+  cleanup();
+  localStorage.setItem("plan-before-paying", "free");
+  await open(free); // back without paying
+  expect(before()).toBeNull();
+  cleanup();
+  localStorage.setItem("plan-before-paying", "free");
+  await open(free, "/app/plan?paid=1");
+  await pass(130_000);
+  expect(before()).toBe("free"); // still open: a refresh must know it
+});
+
+test("paying works in a browser that keeps nothing", async () => {
+  vi.stubGlobal("localStorage", undefined);
+  door.mockImplementation(says(200, { url: "https://pay.test/1" }));
+  await open(free);
+  await press("Choose Starter");
+  await press("Continue to payment");
+  expect(leave).toHaveBeenCalledExactlyOnceWith("https://pay.test/1");
+  cleanup();
+  await open(free, "/app/plan?paid=1");
+  expect(screen.getByText("Confirming your payment…")).toBeDefined();
+});
+
+test("the email is off the address before the app has loaded", async () => {
+  vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener: () => {} }));
+  const file = "../../../../public/theme.js";
+  const load = async (address: string) => {
+    history.replaceState(null, "", address);
+    vi.resetModules();
+    await import(/* @vite-ignore */ file);
+    return location.pathname + location.search;
+  };
+  const all = "paid=1&subscription_id=sub_1&status=active&email=a%40b.in";
+  expect(await load(`/app/plan?${all}`)).toBe("/app/plan?paid=1&status=active");
+  expect(await load("/app/plan?email=a%40b.in")).toBe("/app/plan");
+  expect(await load("/app/chats/one?id=1")).toBe("/app/chats/one?id=1");
+});
+
 test("a payment that was refused claims nothing", async () => {
   await open(free, "/app/plan?paid=1&status=failed");
   expect(screen.getByText("The payment didn't go through")).toBeDefined();
@@ -310,6 +358,57 @@ test("a payment that failed: pay it, or cancel and choose again", async () => {
   expect(screen.getByText("The unpaid plan is cancelled")).toBeDefined();
   // The old bills are still there.
   expect(buttons()).toEqual(["Choose Starter", "Choose Growth", "Bills and payment method"]);
+});
+
+test("paid at the last moment: it says so, and that the plan ends", async () => {
+  await open(unpaid);
+  await press("Cancel it and choose again");
+  await press("Cancel plan");
+  mine = starter; // the message about the payment comes first
+  await pass(5000);
+  expect(screen.getByText("One moment. We're saving your change…")).toBeDefined();
+  mine = { ...ending, ends_at: "2027-01-25T10:00:00Z" };
+  await pass(5000);
+  expect(screen.getByText("Your payment came after all")).toBeDefined();
+  expect(screen.getByText(/^So your plan runs until 25 Jan/)).toBeDefined();
+  expect(screen.queryByText(/choose a plan again/)).toBeNull();
+  expect(buttons()).toEqual(["Keep my plan", "Bills and payment method"]);
+});
+
+test("while a monthly payment is being confirmed there are no old dates and nothing to change", async () => {
+  await open({
+    ...smaller,
+    pays_next_at: "2026-12-23T10:00:00Z",
+    next_plan_at: "2026-12-23T10:00:00Z",
+  });
+  expect(screen.getByText(/^Your payment is being confirmed/)).toBeDefined();
+  expect(document.body.textContent).not.toMatch(/23 Dec/);
+  expect(buttons()).toEqual(["Bills and payment method"]);
+});
+
+test("without news for 4 days the owner can cancel again, and sees no old date", async () => {
+  await open({ ...starter, pays_next_at: "2026-12-21T10:00:01Z" });
+  expect(buttons()).not.toContain("Cancel plan");
+  cleanup();
+  await open({ ...starter, pays_next_at: "2026-12-21T10:00:00Z" });
+  expect(screen.getByText("We haven't heard about your last payment yet.")).toBeDefined();
+  expect(buttons()).toContain("Choose Growth");
+  await press("Cancel plan");
+  expect(screen.getByRole("dialog").textContent).toMatch(/until the end of the month you paid for/);
+  expect(document.body.textContent).not.toMatch(/21 Dec/);
+  await press("Cancel plan");
+  expect(asked()).toEqual([["/api/billing/cancel", undefined]]);
+});
+
+test("a plan that is over, before the night has moved it", async () => {
+  const over = { ...ending, ends_at: "2026-12-25T09:00:00Z" };
+  await open(over);
+  expect(
+    screen.getByText("Your plan has ended. You move to the Free plan within a day."),
+  ).toBeDefined();
+  expect(document.body.textContent).not.toMatch(/25 Dec/);
+  expect(buttons()).toEqual(["Bills and payment method"]);
+  expect(planWords(over)).toBe("You're on the Starter plan");
 });
 
 test("the way out is still there when the plan has become Free because of it", async () => {

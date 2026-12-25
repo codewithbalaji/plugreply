@@ -90,9 +90,11 @@ export function noticeOf(plan: MyPlan): Notice | undefined {
     return {
       tone: "error",
       title: "Your payment didn't go through",
-      text: plan.ends_at
-        ? `Your plan stays until ${day(plan.ends_at)}.`
-        : `You're on the ${plan.plan_name} plan now.`,
+      text: !plan.ends_at
+        ? `You're on the ${plan.plan_name} plan now.`
+        : Date.parse(plan.ends_at) > Date.now()
+          ? `Your plan stays until ${day(plan.ends_at)}.`
+          : "Your plan has ended. You move to the Free plan within a day.",
     };
   }
   if (used >= limit) {

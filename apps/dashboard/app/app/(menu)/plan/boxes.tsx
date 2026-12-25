@@ -10,6 +10,7 @@ import { ask } from "../../../../lib/send";
 import type { Changing } from "./change";
 import { rememberPlan } from "./change";
 import { chatsAreKept, Differences, type Plan, price } from "./PlanCards";
+import { isOver } from "./words";
 
 /** To a bigger plan, also the first one. Says what changes and what it costs, then goes to Dodo's page. */
 export function UpBox(props: { plan: MyPlan; from: Plan; to: Plan; close: () => void }) {
@@ -140,7 +141,7 @@ export function SmallerBox({
       close={close}
     >
       <p>
-        {`Your ${plan.plan_name} plan stays until ${plan.pays_next_at ? day(plan.pays_next_at) : "the end of the month you paid for"}. `}
+        {`Your ${plan.plan_name} plan stays until ${plan.pays_next_at && !isOver(plan.pays_next_at) ? day(plan.pays_next_at) : "the end of the month you paid for"}. `}
         {to
           ? `Then you move to ${to.name}, for ${price(to)} a month.`
           : "Then you move to the Free plan and pay nothing."}

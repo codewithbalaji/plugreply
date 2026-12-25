@@ -166,6 +166,8 @@ test("a box asks its question over the page, and Escape or the safe choice close
   );
   const box = screen.getByRole("dialog", { name: "Remove this page?" });
   expect(show).toHaveBeenCalledOnce();
+  // Not the first button: on a phone a long box would open at its end.
+  expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Remove this page?" }));
   const pressed = new Event("cancel", { cancelable: true });
   fireEvent(box, pressed);
   expect(pressed.defaultPrevented).toBe(true); // the screen takes the box away, not the browser
@@ -177,4 +179,11 @@ test("a box asks its question over the page, and Escape or the safe choice close
   expect(close).toHaveBeenCalledTimes(3);
   unmount();
   expect(shut).toHaveBeenCalledOnce();
+
+  render(
+    <Modal title="Add an answer" onClose={close} actions={<Button>Save</Button>}>
+      <TextInput label="Question" />
+    </Modal>,
+  );
+  expect(document.activeElement).toBe(screen.getByLabelText("Question")); // something to type
 });

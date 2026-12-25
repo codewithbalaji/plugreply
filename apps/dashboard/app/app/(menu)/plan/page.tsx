@@ -11,7 +11,7 @@ import { SmallerBox, UnpaidBox, UpBox } from "./boxes";
 import { ChangeNote, type Changing, useChange } from "./change";
 import { MessagesLeft } from "./MessagesLeft";
 import { type Plan, PlanCards, usePlans } from "./PlanCards";
-import { planWords } from "./words";
+import { isConfirming, isOver, planWords } from "./words";
 
 export default function PlanAndBilling() {
   const { plan, failed, again } = usePlan();
@@ -74,13 +74,15 @@ function Changeable({ plan, changing }: Props) {
   const free = all.find(({ price_inr_paise }) => price_inr_paise === 0);
   const next = all.find(({ id }) => id === plan.next_plan_id);
   const isEnding = plan.ends_because === "cancelled";
-  const canChange = !changing.isWaiting && !plan.is_unpaid && !isEnding;
+  const canChange =
+    !changing.isWaiting && !plan.is_unpaid && !isEnding && !isConfirming(plan.pays_next_at);
   const isPaid = plan.plan_source === "subscription";
 
   const isUp = (from: Plan, to: Plan) => to.price_inr_paise > from.price_inr_paise;
   function action(to: Plan) {
-    if (to === next && plan.next_plan_at) return <p>{`Starts on ${day(plan.next_plan_at)}`}</p>;
-    if (!canChange || !from || to === from) return null;
+    if (to === next && plan.next_plan_at && !isOver(plan.next_plan_at))
+      return <p>{`Starts on ${day(plan.next_plan_at)}`}</p>;
+    if (!canChange || !from || to === from || to === next) return null;
     return (
       <Button
         variant={isUp(from, to) ? "primary" : "secondary"}
@@ -100,13 +102,7 @@ function Changeable({ plan, changing }: Props) {
           <h2 id="plans" className="font-heading text-h2">
             All plans
           </h2>
-          <p>
-            {plan.is_unpaid
-              ? "To choose another plan, update your payment or cancel the unpaid plan first."
-              : isEnding
-                ? "Your plan is about to end. To change it, choose “Keep my plan” first."
-                : "Prices are with GST. You can cancel at any time."}
-          </p>
+          <p>{aboutChoosing(plan)}</p>
         </div>
         <PlanCards plans={plans} current={plan.plan_id} action={action} />
       </section>
@@ -135,6 +131,17 @@ function Changeable({ plan, changing }: Props) {
       )}
     </>
   );
+}
+
+function aboutChoosing(plan: MyPlan) {
+  if (plan.is_unpaid)
+    return "To choose another plan, update your payment or cancel the unpaid plan first.";
+  if (isOver(plan.ends_at)) return "You can choose a plan again when you're on the Free plan.";
+  if (plan.ends_because === "cancelled")
+    return "Your plan is about to end. To change it, choose “Keep my plan” first.";
+  if (isConfirming(plan.pays_next_at))
+    return "You can change or cancel your plan when your payment is confirmed.";
+  return "Prices are with GST. You can cancel at any time.";
 }
 
 /** Also after a paid plan has ended. */
@@ -170,6 +177,9 @@ function ComesNext({ plan, nextName, changing }: Props & { nextName?: string }) 
       </>
     );
   }
+  if (plan.ends_because === "cancelled" && isOver(plan.ends_at)) {
+    return <p>Your plan has ended. You move to the Free plan within a day.</p>;
+  }
   if (plan.ends_because === "cancelled") {
     return (
       <>
@@ -183,6 +193,10 @@ function ComesNext({ plan, nextName, changing }: Props & { nextName?: string }) 
       </>
     );
   }
+  if (isConfirming(plan.pays_next_at)) {
+    return <p>Your payment is being confirmed. With UPI this can take 2 to 3 days.</p>;
+  }
+  if (isOver(plan.pays_next_at)) return <p>We haven't heard about your last payment yet.</p>;
   if (plan.next_plan_at) {
     return (
       <>

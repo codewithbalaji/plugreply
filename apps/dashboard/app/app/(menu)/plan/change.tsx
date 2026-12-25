@@ -1,6 +1,6 @@
 import type { MyPlan } from "@plugreply/shared/schemas/plan";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import { usePlan } from "../../../../components/PlanNotice";
+import { day, usePlan } from "../../../../components/PlanNotice";
 
 const lateMs = 2 * 60_000;
 
@@ -40,18 +40,31 @@ export const changes = {
   /** One that wasn't paid. */
   closed: {
     ...saving,
-    isHere: (plan) => !plan.is_unpaid,
-    done: () => ["The unpaid plan is cancelled", "You can choose a plan again."],
+    isHere: (plan) =>
+      !plan.is_unpaid && (plan.plan_source !== "subscription" || plan.ends_because === "cancelled"),
+    done: ({ ends_because, ends_at }) =>
+      ends_because === "cancelled" && ends_at
+        ? [
+            "Your payment came after all",
+            `So your plan runs until ${day(ends_at)}, and then it ends. To go on with it, choose “Keep my plan”.`,
+          ]
+        : ["The unpaid plan is cancelled", "You can choose a plan again."],
   },
 } satisfies Record<string, Change>;
 
 // The plan before paying waits in this browser. In all its tabs: a payment app can come back in a new one.
 const key = "plan-before-paying";
-export const rememberPlan = (plan: MyPlan) => localStorage.setItem(key, plan.plan_id);
+/** Some browsers refuse to keep anything. Paying works without it. */
+function stored<T>(use: (storage: Storage) => T): T | undefined {
+  try {
+    return use(localStorage);
+  } catch {}
+}
+export const rememberPlan = (plan: MyPlan) => stored((all) => all.setItem(key, plan.plan_id));
 
 /** After paying. The address says no more than that the owner was at Dodo. */
 function paid(): Change {
-  const before = localStorage.getItem(key);
+  const before = stored((all) => all.getItem(key));
   return {
     isHere: (plan) =>
       plan.plan_source === "subscription" && !plan.is_unpaid && plan.plan_id !== before,
@@ -90,11 +103,11 @@ export function useChange() {
   const isOpen = now?.state === "waiting" || now?.state === "late";
   if (now && isOpen && plan && now.change.isHere(plan)) setNow({ ...now, state: "done" });
 
-  // Dodo puts the owner's email and more into the address. What stays lets a refresh wait again.
+  // public/theme.js has already taken the owner's email off the address. What stays lets a refresh wait again.
   const paying = isOpen && location.search !== "";
   useEffect(() => {
-    const rest = paying ? "?paid=1" : "";
-    if (location.search !== rest) history.replaceState(null, "", location.pathname + rest);
+    history.replaceState(null, "", location.pathname + (paying ? "?paid=1" : ""));
+    if (!paying) stored((all) => all.removeItem(key)); // paid, refused, or back without paying
   }, [paying]);
 
   const waitsFor = now?.state === "waiting" ? now.change : undefined;
