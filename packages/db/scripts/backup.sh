@@ -46,6 +46,7 @@ for name in auth.users auth.identities storage.objects $ours; do
   table=$(echo "$name" | tr . ' ')
   grep -q "TABLE DATA $table " "$PLAIN/list" || { echo "Not in the dump: $name"; exit 1; }
 done
+sh "$here/check-dump.sh" "$PLAIN"
 
 tar -C "$PLAIN" -cf "$PLAIN/all.tar" data.dump schema.sql counts.tsv
 age -r "$RECIPIENT" -o "$out" "$PLAIN/all.tar"

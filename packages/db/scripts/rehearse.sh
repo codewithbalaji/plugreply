@@ -19,7 +19,9 @@ in_postgres sh /scripts/open-backup.sh backup.age key open
 
 newest=$(in_postgres sed -n 's/^migration \([0-9]*\).*/\1/p' open/counts.tsv | tail -1)
 echo "An empty database with the migrations up to $newest:"
-(cd "$here/.." && pnpm exec supabase db reset --no-seed --version "$newest")
+# Without the address of the database that we backed up: what wipes one must not even know the other.
+(cd "$here/.." && env -u PGHOST -u PGPORT -u PGUSER -u PGPASSWORD -u PGDATABASE -u PGSSLMODE \
+  pnpm exec supabase db reset --no-seed --version "$newest")
 
 export PGHOST=127.0.0.1 PGPORT=54622 PGUSER=postgres PGPASSWORD=postgres PGDATABASE=postgres PGSSLMODE=disable
 FILES=yes in_postgres sh /scripts/restore.sh open

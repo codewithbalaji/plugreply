@@ -40,6 +40,8 @@ begin;
 set local session_replication_role = replica;
 select 'truncate ' || string_agg(format('%I.%I', schemaname, tablename), ', ') from pg_tables where schemaname = 'public' \gexec
 SQL
+  # A new project has our two buckets already, made by hand (docs/production-setup.md) or by the local settings.
+  [ "${FILES:-}" != yes ] || echo "delete from storage.objects; delete from storage.buckets;"
   pg_restore --data-only -L "$folder/list" -f - "$folder/data.dump" && echo "commit;"
 } | sql > /dev/null
 
