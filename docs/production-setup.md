@@ -182,6 +182,8 @@ select public.grant_beta(
 
 It says `NOT_FOUND`? Then the email is written differently under Users: there it has only small letters.
 
+Balaji’s own account has Starter this way, until 25 March 2027.
+
 Then try all of this. A tick means: seen on production on 25 Dec 2026.
 
 - [ ] Sign in by email with your invited address
@@ -190,7 +192,7 @@ Then try all of this. A tick means: seen on production on 25 Dec 2026.
 - [ ] The same by email
 - [x] Set up a bot for our own website. Whether on a phone isn’t written down
 - [x] Ask it something on the website, and leave an enquiry. It is in Enquiries
-- [ ] The email about it comes within a minute
+- [x] The email about it comes within a minute: sent after 3 seconds, and delivered, says Resend
 - [ ] Next morning: the morning email is there
 
 ## 12. The backups

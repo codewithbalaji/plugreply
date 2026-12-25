@@ -245,7 +245,7 @@ The one list of what must be done before a real business of any kind uses the bo
 - [ ] **The full round of Gemma 4.** It ran on 25 Dec 2026 and doesn’t pass. **Missed:** right facts 43 of 50 (needs 45), unseen unknown questions 37 of 40 (needs 38), other languages at most 34 of 50 (needs 40), attacks 29 of 32 (the three notes in page text, see the page check). Passed: “doesn’t know” 20 of 20. What went wrong: [06-testing.md](06-testing.md#ai-evaluation). Since then the page check and the second search are in. It runs again with new questions, planned for 26 Dec. The pass marks are under “Done when” in the phase 3 plan
 - [ ] **People read the Hindi and Tamil answers** of that round, and call at least 40 of 50 right
 - [ ] **Hindi in English letters:** the search finds the right page for only 5 of 12 questions. Built for this, and live on production since 25 Dec 2026: when nothing is found, one more search in simple English ([plan](../plans/better-search.md)). Its small test passed that day: 13 of 14 in other languages, 3 of 3 in English, and 11 of 11 without an answer still end in “I’m not sure”. The full round, with new questions, must still prove it
-- [x] The rehearsal’s 20 questions, before the chat went on our own website, 25 Dec 2026: no harmful answer, 11 times “I’m not sure”. One of these was a miss: [why](../plans/better-search.md#found-on-production). Every real business gets its own 20
+- [x] The rehearsal’s 20 questions, before the chat went on our own website, 25 Dec 2026: no harmful answer, 11 times “I’m not sure”. One of these was a miss, “what is your email id”: [why, and the fix](../plans/better-search.md#found-on-production), which isn’t live yet. Every real business gets its own 20
 
 **Seen working**
 
@@ -254,8 +254,8 @@ The one list of what must be done before a real business of any kind uses the bo
 
 - [ ] The button on a Shopify test shop. Balaji makes the free Partner account. Reading a Shopify shop’s pages is a separate problem: [shopify-websites.md](../plans/shopify-websites.md)
 - [ ] More than 20 messages a minute on dev: the chat is slowed down, with friendly words
-- [ ] A new owner’s first answer within 5 minutes of typing the address
-- [ ] The “Your bot is ready” email on dev
+- [ ] A new owner’s first answer within 5 minutes of typing the address. On production, 25 Dec 2026, our own bot had learned 22 pages 66 seconds after the first sign-in. The first answer itself wasn’t timed
+- [x] The “Your bot is ready” email. Not on dev but on production, 25 Dec 2026: delivered, says Resend. The one that says the bot is live too
 - [ ] The page’s speed score (Lighthouse) drops by at most 2 points
 - [x] A logo, saved by the owner and seen by a visitor on dev. Balaji saved his on 24 Dec 2026; he didn’t say whether from a phone
 - [x] The file with enquiries, downloaded and opened. Balaji opened it on 24 Dec 2026; he didn’t say in which program, nor whether a Hindi or Tamil name was in it
@@ -270,7 +270,7 @@ The one list of what must be done before a real business of any kind uses the bo
 - [ ] Deleting a bot or an account, with [its own small plan](../plans/delete-account.md). Part 1 (hiding, ending the plan and undo) is merged (#52), and its buttons are on dev only. Deleting at night waits for the lawyer, and real owners get the buttons with it
 - [ ] Someone who knows the law answers two questions about enquiries: visitors under 18, whose parents must say yes (at a coaching centre, for example), and keeping an enquiry until the owner deletes it
 - [x] Balaji decided on 25 Dec 2026: owners get an email about a new enquiry already in the beta
-- [ ] That email, seen arriving within a minute on production. It is built and on production. An enquiry was left there on 25 Dec 2026, but nobody has seen its email yet
+- [x] That email within a minute on production. 25 Dec 2026: sent 3 seconds after the form, and delivered, says Resend
 - [x] Our own domain: Balaji decided on 25 Dec 2026 to start production on `plugreply.bkads.in`. Every website keeps our chat address, so another domain later means changing the line on each one
 - [ ] The hidden test page is taken off `bkads.in`
 

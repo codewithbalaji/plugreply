@@ -1,6 +1,6 @@
 # Better search: ask once more in simple English
 
-Status: **approved by Balaji on 25 Dec 2026**. The small test passed, and steps 1 to 3 are built. A fresh agent has tried to break them. Merged (#51), and on production since 25 Dec 2026. The full round is still to come (26 Dec), and its new questions are in. One miss from production: [at the end](#found-on-production) · Written 25 Dec 2026 · After the full round of Gemma 4 ([docs/06](../docs/06-testing.md#ai-evaluation))
+Status: **approved by Balaji on 25 Dec 2026**. The small test passed, and steps 1 to 3 are built. A fresh agent has tried to break them. Merged (#51), and on production since 25 Dec 2026. The full round is still to come (26 Dec), and its new questions are in. One miss from production, and its fix, built but not live: [at the end](#found-on-production) · Written 25 Dec 2026 · After the full round of Gemma 4 ([docs/06](../docs/06-testing.md#ai-evaluation))
 
 **Goal:** a visitor who writes “urli me kitna paani aata hai” gets the answer that is on the page, not “I’m not sure”.
 
@@ -141,38 +141,26 @@ Changing the bot’s instructions, the pieces or the 0.5; other AIs; a limit for
 
 ## Found on production
 
-**A study, not an approved plan.** 25 Dec 2026, the bot of our own website, 20 questions in one try-out chat. Number 17 was “who is the owner”. Number 18, “what is your email id”, got “I’m not sure”. The address is on the contact page, and “How can I contact you?” in a new chat gave it.
+Status: **option A approved by Balaji on 25 Dec 2026, and built.** Not on dev and not live. Option B isn’t approved.
 
-**Most likely:** the search missed the contact page, for two reasons together.
+**What happened:** 25 Dec 2026, the bot of our own website, 20 questions in one try-out chat. “what is your email id”, right after “who is the owner”, got “I’m not sure”. The address is on the contact page. Later, on the live website: the same question **alone in a new chat** missed too, and right after it “what is your email” got the address, from the contact page.
 
-1. **The word search can’t help.** Every word of the question must be in one piece, and what is left of this one is “email” **and** “id”. No piece has “id”.
-2. **The meaning search looks for two questions at once.** We put the question before in front, so it looked for “who is the owner / what is your email id”. That pulls towards pages about the owner.
-
-“where is your office” had a question before it too, but “office” is on the contact page, so the word search found it. The same for “phone number”.
+**The cause is the word “id”.** The word search wants every word of the question in one piece, and what was left of this one is “email” **and** “id”. No piece has “id”. So only the meaning search was left, and it didn’t help. The question before isn’t needed for the miss; this section first thought it was half of the cause.
 
 | | How we know |
 | --- | --- |
-| **Proven:** no piece has both words; “email” alone finds 5, among them the contact page and the bottom of the home page, both with the address | Our own code over the 22 public pages of today: 51 pieces. The step from HTML to text was a stand-in for Cloudflare’s, so the pieces can differ a little |
-| **Proven:** Cloudflare’s hidden address isn’t the cause | `page-text.ts` reads it right, and the bot gave it in the other chat |
-| **Proven:** the check of the answer lets the address through | Four usual sentences with it, through `checkedAnswer` |
-| **Proven:** the second search gets both questions too, and must then reach 0.5 by meaning alone | `answer.ts`, `findAgain` |
-| **A guess:** where it ended. Either nothing reached 0.5, also the second time. Or a page about the owner did, and the AI rightly found no address in it | We didn’t ask the real AI |
-| **A guess, less likely:** the contact page was found, and the AI still said it doesn’t know | The same |
+| **Proven:** with “id” no piece has all the words. “email” alone finds 5, among them the contact page and the bottom of the home page, both with the address | Our own code over the 22 public pages: 51 pieces. The step from HTML to text was a stand-in for Cloudflare’s |
+| **Proven:** Cloudflare’s hidden address and the check of the answer aren’t the cause | The bot gives the address when “id” is left out |
+| **A guess:** nothing reached 0.5 by meaning, also not the second time in English | We didn’t read the log. The chat worker’s line has `reason` and `again.ended`, for 7 days |
 
-**What would prove it**
-
-- The chat worker’s log line of that question, kept for 7 days: `reason` is `search` (nothing found), `no_answer` (the AI didn’t know) or `made_up` (our check). `again.ended` says how the second search went. No words of the chat are needed.
-- Two new questions for `evals`: “what is your email id” alone, and the same after “who is the owner”. The score prints the pages and how close they were. Only three of the follow-ups there today change the subject.
-
-**Two ways to fix it**
-
-| | A. “email id” means “email” | B. Search for the question alone too |
+| | A. “email id” means “email” (built) | B. Search for the question alone too (not approved) |
 | --- | --- | --- |
-| What | The word search looks for “email” when somebody writes “email id” or “mail id” | When the question has words of its own, we search with and without the question before, and take the best pieces of both |
-| Solves | This question, and it is the usual way to ask in India. The contact page then counts as found. Not tested | Every change of subject, not only this one |
-| Costs | A few lines, no AI, no time | One more database call for each such message, a little more computing time, and one more text to turn into numbers in the same call |
-| Risk | Small. A website with only an empty “Email” field in a form now reaches the AI, which must say it doesn’t know. “ID card” and “ID proof” stay as they are | Bigger. “how much is it” alone can find the wrong price, and more questions without an answer reach the AI. It needs the full round |
+| What | The word search looks for “email” when somebody writes “email id”, “mail id”, “e-mail id” or “gmail id”, also as one word | We search with and without the question before, and take the best pieces of both |
+| Solves | The usual way to ask in India | Every change of subject. It wouldn’t have solved this one |
+| Risk | Small. A website with only an empty “Email” field in a form now reaches the AI, which must say it doesn’t know | Bigger: “how much is it” alone can find the wrong price. It needs the full round |
 
-**My suggestion:** A, with the two questions in `evals`. B only if the log or the full round shows more misses after a change of subject.
-
-**Until then:** our contact details are in the bot’s settings since the same day. So the AI sees them with every question it gets, and “I’m not sure” comes with buttons.
+- **One place:** `searchWords` in `packages/shared`. So the first search, the second one and the evals all have it. “order id”, “id card”, “id proof” and “email id proof” stay as they are.
+- **The meaning search still gets what the visitor wrote.** With the word found, it needn’t change.
+- **Not tested with the real AI.** On the live website “what is your email” works, and “what is your email id” now searches for the same word.
+- **Still missed by the word search:** words around it that aren’t in our list of common words, like “mail id kudunga”. Then the second search in English must help.
+- **Not in `evals/questions.json`:** each list there has a pass mark, and the two new questions would change it for the full round of 26 Dec. “unga mail id enna” is already in it, and searches for “email” now. Add the two after that round.

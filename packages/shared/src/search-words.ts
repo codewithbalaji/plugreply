@@ -43,6 +43,13 @@ const commonWords = new Set(
 );
 
 /**
+ * "What is your email id" is how India asks for an email, and pages don't say "id". Then the word search missed the
+ * contact page. Not "email id proof", and no other id. "gmail id" too, because the address needn't be at Gmail.
+ */
+const emailId =
+  /(?<![\p{L}\p{N}])(?:e[\s-]?|g)?mail[\s_-]*ids?(?![\p{L}\p{M}\p{N}]|[\s-]+(?:proof|card)s?\b)/gu;
+
+/**
  * The words of a question worth searching for, "" when none are left. Only letters and numbers
  * come out, and "or" is a common word, so nothing in it can be a command to Postgres.
  */
@@ -51,6 +58,7 @@ export function searchWords(question: string): string {
   const words = question
     .normalize("NFC")
     .toLowerCase()
+    .replace(emailId, "email")
     .match(/[\p{L}\p{N}][\p{L}\p{M}\p{N}\u200c\u200d]*/gu);
   return [...new Set(words)].filter((word) => !commonWords.has(word)).join(" ");
 }
