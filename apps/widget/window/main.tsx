@@ -7,7 +7,7 @@ import { type Look, readInit } from "./config";
 import { humanCheck } from "./turnstile";
 
 function start(root: HTMLElement) {
-  const { key: publicKey = "", turnstile = "", preview } = root.dataset;
+  const { key: publicKey = "", turnstile = "", privacy = "", preview } = root.dataset;
   const tryOut = preview === "true";
   const page = document.documentElement;
   const humanBox = { current: null as HTMLDivElement | null };
@@ -40,7 +40,7 @@ function start(root: HTMLElement) {
 
   function draw() {
     if (!chat || !look) return;
-    const props = { look, chat, opens, humanBox, close: tryOut ? null : close };
+    const props = { look, chat, opens, humanBox, privacy, close: tryOut ? null : close };
     render(<App {...props} ownHost={new URL(origin).host} offline={!navigator.onLine} />, root);
   }
 

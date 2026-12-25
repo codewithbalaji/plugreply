@@ -235,7 +235,7 @@ These limits other than messages are open, like prices; answer limits are new in
 
 | Situation | What the visitor sees |
 | --- | --- |
-| First open | Welcome message, up to 3 suggested question chips, the input box, “AI answers. Check important details with us.”, “Powered by PlugReply” (removable on Starter and Growth) |
+| First open | Welcome message, up to 3 suggested question chips, the input box, “AI answers. Check important details with us.” with the link “Privacy”, “Powered by PlugReply” (removable on Starter and Growth) |
 | Waiting for an answer | Three dots after 300 ms |
 | Answer used website pages | Up to 3 links under the answer: “From: Shipping policy” |
 | Couldn’t answer | The owner’s “doesn’t know” text and the contact buttons that are turned on: “Chat on WhatsApp”, “Send an email” |

@@ -417,6 +417,11 @@ footer {
   text-align: center;
   color: var(--ink-muted);
 }
+/* More room for a finger. It doesn't move the line. */
+.privacy {
+  padding: 8px 8px 12px;
+  margin: 0 -8px;
+}
 
 /*
  * The other three designs. Classic is everything above. The parts and their order are the same in all of them, so only

@@ -20,6 +20,8 @@ const shortPatience = 3000;
 const heartbeat = 5000;
 /** A picture that never comes doesn't keep the button away for ever. */
 const slowPage = 10_000;
+/** The most that data-bottom may lift the button, in pixels. */
+const highest = 200;
 /** In the website's own storage, for data-open: the visitor closed the chat during this visit. */
 const closedMark = "plugreply-closed";
 
@@ -43,6 +45,11 @@ function addButton(chat: string, key: string, tag: DOMStringMap, config: BotConf
   for (const [name, value] of Object.entries(own)) host.style.setProperty(name, value, "important");
   host.style.setProperty("--back", color);
   host.style.setProperty("--text", textOn(color));
+  // For websites with something of their own in our corner, like a WhatsApp button.
+  const bottom = tag.bottom ?? "";
+  if (/^\d{1,3}$/.test(bottom) && Number(bottom) <= highest) {
+    host.style.setProperty("--pr-bottom", `${bottom}px`);
+  }
   host.dataset.chatTheme = safeTheme(config.look.theme);
   host.dataset.chatDesign = safeDesign(config.look.design);
 

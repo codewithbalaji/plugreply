@@ -55,7 +55,7 @@ test("the page is what the window's script expects, with nothing inline and no t
   const html = await response.text();
   expect(response.headers.get("content-type")).toMatch(/^text\/html/);
   expect(html).toContain(
-    `<div id="app" data-key="${key}" data-turnstile="0xSITEKEY" data-preview="false"></div>`,
+    `<div id="app" data-key="${key}" data-turnstile="0xSITEKEY" data-privacy="https://app.example/privacy" data-preview="false"></div>`,
   );
   expect(html).toContain('<script type="module" src="/window/window.js"></script>');
   expect(html).toContain('<link rel="stylesheet" href="/window/window.css">');
