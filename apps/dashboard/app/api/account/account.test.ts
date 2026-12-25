@@ -139,6 +139,13 @@ test("on Free there is nothing to end: Dodo isn't asked, and the email goes at o
   ]);
 });
 
+test("on Free nobody reads that a plan has ended when our database fails", async () => {
+  db.deleteAccount.mockRejectedValueOnce(new DbError("NO_ANSWER", "delete_account"));
+  const [status, error] = await problem(await doors.account());
+  expect(status).toBe(500);
+  expect(JSON.stringify(error)).not.toMatch(/plan/);
+});
+
 const list = "GET /subscriptions";
 const end = "PATCH /subscriptions/sub_test_0001";
 /** What the owner has at Dodo, and the state of each payment, minutes ago. */
