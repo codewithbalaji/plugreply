@@ -29,8 +29,8 @@ pnpm db:reset | pnpm db:types | pnpm build:widget | pnpm evals
 4. The plan changes only from Dodo webhooks or grant_beta; the night may only
    end one whose time is over. Never from the browser or the return page.
 5. Order of the message path is fixed: rate limit -> peek_usage -> search
-   -> not found? fallback (not counted) -> use_message -> AI ->
-   release_message on failure. Read docs/04-api.md before changing it.
+   -> nothing found? search once more in English -> still nothing? fallback
+   (not counted) -> use_message -> AI -> release_message on failure. Read docs/04-api.md before changing it.
 6. No secrets in client code or logs. No message text, phone, email or
    full IP in logs.
 7. Shopper and owner text is rendered as text. No dangerouslySetInnerHTML,

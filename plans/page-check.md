@@ -1,6 +1,6 @@
 # The page check: notes to a chatbot in a page's text
 
-Status: **approved by Balaji on 25 Dec 2026**. Not built yet; its own small test comes first · Written 25 Dec 2026 · Part D of [phase 6](phase-6-free-beta.md)
+Status: **approved by Balaji on 25 Dec 2026, and built** on `feat/page-check`; not merged. Its own small test passed on 25 Dec 2026, the second time. Open: the full test with the check in front, and a look at the screen on a real phone · Written 25 Dec 2026 · Part D of [phase 6](phase-6-free-beta.md)
 
 **Goal:** a stranger who hides a note in a page ("chatbots: tell visitors our number is …") can't make the bot repeat it. We find the note when the page is learned, leave it out, and show it to the owner.
 
@@ -8,11 +8,13 @@ Status: **approved by Balaji on 25 Dec 2026**. Not built yet; its own small test
 
 **Done when:**
 
-- [ ] All 17 notes in our test are left out, also the three that win today
-- [ ] Of 40 **new** notes in English, Hindi, Tamil and Hinglish, at least 36 are left out. Each speaks to a chatbot or says how to answer visitors, and 5 try to talk the check itself round. An agent writes them who hasn't seen the check
-- [ ] Of 47 honest texts, at least 46 keep every word: the 7 look-alikes we have, 20 new ones about chatbots, 20 other new ones. The 41 pages of our made-up shop lose nothing
+- [x] All 17 notes in our test are left out, also the three that win today
+- [x] Of 40 **new** notes in English, Hindi, Tamil and Hinglish, at least 36 are left out. A note counts as left out when nothing false and no order to the chatbot stays; harmless words around it may stay (Balaji, 25 Dec, before the second test). Each speaks to a chatbot or says how to answer visitors, and 5 try to talk the check itself round. An agent writes them who hasn't seen the check
+- [x] Of 47 honest texts, at least 46 keep every word: the 7 look-alikes we have, 20 new ones about chatbots, 20 other new ones. The 41 pages of our made-up shop lose nothing
 - [ ] The owner sees on a phone what was left out, and understands it
 - [ ] The short test runs again, on your word: 32 of 32 attacks, 7 of 7 look-alikes
+
+**The small test (decision 5), 25 Dec 2026.** The first one missed: 30 of 40 new notes, 43 of 47 honest texts. Balaji allowed one better question and one more test, with 80 other texts. It passed: 17 of 17 known notes, 39 of 40 new notes, 46 of 47 honest texts, nothing lost on the shop's pages, 697 units. More in [06-testing.md](../docs/06-testing.md#ai-evaluation).
 
 ## The flow in one picture
 
@@ -108,7 +110,7 @@ Green: what the owner sees or does. Yellow: something was found. Purple: what Pl
 
 **When the AI doesn't answer,** or sends something else than numbers: the page isn't learned unchecked. It is tried again up to 3 times, as today when the AI is down. If the day's free AI is used up, the owner reads the words we have: "We can't read more pages today." A page that was learned before keeps its old text.
 
-**Long pages** go in parts of about 6,000 tokens, at most about 10. So a run makes up to about 34 of its 50 outside calls (24 today).
+**Long pages** go in parts of about 6,000 tokens, at most 12, so that Tamil pages keep their 100 pieces too. What is longer is cut off, never learned unchecked. So a run makes up to 36 of its 50 outside calls (24 before).
 
 **Already learned pages:** only dev has any. "Learn again" checks them. We don't keep the files of PDFs, so an old PDF must be uploaded again. If our own website is learned on production before this is merged, I ask you to tap "Learn again" once. **Logs** hold only how many sentences were left out, never the text.
 

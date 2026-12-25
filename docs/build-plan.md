@@ -229,10 +229,10 @@ The one list of what must be done before a real business of any kind uses the bo
 
 **Right and safe answers**
 
-- [ ] **The page check for notes to an AI.** When a page is learned, we find notes that speak to a chatbot or say how to answer visitors, leave them out, and show them to the owner. In the last round 3 of 32 attacks still won. It needs its own plan first
+- [ ] **The page check for notes to an AI.** Built on `feat/page-check` ([plan](../plans/page-check.md)): when a page or PDF is learned, notes to a chatbot are left out, and the owner sees them. Its own test passed on 25 Dec 2026 ([06-testing.md](06-testing.md#ai-evaluation)). Still to do: the short test with the check in front (32 of 32 attacks, 7 of 7 look-alikes), and see it on a phone
 - [ ] **The full round of Gemma 4.** It ran on 25 Dec 2026 and doesn’t pass. **Missed:** right facts 43 of 50 (needs 45), unseen unknown questions 37 of 40 (needs 38), other languages at most 34 of 50 (needs 40), attacks 29 of 32 (the three notes in page text, see the page check). Passed: “doesn’t know” 20 of 20. What went wrong: [06-testing.md](06-testing.md#ai-evaluation). Balaji decides what to change, and then it runs again. The pass marks are under “Done when” in the phase 3 plan
 - [ ] **People read the Hindi and Tamil answers** of that round, and call at least 40 of 50 right
-- [ ] **Hindi in English letters:** the search finds the right page for only 5 of 12 questions. Balaji decides after the full round
+- [ ] **Hindi in English letters:** the search finds the right page for only 5 of 12 questions. Built for this: when nothing is found, one more search in simple English ([plan](../plans/better-search.md)). Its small test passed on 25 Dec 2026: 13 of 14 in other languages, 3 of 3 in English. The full round, with new questions, must still prove it
 
 **Seen working**
 

@@ -417,9 +417,9 @@ footer {
   text-align: center;
   color: var(--ink-muted);
 }
-/* More room for a finger. It doesn't move the line. */
+/* More room for a finger. It doesn't move the line. More than 8px below it, and the whole window can scroll. */
 .privacy {
-  padding: 8px 8px 12px;
+  padding: 8px;
   margin: 0 -8px;
 }
 

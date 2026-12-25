@@ -1,4 +1,5 @@
-import type { AnswerAi, AnswerModel, LearnAi } from "@plugreply/ai/index";
+import { askShort, shortModel } from "@plugreply/ai/ask-short";
+import type { AiAnswer, AnswerAi, AnswerModel, LearnAi } from "@plugreply/ai/index";
 import type { Db } from "@plugreply/db/client";
 import {
   type AnswerSource,
@@ -16,6 +17,7 @@ import { limits } from "@plugreply/shared/limits";
 import { answerSources, buildPrompt, type PromptInput } from "@plugreply/shared/prompt";
 import { readRules } from "@plugreply/shared/schemas/bot-settings";
 import type { ChatEvent } from "@plugreply/shared/schemas/chat";
+import { readSearchAgain, searchAgain, searchAgainPrompt } from "@plugreply/shared/search-again";
 import { searchFor, searchWords } from "@plugreply/shared/search-words";
 import { checkWithUs, contactLinks, fallbackText } from "./fallback";
 import type { Pass } from "./session-pass";
@@ -28,6 +30,8 @@ import type { Pass } from "./session-pass";
 export const answerMs = 27_000;
 export const savingMs = 4_000;
 const embedMs = 10_000;
+/** The second time the visitor has waited already (plans/better-search.md). */
+const embedAgainMs = 1_000;
 
 /** What the log says about an answer (app.ts). Never a word of it. */
 export type AnswerLog = {
@@ -38,6 +42,11 @@ export type AnswerLog = {
   firstTextMs?: number;
   tokensIn?: number;
   tokensOut?: number;
+  /**
+   * The first search found nothing, so we searched once more in English. `ended`: found, not_found, none (the AI saw
+   * no question), or what went wrong. The tokens are those of the English question.
+   */
+  again?: { ended: string; ms: number } & Partial<NonNullable<AiAnswer["usage"]>>;
   /** The answer couldn't be saved. */
   notSaved?: string;
 };
@@ -67,6 +76,7 @@ type Ending = {
   /** Something is missing at its end. The visitor gets the buttons too. */
   cutShort?: "not_found" | "ai_unavailable";
   sourceIds?: string[];
+  /** The AI that was asked, also only for the second search. With it the answer counts for the 24 hours. */
   model?: AnswerModel;
 };
 
@@ -115,23 +125,23 @@ export async function answerMessage(work: Work): Promise<void> {
 
     // The same search and the same prompt as evals/answers.ts, or its score says nothing about this.
     const history = begun.recent.map(({ role, text }) => ({ from: role, text }));
-    const { meaning, words } = searchFor(question, history);
-    let embedding: number[] | undefined;
+    const wanted = searchFor(question, history);
+    let embedding: number[];
     try {
-      const until = Math.min(Date.now() + embedMs, started + answerMs);
-      [embedding] = await ai.embed([meaning], until);
+      embedding = await embed(wanted.meaning, embedMs);
     } catch (error) {
       log.reason = aiProblem(error);
       return { outcome: "ai_unavailable" };
     }
-    const pieces = await matchChunks(db, {
-      botId,
-      embedding: embedding ?? [],
-      query: words,
-    });
+    let pieces = await matchChunks(db, { botId, embedding, query: wanted.words });
+    let asked: AnswerModel | undefined;
     if (!pieces.some((piece) => piece.similarity >= limits.similar || piece.keywordMatch)) {
-      log.reason = "search";
-      return { outcome: "not_found" };
+      asked = shortModel;
+      pieces = await findAgain(wanted.meaning);
+      if (pieces.length === 0) {
+        log.reason = "search";
+        return { outcome: "not_found", model: asked };
+      }
     }
 
     if (!isPreview) {
@@ -139,10 +149,56 @@ export async function answerMessage(work: Work): Promise<void> {
       const { allowed } = await useMessage(db, { accountId, questionId });
       if (!allowed) {
         log.reason = "month_limit";
-        return { outcome: "limit_reached" };
+        return { outcome: "limit_reached", model: asked };
       }
     }
     return askAi(pieces, history);
+  }
+
+  async function embed(text: string, ms: number): Promise<number[]> {
+    const [embedding = []] = await ai.embed([text], Math.min(Date.now() + ms, started + answerMs));
+    return embedding;
+  }
+
+  /**
+   * Searches once more, with the question in simple English. Empty when that finds nothing, fails or takes too long:
+   * the visitor then reads what they would have read without it. The English question is only for this search. It
+   * must not get into an event, the log, a saved row or the prompt.
+   */
+  async function findAgain(text: string): Promise<Match[]> {
+    const start = Date.now();
+    const again: NonNullable<AnswerLog["again"]> = { ended: "failed", ms: 0 };
+    log.again = again;
+    try {
+      let english: string | undefined;
+      let embedding: number[];
+      try {
+        const reply = await askShort(ai, {
+          messages: searchAgainPrompt(text),
+          maxTokens: searchAgain.tokens,
+          until: Math.min(start + searchAgain.waitMs, started + answerMs),
+          inBatches: true,
+        });
+        Object.assign(again, reply.usage);
+        english = readSearchAgain(reply.text);
+        if (!english) {
+          again.ended = "none";
+          return [];
+        }
+        embedding = await embed(english, embedAgainMs);
+      } catch (error) {
+        again.ended = aiProblem(error);
+        return [];
+      }
+      const query = searchFor(english, []).words;
+      const pieces = await matchChunks(db, { botId, embedding, query });
+      // The AI chose these words, so that all of them are on a page isn't enough.
+      const isFound = pieces.some((piece) => piece.similarity >= limits.similar);
+      again.ended = isFound ? "found" : "not_found";
+      return isFound ? pieces : [];
+    } finally {
+      again.ms = Date.now() - start;
+    }
   }
 
   async function askAi(pieces: Match[], history: PromptInput["history"]): Promise<Ending> {
@@ -180,7 +236,8 @@ export async function answerMessage(work: Work): Promise<void> {
           show();
         }
       }
-      const sentences = checkedAnswer(batches(), answerSources(input));
+      const own = history.filter(({ from }) => from === "visitor").map(({ text }) => text);
+      const sentences = checkedAnswer(batches(), answerSources(input), [...own, question]);
       let next = await sentences.next();
       while (!next.done) {
         waiting += next.value;

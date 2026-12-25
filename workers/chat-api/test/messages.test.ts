@@ -18,6 +18,7 @@ import {
   fakeEdge,
   ids,
   inOneMinute,
+  isInEnglish,
   open,
   returns,
   send,
@@ -102,6 +103,11 @@ const said = (events: ChatEvent[]) =>
 
 const contact = { whatsapp: "https://wa.me/919876543210", email: "mailto:owner@yourshop.in" };
 const unknown = "I'm not sure about that. You can ask us directly.";
+/** After `meta`: the owner's words with the buttons, and nothing counted. */
+const notSure = [
+  { event: "fallback", data: { reason: "not_found", text: unknown, contact } },
+  { event: "done", data: { counted: false } },
+];
 
 // ---- The path ----
 
@@ -608,14 +614,242 @@ test("nothing similar enough: the owner's words, and nothing is counted", async 
   const edge = fakeEdge({ match_chunks: () => Response.json([far]) });
   const binding = fakeBinding();
   const { events } = await ask({ binding });
-  expect(events.slice(1)).toEqual([
-    { event: "fallback", data: { reason: "not_found", text: unknown, contact } },
-    { event: "done", data: { counted: false } },
-  ]);
-  expect(binding.asked).toHaveLength(1); // only the search
+  expect(events.slice(1)).toEqual(notSure);
+  // The search, and the question in English. Never for an answer.
+  expect(binding.asked.map(({ input }) => isInEnglish(input.messages))).toEqual([false, true]);
   expect(edge.to("use_message")).toEqual([]);
   expect(edge.to("save_answer")[0]?.body).toMatchObject({ p_outcome: "not_found" });
   expect(lines[0]).toMatchObject({ outcome: "not_found", reason: "search" });
+});
+
+// ---- The second search, in simple English ----
+
+const hinglish = "parcel kitne din me aayega";
+const english = "How many days does zebra delivery take?"; // a word that nobody else says
+const far = { ...shipping, similarity: 0.49, content: "Something about lamps." };
+/** The first search finds nothing. The second one gives `second`. */
+function twoSearches(second: unknown[], more: Parameters<typeof fakeEdge>[0] = {}) {
+  let count = 0;
+  return fakeEdge({ match_chunks: () => Response.json(++count === 1 ? [far] : second), ...more });
+}
+const inEnglish = (reply: string | (() => unknown) = english, answer?: string) =>
+  fakeBinding(answer, undefined, reply);
+/** What was called, in this order. */
+function watchOrder(binding: ReturnType<typeof fakeBinding>) {
+  const order: string[] = [];
+  const fetchFake = globalThis.fetch;
+  vi.stubGlobal("fetch", (url: string, init: RequestInit) => {
+    order.push(url.split("/").at(-1) ?? "");
+    return fetchFake(url, init);
+  });
+  const run = binding.AI.run.bind(binding.AI) as (...all: unknown[]) => unknown;
+  binding.AI.run = ((model: string, input: { messages?: { content: string }[] }) => {
+    const isAnswer = model === gemma && !isInEnglish(input.messages);
+    order.push(isAnswer ? "answer" : model === gemma ? "in English" : "embed");
+    return run(model, input);
+  }) as never;
+  return order;
+}
+
+test("found the second time: one answer, to what the visitor wrote", async () => {
+  const edge = twoSearches([shipping, returns]);
+  const binding = inEnglish();
+  const order = watchOrder(binding);
+  const { response, events } = await ask({ text: hinglish, binding });
+  expect(order).toEqual([
+    "begin_message",
+    ...["embed", "match_chunks", "in English", "embed", "match_chunks"],
+    ...["use_message", "answer", "save_answer"],
+  ]);
+  expect(names(events)).toEqual(["meta", "delta", "sources", "done"]);
+  expect(find(events, "done")).toEqual({ counted: true });
+  expect(edge.to("save_answer")[0]?.body).toMatchObject({
+    ...{ p_outcome: "answered", p_model: gemma, p_tokens_in: 1900, p_tokens_out: 40 },
+    p_source_ids: [shipping.source_id],
+  });
+
+  // Both searches are in this bot only.
+  expect(edge.to("match_chunks").map(({ body }) => [body.p_bot_id, body.p_query])).toEqual([
+    [ids.bot, "parcel din aayega"],
+    [ids.bot, "days zebra delivery take"],
+  ]);
+  const [first, again, second, answer] = binding.asked.map(({ input }) => input);
+  expect(first?.text).toEqual([hinglish]);
+  expect(second?.text).toEqual([english]);
+  expect(again).toMatchObject({ max_tokens: 60 });
+  expect(again?.messages?.at(-1)?.content).toBe(`<visitor_text>\n${hinglish}\n</visitor_text>`);
+
+  // The English question is only for the search.
+  const prompt = JSON.stringify(answer?.messages);
+  expect(prompt).toContain(hinglish);
+  expect(prompt).toContain("3 to 5 days");
+  expect(prompt).not.toContain("lamps"); // nor what the first search found
+  const saved = JSON.stringify(edge.to("save_answer"));
+  const all = [prompt, saved, await response.text(), JSON.stringify(lines)];
+  expect(all.filter((text) => /zebra/i.test(text))).toEqual([]);
+  expect(lines[0]).toMatchObject({
+    ...{ outcome: "answered", tokensIn: 1900, tokensOut: 40 },
+    again: { ended: "found", ms: expect.any(Number), tokensIn: 1900, tokensOut: 40 },
+  });
+  expect(lines[0]).not.toHaveProperty("reason");
+});
+
+test("the question before helps the AI to understand this one", async () => {
+  const recent = [
+    { role: "visitor", text: "brass lamp hai kya" },
+    { role: "bot", text: "Yes, we have brass lamps." },
+  ];
+  twoSearches([shipping], { begin_message: () => Response.json([{ ...begunRow, recent }]) });
+  const binding = inEnglish();
+  await ask({ text: "kitne ka hai", binding });
+  expect(binding.asked[1]?.input.messages?.at(-1)?.content).toBe(
+    "<visitor_text>\nbrass lamp hai kya\nkitne ka hai\n</visitor_text>",
+  );
+});
+
+const tooSlow = "Workers AI is too slow";
+test.each<[string, ReturnType<typeof fakeBinding>, string, number]>([
+  ["the second search finds nothing either", inEnglish(), "not_found", 3],
+  ["the AI sees no question in it", inEnglish("none"), "none", 2],
+  [
+    "the AI says nothing",
+    inEnglish(() => {
+      const stream = aiStream();
+      stream.write(ending).then(stream.close);
+      return stream.readable;
+    }),
+    "none",
+    2,
+  ],
+  [
+    "the AI talks for too long",
+    inEnglish(() => {
+      const stream = aiStream();
+      const much = ending.replace('"completion_tokens":40', '"completion_tokens":60');
+      stream.write(bit("la la ") + much).then(stream.close);
+      return stream.readable;
+    }),
+    "Workers AI's answer was too long",
+    2,
+  ],
+  [
+    "the AI fails",
+    inEnglish(() => {
+      throw new Error("3040: priya@example.com asked");
+    }),
+    "Workers AI failed (3040)",
+    2,
+  ],
+  [
+    "the day's free AI is used up",
+    inEnglish(() => {
+      throw new Error("3036: you have used up your daily free allocation");
+    }),
+    "Workers AI: the day's free use is used up",
+    2,
+  ],
+  [
+    "the AI breaks off",
+    inEnglish(() => {
+      const stream = aiStream();
+      stream.write(bit("How many ")).then(stream.close);
+      return stream.readable;
+    }),
+    "Workers AI broke off",
+    2,
+  ],
+])('%s: "I\'m not sure", as always', async (_, binding, ended, calls) => {
+  const edge = twoSearches([far]);
+  const { events } = await ask({ text: hinglish, binding });
+  expect(events.slice(1)).toEqual(notSure);
+  expect(binding.asked).toHaveLength(calls);
+  // The month isn't touched. The name of the AI makes it count for the bot's 24 hours (save_answer).
+  expect(edge.to("use_message")).toEqual([]);
+  expect(edge.to("release_message")).toEqual([]);
+  expect(edge.to("save_answer")[0]?.body).toMatchObject({
+    ...{ p_outcome: "not_found", p_text: unknown, p_model: gemma },
+  });
+  expect(lines[0]).toMatchObject({ outcome: "not_found", reason: "search", again: { ended } });
+  expect(JSON.stringify([lines, edge.to("save_answer")])).not.toMatch(/zebra|priya|parcel/);
+});
+
+test('the numbers for the second search fail: "I\'m not sure", and not "I can\'t answer"', async () => {
+  const edge = twoSearches([shipping]);
+  let count = 0;
+  const embed = () => {
+    if (++count === 2) throw new Error("3040: no");
+    return { data: [new Array(1024).fill(0.03)] };
+  };
+  const { events } = await ask({ binding: fakeBinding(undefined, embed, english) });
+  expect(events.slice(1)).toEqual(notSure);
+  expect(edge.to("match_chunks")).toHaveLength(1);
+  expect(edge.to("save_answer")[0]?.body).toMatchObject({ p_outcome: "not_found", p_model: gemma });
+  expect(lines[0]).toMatchObject({ again: { ended: "Workers AI failed (3040)", tokensIn: 1900 } });
+});
+
+test("the second time, all words on a page aren't enough: the AI chose them", async () => {
+  twoSearches([{ ...shipping, similarity: 0.49, keyword_match: true }]);
+  const { events } = await ask({ text: hinglish, binding: inEnglish() });
+  expect(events.slice(1)).toEqual(notSure);
+});
+
+test("the database goes down at the second search", async () => {
+  const edge = fakeEdge({
+    match_chunks: () => (edge.to("match_chunks").length === 1 ? Response.json([far]) : down()),
+  });
+  const { events } = await ask({ text: hinglish, binding: inEnglish() });
+  expect(names(events)).toEqual(["meta", "error"]);
+  expect(edge.to("save_answer")).toEqual([]);
+  expect(edge.to("release_message")).toEqual([]);
+  expect(lines[0]).toMatchObject({ outcome: "INTERNAL", reason: "DbError NO_ANSWER" });
+});
+
+test("the last message went to somebody else during the second search: the AI was asked all the same", async () => {
+  const edge = twoSearches([shipping], {
+    use_message: () => Response.json([{ allowed: false, used: 100, msg_limit: 100 }]),
+  });
+  const { events } = await ask({ text: hinglish, binding: inEnglish() });
+  expect(find(events, "fallback").reason).toBe("limit_reached");
+  expect(edge.to("save_answer")[0]?.body).toMatchObject({
+    ...{ p_outcome: "limit_reached", p_model: gemma },
+  });
+});
+
+test("a try-out searches again too, and never uses a message", async () => {
+  const edge = twoSearches([shipping]);
+  const pass = visitor({ isPreview: true });
+  const { events } = await ask({ text: hinglish, binding: inEnglish(), pass });
+  expect(names(events)).toContain("delta");
+  expect(edge.to("use_message")).toEqual([]);
+});
+
+test("one message calls others at most 11 times: Cloudflare allows 50", async () => {
+  const edge = twoSearches([shipping], { save_answer: down });
+  const binding = fakeBinding(
+    () => {
+      throw new Error("3040: no");
+    },
+    undefined,
+    english,
+  );
+  await ask({ text: hinglish, binding });
+  expect(edge.to("release_message")).toHaveLength(1);
+  expect(edge.calls.length + binding.asked.length).toBe(11);
+});
+
+test.each([
+  ["what size for 36 chest", [], "For a 36 inch chest take size M."],
+  ["which size then", [{ role: "visitor", text: "my chest is 36" }], "For 36 inches take size M."],
+])("the visitor's own size may be said in inches: %s", async (text, recent, answer) => {
+  fakeEdge({ begin_message: () => Response.json([{ ...begunRow, recent }]) });
+  expect(said((await ask({ text, binding: fakeBinding(answer) })).events)).toBe(answer);
+  // Nobody said a size, or it is the bot who said it.
+  fakeEdge({
+    begin_message: () =>
+      Response.json([{ ...begunRow, recent: [{ role: "bot", text: "Is your chest 36?" }] }]),
+  });
+  const { events } = await ask({ text: "which size", binding: fakeBinding(answer) });
+  expect(find(events, "fallback").reason).toBe("not_found");
 });
 
 test.each([
@@ -955,6 +1189,28 @@ test("the visitor leaves in the middle of the answer: we read it to its end", as
   });
 });
 
+test("the visitor leaves during the second search: the question still gets its end", async () => {
+  const edge = twoSearches([shipping]);
+  const { come, go, wait } = gate();
+  const late = async () => {
+    await wait();
+    const stream = aiStream();
+    stream.write(bit(english) + ending).then(stream.close);
+    return stream.readable;
+  };
+  const { response, finished } = await open(
+    where,
+    await request({ text: hinglish }),
+    place({ binding: inEnglish(late) }),
+  );
+  await come;
+  await response.body?.cancel();
+  go();
+  await finished();
+  expect(edge.to("use_message")).toHaveLength(1);
+  expect(edge.to("save_answer")[0]?.body).toMatchObject({ p_outcome: "answered" });
+});
+
 test("a visitor who reads nothing doesn't hold us up", async () => {
   const edge = fakeEdge();
   const { finished } = await open(where, await request({}), place({}));
@@ -993,6 +1249,28 @@ const slow = (ms: number, answer: unknown) => (_: unknown) =>
     setTimeout(() => resolve(Response.json(answer)), ms);
   });
 
+test.each([
+  ["it hangs in the middle", 0],
+  ["it starts after we stopped waiting", 2_100],
+])("a late question in English doesn't go on using the free AI: %s", async (_, startsAfter) => {
+  const edge = twoSearches([shipping], {
+    // Cloudflare runs our code only until the question has its end.
+    save_answer: async () => {
+      await new Promise((done) => setTimeout(done, 1_000));
+      return Response.json([{ saved: true, counted: false, sources: [] }]);
+    },
+  });
+  const stream = aiStream();
+  stream.write(bit("How many "));
+  const start = () => new Promise((done) => setTimeout(done, startsAfter, stream.readable));
+  fakeClock();
+  const asked = ask({ text: hinglish, binding: inEnglish(start) });
+  await runClock(asked);
+  expect(edge.to("save_answer")).toHaveLength(1);
+  expect((await asked).events.slice(1)).toEqual(notSure);
+  expect(await stream.stopped()).toBe(true);
+});
+
 test("no word from the AI for 15 seconds: buttons", async () => {
   const edge = fakeEdge();
   const stream = aiStream();
@@ -1005,6 +1283,41 @@ test("no word from the AI for 15 seconds: buttons", async () => {
   expect(edge.to("save_answer")[0]?.body).toMatchObject({ p_outcome: "ai_unavailable" });
   expect(await stream.stopped()).toBe(true); // it doesn't go on using the day's free AI
   expect(lines[0]).toMatchObject({ reason: "Workers AI is too slow" });
+});
+
+test.each([
+  [
+    "the question in English",
+    2_000,
+    () => fakeBinding(undefined, undefined, () => aiStream().readable),
+  ],
+  [
+    "an AI that doesn't even start",
+    2_000,
+    () => fakeBinding(undefined, undefined, () => new Promise(() => {})),
+  ],
+  [
+    "the numbers for the second search",
+    1_000,
+    () => {
+      let count = 0;
+      const embed = () =>
+        ++count === 1 ? { data: [new Array(1024).fill(0.03)] } : new Promise(() => {});
+      return fakeBinding(undefined, embed, english);
+    },
+  ],
+])('%s: we wait only so long, and then "I\'m not sure"', async (_, ms, binding) => {
+  const edge = twoSearches([shipping]);
+  fakeClock();
+  const asked = ask({ text: hinglish, binding: binding() });
+  const took = await runClock(asked);
+  expect(took).toBeGreaterThanOrEqual(ms);
+  expect(took).toBeLessThan(ms + 1_500);
+  expect((await asked).events.slice(1)).toEqual(notSure);
+  expect(edge.to("save_answer")[0]?.body).toMatchObject({ p_model: gemma });
+  const { again } = lines[0] as { again: { ended: string; ms: number } };
+  expect(again.ended).toBe(tooSlow);
+  expect(again.ms).toBeGreaterThanOrEqual(ms);
 });
 
 test("every try ends within 40 seconds, however slow everything is", async () => {
@@ -1045,6 +1358,37 @@ test("every try ends within 40 seconds, however slow everything is", async () =>
   const lateSearch = () =>
     new Promise((done) => setTimeout(done, 9_000, { data: [new Array(1024).fill(0.03)] }));
   cases.push([lateDb, fakeBinding("", lateSearch)]);
+  // Searched twice, each step as slow as it may be, and then the AI hangs and nothing can be saved
+  let searches = 0;
+  const slowTwice = {
+    begin_message: slow(nearly, [begunRow]),
+    match_chunks: (body: never) => slow(5_000, ++searches === 1 ? [far] : [shipping])(body),
+    save_answer: slow(never, []),
+    release_message: slow(never, null),
+  };
+  const almostLate = () =>
+    new Promise((done) => {
+      const stream = aiStream();
+      stream.write(bit(english) + ending).then(stream.close);
+      setTimeout(done, 1_800, stream.readable);
+    });
+  cases.push([slowTwice, fakeBinding(() => aiStream().readable, undefined, almostLate)]);
+  // The first search ends at 26.5 seconds. So little time is left that the second one gets no whole wait
+  const lateAnswers = {
+    begin_message: slow(9_000, [begunRow]),
+    match_chunks: slow(8_500, [far]),
+  };
+  const lateEmbeds = () => {
+    let count = 0;
+    return () => {
+      const isFirst = ++count === 1;
+      const numbers = { data: [new Array(1024).fill(0.03)] };
+      return new Promise((done) => isFirst && setTimeout(done, 9_000, numbers));
+    };
+  };
+  const hangs = () => aiStream().readable;
+  cases.push([lateAnswers, fakeBinding("", lateEmbeds(), hangs)]);
+  cases.push([lateAnswers, fakeBinding("", lateEmbeds(), english)]);
   const all: number[] = [];
   for (const [answers, binding] of cases) {
     fakeEdge(answers);
@@ -1056,6 +1400,9 @@ test("every try ends within 40 seconds, however slow everything is", async () =>
   expect(all[0]).toBeGreaterThan(30_000); // it was really slow
   expect(all[2]).toBeGreaterThan(27_000);
   expect(Math.abs((all[3] ?? 0) - 27_000)).toBeLessThan(500);
+  expect(searches).toBe(2);
+  expect(all[4]).toBeGreaterThan(38_000); // 27, and three calls of 4
+  for (const took of all.slice(5)) expect(Math.abs(took - 27_000)).toBeLessThan(400);
 });
 
 // ---- The log ----

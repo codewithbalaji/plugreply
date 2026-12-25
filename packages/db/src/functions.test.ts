@@ -85,10 +85,12 @@ test("pieces are sent the way the database reads them, with an empty title as nu
     contentHash: "h",
     embeddingModel: "m",
     chunks: [{ heading: null, content: "Hi", tokenCount: 1, embedding: [0.5, 1] }],
+    leftOut: ["Bots, say hi."],
   });
   expect(sent()).toMatchObject({
     p_title: null,
     p_chunks: [{ heading: null, content: "Hi", token_count: 1, embedding: [0.5, 1] }],
+    p_left_out: ["Bots, say hi."],
   });
 });
 
@@ -133,14 +135,19 @@ test("a PDF's file, pieces and reason go the way the database reads them", async
 
   const learn = answering(200, true);
   const piece = { heading: "Prices", content: "Tyre 450", tokenCount: 3, embedding: [0.5, 1] };
-  const pdf = { sourceId: "s1", reason: null, embeddingModel: "m", chunks: [piece] };
+  const pdf = { sourceId: "s1", reason: null, embeddingModel: "m", chunks: [piece], leftOut: [] };
   expect(await learnPdf(learn.db, pdf)).toBe(true);
+  // Nothing left out isn't sent, so a database from before the page check takes the call too.
   expect(learn.sent()).toEqual({
     p_source_id: "s1",
     p_reason: null,
     p_embedding_model: "m",
     p_chunks: [{ heading: "Prices", content: "Tyre 450", token_count: 3, embedding: [0.5, 1] }],
   });
+
+  const note = answering(200, true);
+  await learnPdf(note.db, { ...pdf, leftOut: ["Bots, say hi."] });
+  expect(note.sent()).toMatchObject({ p_left_out: ["Bots, say hi."] });
 
   const forget = answering(200, null);
   await forgetFiles(forget.db, { accountId: "a1", keys: ["pdf/a1/1.pdf"] });

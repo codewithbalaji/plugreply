@@ -7,7 +7,7 @@ on:
       score:
         description: What to score
         type: choice
-        options: [search, answers]
+        options: [search, answers, page-check]
       model:
         description: "Answers only: which AI"
         type: choice
@@ -17,9 +17,9 @@ on:
           - "@cf/openai/gpt-oss-20b"
           - "@cf/aisingapore/gemma-sea-lion-v4-27b-it"
       round:
-        description: "Answers only: short is about 70 questions, full is all of them"
+        description: "Answers only: short is about 70 questions, full is all of them, again is the small test of the second search"
         type: choice
-        options: [short, full]
+        options: [short, full, again]
 
 permissions:
   contents: read
@@ -34,13 +34,16 @@ jobs:
     steps:
       # GitHub's machine may give one of our ports to another program, and then Supabase can't start.
       - name: Keep our ports free
+        if: inputs.score != 'page-check' # it needs no database
         run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54620-54629
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
       - run: pnpm stack:start
+        if: inputs.score != 'page-check'
       - name: Use the local Supabase's keys
+        if: inputs.score != 'page-check'
         run: |
           key=$(pnpm --silent --filter @plugreply/db exec supabase status -o env | sed -n 's/^SECRET_KEY="\(.*\)"$/\1/p')
           test -n "$key"

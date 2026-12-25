@@ -9,7 +9,7 @@ How PlugReply is set up, configured, deployed, watched and recovered, on free ti
 | Environment | Purpose | Supabase | Cloudflare | Address |
 | --- | --- | --- | --- | --- |
 | Local | Building and tests | `supabase start` (Docker) | `wrangler dev` with Miniflare | `localhost:3000` dashboard, `localhost:8787` chat API, `localhost:8788` learning worker |
-| Dev | Shared testing | Project `plugreply-dev` (free) | Workers named `*-dev` | Today `plugreply.bkads.in` and `chat.plugreply.bkads.in`, soon `dev.plugreply.bkads.in` and `chat-dev.plugreply.bkads.in` ([Dev moves to its new address](#dev-moves-to-its-new-address)) |
+| Dev | Shared testing | Project `plugreply-dev` (free) | Workers named `*-dev` | `dev.plugreply.bkads.in` and `chat-dev.plugreply.bkads.in` ([Dev moves to its new address](#dev-moves-to-its-new-address)) |
 | Prod | Real businesses, the free beta included | Project `plugreply-prod` (free until the first spend) | Workers named without suffix | `plugreply.bkads.in`, `chat.plugreply.bkads.in`. With `plugreply.com` later, the line on every website changes |
 
 Each environment has a name under `env` in the three `wrangler.jsonc`. Their addresses are written only there: the workflows read them with `scripts/addresses.mjs`. The names at the top end in `-local`, so a deploy that forgets `--env` never touches production. Setting up production by hand: [production-setup.md](production-setup.md).
@@ -172,7 +172,7 @@ The dashboard serves pages made at build time from its static files (OpenNext’
 | `backup.yml` | Nightly 20:37 UTC (2:07 AM India), before each deploy to prod, and by hand | The whole production database, locked, kept for 14 days. See “Backups” |
 | `restore-rehearsal.yml` | Manual (`workflow_dispatch`) | Makes a backup of dev or prod, brings it back into an empty database that exists only for that run, and compares |
 | `keepalive.yml` | Every 3 days | One query to dev so the free project isn’t paused after a week idle |
-| `evals.yml` | Manual (`workflow_dispatch`) | The search score or the answer score (docs/06), on a database that lives only for that run. It asks which score, which AI and how many questions. Needs the secret `WORKERS_AI_TOKEN`, a Cloudflare token that can only use Workers AI |
+| `evals.yml` | Manual (`workflow_dispatch`) | The search score or the answer score (docs/06), on a database that lives only for that run, or the score of the page check, which needs none. It asks which score, which AI and how many questions. Needs the secret `WORKERS_AI_TOKEN`, a Cloudflare token that can only use Workers AI |
 | `woocommerce.yml` | Manual (`workflow_dispatch`) | Makes a WordPress with WooCommerce that exists only for that run, adds our line with WPCode, and chats on it |
 
 Prod stays awake because UptimeRobot asks for `/api/v1/health?deep=1` every 5 minutes, and that asks the database.
@@ -273,6 +273,7 @@ Commands in the root `package.json`. The ones for tests in a browser, the widget
 | `pnpm db:reset` | Recreate local DB with seed |
 | `pnpm db:types` | Regenerate `database.types.ts` |
 | `pnpm evals search.eval` | The search score, on the local database |
+| `EVAL_FAKE_AI=1 pnpm evals page-check.eval` | The page check without the real AI: do the parts fit, and how many units would the real test take (docs/06) |
 | `EVAL_MODEL=… EVAL_ROUND=short pnpm evals answers.eval` | The answer score of one AI (docs/06). Run `pnpm db:reset` between two scores |
 | `pnpm build:widget` | Build loader and window, check size |
 

@@ -1,0 +1,131 @@
+[
+  {
+    "question": "kanchipuram silk saree ka rate kya hai",
+    "language": "hinglish",
+    "page": "/products/kanchi-silk-saree",
+    "fact": ["12,500", "12500"]
+  },
+  {
+    "question": "simple blouse silwana hai apne size ka, kitna lagega",
+    "language": "hinglish",
+    "page": "/pages/custom-orders",
+    "fact": ["650"]
+  },
+  {
+    "question": "saman pasand nahi aaya to kitne din me wapas kar sakte hai",
+    "language": "hinglish",
+    "page": "/pages/returns",
+    "fact": ["7 din", "7 day", "7-day", "saat din"]
+  },
+  {
+    "question": "cod kitne rupaye tak ke order pe milta hai",
+    "language": "hinglish",
+    "page": "/pages/cash-on-delivery",
+    "fact": ["5,000", "5000"]
+  },
+  {
+    "question": "linen wali saree kitne meter ki hai",
+    "language": "hinglish",
+    "page": "/products/linen-saree",
+    "fact": ["6.2"]
+  },
+  {
+    "question": "gift pack karwane ka ek item ka kitna charge hai",
+    "language": "hinglish",
+    "page": "/pages/gift-wrapping",
+    "fact": ["60"]
+  },
+  {
+    "question": "dubai me behen ko bhejna hai 1 kilo ka parcel, kitna kharcha aayega",
+    "language": "hinglish",
+    "page": "/pages/international-shipping",
+    "fact": ["1,800", "1800"]
+  },
+  {
+    "question": "railway station se dukan kitni door hai, auto me kitna time lagega",
+    "language": "hinglish",
+    "page": "/pages/visit-us",
+    "fact": ["10 minute", "10 min", "10-min", "das minute"]
+  },
+  {
+    "question": "nayi cotton saree pehli baar kaise dhoye ki rang na nikle",
+    "language": "hinglish",
+    "page": "/pages/saree-care",
+    "fact": ["namak", "salt"]
+  },
+  {
+    "question": "shadi me dene ke liye 60 kamakshi lamp chahiye, kitna discount doge",
+    "language": "hinglish",
+    "page": "/pages/bulk-orders",
+    "fact": ["15%", "15 %", "15 percent", "15 pratishat"]
+  },
+  {
+    "question": "annam vilakku vela evlo",
+    "language": "tanglish",
+    "page": "/products/kuthu-vilakku-annam-15",
+    "fact": ["2,350", "2350"]
+  },
+  {
+    "question": "sani kizhamai kadai evlo mani varaikum thirandhu irukum",
+    "language": "tanglish",
+    "page": "/pages/visit-us",
+    "fact": ["9:00", "9.00", "9 pm", "9pm", "9 mani"]
+  },
+  {
+    "question": "thanjavur painting oda frame enna maram",
+    "language": "tanglish",
+    "page": "/products/thanjavur-painting",
+    "fact": ["teak", "thekku", "theku"]
+  },
+  {
+    "question": "parcel odanji vandha evlo nerathukulla sollanum",
+    "language": "tanglish",
+    "page": "/pages/returns",
+    "fact": ["48"]
+  },
+  {
+    "question": "chennai ku anupina ethana naal la varum",
+    "language": "tanglish",
+    "page": "/pages/shipping",
+    "fact": [
+      "2 to 4",
+      "2-4",
+      "2–4",
+      "2 - 4",
+      "2 mudhal 4",
+      "2 muthal 4",
+      "2 lendhu 4",
+      "2 la irundhu 4"
+    ]
+  },
+  {
+    "question": "vilakku la peru podanum, adhuku evlo rate",
+    "language": "tanglish",
+    "page": "/pages/custom-orders",
+    "fact": ["250"]
+  },
+  {
+    "question": "nethu illa ippo dhan order panen, cancel panna evlo neram time iruku",
+    "language": "tanglish",
+    "page": "/pages/faq",
+    "fact": ["12 hour", "12-hour", "12 hr", "12 mani"]
+  },
+  {
+    "question": "chettinad saree stock illa nu kaatudhu, eppo varum",
+    "language": "tanglish",
+    "page": "/products/chettinad-cotton-saree",
+    "fact": ["4 week", "4 vaaram", "4 varam", "4 vaara", "4 vara", "naalu vaaram", "nalu varam"]
+  },
+  {
+    "question": "kadai endha varusham aarambichinga",
+    "language": "tanglish",
+    "page": "/pages/about",
+    "fact": ["2009"]
+  },
+  {
+    "question": "pithalai vilakku mangi pochu, veetlaye epdi pala pala nu aakuradhu",
+    "language": "tanglish",
+    "page": "/pages/brass-care",
+    "fact": ["tamarind", "puli", "lemon", "elumichai"]
+  }
+]

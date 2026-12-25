@@ -58,6 +58,8 @@ create table public.sources (
   last_learned_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
+  -- Notes to a chatbot that stood on the page or in the PDF. The bot doesn't know them, and the owner sees them.
+  left_out text[] not null default '{}' check (cardinality(left_out) <= 5),
   unique (bot_id, url)
 );
 create index sources_bot_status on public.sources (bot_id, status);
@@ -333,7 +335,7 @@ begin
     from jsonb_to_recordset(p_pages) as p (url text, blocked boolean)
     where p.blocked and octet_length(p.url) <= 2000 -- a longer address doesn't fit in the index
     on conflict (bot_id, url) do update
-      set status = 'skipped', status_reason = 'blocked', content_hash = null
+      set status = 'skipped', status_reason = 'blocked', content_hash = null, left_out = '{}'
       where s.status_reason is distinct from 'removed';
     get diagnostics v_blocked = row_count;
     delete from public.chunks c using public.sources s
@@ -426,8 +428,10 @@ revoke all on function public.get_source(uuid) from public, anon, authenticated;
 
 -- Swaps a source's pieces for new ones in one step, so a repeated message never doubles them.
 -- p_chunks: [{"heading": null, "content": "...", "token_count": 350, "embedding": [1024 numbers]}]
+-- p_left_out: the notes to a chatbot that aren't in the pieces. None means that the source has none any more.
 create or replace function public.replace_source_chunks(
-  p_source_id uuid, p_title text, p_content_hash text, p_embedding_model text, p_chunks jsonb)
+  p_source_id uuid, p_title text, p_content_hash text, p_embedding_model text, p_chunks jsonb,
+  p_left_out text[] default '{}')
 returns void
 language plpgsql security definer set search_path = public as $$
 declare v_account uuid; v_bot uuid; v_url text;
@@ -454,11 +458,11 @@ begin
 
   update public.sources
   set status = 'learned', status_reason = null, last_learned_at = now(),
-    title = coalesce(p_title, title), content_hash = p_content_hash
+    title = coalesce(p_title, title), content_hash = p_content_hash, left_out = coalesce(p_left_out, '{}')
   where id = p_source_id;
   perform public.refresh_bot(v_bot);
 end $$;
-revoke all on function public.replace_source_chunks(uuid, text, text, text, jsonb)
+revoke all on function public.replace_source_chunks(uuid, text, text, text, jsonb, text[])
   from public, anon, authenticated;
 
 -- For a source whose pieces don't change: learned (same text as before), skipped or failed.
@@ -484,7 +488,7 @@ begin
   elsif p_status = 'skipped' then
     delete from public.chunks where source_id = p_source_id;
     update public.sources
-    set status = 'skipped', status_reason = p_reason, content_hash = null
+    set status = 'skipped', status_reason = p_reason, content_hash = null, left_out = '{}'
     where id = p_source_id;
   elsif p_status = 'failed' then
     -- What it knew from last time stays.
@@ -866,7 +870,7 @@ revoke all on function public.fail_pdf(uuid, text) from public, anon, authentica
 -- Saves the pieces of a PDF, and lets go of its file in the same step. p_reason: 'cut_short' when it was too
 -- long, else null. False when the owner removed it meanwhile.
 create or replace function public.learn_pdf(
-  p_source_id uuid, p_reason text, p_embedding_model text, p_chunks jsonb)
+  p_source_id uuid, p_reason text, p_embedding_model text, p_chunks jsonb, p_left_out text[] default '{}')
 returns boolean
 language plpgsql security definer set search_path = public as $$
 begin
@@ -875,12 +879,12 @@ begin
   if not exists (select from public.sources where id = p_source_id and type = 'pdf') then
     return false;
   end if;
-  perform public.replace_source_chunks(p_source_id, null, null, p_embedding_model, p_chunks);
+  perform public.replace_source_chunks(p_source_id, null, null, p_embedding_model, p_chunks, p_left_out);
   update public.sources set status_reason = p_reason where id = p_source_id;
   perform public.release_file(p_source_id);
   return true;
 end $$;
-revoke all on function public.learn_pdf(uuid, text, text, jsonb) from public, anon, authenticated;
+revoke all on function public.learn_pdf(uuid, text, text, jsonb, text[]) from public, anon, authenticated;
 
 -- Every file of this account that has to be gone. One can arrive after it was deleted, so each is deleted again.
 create or replace function public.files_to_remove(p_account_id uuid) returns setof text
@@ -941,7 +945,7 @@ begin
   -- A page's row stays, so that learning again doesn't bring it back.
   delete from public.chunks where source_id = p_source_id;
   update public.sources
-  set status = 'skipped', status_reason = 'removed', content_hash = null
+  set status = 'skipped', status_reason = 'removed', content_hash = null, left_out = '{}'
   where id = p_source_id;
   if v_job is not null then
     perform public.finish_job_step(v_job, p_source_id, 'skipped');

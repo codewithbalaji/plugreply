@@ -39,7 +39,7 @@
       "name": "plugreply-learn-dev",
       "vars": {
         "APP_ENV": "dev",
-        "APP_URL": "https://plugreply.bkads.in",
+        "APP_URL": "https://dev.plugreply.bkads.in",
         "AI_EMBED_MODEL": "@cf/baai/bge-m3",
         "EMAIL_FROM": "PlugReply dev <hello@plugreply.bkads.in>"
       },

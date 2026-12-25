@@ -140,6 +140,9 @@ const pieces = (chunks: Piece[]) =>
     embedding,
   }));
 
+/** The notes to a chatbot that aren't in the pieces. Without one, the call also fits a database from before them. */
+const notes = (leftOut: string[]) => (leftOut.length > 0 ? { p_left_out: leftOut } : {});
+
 export async function replaceSourceChunks(
   db: Db,
   source: {
@@ -148,6 +151,7 @@ export async function replaceSourceChunks(
     contentHash: string;
     embeddingModel: string;
     chunks: Piece[];
+    leftOut: string[];
   },
 ): Promise<void> {
   await call(db, "replace_source_chunks", {
@@ -156,6 +160,7 @@ export async function replaceSourceChunks(
     p_content_hash: source.contentHash,
     p_embedding_model: source.embeddingModel,
     p_chunks: pieces(source.chunks),
+    ...notes(source.leftOut),
   });
 }
 
@@ -357,13 +362,20 @@ export function failPdf(
 /** False when the owner removed it meanwhile. */
 export function learnPdf(
   db: Db,
-  pdf: { sourceId: string; reason: string | null; embeddingModel: string; chunks: Piece[] },
+  pdf: {
+    sourceId: string;
+    reason: string | null;
+    embeddingModel: string;
+    chunks: Piece[];
+    leftOut: string[];
+  },
 ): Promise<boolean> {
   return call(db, "learn_pdf", {
     p_source_id: pdf.sourceId,
     p_reason: pdf.reason,
     p_embedding_model: pdf.embeddingModel,
     p_chunks: pieces(pdf.chunks),
+    ...notes(pdf.leftOut),
   });
 }
 

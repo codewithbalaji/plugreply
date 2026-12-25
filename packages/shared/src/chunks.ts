@@ -1,8 +1,8 @@
 /** A piece of a page, small enough to search and to show the AI. */
 export type Chunk = { heading: string | null; content: string; tokenCount: number };
 
-/** Raise it when the cutting or page-text.ts changes, so "Learn again" reads every page again. */
-export const chunkVersion = 3;
+/** Raise it when the cutting, page-text.ts or page-check.ts changes, so "Learn again" reads every page again. */
+export const chunkVersion = 4;
 
 const maxTokens = 500;
 const minTokens = 300;

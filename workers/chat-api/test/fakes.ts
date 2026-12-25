@@ -117,24 +117,33 @@ export function aiStream() {
   };
 }
 
-/** The AI binding. A text is an answer, word by word. What it throws reaches the worker as an error. */
+/**
+ * The AI binding. A text is an answer, word by word. What it throws reaches the worker as an error. `english`: its
+ * reply when it is asked to put the question into English, for the second search.
+ */
 export function fakeBinding(
   answer: string | (() => unknown) = "We deliver to Chennai in 3 to 5 days. It costs ₹80.",
   embed: () => unknown = () => ({ data: [new Array(1024).fill(0.03)] }),
+  english: string | (() => unknown) = "none",
 ) {
-  const asked: { model: string; input: { text?: string[]; messages?: { content: string }[] } }[] =
-    [];
-  const run = async (model: string, input: never) => {
+  type Input = { text?: string[]; messages?: { content: string }[]; max_tokens?: number };
+  const asked: { model: string; input: Input }[] = [];
+  const run = async (model: string, input: Input) => {
     asked.push({ model, input });
     if (model.includes("bge")) return embed();
-    if (typeof answer !== "string") return answer();
+    const reply = isInEnglish(input.messages) ? english : answer;
+    if (typeof reply !== "string") return reply();
     const stream = aiStream();
-    const words = answer.match(/\s*\S+\s*?/g) ?? [];
+    const words = reply.match(/\s*\S+\s*?/g) ?? [];
     stream.write(words.map(bit).join("") + ending).then(stream.close);
     return stream.readable;
   };
   return { asked, AI: { run } as unknown as Ai };
 }
+
+/** Is the AI asked for the question in English, and not for an answer? */
+export const isInEnglish = (messages: { content: string }[] = []) =>
+  Boolean(messages.at(-1)?.content.startsWith("<visitor_text>"));
 
 /** What Supabase and Turnstile answer, by the end of the address. A test changes what it needs. */
 export function fakeEdge(
