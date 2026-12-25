@@ -171,7 +171,7 @@ Build PlugReply in 10 phases, each ending in something you can click and test, a
 
 ## Phase 5: Plans, limits, billing
 
-**State:** the first half (messages left, warnings, old chats) is on dev since 25 Dec 2026 (#45). Buying with Dodo is built for its test mode, not yet merged or tried on dev. [The plan](../plans/phase-5-plans-and-billing.md) was approved by Balaji on 25 Dec 2026.
+**State:** closed by Balaji on 25 Dec 2026, and on dev (#45 and #46), with Dodo in test mode. Balaji bought Starter, cancelled, undid it and moved up to Growth on dev. What was proved, and with what: [the plan](../plans/phase-5-plans-and-billing.md). What must still be checked before real payments is in the launch checklist of phase 8.
 
 **What is left**
 
@@ -247,7 +247,7 @@ The one list of what must be done before a real business of any kind uses the bo
 **Ready for real visitors**
 
 - [ ] The nightly clean-up, seen deleting old chats on dev. It is built, and runs at 3:00 at night from 25 Dec 2026; the first real chats are 14 days old around 7 Jan 2027
-- [ ] The privacy page, and the link to it in the chat window. Neither is built
+- [ ] The privacy page, and the link to it in the chat window. Neither is built. It must also name the 30 days that old chats stay after a smaller plan
 - [ ] Deleting a bot or an account, with its own small plan ([decisions](decisions/how-we-work.md))
 - [ ] Someone who knows the law answers two questions about enquiries: visitors under 18, whose parents must say yes (at a coaching centre, for example), and keeping an enquiry until the owner deletes it
 - [ ] Balaji decides whether owners get an email about a new enquiry already in the beta. It is planned for phase 7; until then they must open PlugReply to see one
@@ -322,6 +322,12 @@ The one list of what must be done before a real business of any kind uses the bo
 - [ ] RLS and business-separation tests green in CI
 - [ ] Rate limits and allowed-websites check on in production
 - [ ] Status of free-tier usage checked (Workers AI, Supabase, Workers requests)
+- [ ] The free AI gives all businesses about 360 answers a day; two full Growth plans need more. Balaji decides about Workers Paid before the first real payment
+- [ ] What the plans still promise is built or left out for good: switching between 3 websites, learning by itself, reports, emails about enquiries
+- [ ] Dodo’s support has answered: is it exactly ₹999 every month although Dodo keeps the plan in dollars; can we avoid the 4% for changing money; GST for Indian buyers. A tax adviser says whether we need our own GST registration
+- [ ] At Dodo the shop is called PlugReply, not BKads, and the five switches (docs/07) are set in live mode too
+- [ ] Seen for real: moving up by card, a UPI payment that is started and dropped (it blocked moving up for over 15 minutes), a plan that nobody pays after the 3 days, a monthly payment on our own server
+- [ ] Balaji decides whether Dodo tries failed payments again by itself, for 5% of what that saves
 
 **What you’ll learn:** shipping to real users, launch checklists, app-store style listings, support basics.
 

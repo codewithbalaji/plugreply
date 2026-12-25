@@ -23,3 +23,4 @@ Plans, order of work, GitHub and testing.
 | 24 Dec 2026 | Deleting a bot or an account gets its own small plan, and goes on the list “Before the first real shop”. Someone who knows the law must first check the 12 months we keep the owner’s yes, and chats and enquiries needn’t wait for that. This replaces the row of 22 Dec that put it in phase 4 | Balaji, with the plan for chats and enquiries |
 | 25 Dec 2026 | Phase 4 is closed, with one open point: nobody has yet read the log line of the clean-up’s first night. Phase 5 is next | Balaji, 25 Dec |
 | 25 Dec 2026 | Agents work side by side wherever they can, and nobody waits for CI: the next part starts while it runs, and when it fails, a new agent fixes it | Balaji, 25 Dec |
+| 25 Dec 2026 | Phase 5 is closed, with Dodo in test mode. The four new emails and the end of an unpaid plan haven’t been seen for real; the open points are in phase 8’s launch checklist | Balaji, 25 Dec |
