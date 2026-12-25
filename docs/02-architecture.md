@@ -48,7 +48,7 @@ Dodo Payments · checkout, webhooks\
 Workers AI · answers, embeddings\
 Supabase · pgvector + RLS\
 Learning worker · queue + nightly clean-up\
-Files · PDFs, logos, backups\
+Files · PDFs, logos\
 visitor chats\
 signed in\
 queue\

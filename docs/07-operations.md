@@ -58,6 +58,7 @@ Every value is read through a zod-checked `env` object in each app; a missing va
 | `APP_ENV` (`local`, `dev` or `prod`) | ✓ | ✓ | ✓ | No |
 | `MORNING_EMAIL_TO` (who gets the morning email. Missing: no email, and the log line `morning_email` says `no_address`) |  |  | ✓ | Yes |
 | `NEXT_PUBLIC_FEEDBACK_WHATSAPP` (the number behind “Tell us what you think”, from the GitHub variable `FEEDBACK_WHATSAPP`; empty: no button) | ✓ |  |  | No |
+| `NEXT_PUBLIC_CONTACT_EMAIL` (where our pages tell people to write, from the GitHub variable `CONTACT_EMAIL`; empty: `hello@plugreply.bkads.in`) | ✓ |  |  | No |
 | `NEXT_PUBLIC_BY_INVITATION` (`yes` in `deploy-prod.yml`, else `no`: the words on the front page and at sign-in) | ✓ |  |  | No |
 | `VERSION` (the commit, set by the deploy) |  | ✓ |  | No |
 | `AI_ANSWER_MODEL`, `AI_EMBED_MODEL` |  | ✓ | ✓ | No |
@@ -70,7 +71,7 @@ Bindings (in `wrangler.jsonc`, not env vars): `AI` (Workers AI), `LEARN_QUEUE` p
 | --- | --- |
 | Secrets for both | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `SUPABASE_ACCESS_TOKEN`, and `WORKERS_AI_TOKEN` for the scores |
 | Secrets, each with `_DEV` and with `_PROD` at the end | `SUPABASE_PROJECT_REF`, `SUPABASE_DB_PASSWORD`, and four that aren’t really secret: `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `TURNSTILE_SITE_KEY` (sign-in), `TURNSTILE_CHAT_SITE_KEY` (without it the chat Worker’s deploy fails) |
-| Variables | `WORKERS_SUBDOMAIN`, `FEEDBACK_WHATSAPP`, `BACKUP_PUBLIC_KEY` (starts with `age1`; until it is there, the nightly backup is skipped) |
+| Variables | `WORKERS_SUBDOMAIN`, `CONTACT_EMAIL` (production needs it), `FEEDBACK_WHATSAPP`, `BACKUP_PUBLIC_KEY` (starts with `age1`; until it is there, the nightly backup is skipped) |
 
 Google sign-in and custom SMTP are set in each Supabase project’s Auth settings, with redirect URLs for that environment only. The sign-in email is `packages/db/supabase/templates/sign-in.html`: when it changes, paste it into both Supabase projects. The settings themselves are listed in `docs/sign-in-setup.md`.
 
@@ -221,7 +222,7 @@ What it does:
 | 3 | Agent | Check: `https://chat-dev.plugreply.bkads.in/api/v1/health` answers, and at `https://dev.plugreply.bkads.in/signin` Google works and the email form says that a link was sent | If not, repair step 2. Dev still works |
 | 4 | Agent, on Balaji’s word | A small pull request with the five lines below. Its merge moves dev | The old addresses answer nobody until production takes them |
 | 5 | **Balaji**, when that deploy is green | Supabase (dev) → Authentication → URL Configuration → **Site URL:** `https://dev.plugreply.bkads.in`. The links in the emails use it. Then the line on the hidden test page: `chat.` becomes `chat-dev.` | Some minutes without sign-in emails that work, and without the chat on the test page |
-| 6 | Agent | Check on dev: sign in by email and with Google, save something, “Try your bot”, one chat on the test page, a test payment | Now production may be deployed ([production-setup.md](production-setup.md)) |
+| 6 | Agent | Check on dev: sign in by email and with Google, save something, “Try your bot”, one chat on the test page, a test payment. Then, on Balaji’s word, delete the old runs at GitHub (below) | Now production may be deployed ([production-setup.md](production-setup.md)) |
 | 7 | **Balaji**, when production has worked for a week | Take the old addresses out of dev’s settings from step 2 | |
 
 **Step 2, the outside settings of dev:**
@@ -238,9 +239,21 @@ What it does:
 
 - After step 1, 2 or 3: nothing to do. Dev never left its old address.
 - After step 4 or 5, while production isn’t there: undo the pull request of step 4 and merge that. Put the Site URL and the test page’s line back. The other settings still have both addresses.
-- After production has the addresses: don’t. Dev’s deploy would take them away from real businesses. Repair dev at its new address instead.
+- After production has the addresses: don’t. Dev’s deploy would take them away from real businesses, so it refuses. Repair dev at its new address instead.
 
-**Never press “Re-run” on a deploy to dev from before step 4.** It would bring the old addresses back to dev, away from production. If it happened, run Deploy to production again: that takes them back.
+**An old deploy to dev, started again,** would bring the old addresses back to dev, away from production. Two things stop that:
+
+- From production’s first green deploy on, `deploy-dev.yml` stops when dev’s settings have one of production’s addresses. That counts for each run made since step 1.
+- Older runs don’t have this check. GitHub lets you start a run again for 30 days, so in step 6 we delete them. A deleted run can’t be started. Its log is gone too. First look at the list, then delete:
+
+```sh
+old() { gh run list --workflow deploy-dev.yml --limit 500 --json databaseId,createdAt,displayTitle \
+  --jq '.[] | select(.createdAt < "<when step 1 was merged, like 2026-12-26T10:00:00Z>") | "\(.databaseId) \(.createdAt) \(.displayTitle)"'; }
+old
+old | cut -d' ' -f1 | xargs -n1 gh run delete
+```
+
+If it happened all the same, run Deploy to production again: that takes the addresses back.
 
 Commands in the root `package.json`. The ones for tests in a browser, the widget, AI evaluation and volume data come with their features:
 
@@ -287,7 +300,7 @@ Not built, and not needed for a handful of businesses: a screen `/app/ops`, the 
 
 Supabase’s free plan has none, so `backup.yml` makes one each night.
 
-- **What is inside:** every table in `public`, who can sign in (`auth.users` and `auth.identities`), and the list of files in Storage. The counts are taken in the same moment as the dump, so they always fit. **Not inside:** the files themselves (logos, and PDFs that wait), who is signed in right now, Supabase’s own logs, and the settings of the Supabase project (docs/production-setup.md has them).
+- **What is inside:** every table in `public`, who can sign in (`auth.users` and `auth.identities`), and the list of files in Storage. The counts are taken in the same moment as the dump, and compared with it before it is locked: a backup that isn’t complete is a red run. **Not inside:** the files themselves (logos, and PDFs that wait), who is signed in right now, Supabase’s own logs, and the settings of the Supabase project (docs/production-setup.md has them).
 - **Tables come from our migrations,** not from the dump. A dump of `public` leaves out the extension `vector` and our trigger on `auth.users`, and then no new owner would get an account.
 - **Locked** with [age](https://github.com/FiloSottile/age) before it leaves the machine that made it. GitHub has only the public key, which can lock but not open. **The key that opens it is only with Balaji, in two places. If it is lost, all backups are worthless.**
 - **Kept** at GitHub for 14 days. A chat that was deleted stays in the backups for up to 14 days. A backup from before a deploy counts too.
@@ -322,10 +335,11 @@ For the day the database is lost. An agent helps, but only you have the key and 
 
 1. Make a new Supabase project as in docs/production-setup.md, step 2 (settings, buckets, sign-in). On the free plan the old one must be paused or deleted first.
 2. Put production’s commit in your folder: `git switch --detach <commit>`. The last green Deploy to production has it.
-3. Put our tables into the new project. It asks for the new database’s password:
+3. Put our tables into the new project. First an access token of the Supabase account that has PlugReply (Account → Access Tokens; delete it afterwards), because this computer is signed in with the account from work. Then it asks for the new database’s password:
 
 ```sh
-cd packages/db && pnpm exec supabase db push --remote=<the new project's ref>
+read -rs SUPABASE_ACCESS_TOKEN && export SUPABASE_ACCESS_TOKEN   # paste the token, then Enter
+(cd packages/db && pnpm exec supabase db push --remote=<the new project's ref>)
 ```
 
 4. Do steps 1 and 2 of “Look into a backup”. Then, with the host from Supabase → Connect → Session pooler:
@@ -337,7 +351,7 @@ sh packages/db/scripts/in-postgres.sh ~/plugreply-backup sh -c \
   'sh /scripts/open-backup.sh plugreply.age key.txt /tmp/open && sh /scripts/restore.sh /tmp/open'
 ```
 
-It stops when the database isn’t empty or has other migrations, and it is all or nothing. At the end it counts everything again.
+It stops when the database isn’t empty or has other migrations, and it is all or nothing. At the end it counts everything again. Then close this terminal: it still knows the password.
 
 5. Change the four `SUPABASE_…_PROD` settings at GitHub that name the project, its password and its address, and the secret `SUPABASE_SECRET_KEY` on the three Workers. Then run Deploy to production.
 6. Owners sign in again. They have to upload their logo again, and a PDF that was still waiting too.
@@ -362,7 +376,7 @@ If only the rows are lost and the project and its files are still there, ask fir
 | Something is badly wrong | In Cloudflare, Workers & Pages, the chat Worker, Settings, Domains & Routes: switch off its addresses. No website shows the button then. After that, follow incident response in PlugReply security |
 | The database is lost | [Bring a backup back](#bring-a-backup-back). At most a day is missing |
 | The nightly backup is red | Read its last step. Often Supabase was away: run it again by hand. If “Is it really locked?” is red, tell an agent before anything else |
-| Production shows dev’s dashboard, or the button is gone from all websites, after somebody pressed “Re-run” on an old deploy to dev | Run Deploy to production. It takes the addresses back |
+| Production shows dev’s dashboard, or the button is gone from all websites, after a deploy to dev | Run Deploy to production. It takes the addresses back |
 
 ## Free tiers and the first spends
 
@@ -380,5 +394,5 @@ The rule from Balaji stands: no spending until there are paying customers. Each 
 ## Open and assumed
 
 - Domain not bought. Resend sends only from a domain you own: today `plugreply.bkads.in`.
-- **Nobody receives emails to `hello@plugreply.bkads.in` yet** (looked up on 25 Dec 2026: the address has no mail server). It is on the page about our page reader, and where people ask for an invitation. docs/production-setup.md has the step.
+- **Nobody receives emails to `hello@plugreply.bkads.in`** (looked up on 25 Dec 2026: the address has no mail server). Our pages name it until the GitHub variable `CONTACT_EMAIL` has another one (docs/production-setup.md, step 7). Emails are sent from it, so a “Reply” to one of them reaches nobody.
 - Supabase region for prod: Mumbai if offered on free, else Singapore.

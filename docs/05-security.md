@@ -145,7 +145,7 @@ The crawler fetches addresses an owner typed, so it must not become a way to rea
 | Turnstile secret | Chat Worker secret, and Supabase’s Auth settings for sign-in | Browser |
 | Dodo API key and webhook secret | Dashboard server env | Workers that don’t need them |
 | Email API key | Learning Worker secret, Supabase SMTP settings | Dashboard browser |
-| Backup encryption key | GitHub Actions secret | R2, repo |
+| Key that opens the backups | Only with Balaji, in two places. GitHub has just the public key, which locks | GitHub, any server, repo |
 
 - `.dev.vars` and `.env*.local` are in `.gitignore`; examples live in `.env.example` with fake values.
 - gitleaks runs in CI and as a pre-commit hook. A leaked key is rotated the same day, whatever the repo’s visibility.

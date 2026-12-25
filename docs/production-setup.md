@@ -2,7 +2,7 @@
 
 What Balaji does by hand, once, in this order. Plan an hour or two; all free. An agent can sit next to you, but only you type secrets.
 
-**Rules for secrets:** copy each one straight from where it is made to where it goes. Never into a chat, a file or an email. Commands that need one ask for it: paste it there and press Enter, nothing is shown. Production gets its own keys for everything; don’t use one of dev’s.
+**Rules for secrets:** copy each one straight from where it is made to where it goes. Never into a chat, a file or an email. (The one exception is the backup key in step 1.) Commands that need one ask for it: paste it there and press Enter, nothing is shown. Production gets its own keys for everything; don’t use one of dev’s.
 
 Menu names are from December 2026. A button may be called slightly differently on your screen. Nothing here has been done yet, so tell the agent when something looks different.
 
@@ -10,7 +10,7 @@ Menu names are from December 2026. A button may be called slightly differently o
 
 - [ ] The pull request for production is merged, and dev has moved: steps 1 to 6 of “Dev moves to its new address” in [07-operations.md](07-operations.md). Until then the deploy refuses
 - [ ] On your computer: the newest `main` (`git switch main && git pull && pnpm install`), and Docker runs
-- [ ] Supabase shows room for one more active project (the free plan has 2 for you as a person)
+- [ ] Supabase, signed in as for `plugreply-dev`: GitHub’s key for Supabase must reach both projects. It shows room for one more active project (the free plan has 2 for you as a person)
 - [ ] Cloudflare: at most 4 timers in use. Workers & Pages → each Worker → Settings → Trigger Events
 
 All commands are for the main folder of the repo.
@@ -30,15 +30,15 @@ The file is the only thing that opens the backups. Put it in two places that don
 
 New project: name `plugreply-prod`, region Mumbai if it is offered, else Singapore. Let it make the database password, and keep that in your password manager: you need it in step 9.
 
+Leave the switch for the **Data API** on: our servers talk to the database through it. “Automatically expose new tables” can be on or off.
+
 Then in the new project:
 
 | Where | What |
 | --- | --- |
 | Authentication → Sign In / Providers | **Allow new users to sign up: off.** This is what makes it “by invitation” |
 | Authentication → URL Configuration | Site URL `https://plugreply.bkads.in`. Redirect URLs: add `https://plugreply.bkads.in/auth/callback` |
-| Authentication → Emails → Templates | For **Magic link** and for **Confirm sign up**: subject `Your PlugReply sign-in link`, body everything in `packages/db/supabase/templates/sign-in.html` |
 | Storage | Two buckets, both **not public**: `private-files` (at most 10 MB, only `application/pdf`) and `logos` (at most 100 KB, only `image/png`) |
-| Settings → API Keys | Three new secret keys, named `workers`, `chat` and `dashboard`. You need each one once, in step 6 |
 
 ## 3. Google
 
@@ -51,10 +51,9 @@ In the [Google Auth Platform](https://console.cloud.google.com/auth/overview), t
 
 ## 4. Resend
 
-Two API keys, both with permission **Sending access** and domain `plugreply.bkads.in`:
-
-- `supabase-prod`: goes to the new Supabase project → Authentication → Emails → SMTP Settings, with the same values as in [sign-in-setup.md](sign-in-setup.md), part 3.
-- `learn-prod`: for step 6.
+1. An API key named `supabase-prod`, permission **Sending access**, domain `plugreply.bkads.in`.
+2. Paste it in the new Supabase project → Authentication → Emails → SMTP Settings, with the same values as in [sign-in-setup.md](sign-in-setup.md), part 3.
+3. Then, in the same place → Templates, for **Magic link** and for **Confirm sign up**: subject `Your PlugReply sign-in link`, body everything in `packages/db/supabase/templates/sign-in.html`.
 
 Dev and production share Resend’s 100 emails a day.
 
@@ -69,6 +68,14 @@ Cloudflare → Turnstile → two new widgets, mode **Managed**:
 
 ## 6. Queues and secrets at Cloudflare
 
+First look where you are signed in. It must show the account with `bkads.in`, not the one from work:
+
+```sh
+pnpm --filter @plugreply/learn exec wrangler whoami --profile plugreply
+```
+
+**Every command here ends with `--profile plugreply`.** Without it, wrangler uses the account from work.
+
 Two queues:
 
 ```sh
@@ -76,7 +83,9 @@ pnpm --filter @plugreply/learn exec wrangler queues create learn-pages --profile
 pnpm --filter @plugreply/learn exec wrangler queues create learn-dlq --profile plugreply
 ```
 
-Then the secrets, one command each. The first one for each Worker asks if it should make the Worker: yes.
+Then the secrets. Run the commands one at a time. The first one for each Worker asks if it should make the Worker: yes.
+
+Make each key at the moment when the command asks for it, copy it, and paste it there. Resend shows a key only once, so there is nothing to keep in between. Supabase’s keys: the new project → Settings → API Keys → new **secret** key.
 
 The learning Worker:
 
@@ -86,7 +95,7 @@ pnpm --filter @plugreply/learn exec wrangler secret put RESEND_API_KEY --env pro
 pnpm --filter @plugreply/learn exec wrangler secret put MORNING_EMAIL_TO --env prod --profile plugreply
 ```
 
-Supabase’s key `workers`, Resend’s key `learn-prod`, and the email address where you want the morning email.
+They ask for: a new Supabase key named `workers`; a new Resend key named `learn-prod` (Sending access, domain `plugreply.bkads.in`); the email address where you want the morning email.
 
 The chat Worker:
 
@@ -96,7 +105,7 @@ pnpm --filter @plugreply/chat-api exec wrangler secret put TURNSTILE_SECRET_KEY 
 openssl rand -base64 32 | pnpm --filter @plugreply/chat-api exec wrangler secret put SESSION_SIGNING_KEY --env prod --profile plugreply
 ```
 
-Supabase’s key `chat`, and the secret key of the widget `plugreply-chat-prod`. The third line makes its own value, and nobody sees it.
+They ask for: a new Supabase key named `chat`; the secret key of the widget `plugreply-chat-prod`. The third line makes its own value, and nobody sees it.
 
 The dashboard:
 
@@ -104,14 +113,18 @@ The dashboard:
 pnpm --filter @plugreply/dashboard exec wrangler secret put SUPABASE_SECRET_KEY --env prod --profile plugreply
 ```
 
-Supabase’s key `dashboard`. **Nothing from Dodo:** so nobody can buy a plan on production.
+It asks for a new Supabase key named `dashboard`. **Nothing from Dodo:** so nobody can buy a plan on production.
 
 ## 7. An email address that somebody reads
 
-Our pages tell people to write to `hello@plugreply.bkads.in`: for an invitation, about their data, and about our page reader. **Today nobody receives those emails.** Tell the agent which of these you want, before the first business comes:
+**A must before the first business.** Our pages tell people to write to us: for an invitation, about their data (`/privacy`, `/terms`), and about our page reader (`/bot`). Without a setting they name `hello@plugreply.bkads.in`, and **nobody receives those emails.**
 
-- **Simple:** an address at `bkads.in` that you read already. The agent changes it on our pages.
+Choose an address that you read, and that everybody may see. It goes into step 9 as the variable `CONTACT_EMAIL`. Then write to it from another account: does it arrive?
+
+- **Simple:** an address at `bkads.in` that you have already.
 - Or `hello@plugreply.bkads.in` itself, sent on to you by your mail provider or by Cloudflare. **Never change the MX records of `bkads.in` itself:** your own email would stop. Look at this together with the agent.
+
+This changes only what people read. PlugReply goes on sending from `hello@plugreply.bkads.in`. When an owner presses “Reply” on such an email, it still reaches nobody.
 
 ## 8. What stays off
 
@@ -136,6 +149,7 @@ Settings → Secrets and variables → Actions.
 
 | Name | Value |
 | --- | --- |
+| `CONTACT_EMAIL` | The address from step 7. Production refuses to deploy without it. Dev shows it too, from its next deploy on |
 | `FEEDBACK_WHATSAPP` | The WhatsApp number that owners may see, only digits, with 91 in front. Leave it out for now if you haven’t decided: then there is no button |
 | `BACKUP_PUBLIC_KEY` | The public key from step 1. **Set this one last:** from then on the backup runs each night |
 
@@ -154,9 +168,11 @@ For each owner, you too:
 
 ```sql
 select public.grant_beta(
-  (select a.id from public.accounts a join auth.users u on u.id = a.owner_user_id where u.email = '<the owner>'),
-  'starter', '<2027-03-31>');
+  (select a.id from public.accounts a join auth.users u on u.id = a.owner_user_id where u.email = 'owner@example.com'),
+  'starter', '2027-03-31');
 ```
+
+It says `NOT_FOUND`? Then the email is written differently under Users: there it has only small letters.
 
 Then try all of this:
 

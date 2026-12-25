@@ -95,7 +95,7 @@ They are in [decisions/](decisions/README.md), one file per topic.
 | Question | Blocks | Who |
 | --- | --- | --- |
 | Final prices and limits. Those of now are decided for the beta; yearly prices don’t exist yet | Phase 8 | Balaji |
-| When to buy `plugreply.com` (costs money). Until then `plugreply.bkads.in` is used, for emails too. Move before real businesses add the chat button, because their website holds our chat address | Phase 6 | Balaji |
+| When to buy `plugreply.com` (costs money). The beta runs on `plugreply.bkads.in`, for emails too (decided 25 Dec 2026). Buying it later means changing the line on every website that has our button | Phase 8 | Balaji |
 | Should a visitor’s left message reach Free owners by email? Planning feature 13 says yes, the product spec says no | Phase 7 | Balaji |
 | Answer model: Gemma 4 won the short round and stays on dev. Final after the full round, when people have read the Hindi and Tamil answers | Before the first real shop | Balaji, after the full round |
 | What phases 3 and 4 left open: all in one list, [Before the first real shop](build-plan.md#before-the-first-real-shop) | Phase 6 | Balaji |
