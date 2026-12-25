@@ -20,7 +20,7 @@ test.each([
 
 test("the privacy page names how long we keep things, who reads them and who helps us", () => {
   render(<Privacy />);
-  const text = document.body.textContent ?? "";
+  const text = (document.body.textContent ?? "").replace(/\s+/g, " ");
   for (const words of [
     "14, 90 or 365 days after the last message",
     "14 days on Free, 90 on Starter, 365 on Growth",
@@ -30,6 +30,12 @@ test("the privacy page names how long we keep things, who reads them and who hel
     "We read chats during the beta",
     "If you type your phone number",
     "until the business deletes them",
+    // What the code also keeps or sends, and is easily forgotten here.
+    "the number and time of your last chat", // apps/widget/window/memory.ts
+    "your customer number at Dodo Payments", // billing_accounts
+    "only if an owner opens the page to pay for a plan", // api/billing/checkout, before anything is paid
+    "the file can stay until you try again or remove it", // fail_pdf
+    "What you ask when you try your bot yourself", // conversations.is_preview
   ]) {
     expect(text).toContain(words);
   }

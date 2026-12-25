@@ -231,8 +231,10 @@ test("the button, its note and the window on a computer use that height, a phone
   const rule = (name: string) => style.split(`\n${name}{`)[1]?.split("}")[0];
   expect(rule(":host")).toContain("--pr-bottom:20px");
   const safe = "env(safe-area-inset-bottom,0px)";
-  expect(rule("button")).toContain(`bottom:calc(var(--pr-bottom) + ${safe})`);
-  expect(rule("p")).toContain(`bottom:calc(var(--pr-bottom) + 72px + ${safe})`);
+  // On a phone held sideways 200 would put them over the top edge.
+  expect(rule("button,p")).toBe("--at:min(var(--pr-bottom),max(20px,100vh - 150px))");
+  expect(rule("button")).toContain(`bottom:calc(var(--at) + ${safe})`);
+  expect(rule("p")).toContain(`bottom:calc(var(--at) + 72px + ${safe})`);
   // What it is lifted by, the window loses in height, so its top stays on a low screen.
   expect(rule("div")).toContain("bottom:var(--low)");
   expect(rule("div")).toContain("height:min(640px,100vh - 20px - var(--low))");

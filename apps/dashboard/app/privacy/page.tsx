@@ -36,8 +36,9 @@ export default function Privacy() {
           </li>
           <li>
             A random number for your browser. With it, your chat goes on when you come back within
-            24 hours. Your browser keeps this number too, until you clear its data. It doesn't say
-            who you are.
+            24 hours. It doesn't say who you are. Until you clear its data, your browser keeps this
+            number too, with the number and time of your last chat, and whether you're done with the
+            form.
           </li>
           <li>
             Your name, phone number and email, only if you type them into the form and press "Send
@@ -118,7 +119,12 @@ export default function Privacy() {
             keeps what it needs so that you stay signed in, and nothing for adverts.
           </li>
           <li>
-            Your plan, how many messages are used, and first times, like the day your bot went live.
+            Your plan, how many messages are used, which emails we sent you, and first times, like
+            the day your bot went live.
+          </li>
+          <li>
+            If you go to pay for a plan: your customer number at Dodo Payments, and the state and
+            dates of your plan there. No card, bank or UPI details.
           </li>
           <li>
             Your word that you may use a website for your bot: which website, who said so, and when.
@@ -132,13 +138,17 @@ export default function Privacy() {
             settings. Cloudflare's AI reads the text, so that the bot can find the right part.
           </li>
           <li>
-            A PDF file only until your bot has learned it, or until we know that we can't read it.
-            After that we keep only its text.
+            A PDF file only until your bot has learned it. After that we keep only its text. When
+            reading it goes wrong, the file can stay until you try again or remove it.
           </li>
           <li>
             The WhatsApp number and email that you enter for visitors. Your visitors can see both.
           </li>
           <li>Your visitors' chats and enquiries, as the first part of this page says.</li>
+          <li>
+            What you ask when you try your bot yourself. We delete it after as many days as your
+            visitors' chats. You don't see it in Chats.
+          </li>
         </List>
         <p>Your bot can tell every visitor what it has learned. So don't teach it any secrets.</p>
 
@@ -161,7 +171,7 @@ export default function Privacy() {
         <List>
           <li>
             <b>Cloudflare</b> runs PlugReply, the chat and the AI. It also checks that a visitor is
-            a person and not a program, and sees internet addresses for that.
+            a person and not a program, and looks at the internet address and the browser for that.
           </li>
           {/* LEGAL-GAP: the place of the production database (Mumbai or Singapore), once it is made. */}
           <li>
@@ -177,8 +187,8 @@ export default function Privacy() {
             <b>Google</b>, only if an owner signs in with Google.
           </li>
           <li>
-            <b>Dodo Payments</b>, only if an owner buys a plan. It then gets the owner's email and
-            name. Card and UPI details go straight to Dodo, never to us.
+            <b>Dodo Payments</b>, only if an owner opens the page to pay for a plan. It then gets
+            the owner's email and name. Card and UPI details go straight to Dodo, never to us.
           </li>
           <li>
             <b>WhatsApp</b>, only if you press a WhatsApp button. Then WhatsApp's own rules count.

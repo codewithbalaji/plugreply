@@ -107,6 +107,7 @@ test.each([
   ["", false],
   ["+91 98765 43210", false],
   ["wa.me/919876543210", false],
+  ["09876543210", false],
   ["12", false],
 ])(
   "with the number %j Settings has the button for what owners think: %s",

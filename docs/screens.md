@@ -132,7 +132,7 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Shows: Everything on one page: the line with its copy button, three tabs (Shopify, WordPress, Other) with numbered steps, if we have seen the button, “Send on WhatsApp” and “Send by email” for the developer, and the website addresses.
 - Main action: Copy the line
 - Data: bots.public_key, bots.allowed_domains, bots.last_seen_at. The line’s address is the setting NEXT_PUBLIC_CHAT_URL.
-- Rules: The line is the same for every kind of website. One thing can be added by hand, for a website that has something of its own in our corner, like a WhatsApp button: `data-bottom="96"` lifts our button, its note and, on a computer, the open window 96 pixels above the bottom edge. From 0 to 200, whole numbers only; anything else counts as not given, and then it is 20. One number counts for phones and computers. A phone’s safe area comes on top of it, and the full-screen window on a phone stays as it is. 96 clears a button of 60 pixels that sits 24 from the edge, and a bar of 64. Only the message for the developer names it. "I’ll do this later" goes to Home; once the bot is live it is "Go to Home". When the browser refuses to copy, the line is selected and we say so. Later: guess the kind of website and open its tab first.
+- Rules: The line is the same for every kind of website. One thing can be added by hand, for a website that has something of its own in our corner, like a WhatsApp button: `data-bottom="96"` lifts our button, its note and, on a computer, the open window 96 pixels above the bottom edge. From 0 to 200, whole numbers only; anything else counts as not given, and then it is 20. On a very low screen, like a small phone held sideways, a high number counts for less, so that the button never leaves the screen. One number counts for phones and computers. A phone’s safe area comes on top of it, and the full-screen window on a phone stays as it is. 96 clears a button of 60 pixels that sits 24 from the edge, and a bar of 64. Only the message for the developer names it. "I’ll do this later" goes to Home; once the bot is live it is "Go to Home". When the browser refuses to copy, the line is selected and we say so. Later: guess the kind of website and open its tab first.
 
 ### Setup step 3: Shopify steps
 - Route: /app/setup/install, tab Shopify
@@ -407,7 +407,7 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Shows: On top Plan and billing, with the plan’s name; then account, email alerts, appearance, Reports, sign out, delete account. Today: Plan and billing, the email, sign out, and About PlugReply with "Tell us what you think", Privacy and Terms.
 - Main action: Save
 - Data: accounts (name, alert_settings); email from the sign-in; light or dark is kept on the device.
-- Rules: "Tell us what you think" opens the owner’s own WhatsApp with a short text to our number (`NEXT_PUBLIC_FEEDBACK_WHATSAPP`), and we save nothing. Without a number, or with one that isn’t only digits, it isn’t there. Alerts are phase 2. On a phone this page is where Reports and Plan and billing live in the menu.
+- Rules: "Tell us what you think" opens the owner’s own WhatsApp with a short text to our number (`NEXT_PUBLIC_FEEDBACK_WHATSAPP`), and we save nothing. Without a number, or with one that isn’t only digits or starts with 0, it isn’t there. Alerts are phase 2. On a phone this page is where Reports and Plan and billing live in the menu.
 
 ### Delete account
 - Route: /app/settings (dialog)
