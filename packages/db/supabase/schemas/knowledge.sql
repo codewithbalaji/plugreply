@@ -115,12 +115,12 @@ revoke all on public.removed_files from anon, authenticated;
 -- each one that writes locks the account row first and only then reads what it decides on.
 -- One lock, always the same one first, so they take turns and can't block each other forever.
 
--- Locks the account, and refuses a bot that isn't its own.
+-- Locks the account, and refuses a bot that isn't its own, or that is deleted.
 create or replace function public.lock_account(p_account_id uuid, p_bot_id uuid) returns void
 language plpgsql security definer set search_path = public as $$
 begin
   perform from public.accounts a join public.bots b on b.account_id = a.id
-  where a.id = p_account_id and b.id = p_bot_id and a.deleted_at is null
+  where a.id = p_account_id and b.id = p_bot_id and a.deleted_at is null and b.deleted_at is null
   for no key update of a;
   if not found then
     raise exception 'NOT_FOUND';

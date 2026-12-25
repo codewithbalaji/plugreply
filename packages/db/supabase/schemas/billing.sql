@@ -67,12 +67,16 @@ revoke all on function public.save_customer(uuid, text) from public, anon, authe
 
 -- Keeps the payment page, and gives the one to use: a page for the same plan that is under 15 minutes old wins over the
 -- new one. So pressing twice, also in the same moment, gives one page. p_replaces: a page that the door found used up
--- or closed, so that one never wins. NOT_FOUND: the customer isn't saved yet.
+-- or closed, so that one never wins. NOT_FOUND: the customer isn't saved yet, or the account was deleted meanwhile.
 create or replace function public.save_checkout(p_account_id uuid, p_plan_id text, p_url text, p_replaces text)
 returns text
 language plpgsql security definer set search_path = '' as $$
 declare v_url text;
 begin
+  perform from public.accounts a where a.id = p_account_id and a.deleted_at is null for no key update;
+  if not found then
+    raise exception 'NOT_FOUND';
+  end if;
   update public.billing_accounts set checkout_plan_id = p_plan_id, checkout_url = p_url, checkout_at = now()
   where account_id = p_account_id and (checkout_url is null or checkout_plan_id is distinct from p_plan_id
     or checkout_at <= now() - interval '15 minutes' or checkout_url = p_replaces);
@@ -164,21 +168,25 @@ revoke all on function public.settle_plan(uuid) from public, anon, authenticated
 -- asked, at p_looked_at. Null: the message is about something else, or p_problem says why there is none. not_at_dodo:
 -- Dodo doesn't know the one that its message names. The account comes from Dodo's customer number.
 -- repeated: we had this message already. One that we couldn't place may come again, after the operator put it right.
+-- account_deleted: the owner deleted the account that pays, whatever the result is. So the webhook can end the plan at
+-- Dodo, and try that again when the same message comes again.
 create or replace function public.apply_billing_event(p_event_id text, p_type text, p_looked_at timestamptz,
   p_past_due_ends_at timestamptz, p_subscription jsonb, p_problem text)
-returns table (result text, two_subscriptions boolean)
+returns table (result text, two_subscriptions boolean, account_deleted boolean)
 language plpgsql security definer set search_path = '' as $$
 declare
   v_about boolean := coalesce(jsonb_typeof(p_subscription) = 'object', false);
   v_new record; v_old public.subscriptions; v_account uuid; v_result text;
-  v_paid boolean; v_unpaid timestamptz; v_two boolean := false;
+  v_paid boolean; v_unpaid timestamptz; v_two boolean := false; v_deleted boolean := false;
 begin
   if v_about then
     select s.* into v_new from jsonb_to_record(p_subscription) as s (id text, customer_id text, plan_id text,
       status text, is_paid boolean, cancel_at_end boolean, paid_until timestamptz, created_at timestamptz,
       next_plan_id text, next_plan_at timestamptz);
     select b.account_id into v_account from public.billing_accounts b where b.customer_id = v_new.customer_id;
-    perform from public.accounts a where a.id = v_account for no key update; -- before anything else, as everywhere
+    select a.deleted_at is not null into v_deleted from public.accounts a
+    where a.id = v_account for no key update; -- before anything else, as everywhere
+    v_deleted := coalesce(v_deleted, false);
   end if;
 
   insert into public.webhook_events as e (id, type, looked_at, result)
@@ -186,11 +194,11 @@ begin
   on conflict (id) do update set looked_at = excluded.looked_at, result = excluded.result
     where e.result in ('unknown_customer', 'unknown_product', 'not_at_dodo');
   if not found then
-    return query select 'repeated', false;
+    return query select 'repeated', false, v_deleted;
     return;
   end if;
   if not v_about then
-    return query select coalesce(p_problem, 'ignored'), false;
+    return query select coalesce(p_problem, 'ignored'), false, false;
     return;
   end if;
 
@@ -236,7 +244,7 @@ begin
     v_two := (select count(*) > 1 from public.subscriptions s
       where s.account_id = v_account and s.status = 'active' and s.ends_at > now());
   end if;
-  return query select v_result, v_two;
+  return query select v_result, v_two, v_deleted;
 end $$;
 revoke all on function public.apply_billing_event(text, text, timestamptz, timestamptz, jsonb, text)
   from public, anon, authenticated;

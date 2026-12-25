@@ -41,7 +41,7 @@ language sql stable set search_path = '' as $$
   select b.store_name, coalesce(a.outcome, 'no_answer'), q.content, a.content,
     q.created_at at time zone 'Asia/Kolkata', q.conversation_id
   from public.accounts o
-  join public.bots b on b.account_id = o.id
+  join public.bots b on b.account_id = o.id and b.deleted_at is null
   join public.messages q on q.bot_id = b.id and q.role = 'visitor'
   join public.conversations c on c.id = q.conversation_id and not c.is_preview
   left join public.messages a on a.question_id = q.id

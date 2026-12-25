@@ -388,7 +388,7 @@ declare
   v_words tsquery; -- null: no search
 begin
   if v_account_id is null or not exists (
-    select from public.bots b where b.id = p_bot_id and b.account_id = v_account_id
+    select from public.bots b where b.id = p_bot_id and b.account_id = v_account_id and b.deleted_at is null
   ) then
     raise exception 'NOT_FOUND';
   end if;
