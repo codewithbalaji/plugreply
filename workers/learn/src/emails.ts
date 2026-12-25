@@ -83,6 +83,14 @@ export function writeEmail(alert: Alert, appUrl: string): Email {
         footer: aboutPlan,
       });
     }
+    case "account_deleted":
+      return build({
+        title: "Your account will be deleted",
+        words: `Your PlugReply account will be deleted after ${day(alert.endsAt)}. If this wasn't you, sign in and press Keep my account.`,
+        button: "Open PlugReply",
+        link: `${appUrl}/app`,
+        footer: aboutPlan,
+      });
   }
 }
 

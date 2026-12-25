@@ -29,6 +29,8 @@ const aboutPlans: Alert[] = [
   { ...smaller, kind: "plan_smaller" },
 ];
 const enquiry = { ...to, kind: "new_enquiry" as const, isLast: false };
+// Just after midnight in India: the 8th there, still the 7th in London
+const deleted = { ...to, kind: "account_deleted" as const, endsAt: "2027-01-07T18:30:01+00:00" };
 const site = { "priya.example.in/": text("We sell brass lamps and silk sarees in Chennai.") };
 
 /** A Worker with one email that waits, and Resend's answers. */
@@ -82,7 +84,7 @@ test("an email is sent once, also when its message comes twice", async () => {
   expect(logged()).toContain(alertId);
 });
 
-test.each([...aboutPlans, enquiry])(
+test.each([...aboutPlans, enquiry, deleted])(
   "the email $kind is sent, without a business's name",
   async (alert) => {
     const world = withEmail();
@@ -360,9 +362,17 @@ Open Enquiries: https://app.example/app/leads
 You get this email because you have a PlugReply account.
 `,
   ]);
+  expect(writeEmail(deleted, app).text).toBe(`Your account will be deleted
+
+Your PlugReply account will be deleted after 8 January. If this wasn't you, sign in and press Keep my account.
+
+Open PlugReply: https://app.example/app
+
+You get this email because you have a PlugReply account.
+`);
   // One button, to the dashboard, and the same words in both forms.
   const live = { ...ready, kind: "bot_live" as const };
-  for (const alert of [ready, live, ...aboutPlans, ...enquiries]) {
+  for (const alert of [ready, live, ...aboutPlans, ...enquiries, deleted]) {
     const { html, text: plain, subject } = writeEmail(alert, app);
     expect(html.match(/href="[^"]*"/g)).toHaveLength(1);
     expect(html).toMatch(/href="https:\/\/app\.example\/app/);

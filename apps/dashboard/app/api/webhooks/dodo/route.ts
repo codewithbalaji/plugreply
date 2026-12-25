@@ -1,11 +1,10 @@
-import { getCloudflareContext } from "@opennextjs/cloudflare";
-import type { Db } from "@plugreply/db/client";
-import { alertsToQueue, applyBillingEvent } from "@plugreply/db/functions";
+import { applyBillingEvent, type DodoState } from "@plugreply/db/functions";
 import { errorResponse } from "@plugreply/shared/errors";
 import { Webhook } from "standardwebhooks";
 import { z } from "zod";
 import { DodoError, type DodoSettings, dodo, dodoSettings, planOf } from "../../../../lib/dodo";
-import { secretDb } from "../../../../lib/learning";
+import { queueEmails, secretDb } from "../../../../lib/learning";
+import { isOver } from "../../billing/payments";
 
 /** All we read of a message. It also holds the owner's name and email, which we neither keep nor log. */
 const message = z.object({
@@ -44,7 +43,7 @@ export async function POST(request: Request) {
     const about = /^(subscription|payment)\./.test(kind) ? data.subscription_id : null;
     const subscription = about ? await asItIsNow(from, about) : null;
     const db = secretDb();
-    const { result, twoSubscriptions } = await applyBillingEvent(db, {
+    const { result, twoSubscriptions, accountDeleted } = await applyBillingEvent(db, {
       eventId,
       type,
       lookedAt,
@@ -56,7 +55,8 @@ export async function POST(request: Request) {
     if (twoSubscriptions) {
       console.error(JSON.stringify({ event: "two_subscriptions", subscriptionId: about }));
     }
-    if (result === "applied") await sendEmails(db);
+    if (accountDeleted && subscription) await endAfterDelete(from, type, subscription);
+    if (result === "applied") await queueEmails(db);
     return Response.json({});
   } catch (error) {
     // The database's and Dodo's own words can hold an email, so only codes are logged.
@@ -107,14 +107,16 @@ async function asItIsNow(from: DodoSettings, id: string) {
   };
 }
 
-/** The plan is saved, so a problem here changes nothing: the next visit or the night takes the emails along. */
-async function sendEmails(db: Db): Promise<void> {
-  try {
-    const queue = getCloudflareContext().env.LEARN_QUEUE;
-    const waiting = await alertsToQueue(db);
-    await Promise.all(waiting.map((alertId) => queue.send({ type: "alert", alertId })));
-  } catch (error) {
-    const { name, code } = error as { name?: string; code?: string };
-    console.error(JSON.stringify({ event: "emails_not_queued", name, code }));
+/**
+ * Money for an account whose owner deleted it: a payment that nobody could see when we ended the plans. The plan ends at
+ * Dodo at once, and the operator pays the money back by hand (docs/07, Runbooks). When Dodo refuses, this throws: then
+ * Dodo sends the message again, and we come here again.
+ */
+async function endAfterDelete(from: DodoSettings, type: string, plan: DodoState): Promise<void> {
+  const { id: subscriptionId, isPaid, status } = plan;
+  const runs = !isOver(status);
+  if ((runs && isPaid) || type === "payment.succeeded") {
+    console.error(JSON.stringify({ event: "paid_after_delete", subscriptionId, status }));
   }
+  if (runs) await dodo(from).endNow(subscriptionId);
 }

@@ -1,6 +1,7 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
-import { serverClient } from "@plugreply/db/client";
+import { type Db, serverClient } from "@plugreply/db/client";
 import {
+  alertsToQueue,
   confirmWebsite,
   createJob,
   DbError,
@@ -34,6 +35,21 @@ async function sendToWorker(message: LearnMessage): Promise<boolean> {
     const { name } = error as { name?: string };
     console.error(JSON.stringify({ event: "queue_refused", ...message, name }));
     return false;
+  }
+}
+
+/**
+ * Puts the emails that wait in the queue. What they tell about is saved, so a problem here changes nothing: the next visit
+ * or the night takes them along.
+ */
+export async function queueEmails(db: Db): Promise<void> {
+  try {
+    const queue = getCloudflareContext().env.LEARN_QUEUE;
+    const waiting = await alertsToQueue(db);
+    await Promise.all(waiting.map((alertId) => queue.send({ type: "alert", alertId })));
+  } catch (error) {
+    const { name, code } = error as { name?: string; code?: string };
+    console.error(JSON.stringify({ event: "emails_not_queued", name, code }));
   }
 }
 

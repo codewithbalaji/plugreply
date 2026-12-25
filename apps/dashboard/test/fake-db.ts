@@ -5,7 +5,9 @@ export type Query = { table: string; steps: [name: string, ...args: unknown[]][]
 type Answer = { data?: unknown; error?: unknown; count?: number | null };
 
 /** What each table or function answers. A test sets the ones it needs. */
-export const answers: Record<string, (query: Query) => Answer | Promise<Answer>> = {};
+export const answers: Record<string, (query: Query) => Answer | Promise<Answer>> = {
+  accounts: () => ({ data: { deleted_at: null } }),
+};
 export const step = (query: Query, name: string) => query.steps.find(([n]) => n === name)?.slice(1);
 
 /** Accepts any chain (select, eq, order, ...) and answers when it is awaited. */

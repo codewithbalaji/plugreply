@@ -109,6 +109,14 @@ test("the plan's limit is said in plain words", async () => {
   ]);
 });
 
+test("after 5 deleted bots the owner reads when the next one can be made", async () => {
+  insert.mockReturnValue({ data: null, error: { message: "TOO_SOON", code: "P0001" } });
+  expect(await problem(await post({ website: "a.in", mayUse: true }))).toMatchObject([
+    429,
+    { message: "You've deleted 5 bots in 24 hours. Please try again tomorrow." },
+  ]);
+});
+
 test("a surprise shows nothing inside, and the log has no owner text", async () => {
   const log = vi.spyOn(console, "error").mockImplementation(() => {});
   insert.mockReturnValue({ data: null, error: { message: "secret-shop.in broke", code: "23514" } });

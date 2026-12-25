@@ -13,7 +13,7 @@ import {
   mayBuy,
 } from "../../../lib/dodo";
 import { secretDb } from "../../../lib/learning";
-import { ownerRoute } from "../../../lib/owner-route";
+import { ownAccount, ownerRoute } from "../../../lib/owner-route";
 
 const noPage = "We couldn't open the payment page. Please try again.";
 /** When Dodo refuses or doesn't answer, by the step that failed. All others: "That didn't work." */
@@ -42,7 +42,7 @@ type Door = {
 
 /**
  * Runs a route about the signed-in owner's plan. No route changes the plan here: it changes when Dodo tells us
- * (api/webhooks/dodo). `buying`: only named accounts, and none with a free offer.
+ * (api/webhooks/dodo). None works for a deleted account. `buying`: only named accounts, and none with a free offer.
  */
 export function door<Answer>(
   request: Request,
@@ -50,17 +50,12 @@ export function door<Answer>(
   run: (door: Door) => Promise<Answer>,
 ): Promise<Response> {
   return ownerRoute(request, async (supabase) => {
-    const { data, error } = await supabase
-      .from("accounts")
-      .select("id, name, plan_source")
-      .single();
-    if (error) throw error;
-    const accountId = data.id;
+    const { id: accountId, name, plan_source: source } = await ownAccount(supabase);
     const from = dodoSettings();
     if (!from && !buying) {
       throw new AppError("PAYMENTS_DOWN", "That doesn't work right now. Please try again later.");
     }
-    if (!from || (buying && (data.plan_source === "beta" || !mayBuy(from, accountId)))) {
+    if (!from || (buying && (source === "beta" || !mayBuy(from, accountId)))) {
       throw new AppError("CANT_BUY_YET", "You can't buy a plan yet.");
     }
     const db = secretDb();
@@ -72,16 +67,23 @@ export function door<Answer>(
         from,
         dodo: dodo(from),
         accountId,
-        name: data.name,
+        name,
         billing,
       });
     } catch (thrown) {
       if (!(thrown instanceof DodoError)) throw thrown;
-      const { step, status, code } = thrown;
-      console.error(JSON.stringify({ event: "dodo_failed", accountId, step, status, code }));
-      throw new AppError("PAYMENTS_DOWN", failed[step] ?? "That didn't work. Please try again.");
+      dodoFailed(thrown, accountId);
+      throw new AppError(
+        "PAYMENTS_DOWN",
+        failed[thrown.step] ?? "That didn't work. Please try again.",
+      );
     }
   });
+}
+
+/** Only codes: Dodo's own words can hold an email. */
+export function dodoFailed({ step, status, code }: DodoError, accountId: string) {
+  console.error(JSON.stringify({ event: "dodo_failed", accountId, step, status, code }));
 }
 
 /**

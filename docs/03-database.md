@@ -156,7 +156,8 @@ create table public.bots (
   updated_at timestamptz not null default now(),
   confirmed_url text, -- the address for which the owner said that we may use it. Another website_url asks again
   confirmed_by uuid,  -- the user in auth.users who said so
-  confirmed_at timestamptz
+  confirmed_at timestamptz,
+  deleted_at timestamptz -- set when the owner deletes the bot, see delete_bot. It never comes back
 );
 create index bots_account_id on public.bots (account_id);
 ```
@@ -184,7 +185,7 @@ The JSON shapes live as zod schemas in `packages/shared/src/schemas/bot-settings
 
 Triggers on `bots`:
 
-- `bots_enforce_limits` (after insert, so RLS has already refused other owners’ accounts): locks the account row (`for no key update`), then refuses the bot with `LIMIT_REACHED` when the account now has more than `plans.max_bots`. Without the lock, two requests at the same moment could both pass; 8 at once let exactly one through on 22 Dec 2026.
+- `bots_enforce_limits` (after insert, so RLS has already refused other owners’ accounts): locks the account row (`for no key update`), then refuses the bot with `LIMIT_REACHED` when the account now has more than `plans.max_bots`. After 5 deleted bots in 24 hours the next one is `TOO_SOON`: each bot writes emails, and all businesses share 50 a day. Without the lock, two requests at the same moment could both pass; 8 at once let exactly one through on 22 Dec 2026.
 - `bots_normalize` (before insert or update): lower-cases `allowed_domains`, strips `https://`, a leading `www.`, paths and ports, removes repeats, and refuses anything else that isn’t a plain host with `INVALID_WEBSITE`, because the chat window’s security header is built from them. Refuses to take away the last one with `LAST_WEBSITE`. When an address is taken away it empties `last_seen_at`: we don’t know on which address the button was seen, so it has to be seen again (`first_seen_at` stays). Drops `languages` the plan doesn’t include.
 - `set_updated_at` (before update).
 
@@ -469,9 +470,10 @@ The unique `dedupe_key` is what makes “no alert is sent twice” true: inserti
 
 `alerts` and `product_events` are built with only what the phases so far need. Later phases add their part when they need it:
 
-- **`alerts.kind`:** later also `handover`, `daily_summary`, `payment_method`, `account_deleted`. The key of the summary: `daily:<account>:<date>`.
+- **`alerts.kind`:** later also `handover`, `daily_summary`, `payment_method`. The key of the summary: `daily:<account>:<date>`.
 - **`new_enquiry`** (phase 6): one for each new enquiry on a plan with `has_alerts`, at most 5 a day in India for each bot. The day and the number are in the key, so the database itself can’t hold a sixth. The row says nothing about the visitor. An owner who has `lead: false` in `alert_settings` gets none; there is no screen for it yet.
 - **Emails about the account, not a bot** (phase 5): `usage_80`, `usage_100`, `payment_failed`, `plan_smaller`. They have no `bot_id`, and go out also while a bot learns or is paused. The key of the two about messages names the month’s first day **and** the moment the account got its plan: a new plan can start a new month on the same day. The key of `payment_failed` names the subscription and the last day of that failed payment, so each failed payment has one.
+- **`account_deleted`** (deleting an account): the only email of a deleted account. Its key names the moment, so deleting, keeping and deleting again writes a second one. At most 3 in 24 hours, because all businesses share the 50 of a day.
 - **`product_events.name`:** the rest of the list in PlugReply product spec, “What we measure”. An event that may happen many times, like `lead_captured`, doesn’t fit the unique rule: limit the rule to the six names of now.
 
 ### Changing the plan
@@ -523,10 +525,10 @@ In the same schema file as each table, right after it: turn RLS on, `revoke all`
 | --- | --- | --- | --- | --- |
 | `plans` | Everyone, `is_active` rows (also `anon`, for the pricing page) | No | No | No |
 | `accounts` | `owner_user_id = auth.uid()` | No (trigger) | Columns `name`, `alert_settings` | No (server route) |
-| `bots` | Own account | Own account, limit trigger | Columns `name`, `store_name`, `allowed_domains`, `look`, `rules`, `languages` | No (server route) |
-| `sources`, `jobs`, `messages`, `handovers`, `usage` | Own account | No | No | No (sources: server route) |
-| `conversations` | Own account | No | No | Own account, when `last_message_at` is more than 24 hours ago. The day’s limit counts the AI answers of the last 24 hours, and each of them moves `last_message_at`, also one that is only being written. So deleting never takes one off that count |
-| `leads` | Own account | No | No | Own account |
+| `bots` | Own account, not deleted | Own account, limit trigger. Deleted ones don’t count | Columns `name`, `store_name`, `allowed_domains`, `look`, `rules`, `languages` | No (server route) |
+| `sources`, `jobs`, `messages`, `handovers`, `usage` | Own account. `jobs` and `messages`: not of a deleted bot | No | No | No (sources: server route) |
+| `conversations` | Own account, not of a deleted bot | No | No | Own account, when `last_message_at` is more than 24 hours ago. The day’s limit counts the AI answers of the last 24 hours, and each of them moves `last_message_at`, also one that is only being written. So deleting never takes one off that count |
+| `leads` | Own account, not of a deleted bot | No | No | Own account |
 | `chunks`, `subscriptions`, `billing_accounts`, `webhook_events`, `alerts`, `product_events` | No | No | No | No |
 
 ```sql
@@ -582,12 +584,12 @@ All functions below are `security definer` with a fixed `search_path` (not `chat
 | `use_answer(p_account_id)` | Only inside `save_faq` and `retry_faq` | Counts a save in `accounts.answer_uses`. `TOO_SOON` after 100 in 24 hours, because all businesses share the learning queue and the free AI. This is the only place with that number |
 | `count_use(p_uses, p_max)` | Only inside `use_answer` and `use_pdf` | Drops what is older than 24 hours, and adds now or raises `TOO_SOON` |
 | `fail_faq(p_source_id, p_reason)` | Learning worker, server route | Marks an answer failed; an older text stays in use. False when a newer message has learned it |
-| `get_faq(p_source_id)` | Learning worker | The question, the answer, and whether this text is learned |
+| `get_faq(p_source_id)` | Learning worker | The question, the answer, and whether this text is learned. Nothing for a deleted account |
 | `learn_faq(p_source_id, p_question, p_answer, p_embedding_model, p_token_count, p_embedding)` | Learning worker | Saves the answer as one chunk. Returns false, and saves nothing, when the text changed or is gone |
 | `add_pdf(p_account_id, p_bot_id, p_source_id, p_title, p_file_key, p_file_size)` | Server route | Makes the row of a PDF before its file is there: `pending`, `uploading`, with the id the browser picked. Returns the key for the file; asked again with the same id while it uploads, the first key. First removes this account’s uploads older than 2 hours. `LIMIT_REACHED` over the plan’s number across the account, `TOO_SOON` over the day’s |
 | `use_pdf(p_account_id)` | Only inside `add_pdf` and `retry_pdf` | Counts a PDF that is started or tried again in `accounts.pdf_uses`. `TOO_SOON` after `max_pdfs` + 20 in 24 hours, removed ones included, because all businesses share the space, the downloads and the free AI. This is the only place with that number |
 | `retry_pdf(p_account_id, p_source_id)` | Server route | The file came, or the owner tries again: `pending` without a reason. False when it is finished, or has waited for less than 2 minutes. Trying again counts for the day (`TOO_SOON`) |
-| `get_pdf(p_source_id)` | Learning worker | The file’s key (null when the PDF is finished), the title, and whether it is learned or still waits |
+| `get_pdf(p_source_id)` | Learning worker | The file’s key (null when the PDF is finished), the title, and whether it is learned or still waits. Nothing for a deleted account |
 | `learn_pdf(p_source_id, p_reason, p_embedding_model, p_chunks, p_left_out)` | Learning worker | Saves the chunks and the notes that were left out. `p_reason` is `cut_short` or null. Lets go of the file (`release_file`). Returns false when the PDF is gone |
 | `fail_pdf(p_source_id, p_reason)` | Learning worker, server route | Marks a PDF failed. Lets go of the file for `not_a_pdf` and `no_text`. False when it is finished already |
 | `release_file(p_source_id)` | Only inside `learn_pdf` and `fail_pdf` | Moves the file’s key from `sources` to `removed_files` |
@@ -599,7 +601,7 @@ All functions below are `security definer` with a fixed `search_path` (not `chat
 | `enqueue_alert(p_account_id, p_bot_id, p_kind)`, `add_event(p_account_id, p_bot_id, p_name)` | Only inside other functions | One row in `alerts` or `product_events`; nothing when it is there already |
 | `write_usage_alerts(p_account_id)` | Only inside `save_answer` | At 80% or more of the month’s messages the email `usage_80`, at 100% `usage_100`, each once a month. Below 80% it only reads the count. At 100% a waiting `usage_80` is dropped, because the other email says it all |
 | `usage_alert_key(p_account_id, p_kind)` | Only inside the two around it | The `dedupe_key` of this month’s email about messages |
-| `drop_alerts(p_account_id, p_kinds)` | Only inside `write_usage_alerts`, `move_plan`, `settle_plan` and `claim_alert` | Waiting emails that aren’t true any more: `failed`, with `not_needed`. One that is being sent right now may still end as sent |
+| `drop_alerts(p_account_id, p_kinds)` | Only inside `write_usage_alerts`, `move_plan`, `settle_plan`, `keep_account` and `claim_alert` | Waiting emails that aren’t true any more: `failed`, with `not_needed`. One that is being sent right now may still end as sent |
 | `alerts_to_queue()` | Learning worker, the chat API after an enquiry, the door for Dodo’s messages, and inside `mark_bot_seen` | At most 10 emails that the caller puts in the queue. Each is given out once in 10 minutes |
 | `waiting_alerts(p_alert_id)` | Only inside `alerts_to_queue` and `claim_alert` | The oldest 10 emails that may go now and aren’t in the queue, or only this one. About a bot: not when it isn’t `ready` (paused, or nothing learned), or when a “live” bot got another website address and wasn’t seen there yet. About messages: only while the count still says so, in the same month and plan. About a payment: only before the plan ends. About an enquiry: for a week, while an enquiry since then is still there. Never when the account is deleted, after its week (`fresh_until`), or when 50 went in 24 hours for all accounts. This is the only place with that number |
 | `renew_alerts()` | Trigger on `bots` | Starts the week of the bot’s waiting emails again when it becomes `ready` or its button is first seen |
@@ -616,14 +618,17 @@ All functions below are `security definer` with a fixed `search_path` (not `chat
 | `grant_beta(p_account, p_plan, p_until)` | You, by SQL | See “Operator tools” |
 | `end_expired_plans()` | Nightly, before the clean-up | Accounts whose `plan_expires_at` is over go to Free, or to another subscription that is active. Returns `ended`, how many, and `overdue`: plans that go on, but whose payment date is 7 days past without news from Dodo. Those are only counted. Twice at once is safe |
 | `my_plan()` | **The owner’s browser** | One row: plan, messages used and left, the day of the new ones, the day old chats go (only when there are such chats and the email is out), when the plan ends and why, whether a payment is open, the next payment, a planned smaller plan, and whether there are bills at Dodo (`has_bills`, also after the plan has ended). The account comes from `auth.uid()`. `packages/shared/src/schemas/plan.ts` says what each column means |
-| `apply_billing_event(p_event_id, p_type, p_looked_at, p_past_due_ends_at, p_subscription, p_problem)` | The door for Dodo’s messages | One message, see “What is paid at Dodo”. `p_subscription` is what Dodo said when we asked, at `p_looked_at`; null for a message about something else. Returns `result`: `applied`, `repeated` (we had this message), `older` (a newer look was faster), `ignored`, `unknown_customer`, `unknown_product`, `not_at_dodo` (as `p_problem`: Dodo doesn’t know the subscription that its message names). The last three change no plan, and the same message may be sent again after it is put right. A subscription that we know can fail and end also when its product has left our settings. Also returns `two_subscriptions` |
+| `apply_billing_event(p_event_id, p_type, p_looked_at, p_past_due_ends_at, p_subscription, p_problem)` | The door for Dodo’s messages | One message, see “What is paid at Dodo”. `p_subscription` is what Dodo said when we asked, at `p_looked_at`; null for a message about something else. Returns `result`: `applied`, `repeated` (we had this message), `older` (a newer look was faster), `ignored`, `unknown_customer`, `unknown_product`, `not_at_dodo` (as `p_problem`: Dodo doesn’t know the subscription that its message names). The last three change no plan, and the same message may be sent again after it is put right. A subscription that we know can fail and end also when its product has left our settings. Also returns `two_subscriptions`, and `account_deleted`: the owner deleted this account, so the webhook must end the plan at Dodo. That one also with `repeated` |
 | `settle_plan(p_account_id)` | Only inside `apply_billing_event` and `end_expired_plans` | Gives the account the plan its subscriptions say. Writes the email `payment_failed`, or drops it when nothing is open |
 | `current_subscription(p_account_id)` | Only inside `billing_of` and `my_plan` | The subscription that gives the plan, or else the newest with an open payment, also after the plan ended because of it. Else the newest that was never paid and isn’t over. Null when there is none: the owner can buy |
 | `billing_of(p_account_id)` | Server routes for paying | The customer number, that subscription, and the payment page with its time, for the 20 minutes it can be paid at Dodo, unless a subscription was made after it was opened. A subscription with `is_paid` false gives no plan, but its money can still come: the door must end it at Dodo before it opens a new payment page |
 | `save_customer(p_account_id, p_customer_id)` | Server route | Saves Dodo’s customer number. The first one stays and is returned |
-| `save_checkout(p_account_id, p_plan_id, p_url, p_replaces)` | Server route | Keeps the payment page opened last, and returns the one to use: a page for the same plan that is under 15 minutes old wins over the new one, but not `p_replaces`, the page that the door found used up or closed. `NOT_FOUND` before the customer is saved |
+| `save_checkout(p_account_id, p_plan_id, p_url, p_replaces)` | Server route | Keeps the payment page opened last, and returns the one to use: a page for the same plan that is under 15 minutes old wins over the new one, but not `p_replaces`, the page that the door found used up or closed. `NOT_FOUND` before the customer is saved, and for a deleted account |
 | `list_expired_files(p_limit)`, `forget_expired_files(p_file_keys)` | Nightly clean-up | Up to 100 keys in `removed_files` older than 3 hours, of all accounts, and taking them off when the files are really gone |
-| `purge_deleted_accounts()` | Daily cleanup | Deletes the sign-in user of accounts with `deleted_at` older than 7 days (assumption; must be within 30). Everything else goes with it. Deleting only the `accounts` row would leave the owner’s email behind |
+| `delete_bot(p_account_id, p_bot_id)` | Server route | Hides a bot for good. Stops its run (`cancelled`), deletes its pages, PDFs and answers, writes the names of PDF files in `removed_files`, and drops its waiting emails. Runs, chats and enquiries stay for the night. Again: nothing happens. `NOT_FOUND` for another account’s bot, and for a deleted account |
+| `delete_account(p_account_id)` | Server route, after the plans ended at Dodo | Hides the account, ends its runs with `stopped`, and writes the email `account_deleted`. Never touches the plan. Gives the moment; again: the same moment, and no second email |
+| `keep_account(p_account_id)` | Server route | Undoes that until the end of the 7th day in India, and drops the email if it still waits. True when the account ever paid for a plan and has no free offer: it is on Free now. `TOO_LATE` after that |
+| `purge_deleted_accounts()` | **Not built**, see below | Deletes the sign-in user of accounts with `deleted_at` older than 7 days (assumption; must be within 30). Everything else goes with it. Deleting only the `accounts` row would leave the owner’s email behind |
 
 The rule that server code touches data only through functions means each phase also adds the ones it needs. Write them with the migration for that phase:
 
@@ -632,7 +637,7 @@ The rule that server code touches data only through functions means each phase a
 | 2 | `create_job`, `get_job`, `add_sources`, `get_source`, `set_source_status`, `finish_job_step`, `fail_job`, `get_round`, `pause_job`, `resume_job`, `name_business`, `confirm_website`, `change_website`, `save_faq`, `retry_faq`, `fail_faq`, `get_faq`, `learn_faq`, `add_pdf`, `retry_pdf`, `get_pdf`, `learn_pdf`, `fail_pdf`, `delete_source`, `files_to_remove`, `forget_files`, and six used only inside these: `lock_account`, `refresh_bot`, `count_use`, `use_answer`, `use_pdf`, `release_file` |
 | 3 | `start_conversation`, `begin_message`, `save_answer`, `answer_sources`, and with the emails `enqueue_alert`, `add_event`, `alerts_to_queue`, `waiting_alerts`, `claim_alert`, `finish_alert`, `renew_alerts` |
 | 4 | `list_chats`, `chat_words`, `save_lead`, `purge_expired_history`, `list_expired_files`, `forget_expired_files` |
-| Before the first real shop | `request_account_deletion`, `purge_deleted_accounts`, `delete_bot` (returns the file keys to remove; deleting a bot deletes its runs, so it must not give the account 10 new ones), with their screens |
+| Deleting | `delete_bot`, `delete_account`, `keep_account`. The ones for the night come with the second part of [the plan](../plans/delete-account.md), and replace `purge_deleted_accounts` here |
 | 5 | `move_plan`, `loses_chats`, `grant_beta`, `end_expired_plans`, `my_plan`, `next_period_start`, `write_usage_alerts`, `usage_alert_key`, `drop_alerts`. With buying: `apply_billing_event` (one transaction per message), `settle_plan`, `current_subscription`, `billing_of`, `save_customer`, `save_checkout` |
 | 6 | `morning_numbers`, `beta_chats`. `db_ping` for the deep health check |
 | 7 | `save_handover` |
@@ -783,7 +788,8 @@ Rough estimate, to check against real data in the beta: a 400-token chunk is abo
 | Alerts | 30 days after sending. `learn_done` and `bot_live` stay as long as the bot, `usage_80` and `usage_100` until their month is over, `new_enquiry` until its day is over: the row is what stops a second email | Not built: they stay |
 | Webhook events | 90 days | Daily cleanup |
 | Product events | 1 year | Daily cleanup |
-| A deleted account | 7 days grace, then everything (assumption; the promise is within 30 days) | `purge_deleted_accounts()`, after deleting the folder `pdf/<account>/` |
+| A deleted account | 7 days, the last one to its end in India. Then everything; the promise is within 30 days | **Not built:** it stays hidden until the second part of [the plan](../plans/delete-account.md), which waits for the lawyer |
+| A deleted bot: chats, enquiries, runs | At least 24 hours, because the day’s limits count them | Not built, the same |
 
 Old chats are deleted, not archived to R2, at launch. That keeps the privacy story simple; the planning doc’s mention of old chats in R2 is dropped.
 
@@ -830,6 +836,7 @@ Each migration is written in the phase that first needs it:
 | 11 | `first_shop` | The email about an enquiry, `morning_numbers`, `beta_chats` | 6 |
 | 12 | `server_rights` | Our server (`service_role`) may call every function but `beta_chats`. A new Supabase project no longer gives this right by itself | 6 |
 | 13 | `page_check` | `sources.left_out`, and the functions that save and clear it | 6 |
+| 14 | `delete_account` | `bots.deleted_at`, `delete_bot`, `delete_account`, `keep_account`, and all that must look at a deleted bot | 6 |
 
 After each migration, run `supabase gen types typescript --local > packages/db/src/database.types.ts` and commit the result. The RLS tests in the Testing doc run against these migrations in CI.
 

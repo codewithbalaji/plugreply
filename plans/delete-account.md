@@ -1,6 +1,6 @@
 # Deleting a bot, and deleting an account
 
-Status: **approved by Balaji on 25 Dec 2026. Pull request 1 may be built now, on dev only; pull request 2 waits for the answer to the law question** ([below](#questions-for-the-lawyer)) · Written 25 Dec 2026 · Part E of [phase 6](phase-6-free-beta.md)
+Status: **approved by Balaji on 25 Dec 2026. Pull request 1 is built on `feat/delete-account`, for dev only (its buttons need `NEXT_PUBLIC_DELETING=on` in the build); pull request 2 waits for the answer to the law question** ([below](#questions-for-the-lawyer)) · Written 25 Dec 2026 · Part E of [phase 6](phase-6-free-beta.md)
 
 **Goal:** an owner can delete the bot or the whole account alone, on a phone. The chat is off the website within a minute, nobody goes on paying, and we keep only what we may.
 

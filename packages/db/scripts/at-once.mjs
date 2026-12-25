@@ -260,6 +260,15 @@ await withAccount(async (account) => {
   await sql(`delete from public.webhook_events where id like '${message}%'`);
 });
 
+await withAccount(async (account) => {
+  const moments = await atOnce(() => `select public.delete_account('${account}')`);
+  check("many presses delete an account once", Object.values(moments), [visitors]);
+  const emails = await sql(
+    `select string_agg(kind || ' ' || status, ', ') from public.alerts where account_id = '${account}'`,
+  );
+  check("with one email", { [emails]: 1 }, { "account_deleted pending": 1 });
+});
+
 /**
  * 25 chats of yesterday, each with a question that got no answer. In the same moment the owner deletes each one, and
  * its visitor does something in it. Either the owner is first, and the visitor hears that the chat is gone. Or the

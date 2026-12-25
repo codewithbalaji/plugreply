@@ -78,7 +78,7 @@ pnpm db:reset | pnpm db:types | pnpm build:widget | pnpm evals
 ### This computer, CI and dev
 
 - The laptop runs out of memory. Run heavy things (dashboard build, local Supabase, all pgTAP tests, Playwright) in CI. If one must run here, ask first and run one at a time.
-- Try SQL only in PlugReply's own local database, port 54622: another project's database runs on this laptop too. When ours already runs, test new SQL lightly: one `psql` session with `begin; <new migration>; <test file>; rollback;`. It changes nothing and needs no reset.
+- Try SQL only in PlugReply's own local database, port 54622: another project's database runs on this laptop too. When ours already runs, test new SQL lightly: one `psql` session with `begin; <new migration>; <test file>; rollback;`. It changes nothing and needs no reset. When it doesn't run: a plain `postgres:17-alpine` container of your own, with stand-ins for the roles, `auth` and `halfvec`, runs all migrations and pgTAP files but 5 vector checks. That found a lost `grant` that would have closed Chats for every owner.
 - Before you push a new pgTAP file, check its own setup rows against the tables' checks and the test plan's limits: one refused row stops the whole file. Count and change only rows the test made: seed.sql has two bots of its own. Together this cost us three CI rounds.
 - The default Cloudflare and Supabase sign-ins here are work accounts without PlugReply. Use the wrangler profile `plugreply` (`--profile plugreply`), and never change anything in the default ones.
 - In a git worktree the commit hook's secret scan checks nothing ("0 commits scanned"). Before a push, run gitleaks on the main checkout's `.git` for `origin/main..<branch>`.

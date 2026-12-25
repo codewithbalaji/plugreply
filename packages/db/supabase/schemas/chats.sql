@@ -16,8 +16,9 @@ create index conversations_account_started on public.conversations (account_id, 
 
 alter table public.conversations enable row level security;
 revoke all on public.conversations from anon, authenticated;
+-- Nothing of a deleted bot, here and below: its owner sees no such row in bots.
 create policy conversations_select on public.conversations for select to authenticated
-  using (account_id = (select public.my_account_id()));
+  using (account_id = (select public.my_account_id()) and bot_id in (select b.id from public.bots b));
 -- Only chats that were quiet for 24 hours. The day's limit counts the AI answers of the last 24 hours, and every one
 -- of them, also one that is still being written, moves last_message_at. So deleting never gives an answer back.
 create policy conversations_delete on public.conversations for delete to authenticated
@@ -66,7 +67,7 @@ alter table public.messages enable row level security;
 revoke all on public.messages from anon, authenticated;
 revoke all on sequence public.messages_id_seq from anon, authenticated;
 create policy messages_select on public.messages for select to authenticated
-  using (account_id = (select public.my_account_id()));
+  using (account_id = (select public.my_account_id()) and bot_id in (select b.id from public.bots b));
 grant select on public.messages to authenticated;
 
 -- What a visitor left in the form: one row per chat. It outlives its chat, and stays until the owner deletes it.
@@ -90,7 +91,7 @@ create index leads_bot_created on public.leads (bot_id, created_at desc);
 alter table public.leads enable row level security;
 revoke all on public.leads from anon, authenticated;
 create policy leads_select on public.leads for select to authenticated
-  using (account_id = (select public.my_account_id()));
+  using (account_id = (select public.my_account_id()) and bot_id in (select b.id from public.bots b));
 create policy leads_delete on public.leads for delete to authenticated
   using (account_id = (select public.my_account_id()));
 grant select, delete on public.leads to authenticated;
@@ -388,7 +389,7 @@ declare
   v_words tsquery; -- null: no search
 begin
   if v_account_id is null or not exists (
-    select from public.bots b where b.id = p_bot_id and b.account_id = v_account_id
+    select from public.bots b where b.id = p_bot_id and b.account_id = v_account_id and b.deleted_at is null
   ) then
     raise exception 'NOT_FOUND';
   end if;

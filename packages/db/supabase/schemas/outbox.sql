@@ -6,10 +6,11 @@ create table public.alerts (
   account_id uuid not null references public.accounts (id) on delete cascade,
   bot_id uuid references public.bots (id) on delete cascade, -- null: it is about the account
   -- "Your bot is ready", "Your bot is live", 80% and all of the month's messages, a payment, old chats that will go,
-  -- an enquiry
-  kind text not null check (kind in
-    ('learn_done', 'bot_live', 'usage_80', 'usage_100', 'payment_failed', 'plan_smaller', 'new_enquiry')),
-  -- learn_done:<bot>, bot_live:<bot>, usage_80:<account>:..., plan_smaller:<account>:..., new_enquiry:<bot>:<day>:<1 to 5>
+  -- an enquiry, the owner deleted the account
+  kind text not null check (kind in ('learn_done', 'bot_live', 'usage_80', 'usage_100', 'payment_failed', 'plan_smaller',
+    'new_enquiry', 'account_deleted')),
+  -- learn_done:<bot>, bot_live:<bot>, usage_80:<account>:..., plan_smaller:<account>:..., new_enquiry:<bot>:<day>:<1 to 5>,
+  -- account_deleted:<account>:...
   dedupe_key text not null unique,
   status text not null default 'pending' check (status in ('pending', 'sent', 'failed')),
   attempts integer not null default 0,
@@ -121,6 +122,7 @@ revoke all on function public.write_usage_alerts(uuid) from public, anon, authen
 -- About an enquiry: the owner deleted it, or it is a week old, also when renew_alerts started the bot's week again.
 -- So do all of them once 50 went in 24 hours, or are being sent now: sign-in emails share the
 -- 100 a day of Resend's free plan, and nobody gets in without one.
+-- For a deleted account only the email that says so may go. All others wait, for an owner who keeps the account.
 create or replace function public.waiting_alerts(p_alert_id uuid) returns setof uuid
 language sql stable security definer set search_path = public as $$
   select a.id from public.alerts a
@@ -129,11 +131,12 @@ language sql stable security definer set search_path = public as $$
   where a.status = 'pending' and a.try_after <= now() and a.fresh_until > now()
     and case when p_alert_id is null then a.queued_at is null or a.queued_at <= now() - interval '10 minutes'
       else a.id = p_alert_id end
-    and c.deleted_at is null
+    and (c.deleted_at is not null) = (a.kind = 'account_deleted')
     and case a.kind
       when 'learn_done' then b.status = 'ready'
       when 'bot_live' then b.status = 'ready' and b.first_seen_at is not null
       when 'plan_smaller' then true
+      when 'account_deleted' then true
       when 'new_enquiry' then a.created_at > now() - interval '7 days' and exists (
         select from public.leads l where l.bot_id = a.bot_id and l.created_at >= a.created_at)
       when 'payment_failed' then c.plan_source = 'subscription' and c.plan_expires_at > now()
@@ -213,7 +216,8 @@ begin
     n.used, n.msg_limit,
     case when b.id is null then p.name end,
     case when n.used is not null then public.next_period_start(c.id) end,
-    case when a.kind = 'payment_failed' then c.plan_expires_at end,
+    case a.kind when 'payment_failed' then c.plan_expires_at
+      when 'account_deleted' then c.deleted_at + interval '7 days' end, -- as in keep_account
     case when a.kind = 'plan_smaller' then ((now() + interval '30 days') at time zone 'utc')::date end,
     case when a.kind = 'new_enquiry' then a.dedupe_key like '%:5' end
   from public.alerts a

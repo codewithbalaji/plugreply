@@ -133,7 +133,11 @@ The bot keeps everything it knows and goes on answering from it. The owner can�
 
 ### Delete account
 
-Settings, Delete account, type DELETE. Cancels the plan, pauses bots at once, emails a confirmation, removes everything within 30 days.
+**On dev only.** Production gets the buttons with the second part, which deletes at night and waits for the lawyer’s answer ([plan](../plans/delete-account.md)). Until then owners write to us, as the privacy page says.
+
+- **A bot:** “Delete this bot” at the bottom of Your bot. The owner types “delete”, in big or small letters. The chat leaves the website within a minute, what the bot learned is gone, and there is no way back. The plan stays, and used messages stay used. The first setup screen follows; on Free there is room for one new bot.
+- **The account:** “Delete my account” at the bottom of Settings, with the same word. A paid plan ends at once, with no money back. When it can’t be ended, nothing is deleted. Then all is hidden, and an email says so. For 7 days every sign-in shows only “Your account will be deleted after 8 January” with “Keep my account”. That whole day counts, in India. An account that is kept comes back as it was; a paid plan is then the Free plan.
+- **Without a bot** Settings and Plan and billing open too, and the first setup screen has a link to Settings.
 
 ## Fields, defaults and checks
 
@@ -276,7 +280,7 @@ All emails are plain, short, from “PlugReply <hello@plugreply.com>” (address
 | Old chats | Once after a change of plan, only when there are chats that the new plan would delete now or within 30 days | Some of your old chats will be deleted | From which day, that chats can’t be downloaded, and that enquiries stay. The button is “Open Plan and billing”. It doesn’t say that the plan is smaller: from Growth to Free and then up to Starter, it comes too |
 | Daily summary | 9 AM, opt-in | Yesterday on {business name} | Chats, enquiries, couldn’t-answer count |
 | Card problem | Dodo says the card will fail next time | Your card needs an update | Update card before {date} |
-| Account deleted | Delete confirmed | Your PlugReply account is deleted | What happens in 30 days |
+| Account deleted | The owner deleted the account, once each time | Your account will be deleted | “Your PlugReply account will be deleted after 8 January. If this wasn’t you, sign in and press Keep my account.” The button is “Open PlugReply” |
 
 There is no email when a bot is very busy: over 30 messages a minute for one bot, visitors read “You’re sending messages quickly. Please wait a moment.”
 

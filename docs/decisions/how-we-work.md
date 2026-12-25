@@ -29,3 +29,4 @@ Plans, order of work, GitHub and testing.
 | 25 Dec 2026 | In the beta we read visitors’ chats, but no enquiries, when the owner said yes in writing. The privacy page says so | Balaji, with the plan for the free beta |
 | 25 Dec 2026 | The full round of Gemma 4 may start | Balaji, 25 Dec |
 | 25 Dec 2026 | Deleting is built in two parts. Hiding, ending the plan and undo now, on dev only; deleting at night after the lawyer’s answer. Real owners get the buttons with the second part | Balaji, 25 Dec |
+| 25 Dec 2026 | The GitHub repo is public while we build, and becomes private again later. So nothing about a real business or person goes into code, docs, pull requests or logs. It must be private before production’s backups start, although they are locked. This replaces the row of 22 Dec about a private repo | Balaji, 25 Dec; the part about backups is our suggestion |

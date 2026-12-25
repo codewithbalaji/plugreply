@@ -251,7 +251,7 @@ The one list of what must be done before a real business of any kind uses the bo
 
 - [ ] The nightly clean-up, seen deleting old chats on dev. It is built, and runs at 3:00 at night from 25 Dec 2026; the first real chats are 14 days old around 7 Jan 2027
 - [ ] The privacy page, and the link to it in the chat window. Neither is built. It must also name the 30 days that old chats stay after a smaller plan
-- [ ] Deleting a bot or an account, with its own small plan ([decisions](decisions/how-we-work.md))
+- [ ] Deleting a bot or an account, with [its own small plan](../plans/delete-account.md). Hiding, ending the plan and undo are built, for dev only. Deleting at night waits for the lawyer, and real owners get the buttons with it
 - [ ] Someone who knows the law answers two questions about enquiries: visitors under 18, whose parents must say yes (at a coaching centre, for example), and keeping an enquiry until the owner deletes it
 - [x] Balaji decided on 25 Dec 2026: owners get an email about a new enquiry already in the beta
 - [ ] That email, seen arriving within a minute on production. It is built, but not seen for real

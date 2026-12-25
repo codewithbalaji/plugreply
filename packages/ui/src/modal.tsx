@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useEffectEvent, useId, useRef } from "react";
+import { type ReactNode, useEffectEvent, useId, useLayoutEffect, useRef } from "react";
 
 /**
  * A box over the page that asks for one decision. Show it by rendering it. The browser's own <dialog>
@@ -10,6 +10,8 @@ export function Modal(props: {
   /** The safe choice first. */
   actions: ReactNode;
   onClose: () => void;
+  /** Begins at the title although there is a field: these words must be read before anybody types. */
+  readFirst?: boolean;
 }) {
   const box = useRef<HTMLDialogElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
@@ -17,9 +19,11 @@ export function Modal(props: {
   // By itself the browser gives the focus to the first button, and a long box on a phone opens at its end.
   const open = useEffectEvent(() => {
     box.current?.showModal();
-    (box.current?.querySelector<HTMLElement>("input, textarea") ?? title.current)?.focus();
+    const field = !props.readFirst && box.current?.querySelector<HTMLElement>("input, textarea");
+    (field || title.current)?.focus();
   });
-  useEffect(() => {
+  // useEffect would close it too late: once the box is off the page, the browser no longer gives the focus back.
+  useLayoutEffect(() => {
     const dialog = box.current;
     open();
     return () => dialog?.close(); // gives the focus back to the button that opened it

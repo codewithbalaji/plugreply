@@ -2,11 +2,13 @@ import { DbError } from "@plugreply/db/functions";
 import type { Database } from "@plugreply/db/types";
 import { AppError, errorResponse } from "@plugreply/shared/errors";
 import { mayUseWords } from "@plugreply/shared/schemas/bots";
+import { deleteRequest } from "@plugreply/shared/schemas/deleting";
 import { createServerClient } from "@supabase/ssr";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 import { z } from "zod";
 import { env } from "../env";
+import { canDelete } from "./deleting";
 
 /** What the database's functions raise, in the owner's words. */
 const raised = {
@@ -36,11 +38,32 @@ export async function ownBot(supabase: SupabaseClient<Database>, id: string) {
   return { botId, accountId, status, address };
 }
 
-/** The signed-in owner's account. Row-level security hides everybody else's. */
-export async function ownAccount(supabase: SupabaseClient<Database>): Promise<string> {
-  const { data, error } = await supabase.from("accounts").select("id").single();
+/** The signed-in owner's account, also a deleted one. Row-level security hides everybody else's. */
+export async function anyAccount(supabase: SupabaseClient<Database>) {
+  const { data, error } = await supabase
+    .from("accounts")
+    .select("id, name, plan_source, deleted_at")
+    .single();
   if (error) throw error;
-  return data.id;
+  return data;
+}
+
+/** The same, but nothing goes on in a deleted one. */
+export async function ownAccount(supabase: SupabaseClient<Database>) {
+  const account = await anyAccount(supabase);
+  if (account.deleted_at) {
+    throw new AppError(
+      "ACCOUNT_DELETED",
+      "This account will be deleted. To keep it, open PlugReply again.",
+    );
+  }
+  return account;
+}
+
+/** Both doors for deleting begin with this: it is switched on, and the owner typed the word. */
+export async function readDelete(request: Request): Promise<void> {
+  if (!canDelete()) throw new AppError("FORBIDDEN", "You can't delete this here yet.");
+  deleteRequest.parse(await request.json().catch(() => null));
 }
 
 /**

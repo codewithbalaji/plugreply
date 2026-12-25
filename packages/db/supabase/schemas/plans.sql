@@ -1,13 +1,14 @@
 -- Changing an account's plan. The tables plans and accounts are in accounts.sql.
 
--- Has the account chats that its plan would have deleted by this moment? Only those the owner can see: not try-outs, and
--- not chats where nobody asked anything or left their details.
+-- Has the account chats that its plan would have deleted by this moment? Only those the owner can see: not of a deleted
+-- bot, not try-outs, and not chats where nobody asked anything or left their details.
 create or replace function public.loses_chats(p_account_id uuid, p_at timestamptz) returns boolean
 language sql stable security definer set search_path = '' as $$
   select exists (
     select from public.accounts a
     join public.plans p on p.id = a.plan_id
     join public.conversations c on c.account_id = a.id
+    join public.bots b on b.id = c.bot_id and b.deleted_at is null
     where a.id = p_account_id and p.history_days > 0
       and c.started_at < p_at - make_interval(days => p.history_days)
       and c.last_message_at < p_at - make_interval(days => p.history_days)

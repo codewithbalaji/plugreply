@@ -233,6 +233,66 @@ test("two paid plans are told to us", async () => {
   ]);
 });
 
+const end = "PATCH /subscriptions/sub_test_0001";
+const endings = () => asked().filter(([call]) => call === end);
+const late = (event: string, status: string) =>
+  JSON.stringify({ event, subscriptionId: "sub_test_0001", status });
+
+test.each(["applied", "repeated", "older"])(
+  "money for a deleted account (%s): the plan ends at Dodo, and we are told",
+  async (result) => {
+    atDodo("active");
+    answers[end] = {};
+    db.applyBillingEvent.mockResolvedValue({
+      result,
+      twoSubscriptions: false,
+      accountDeleted: true,
+    });
+    expect((await POST(message(active))).status).toBe(200);
+    expect(endings()).toEqual([[end, { status: "cancelled" }]]);
+    expect(lines.error.mock.calls.flat()).toEqual([late("paid_after_delete", "active")]);
+  },
+);
+
+test("a plan of a deleted account that Dodo won't end: 500, and the same message tries again", async () => {
+  atDodo("active");
+  db.applyBillingEvent.mockResolvedValue({
+    result: "applied",
+    twoSubscriptions: false,
+    accountDeleted: true,
+  });
+  expect((await POST(message(active))).status).toBe(500);
+  answers[end] = {};
+  db.applyBillingEvent.mockResolvedValue({
+    result: "repeated",
+    twoSubscriptions: false,
+    accountDeleted: true,
+  });
+  expect((await POST(message(active))).status).toBe(200);
+  expect(endings()).toHaveLength(2);
+});
+
+test("a deleted account whose plan is over: only new money is worth a line", async () => {
+  atDodo("cancelled-at-once");
+  db.applyBillingEvent.mockResolvedValue({
+    result: "applied",
+    twoSubscriptions: false,
+    accountDeleted: true,
+  });
+  const { data } = active;
+  await POST(message({ type: "subscription.cancelled", data }));
+  expect(lines.error).not.toHaveBeenCalled();
+  await POST(message({ type: "payment.succeeded", data }));
+  expect(lines.error.mock.calls.flat()).toEqual([late("paid_after_delete", "cancelled")]);
+  // One that nobody ever paid ends without a line.
+  atDodo("pending");
+  answers["GET /payments"] = { items: [] };
+  answers[end] = {};
+  await POST(message({ type: "subscription.updated", data }));
+  expect(lines.error).toHaveBeenCalledOnce();
+  expect(endings()).toHaveLength(1);
+});
+
 test("waiting emails go to the queue, and trouble with them changes nothing", async () => {
   atDodo("active");
   db.alertsToQueue.mockResolvedValue(["alert-1", "alert-2"]);
