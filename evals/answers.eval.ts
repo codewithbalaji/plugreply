@@ -1,9 +1,9 @@
 import { existsSync, readFileSync } from "node:fs";
 import { type AnswerModel, answerModels } from "@plugreply/ai/index";
 import { expect, test } from "vitest";
-import { runAnswers } from "./answers";
+import { type AnswerRun, runAgain, runAnswers } from "./answers";
 import questions from "./questions.json";
-import { ai, search, teach } from "./shop";
+import { ai, fake, search, teach } from "./shop";
 
 const { EVAL_MODEL: model = "", EVAL_ROUND: round = "short" } = process.env;
 const isModel = (name: string): name is AnswerModel => name in answerModels;
@@ -19,7 +19,9 @@ test.skipIf(!model && process.env.SCORE !== "answers")(
     if (!isModel(model)) {
       throw new Error(`EVAL_MODEL must be one of: ${Object.keys(answerModels).join(", ")}`);
     }
-    if (round !== "short" && round !== "full") throw new Error("EVAL_ROUND must be short or full");
+    if (round !== "short" && round !== "full" && round !== "again") {
+      throw new Error("EVAL_ROUND must be short, full or again");
+    }
     const unseen =
       round === "full" && existsSync(unseenFile)
         ? JSON.parse(readFileSync(unseenFile, "utf8"))
@@ -27,14 +29,16 @@ test.skipIf(!model && process.env.SCORE !== "answers")(
     if (round === "full" && !unseen) console.log("No evals/unseen.json: that part is left out");
 
     const botId = await teach();
-    const { isComplete } = await runAnswers({
+    const run: Omit<AnswerRun, "round"> = {
       ai,
       model,
       search: async ({ meaning, words }) => (await search(botId, [meaning], [words]))[0] ?? [],
       questions,
-      unseen,
-      round,
-    });
+    };
+    const { isComplete } =
+      round === "again"
+        ? await runAgain(run, fake ? Number.POSITIVE_INFINITY : undefined)
+        : await runAnswers({ ...run, unseen, round });
     // A person reads the scores and picks the AI. Red only means: these scores prove nothing.
     expect(isComplete).toBe(true);
   },

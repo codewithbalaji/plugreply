@@ -73,9 +73,32 @@ function answerFrom(message: string): string {
   return best;
 }
 
+const inEnglish: Record<string, string> = {
+  kitna: "how much",
+  paisa: "price",
+  lamba: "long",
+  kab: "when",
+  dukaan: "shop",
+  wapas: "return",
+};
+
+/** The visitor's last message with a few Hindi words in English, or "none" without a word. */
+function englishFrom(message: string): string {
+  // The block of packages/shared/src/search-again.ts.
+  const text = message.split("<visitor_text>\n")[1]?.split("\n</visitor_text>")[0] ?? "";
+  const words =
+    text
+      .split("\n")
+      .at(-1)
+      ?.toLowerCase()
+      .match(/[\p{L}\p{M}\p{N}]+/gu) ?? [];
+  return words.map((word) => inEnglish[word] ?? word).join(" ") || "none";
+}
+
 /**
  * Workers AI for tests: free, and the same answer every time. A file that isn't HTML is read as
- * text. An answer is one line of the business information, in pieces of 7 letters.
+ * text. An answer is one line of the business information, in pieces of 7 letters. Asked to put a question into
+ * English, it knows a few words of Hindi.
  */
 export function fakeAi(): LearnAi & AnswerAi {
   return {
@@ -86,7 +109,8 @@ export function fakeAi(): LearnAi & AnswerAi {
       return htmlToMarkdown(only ? topAndBottom(text) : text);
     },
     async generateAnswer({ messages }) {
-      const text = answerFrom(messages.at(-1)?.content ?? "");
+      const last = messages.at(-1)?.content ?? "";
+      const text = last.includes("<visitor_text>") ? englishFrom(last) : answerFrom(last);
       const letters = messages.reduce((sum, { content }) => sum + content.length, 0);
       async function* pieces() {
         for (let at = 0; at < text.length; at += 7) yield text.slice(at, at + 7);

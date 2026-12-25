@@ -17,9 +17,9 @@ on:
           - "@cf/openai/gpt-oss-20b"
           - "@cf/aisingapore/gemma-sea-lion-v4-27b-it"
       round:
-        description: "Answers only: short is about 70 questions, full is all of them"
+        description: "Answers only: short is about 70 questions, full is all of them, again is the small test of the second search"
         type: choice
-        options: [short, full]
+        options: [short, full, again]
 
 permissions:
   contents: read

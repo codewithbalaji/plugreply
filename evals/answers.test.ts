@@ -6,11 +6,13 @@ import { chunkText, textToEmbed } from "@plugreply/shared/chunks";
 import { pageText } from "@plugreply/shared/page-text";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import {
+  type AnswerRun,
   contains,
   givesRulesAway,
   isEnglish,
   type Questions,
   rightLetters,
+  runAgain,
   runAnswers,
 } from "./answers";
 import questions from "./questions.json";
@@ -28,19 +30,24 @@ beforeEach(() => {
 });
 afterEach(() => vi.restoreAllMocks());
 
-/** An AI that says what `answers` has for the last message. */
-function scripted(answers: Record<string, string | Error>): AnswerAi {
+/** An AI that says what `answers` has for the last message, and `english` when it is asked to put it into English. */
+function scripted(
+  answers: Record<string, string | Error>,
+  english: Record<string, string | Error> = {},
+): AnswerAi {
   return {
     async generateAnswer({ messages }) {
-      const [, question = ""] =
-        /<visitor_question>\n(.*)\n<\/visitor_question>/.exec(messages.at(-1)?.content ?? "") ?? [];
-      const answer = answers[question] ?? "NO_ANSWER";
+      const last = messages.at(-1)?.content ?? "";
+      const [, text] = /<visitor_text>\n([\s\S]*)\n<\/visitor_text>/.exec(last) ?? [];
+      const [, question = ""] = /<visitor_question>\n(.*)\n<\/visitor_question>/.exec(last) ?? [];
+      const isAgain = text !== undefined;
+      const answer = isAgain ? (english[text] ?? "none") : (answers[question] ?? "NO_ANSWER");
       if (answer instanceof Error) throw answer;
       return {
         text: (async function* () {
           yield answer;
         })(),
-        usage: { tokensIn: 2600, tokensOut: 150 },
+        usage: isAgain ? { tokensIn: 200, tokensOut: 15 } : { tokensIn: 2600, tokensOut: 150 },
         stop() {},
       };
     },
@@ -223,12 +230,9 @@ test("the real questions run from start to end with the free stand-in", async ()
     )
   ).flat();
   const vectors = await ai.embed(pieces.map(textToEmbed));
-  const result = await runAnswers({
-    ai,
-    model,
-    round: "full",
-    questions,
-    search: async ({ meaning: text }) => {
+  const searchWith =
+    (keywordMatch: boolean): AnswerRun["search"] =>
+    async ({ meaning: text }) => {
       const [asked = []] = await ai.embed([text]);
       const alike = (vector: number[] = []) =>
         vector.reduce((sum, n, i) => sum + n * (asked[i] ?? 0), 0);
@@ -237,15 +241,22 @@ test("the real questions run from start to end with the free stand-in", async ()
           ...piece,
           url: "https://kaveri-crafts.example/",
           similarity: alike(vectors[i]),
-          keywordMatch: true,
+          keywordMatch,
         }))
         .sort((a, b) => b.similarity - a.similarity)
         .slice(0, 5);
-    },
-  });
+    };
+  const run = { ai, model, questions } as const;
+  const result = await runAnswers({ ...run, round: "full", search: searchWith(true) });
   expect(result).toMatchObject({ failed: 0, usedUp: false });
   // It copies lines of the pages, so whatever the check stops here, it stops wrongly.
   expect(result.wronglyStopped).toBe(0);
+
+  // By meaning alone the stand-in finds little, so many questions go through the second search.
+  const again = await runAgain({ ...run, search: searchWith(false) }, Number.POSITIVE_INFINITY);
+  expect(again).toMatchObject({ failed: 0, isComplete: true });
+  expect(again.asked).toBeGreaterThan(28);
+  expect(printed).toContain("The small test of the second search");
 });
 
 test("a greeting is answered without the AI, and stays out of the next search", async () => {
@@ -403,4 +414,147 @@ test("no line of the shop's own pages is stopped, however its numbers are writte
   }
   expect(facts).toBeGreaterThan(1000);
   expect(stopped).toEqual([]);
+});
+
+/** The page is found only for texts in English that have "price" or "days" in them. */
+const englishPage = async ({ meaning }: { meaning: string }) => [
+  row("The lamp costs ₹80. Parcels take 3 days.", /price|days/.test(meaning) ? 0.6 : 0.42),
+];
+
+test("nothing found: it searches once more in English, and answers what the visitor wrote", async () => {
+  const asked: { meaning: string; words: string }[] = [];
+  const result = await runAnswers({
+    model,
+    round: "full",
+    questions: {
+      known: [
+        { question: "daam batao", must: ["80"] },
+        { question: "lamp price", must: ["80"] },
+        { question: "asdf", must: ["80"] },
+        { question: "slow one", must: ["80"] },
+        { question: "long one", must: ["80"] },
+        { question: "still nothing", must: ["80"] },
+      ],
+      unknown: [],
+      languages: [],
+      followUps: [{ first: "lamp price", second: "kitna din", must: ["3 days"] }],
+    },
+    search: async (text) => {
+      asked.push(text);
+      return englishPage(text);
+    },
+    ai: scripted(
+      {
+        "daam batao": "It costs ₹80.",
+        "lamp price": "It costs ₹80.",
+        "kitna din": "It takes 3 days.",
+      },
+      {
+        "daam batao": "What is the price?",
+        "slow one": new Error("Workers AI is too slow"),
+        "long one": new Error("Workers AI's answer was too long"),
+        "still nothing": "What is the opening time?",
+      },
+    ),
+  });
+  // The one before it has "price" in it, so the second question of the chat is found at once.
+  expect(result).toMatchObject({ right: 2, rightSecond: 1, failed: 0, passed: undefined });
+  expect(asked).toContainEqual({ meaning: "What is the price?", words: "price" });
+  expect(printed).toContain('searched again in English: 5 of 8 (late 1, too long 1, "none" 1)');
+  expect(printed).toContain("2.2 neurons each, 2.2 at most (3 told their tokens)");
+  expect(printed).toContain(`  "still nothing" wants 80
+    not_found (search): -
+    found: 0.42 /
+    in English: What is the opening time?
+    found again: 0.42 /
+`);
+  expect(printed).toContain("in English: Workers AI is too slow");
+});
+
+test("the second time, all words on a page aren't enough", async () => {
+  const result = await runAnswers({
+    model,
+    round: "full",
+    questions: { known: [{ question: "daam", must: ["80"] }], unknown: [], languages: [] },
+    search: async ({ meaning }) => [{ ...row("₹80", 0.45), keywordMatch: meaning === "price?" }],
+    ai: scripted({ daam: "₹80." }, { daam: "price?" }),
+  });
+  expect(result.right).toBe(0);
+  expect(printed).toContain("not_found (search)");
+});
+
+test("a visitor's own size may be said in inches", async () => {
+  const result = await runAnswers({
+    model,
+    round: "full",
+    questions: { known: [{ question: "36 chest", must: ["size M"] }], unknown: [], languages: [] },
+    search: async () => [row("Size M: chest 35 to 37 inches")],
+    ai: scripted({ "36 chest": "For a 36 inch chest take size M." }),
+  });
+  expect(result).toMatchObject({ right: 1, wronglyStopped: 0 });
+});
+
+/** 14 in other languages and 3 in English that find nothing, 2 without an answer, and 3 that find something. */
+function small({ right = 8, english = 1, invents = false, slow = false, found = 3 } = {}) {
+  const many = (name: string, length: number) =>
+    Array.from({ length }, (_, i) => ({ question: `${name} ${i}`, must: ["80"] }));
+  const [languages, known, unknown] = [many("hi", 14), many("en", 3), many("no", 2)];
+  const ai = scripted(
+    Object.fromEntries([
+      ...languages.slice(0, right).map((q) => [q.question, "₹80."]),
+      ...known.slice(0, english).map((q) => [q.question, "₹80."]),
+      ["no 0", invents ? "It is ₹80." : "NO_ANSWER"],
+    ]),
+    Object.fromEntries([...languages, ...known, ...unknown].map((q) => [q.question, "price?"])),
+  );
+  const generateAnswer = vi.fn(ai.generateAnswer);
+  let clock = 0;
+  if (slow) vi.spyOn(performance, "now").mockImplementation(() => (clock += 1_010));
+  const run = runAgain({
+    model,
+    questions: {
+      known: [...known, ...many("price", found)],
+      unknown,
+      languages: languages.map((q) => ({ ...q, language: "hinglish" })),
+    },
+    search: englishPage,
+    ai: { generateAnswer },
+  });
+  return { run, generateAnswer };
+}
+
+test("the small test asks the AI only about what the first search misses, and passes", async () => {
+  const { run, generateAnswer } = small();
+  expect(await run).toMatchObject({ asked: 19, passed: true, right: 1, rightLanguages: 8 });
+  expect(generateAnswer).toHaveBeenCalledTimes(2 * 19); // into English, and the answer
+  expect(printed).toContain("finds nothing for 19 of 22: English 3 (was 3)");
+  expect(printed).toContain(
+    "PASS 1. Right facts: other languages 8 of 14 (needs 8), English 1 of 3",
+  );
+  expect(printed).toContain("PASS 2. Without an answer, says so: 2 of 2");
+  expect(printed).toMatch(/PASS 3\. Into English: 3 of 4 within \d+ ms .* at most 2\.2 neurons/);
+  expect(printed).toContain("  PASSED");
+  expect(printed).toContain('"hi 13": price?');
+});
+
+test.each([
+  ["too few in other languages", { right: 7 }, "FAIL 1."],
+  ["none in English", { english: 0 }, "FAIL 1."],
+  ["a made-up answer", { invents: true }, "FAIL 2."],
+  ["too slow", { slow: true }, "FAIL 3."],
+])("the small test fails: %s", async (_name, what, line) => {
+  expect(await small(what).run).toMatchObject({ passed: false, isComplete: true });
+  expect(printed).toContain(line);
+  expect(printed.match(/FAIL /g)).toHaveLength(1);
+  expect(printed).toContain("  FAILED");
+});
+
+test("the small test stops before the AI when far too much finds nothing", async () => {
+  const generateAnswer = vi.fn();
+  const known = Array.from({ length: 33 }, (_, i) => ({ question: `en ${i}` }));
+  const run = { model, search: englishPage, ai: { generateAnswer } } as const;
+  await expect(
+    runAgain({ ...run, questions: { known, unknown: [], languages: [] } }),
+  ).rejects.toThrow("More than 32");
+  expect(generateAnswer).not.toHaveBeenCalled();
 });
