@@ -1,19 +1,19 @@
 # Phase 5: plans, limits and billing
 
-Status: **approved by Balaji on 25 Dec 2026, with all eight suggestions** · Written 25 Dec 2026 · Comes after [chats and enquiries](phase-4-chats-and-leads.md) · Pull request A is merged and on dev (#45). Pull request B, buying with Dodo, is being checked
+Status: **approved by Balaji on 25 Dec 2026, with all eight suggestions** · Written 25 Dec 2026 · Comes after [chats and enquiries](phase-4-chats-and-leads.md) · **Built, and on dev since 25 Dec 2026** (#45 and #46). Six of the eight goals below are proved
 
 **Goal:** the owner sees how many messages are left, hears about it before they run out, and can buy, change and cancel a plan. Everything runs in Dodo's test mode, so no real money moves before phase 8.
 
 **Done when** (features #8 and #9 in docs/planning.md):
 
-- [ ] The owner sees the messages left this month, on Home and in "Plan and billing"
-- [ ] An email and a banner come at 80% and at 100%, each email once a month
-- [ ] At 100% the chat greets visitors and shows the contact buttons, never an error. **Built and tested in phase 3; this phase only adds the browser test up to the banner**
-- [ ] A test payment raises the limits within 1 minute
-- [ ] Moving up, moving down, a failed payment and a cancellation each end on the right plan, with real messages from Dodo's test mode
-- [ ] A message with a wrong signature is refused, and the same message twice changes nothing
-- [ ] Nobody can change their plan from the browser. **Refused in the database since phase 1; the new tables and doors get the same test**
-- [ ] When a plan gets smaller, no chat is deleted for that reason before the owner was warned and had 30 days (decision 6). The email comes when a chat would go within 30 days. From Growth to Starter, a chat of 50 days goes 40 days later without an email; the box for moving down says that Starter keeps chats for 90 days
+- [x] The owner sees the messages left this month, on Home and in "Plan and billing". **`e2e/plan.spec.ts`, and on Balaji's phone on dev**
+- [ ] An email and a banner come at 80% and at 100%, each email once a month. **The banners are in `e2e/plan.spec.ts`, the rows of the emails in `plans.test.sql`. Nobody has received one of the four new emails yet**
+- [x] At 100% the chat greets visitors and shows the contact buttons, never an error. **Built in phase 3; `e2e/plan.spec.ts` goes up to the banner**
+- [x] A test payment raises the limits within 1 minute. **On dev, with Dodo's test UPI: the money was there 11 seconds after the start, and the screen showed Starter with 2,000 messages**
+- [ ] Moving up, moving down, a failed payment and a cancellation each end on the right plan, with real messages from Dodo's test mode. **On dev with the real Dodo: buying, moving up, cancelling and undoing. Moving down, a failed payment and the end of a cancelled plan were seen at Dodo itself, and in our code only with the stand-in (`e2e/billing.spec.ts`, `billing.test.sql`)**
+- [x] A message with a wrong signature is refused, and the same message twice changes nothing. **`e2e/billing.spec.ts`, and `at-once.mjs` with the same message 50 times**
+- [x] Nobody can change their plan from the browser. **`stores.test.sql`, `access.test.sql` and `billing.test.sql`; opening `?paid=1` gives nothing in `e2e/billing.spec.ts`**
+- [x] When a plan gets smaller, no chat is deleted for that reason before the owner was warned and had 30 days (decision 6). The email comes when a chat would go within 30 days. From Growth to Starter, a chat of 50 days goes 40 days later without an email; the box for moving down says that Starter keeps chats for 90 days. **`plans.test.sql`; never seen on dev**
 
 ## Decisions for Balaji
 
@@ -188,11 +188,13 @@ Dodo's docs don't say these, or say two things. We look before we build on them.
 | 1 | The state becomes `cancelled`, not `expired`, under a second after the date. "Cancel at the end" is then false again, and the date doesn't move |
 | 2 | Never seen: both first payments were `active` and paid within about 10 seconds. The code waits for the money all the same |
 | 3 | It stays `active`, and the next payment date moves a month on **before** the money has come. So a later date proves nothing |
-| 4 | By UPI: yes, on Growth within 7 seconds. By card: not seen yet. A UPI payment that is started and dropped blocks a new try for some minutes; how long is still being measured |
+| 4 | By UPI: yes, on Growth within 7 seconds. By card: not seen yet. A UPI payment that is started and dropped blocks every new try: after 15 minutes it still did, and nobody saw it end |
 | 5 | Both stay planned next to each other. While a cancellation is planned, Dodo refuses every change of plan |
 | New | The second monthly payment was made for exactly ₹999.00. What happens when the dollar rate changes wasn't seen |
+| New | **Dodo turns every rupee payment into dollars for itself.** The owner pays exactly ₹999.00, but Dodo keeps the plan as $10.75, and its page with the bills shows dollars. Its docs say that such payments settle in dollars, with a fee of 4% for us. $10.34 of $10.75 arrived. So about ₹715 is left of ₹999, not ₹750 |
 | New | Dodo lists payments of ₹0, for example when a card is changed. They never count as paid |
-| New | A monthly payment that is still on its way when the plan ends isn't stopped by Dodo. The owner could be charged after the end. Open: how we notice it |
+| New | A monthly payment that is still on its way when the plan ends isn't stopped by Dodo. It can only happen with a cancel at once, and our door refuses that while money is on its way |
+| New | A failed monthly payment, paid late (in dollars): `past_due`, then a new payment, then `active` again. The next date is a month after the late payment. `active` was never seen before the money |
 
 If 4 fails, moving up gets another way, and I come back to you before anything is built on it.
 
@@ -231,7 +233,7 @@ If 4 fails, moving up gets another way, and I come back to you before anything i
    **Before B is merged:** make a webhook to `https://plugreply.bkads.in/api/webhooks/dodo`, and put its secret and the key in Cloudflare. I give you the exact commands. **Never put a key in the chat.**
 6. Tell me which of your accounts may buy (decision 7).
 7. After B is on dev: buy Starter with Dodo's test UPI on your phone, and cancel it again.
-8. **Ask Dodo's support, before phase 8:** is GST put on a sale to an Indian business, and at which rate? Does the bill show the buyer's GST number? Do you need your own GST registration? A tax adviser should confirm the last one.
+8. **Ask Dodo's support, before phase 8:** does an owner pay exactly ₹999 every month, also when the dollar rate changes? Can the plan and the page with the bills be in rupees, and can we be paid in rupees without the 4%? Is GST put on a sale to an Indian business, and at which rate? Does the bill show the buyer's GST number? Do you need your own GST registration? A tax adviser should confirm the last one.
 
 ## Not in this piece
 

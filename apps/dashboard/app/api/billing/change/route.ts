@@ -56,7 +56,7 @@ export function POST(request: Request) {
 
 /** True for an owner who has just paid, and for one who left the page: Dodo doesn't know which for some minutes. */
 const started =
-  "A payment for this change was started and isn't finished yet. If you didn't pay, please try again in 15 minutes.";
+  "A payment for this change was started and isn't finished yet. If you didn't pay, please try again later today.";
 /** Why Dodo can't change the plan now. A second payment would charge twice. */
 const waits: Record<string, string> = {
   PLAN_CHANGE_PAYMENT_IN_PROGRESS: started,

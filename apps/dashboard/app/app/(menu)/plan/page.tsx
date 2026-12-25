@@ -147,7 +147,10 @@ function aboutChoosing(plan: MyPlan) {
 /** Also after a paid plan has ended. */
 const Bills = ({ children }: { children?: ReactNode }) => (
   <Card className="flex flex-col items-start gap-4">
-    <p>Your bills and how you pay are on the page of Dodo Payments. You pay us through them.</p>
+    <p>
+      Your bills and how you pay are on the page of Dodo Payments. You pay us through them, in
+      rupees, also when their page shows dollars.
+    </p>
     <BillsButton variant="secondary">Bills and payment method</BillsButton>
     {children}
   </Card>
