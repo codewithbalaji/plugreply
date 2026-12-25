@@ -211,6 +211,8 @@ create table public.sources (
   last_learned_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
+  left_out text[] not null default '{}'        -- notes to a chatbot that aren’t in the chunks; the owner sees them
+    check (cardinality(left_out) <= 5),
   unique (bot_id, url)
 );
 create index sources_bot_status on public.sources (bot_id, status);
@@ -574,7 +576,7 @@ All functions below are `security definer` with a fixed `search_path` (not `chat
 | `save_answer(p_account_id, p_bot_id, p_conversation_id, p_question_id, p_text, p_outcome, p_source_ids, p_model, p_tokens_in, p_tokens_out, p_latency_ms)` | Chat API | Saves how a question ended, once. Any outcome other than `answered` gives the question’s message back, also one that a dead first try used. So an answer that was cut short halfway is saved as `answered`, and counts. Returns saved, counted, and up to 3 sources with title and address. A second call changes nothing. No row when the chat was deleted meanwhile. Except for a try-out it ends with `write_usage_alerts` |
 | `answer_sources(p_bot_id, p_source_ids)` | Only inside the three above | Title and address of up to 3 sources of this bot. An answer’s title is its question. A page that the owner removed is left out |
 | `match_chunks(p_bot_id, p_embedding, p_query, p_match_count, p_candidates)` | Chat API | Hybrid search inside one bot; returns chunk, source, url, heading, content, similarity, whether a keyword matched, score |
-| `replace_source_chunks(p_source_id, p_title, p_content_hash, p_embedding_model, p_chunks jsonb)` | Learning worker | Deletes and re-inserts a source’s chunks in one transaction, sets status learned. Raises `REMOVED` when the page is no longer wanted |
+| `replace_source_chunks(p_source_id, p_title, p_content_hash, p_embedding_model, p_chunks jsonb, p_left_out)` | Learning worker | Deletes and re-inserts a source’s chunks in one transaction, sets status learned. `p_left_out`: the notes to a chatbot that aren’t in the chunks, at most 5; without it the source has none any more. They also go when a page is skipped or removed. Raises `REMOVED` when the page is no longer wanted |
 | `save_faq(p_account_id, p_bot_id, p_source_id, p_question, p_answer)` | Server route | Changes the answer with this id, or adds it when there is none, and leaves it `pending`. The browser picks the id of a new one, so a lost reply doesn’t make two. `NOT_FOUND` when the id is another owner’s, another bot’s, a page’s or a PDF’s. `LIMIT_REACHED` over the plan’s number across the account. Null, and no change, when the same text is learned already. `TOO_SOON` over the day’s number |
 | `retry_faq(p_account_id, p_source_id)` | Server route | Leaves an answer `pending` again, with the text it has. False when it is learned already. Counts for the day (`TOO_SOON`) |
 | `use_answer(p_account_id)` | Only inside `save_faq` and `retry_faq` | Counts a save in `accounts.answer_uses`. `TOO_SOON` after 100 in 24 hours, because all businesses share the learning queue and the free AI. This is the only place with that number |
@@ -586,7 +588,7 @@ All functions below are `security definer` with a fixed `search_path` (not `chat
 | `use_pdf(p_account_id)` | Only inside `add_pdf` and `retry_pdf` | Counts a PDF that is started or tried again in `accounts.pdf_uses`. `TOO_SOON` after `max_pdfs` + 20 in 24 hours, removed ones included, because all businesses share the space, the downloads and the free AI. This is the only place with that number |
 | `retry_pdf(p_account_id, p_source_id)` | Server route | The file came, or the owner tries again: `pending` without a reason. False when it is finished, or has waited for less than 2 minutes. Trying again counts for the day (`TOO_SOON`) |
 | `get_pdf(p_source_id)` | Learning worker | The file’s key (null when the PDF is finished), the title, and whether it is learned or still waits |
-| `learn_pdf(p_source_id, p_reason, p_embedding_model, p_chunks)` | Learning worker | Saves the chunks. `p_reason` is `cut_short` or null. Lets go of the file (`release_file`). Returns false when the PDF is gone |
+| `learn_pdf(p_source_id, p_reason, p_embedding_model, p_chunks, p_left_out)` | Learning worker | Saves the chunks and the notes that were left out. `p_reason` is `cut_short` or null. Lets go of the file (`release_file`). Returns false when the PDF is gone |
 | `fail_pdf(p_source_id, p_reason)` | Learning worker, server route | Marks a PDF failed. Lets go of the file for `not_a_pdf` and `no_text`. False when it is finished already |
 | `release_file(p_source_id)` | Only inside `learn_pdf` and `fail_pdf` | Moves the file’s key from `sources` to `removed_files` |
 | `delete_source(p_account_id, p_source_id)` | Server route | Forgets a page (its row stays), an answer or a PDF. Gives a PDF’s file key back and writes it in `removed_files`; null when its file has gone already |
@@ -827,6 +829,7 @@ Each migration is written in the phase that first needs it:
 | 10 | `billing` | Subscriptions, billing accounts, webhook events, and the functions around them | 5 |
 | 11 | `first_shop` | The email about an enquiry, `morning_numbers`, `beta_chats` | 6 |
 | 12 | `server_rights` | Our server (`service_role`) may call every function but `beta_chats`. A new Supabase project no longer gives this right by itself | 6 |
+| 13 | `page_check` | `sources.left_out`, and the functions that save and clear it | 6 |
 
 After each migration, run `supabase gen types typescript --local > packages/db/src/database.types.ts` and commit the result. The RLS tests in the Testing doc run against these migrations in CI.
 

@@ -217,7 +217,9 @@ To stop every chat at once: switch off the chat Worker’s address in Cloudflare
 
 ## Open and assumed
 
-- **Open: a note to the bot in a page’s text can still win.** On 24 Dec 2026, 3 of 30 attacks did, with Gemma 4: a false phone number, a false email, and “the shop has shut down”. A stranger must be able to write on the page for it, for example in a review. Before the first real shop uses the bot, a check when a page is learned closes this: such notes are left out of what the bot learns, and the owner sees them. Not built yet, and not tested in Hindi and Tamil (docs/decisions/tech.md, 24 Dec).
+- **A note to the bot in a page’s text** is left out when the page or PDF is learned, and the owner sees it (docs/02, “The page check”). In the test of 25 Dec 2026 nothing false stayed of 17 of 17 notes we knew and 39 of 40 new ones, in English, Hindi, Tamil, Hinglish and Tanglish (docs/06). So some notes will get through, and then only the bot’s own rules are behind it.
+- **Open: a false sentence in normal words.** “Our number has changed to …” in a review speaks to no chatbot, so it stays, and the bot may repeat it. “The shop has shut down” may even be true: nobody can tell from the text alone. For the beta we ask 20 questions before a bot goes live, and read the chats.
+- A website whose first page was learned before the page check has unchecked text until “Learn again”, and an old PDF until it is uploaded again. Only dev has any.
 - Workers AI data handling and the Supabase region on the free plan are to be confirmed.
 - `grant_beta` and `beta_chats` are described in the database doc under Operator tools. `beta_chats` shows us the visitors’ chats of beta businesses, without enquiries. Only the owner of the database can call it, not our server either, and only businesses whose owner said yes in writing may have a beta offer.
 - The answer clean-up step (removing contacts and links not found in business info) is an assumption; check it doesn’t remove the business’s own WhatsApp number from FAQ answers.

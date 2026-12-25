@@ -294,10 +294,11 @@ test("a PDF is never learned unchecked", async () => {
 });
 
 test("the part of a PDF that is too long to be checked isn't learned", async () => {
-  const lines = Array.from({ length: 9_000 }, (_, i) => `Bell ${i}`);
+  const lines = Array.from({ length: 15_000 }, (_, i) => `${i}`);
   const world = withPdf(`${words}\n${lines.join("\n")}`);
   const findNotes = vi.spyOn(world.deps.ai, "findNotes");
   await world.deliver(message);
-  expect(findNotes.mock.calls.length).toBeLessThanOrEqual(12);
+  expect(findNotes).toHaveBeenCalledTimes(12);
   expect(world.now()).toMatchObject({ status: "learned", reason: "cut_short" });
+  expect(world.now()?.chunks.length).toBeLessThan(100); // so the check cut it, not the pieces
 });

@@ -11,6 +11,7 @@ import { inPlan, PlanIsFull, SeePlans } from "../../../../../components/PlanNoti
 import { useUpload } from "../../../../../components/Upload";
 import { send } from "../../../../../lib/send";
 import { supabase } from "../../../../../lib/supabase";
+import { LeftOutBox, LeftOutNotes, withNotes } from "./LeftOut";
 import { ListView, pageSize, useList } from "./list";
 import { RemoveBox } from "./RemoveBox";
 import { lateMs, slowMs, useWatch } from "./watch";
@@ -20,15 +21,17 @@ const uploadMs = 2 * 60 * 60_000;
 // 10 MB takes about this long on a very slow phone.
 const slowUploadMs = 15 * 60_000;
 
-async function read(botId: string, from: number) {
+/** `onlyNotes`: only the PDFs where we left something out. */
+async function read(botId: string, from: number, onlyNotes: boolean) {
   const db = supabase();
+  const listed = db
+    .from("sources")
+    .select("id, title, status, status_reason, updated_at, file_key, left_out", { count: "exact" })
+    .eq("bot_id", botId)
+    .eq("type", "pdf");
   const stillUploading = `created_at.gt."${new Date(Date.now() - uploadMs).toISOString()}"`;
-  const [pdfs, used, account] = await Promise.all([
-    db
-      .from("sources")
-      .select("id, title, status, status_reason, updated_at, file_key", { count: "exact" })
-      .eq("bot_id", botId)
-      .eq("type", "pdf")
+  const [pdfs, used, account, notes] = await Promise.all([
+    (onlyNotes ? listed.not("left_out", "eq", "{}") : listed)
       .order("created_at", { ascending: false })
       .order("id")
       .range(from, from + pageSize - 1),
@@ -39,16 +42,18 @@ async function read(botId: string, from: number) {
       .eq("type", "pdf")
       .or(`status_reason.is.null,status_reason.neq.uploading,${stillUploading}`),
     db.from("accounts").select("plans(max_pdfs)").single(),
+    withNotes(botId, "pdf"),
   ]);
   // 416: past the end
   if (from > 0 && (pdfs.status === 416 || pdfs.data?.length === 0)) return;
-  if (pdfs.error || used.error || account.error) throw new Error("Couldn't load");
+  if (pdfs.error || used.error || account.error || notes.error) throw new Error("Couldn't load");
   return {
     from,
     rows: pdfs.data,
     total: pdfs.count ?? 0,
     used: used.count ?? 0,
     max: account.data.plans.max_pdfs,
+    notes: notes.data,
   };
 }
 type Pdf = NonNullable<Awaited<ReturnType<typeof read>>>["rows"][number];
@@ -56,15 +61,18 @@ type Pdf = NonNullable<Awaited<ReturnType<typeof read>>>["rows"][number];
 const textOnly = "Once your bot has learned a PDF, we delete the file and keep only its text.";
 
 /** The PDFs the owner uploaded, and the one that is on its way. */
-export function Pdfs() {
+export function Pdfs({ addAnswer }: { addAnswer: () => void }) {
   const { bot } = useOwner();
+  const botId = bot?.id ?? "";
   const upload = useUpload();
   const watch = useWatch<Pdf>();
   const mine = upload.now?.sourceId;
   const isUploading = (pdf: Pdf) => pdf.status_reason === "uploading";
   // A phone's wrong clock must not say that an upload has stopped while it is on its way.
   const waited = (pdf: Pdf) => (isUploading(pdf) ? watch.watched(pdf) : watch.waited(pdf));
-  const pdfs = useList((from) => read(bot?.id ?? "", from), {
+  const [showing, setShowing] = useState(false);
+  const pdfs = useList((from) => read(botId, from, showing), {
+    again: `${showing}`,
     // An upload on another screen that takes this long has stopped, so there is nothing to wait for.
     poll: ({ rows }) =>
       watch.next(rows.filter((pdf) => !isUploading(pdf) || waited(pdf) < slowUploadMs)),
@@ -72,6 +80,15 @@ export function Pdfs() {
   const [removing, setRemoving] = useState<Pdf>();
   const [fileLeft, setFileLeft] = useState(false);
   const { list } = pdfs;
+  const show = (only: boolean) => {
+    setShowing(only);
+    pdfs.setFrom(0);
+  };
+  // The last one is removed.
+  const isOver = showing && list?.notes.length === 0;
+  useEffect(() => {
+    if (isOver) setShowing(false);
+  }, [isOver]);
   const isFull = !!list && list.used >= list.max;
   const picker = useRef<HTMLInputElement>(null);
 
@@ -129,6 +146,15 @@ export function Pdfs() {
         </p>
       )}
       {upload.now && <UploadCard now={upload.now} />}
+      {list && list.notes.length > 0 && (
+        <LeftOutBox
+          botId={botId}
+          what="PDF"
+          rows={list.notes}
+          showing={showing}
+          setShowing={show}
+        />
+      )}
       <ListView
         of={pdfs}
         what="PDFs"
@@ -150,6 +176,8 @@ export function Pdfs() {
               key={pdf.id}
               pdf={pdf}
               list={list}
+              showNotes={showing}
+              addAnswer={addAnswer}
               waited={waited(pdf)}
               own={isUploading(pdf) ? upload.own[pdf.id] : undefined}
               sent={() => {
@@ -274,6 +302,8 @@ function PdfRow(props: {
   pdf: Pdf;
   /** Another one each time it has loaded. */
   list: object;
+  showNotes: boolean;
+  addAnswer: () => void;
   waited: number;
   /** This phone sent it, and the list doesn't know yet how that ended. */
   own?: string;
@@ -306,6 +336,9 @@ function PdfRow(props: {
         <p className="w-full font-semibold break-words">{title}</p>
         <Badge tone={tone}>{badge}</Badge>
         {help && <p className="text-small text-ink-muted">{help}</p>}
+        {props.showNotes && pdf.left_out.length > 0 && (
+          <LeftOutNotes what="PDF" notes={pdf.left_out} name={title} addAnswer={props.addAnswer} />
+        )}
         {again && (
           <Button
             variant="secondary"
