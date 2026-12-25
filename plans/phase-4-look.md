@@ -1,6 +1,6 @@
 # Phase 4, first piece: the look
 
-Status: **approved by Balaji on 24 Dec 2026, with the four designs and all eight suggestions** · Written 24 Dec 2026 · **All five pull requests are merged and on dev since 24 Dec 2026** (#35 window, #36 Look screen, #37 four designs, #38 setup step, #39 logo). Six of the seven goals below are proved. Balaji hasn't closed the phase yet
+Status: **approved by Balaji on 24 Dec 2026, with the four designs and all eight suggestions** · Written 24 Dec 2026 · **All five pull requests are merged and on dev since 24 Dec 2026** (#35 window, #36 Look screen, #37 four designs, #38 setup step, #39 logo), and the last test came with #43. All seven goals below are ticked; what isn't known stands in their notes. **Closed by Balaji on 25 Dec 2026**
 
 **Goal:** the chat window looks like our design, and every owner picks one of four designs and gives it their own colour, name, words and logo.
 
@@ -12,14 +12,13 @@ Status: **approved by Balaji on 24 Dec 2026, with the four designs and all eight
 - [x] After Save, the website shows it within 60 seconds. **`workers/chat-api/test/config.test.ts`, with a set clock. Balaji saw his saved look on his website; nobody timed it there**
 - [x] Any colour can be read: the text on it is white or dark by itself, in each design, light and dark. **`apps/widget/color.test.ts`, with about 4,000 colours**
 - [x] A new owner sees "Make it yours" as step 2 of setup, with everything already filled in. **`e2e/website.spec.ts`**
-- [ ] An owner puts in their logo from a phone, and visitors see it. **Only in the browser test, in phone size and with a store on GitHub's computer. Never yet on dev, with the real store, or from a real phone**
+- [x] An owner puts in their logo from a phone, and visitors see it. **`e2e/look.spec.ts`, in phone size. On 24 Dec Balaji saved his logo on dev, with the real store, and a visitor gets it: a PNG of 128 x 128, 12 KB. He didn't say whether he did it from a phone**
 
 ### What is still open
 
 | What | Who |
 | --- | --- |
-| On dev, from your phone: Your bot, Look, "Choose a picture", Save. After a minute your website shows the logo | Balaji |
-| The chat and the Look screen on a real iPhone with Safari, in Firefox, with a screen reader, and with large letters set on the phone. A browser test now puts long Hindi and Tamil words into all four designs, 320 px wide and with the text twice as big (`e2e/look.spec.ts`); it first runs on GitHub with the pull request that closes this phase | Balaji with real phones |
+| The chat and the Look screen on a real iPhone with Safari, in Firefox, with a screen reader, and with large letters set on the phone. The browser test with long Hindi and Tamil words in all four designs, 320 px wide and with the text twice as big, passed on GitHub with #43, also in WebKit (`e2e/look.spec.ts`) | Balaji with real phones |
 | The ready-made button and window on a dark website: only the contrast is tested, nobody has looked | Balaji, one look |
 | On computers with wide scrollbars, a long Friendly chat shows a thin light strip beside the big hello. Known since #37 | An agent, when we polish |
 

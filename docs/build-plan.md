@@ -137,13 +137,13 @@ Build PlugReply in 10 phases, each ending in something you can click and test, a
 
 ## Phase 4: Owner dashboard
 
-**State:** everything is merged and on dev since 24 Dec 2026 (#35 to #39, #41 and #42). Not yet closed by Balaji. What is proved, with what, and what is still open: [the look](../plans/phase-4-look.md) and [chats and enquiries](../plans/phase-4-chats-and-leads.md).
+**State:** closed by Balaji on 25 Dec 2026, and on dev (#35 to #39 and #41 to #43). One point is open: nobody has yet read the log line of the clean-up’s first night. What must still be checked before real visitors is in [Before the first real shop](#before-the-first-real-shop). What was proved, and with what: [the look](../plans/phase-4-look.md) and [chats and enquiries](../plans/phase-4-chats-and-leads.md).
 
 **Goal:** the owner can make the bot look like their business, read every chat, and collect leads.
 
 **Features:** #4 make it yours, #6 chats, #7 leads.
 
-**First piece: the look** (Balaji, 24 Dec 2026). [The plan](../plans/phase-4-look.md) was approved the same day. The chat window comes closer to the design ([ChatWindow](../design/system/components/ChatWindow/README.md), [ChatLauncher](../design/system/components/ChatLauncher/README.md)), and owners choose its colour, logo and look themselves. All of it is built; product cards aren’t part of it.
+**First piece: the look** (Balaji, 24 Dec 2026). [The plan](../plans/phase-4-look.md) was approved the same day. The chat window came closer to the design ([ChatWindow](../design/system/components/ChatWindow/README.md), [ChatLauncher](../design/system/components/ChatLauncher/README.md)), and owners choose its colour, logo and look themselves. Product cards weren’t part of it.
 
 **Decided with the plan:** the owner chooses light or dark for the chat window, and one of four designs ([decisions](decisions/product.md)). The screen for both is built, with the colour, the logo, the names, the words, the questions and the corner ([01-product.md](01-product.md)). Step 2 of setup has the same form, shorter, without the logo.
 
@@ -170,6 +170,8 @@ Build PlugReply in 10 phases, each ending in something you can click and test, a
 **AI coding tip:** give Claude the matching screen from the planning doc’s “Screens” section and the design tokens in the prompt, and ask for one screen per PR. Review it on your phone before merging.
 
 ## Phase 5: Plans, limits, billing
+
+**State:** next. It has no plan yet.
 
 **Goal:** each plan’s limits are enforced on the server, and an owner can upgrade, downgrade and cancel through Dodo Payments, all tested in Dodo’s test mode.
 
@@ -229,9 +231,10 @@ The one list of what must be done before a real business of any kind uses the bo
 - [ ] A new owner’s first answer within 5 minutes of typing the address
 - [ ] The “Your bot is ready” email on dev
 - [ ] The page’s speed score (Lighthouse) drops by at most 2 points
-- [ ] A logo, chosen on a phone and seen by a visitor on dev. So far only in the browser test, with a store on GitHub’s computer
-- [ ] The file with enquiries, opened in Excel and in Google Sheets, with a Hindi and a Tamil name
-- [ ] A new chat shows in Chats within 5 seconds, on dev
+- [x] A logo, saved by the owner and seen by a visitor on dev. Balaji saved his on 24 Dec 2026; he didn’t say whether from a phone
+- [x] The file with enquiries, downloaded and opened. Balaji opened it on 24 Dec 2026; he didn’t say in which program, nor whether a Hindi or Tamil name was in it
+- [ ] The file with enquiries, opened in both Excel and Google Sheets, with a Hindi and a Tamil name
+- [x] A new chat shows in Chats within 5 seconds. Measured by the browser test on GitHub, not on dev
 - [ ] The chat and the owner’s screens on a real iPhone with Safari, in Firefox, with a screen reader, and with large letters set on the phone
 
 **Ready for real visitors**
