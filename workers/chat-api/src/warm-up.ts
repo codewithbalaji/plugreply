@@ -34,8 +34,9 @@ const rows: Record<string, unknown[]> = {
 /**
  * Answers a made-up question, the longest way: its first search finds nothing, and the one in English does. The
  * first use of our code is slow, and a visitor's request has only 10 ms of computing time. While the Worker
- * starts it has a whole second. In plain Node the first real answer then takes 8 ms and not 15. Nothing here may wait, use the network or need a random number: Cloudflare allows that only
- * in a request. Gives back the last event, for the test: answerMessage keeps its troubles to itself.
+ * starts it has a whole second. In plain Node the first real answer then takes 8 ms and not 15. Nothing here may
+ * wait, use the network or need a random number: Cloudflare allows that only in a request. Gives back the last
+ * event, for the test: answerMessage keeps its troubles to itself.
  */
 export async function warmUp() {
   let searches = 0;
