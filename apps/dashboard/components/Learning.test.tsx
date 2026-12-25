@@ -6,8 +6,9 @@ import { OwnerGate } from "./Owner";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => router,
-  usePathname: () => "/app",
+  usePathname: () => path,
 }));
+let path = "/app";
 const router = { replace: vi.fn() };
 vi.mock("../lib/supabase", () => import("../test/fake-db"));
 
@@ -64,6 +65,7 @@ beforeEach(() => {
   vi.resetAllMocks();
   vi.useFakeTimers({ now });
   known = 0;
+  path = "/app";
   getSession.mockResolvedValue({ data: { session: { user: { email: "priya@example.com" } } } });
   bots.mockReturnValue({ data: [bot] });
   answers.bots = bots;
@@ -109,6 +111,15 @@ test("it asks for this bot's newest run, and counts only its learned pages", asy
     ["eq", "type", "page"],
     ["eq", "status", "learned"],
   ]);
+});
+
+test("setup has no link to the plans, because it leads out of setup", async () => {
+  path = "/app/setup/reading";
+  known = 50;
+  newest({ left_out: 70 });
+  await open();
+  expect(screen.getByText(/70 pages were left out/)).toBeDefined();
+  expect(screen.queryByRole("link", { name: "See plans" })).toBeNull();
 });
 
 test("when it can't load it says so, and keeps asking by itself", async () => {

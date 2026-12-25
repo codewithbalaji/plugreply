@@ -117,13 +117,19 @@ A box says until which day the plan stays, what changes then, what stays, and th
 
 At 80%: email and a yellow banner on every screen of the menu. At 100%: email, a red banner, and the bot keeps greeting visitors and offering contact options, never a broken window. A new month resets on the account’s billing date (free plan: the sign-up date). The banner is there within a minute; the email can take hours on a quiet day.
 
+Both say that visitors see the contact buttons if the owner added a WhatsApp number or email in “Your bot”.
+
+### A free offer ends
+
+In the last 7 days an amber banner says “Your free Growth plan ends on 1 May”, and that the account is on Free after that. The bot keeps what it has learned. We look once each night, so it can end up to a day later.
+
 ### Payment fails
 
 The plan stays for 3 days, with a banner “Your payment didn’t go through. Your plan stays until 17 Jan.” Then the account moves to Free. We look once each night, so it can be up to a day more. “Update payment” opens Dodo’s page; when the owner pays later, the plan comes back by itself. “Cancel it and choose again” ends the unpaid plan at once.
 
 ### The plan gets smaller
 
-The bot keeps everything it knows and goes on answering from it. The owner can’t add pages, PDFs or answers until there is room: “You have 500 pages, and your plan has room for 50. Your bot keeps what it has learned.” Chats that are older than the new plan keeps stay for 30 more days, counted from the day our email went out. Until then a banner names the day, and says that chats can’t be downloaded and enquiries stay. Pausing extra bots comes with switching between websites.
+The bot keeps everything it knows and goes on answering from it. The owner can’t add pages, PDFs or answers until there is room: “You have 500 pages, and your plan has room for 50. Your bot keeps what it has learned.” Chats that the new plan would delete now or within 30 days stay for 30 days, counted from the day our email went out. Until then a banner names the day, and says that chats can’t be downloaded and enquiries stay. Pausing extra bots comes with switching between websites.
 
 ### Delete account
 
@@ -262,10 +268,10 @@ All emails are plain, short, from “PlugReply <hello@plugreply.com>” (address
 | Bot live | The button is first seen on the website. If the bot has learned nothing yet, the email waits until it has | Your bot is live | “The chat button is on your website. Visitors can now chat with the bot of {business}.” After another website address no second one comes |
 | New enquiry | Enquiry saved | New enquiry: {name or phone} | Name, phone, email, the question, View chat |
 | Visitor wants to talk | Handover saved | A visitor wants to talk to you | Their message and contact, the chat summary |
-| 80% used | Crossing 80%, once in a month of messages | You’ve used 80% of this month’s messages | How many are used, the plan, the day new ones come, what visitors see when none are left. The button is “Open Plan and billing” |
-| 100% used | Crossing 100%, once in a month of messages | This month’s messages are used up | Visitors now see the contact buttons, and the day the bot answers again. The button is “Open Plan and billing” |
+| 80% used | Crossing 80%, once in a month of messages | You’re running low on messages | How many are used (it can be more than 80% by then), the plan, the day new ones come, and that visitors see the contact buttons when none are left, if the owner added a WhatsApp number or email in “Your bot”. The button is “Open Plan and billing” |
+| 100% used | Crossing 100%, once in a month of messages | This month’s messages are used up | Visitors now see the contact buttons, if the owner added a WhatsApp number or email in “Your bot”, and the day the bot answers again. The button is “Open Plan and billing” |
 | Payment failed | Once for each failed payment | Your payment didn’t go through | The plan stays until {date}, and then becomes Free. The button is “Update payment” |
-| Old chats | Once after a change of plan, only when there are chats older than the new plan keeps | Some of your old chats will be deleted | From which day, that chats can’t be downloaded, and that enquiries stay. The button is “Open Plan and billing”. It doesn’t say that the plan is smaller: from Growth to Free and then up to Starter, it comes too |
+| Old chats | Once after a change of plan, only when there are chats that the new plan would delete now or within 30 days | Some of your old chats will be deleted | From which day, that chats can’t be downloaded, and that enquiries stay. The button is “Open Plan and billing”. It doesn’t say that the plan is smaller: from Growth to Free and then up to Starter, it comes too |
 | Daily summary | 9 AM, opt-in | Yesterday on {business name} | Chats, enquiries, couldn’t-answer count |
 | Card problem | Dodo says the card will fail next time | Your card needs an update | Update card before {date} |
 | Account deleted | Delete confirmed | Your PlugReply account is deleted | What happens in 30 days |
@@ -278,7 +284,7 @@ On the Free plan only sign-in, bot ready, bot live, usage and account emails are
 
 ## Home screen
 
-In order from the top: at most one banner about the plan, the most urgent (payment failed, messages used up, old chats will go, 80% used), as on every screen of the menu; a card with the messages left this month; three numbers for the last 7 days (chats, enquiries, couldn’t answer); the newest 5 chats; a “Teach it” card with the 3 most-asked questions it couldn’t answer. Empty states use the copy in the planning doc.
+In order from the top: at most one banner about the plan, the most urgent (payment failed, messages used up, old chats will go, a free offer ends, 80% used), as on every screen of the menu; a card with the messages left this month; three numbers for the last 7 days (chats, enquiries, couldn’t answer); the newest 5 chats; a “Teach it” card with the 3 most-asked questions it couldn’t answer. Empty states use the copy in the planning doc.
 
 In phase 2 Home has one card: what the bot is learning, has learned, or why it couldn’t, with the next step. A bot that never learned shows “Learn your website”. From phase 3, a card above it says “Add your bot to your website”, or “Your bot is live”. From phase 5, a card below it says “Messages left this month: 61 of 100” and “New messages on 14 Jan”.
 

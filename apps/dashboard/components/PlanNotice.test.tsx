@@ -68,8 +68,32 @@ test("only the most urgent thing is said", () => {
   expect(title({ used: 100, is_unpaid: true })).toBe("Your payment didn't go through");
   expect(title({ used: 100 })).toBe("This month's messages are used up");
   expect(title({ used: 99 })).toBe("Some of your old chats will be deleted");
+  const beta = {
+    plan_name: "Growth",
+    ends_because: "beta",
+    ends_at: "2026-12-30T10:00:00Z",
+  } as const;
+  expect(title({ used: 99, ...beta })).toBe("Some of your old chats will be deleted");
+  expect(title({ used: 99, chats_go_on: null, ...beta })).toBe(
+    "Your free Growth plan ends on 30 Dec",
+  );
   expect(title({ used: 80, chats_go_on: null })).toBe("You're running low on messages");
   expect(title({ used: 79, chats_go_on: null })).toBeUndefined();
+});
+
+test("a free offer warns in its last 7 days, until the night has ended it", () => {
+  const offer = { ...free, plan_id: "growth", plan_name: "Growth", plan_source: "beta" } as const;
+  const notice = (ends_at: string | null, ends_because: MyPlan["ends_because"] = "beta") =>
+    noticeOf({ ...offer, ends_at, ends_because });
+  expect(notice("2027-01-01T10:00:00Z")).toEqual({
+    tone: "warning",
+    title: "Your free Growth plan ends on 1 Jan",
+    text: "After that you're on the Free plan. Your bot keeps what it has learned.",
+  });
+  expect(notice("2027-01-01T10:00:01Z")).toBeUndefined();
+  expect(notice("2026-12-25T09:00:00Z")?.title).toBe("Your free Growth plan ends on 25 Dec");
+  expect(notice(null, null)).toBeUndefined(); // without an end
+  expect(notice("2026-12-30T10:00:00Z", "cancelled")).toBeUndefined();
 });
 
 test("each banner says what happens and when", () => {
@@ -77,8 +101,12 @@ test("each banner says what happens and when", () => {
   const until = { is_unpaid: true, ends_at: "2027-01-17T10:00:00Z" };
   expect(text(until)).toBe("Your plan stays until 17 Jan.");
   expect(text({ is_unpaid: true })).toBe("You're on the Free plan now.");
-  expect(text({ used: 100 })).toMatch(/can't answer until 14 Jan/);
-  expect(text({ chats_go_on: "2027-01-20" })).toMatch(/from 20 Jan\. You can't download chats/);
+  expect(text({ used: 100 })).toBe(
+    'Your bot can\'t answer until 14 Jan. Visitors see your contact buttons, if you added a WhatsApp number or email in "Your bot".',
+  );
+  expect(text({ chats_go_on: "2027-01-20" })).toMatch(
+    /^Chats that are older than your plan keeps will be deleted from 20 Jan\. You can't download/,
+  );
   expect(text({ used: 4800, msg_limit: 6000 })).toBe(
     "1,200 of 6,000 left this month. New messages on 14 Jan.",
   );
@@ -87,7 +115,8 @@ test("each banner says what happens and when", () => {
 test("the banner is on every screen of the menu, and leads to the plans except from there", async () => {
   mine = { ...free, used: 100 };
   const go = await open(<p>One screen</p>);
-  expect(screen.getByRole("status").textContent).toMatch(/used up/);
+  // Only the title: the count in the text would be read out every minute.
+  expect(screen.getByRole("status").textContent).toBe("This month's messages are used up");
   expect(screen.getByRole("link", { name: "See plans" }).getAttribute("href")).toBe("/app/plan");
   path = "/app/plan";
   go(<Settings />);

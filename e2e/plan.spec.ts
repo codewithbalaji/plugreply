@@ -45,7 +45,8 @@ test("the last message is used, visitors get the contact buttons, and the owner 
   await page.goto("/app/bot/knows#add-answer");
   const box = page.getByRole("dialog", { name: "Add an answer" });
   await box.getByLabel("Question").fill("Can I park a bicycle?");
-  await box.getByLabel("Answer").fill("Yes, behind the marigold gate.");
+  // The fake AI looks for words of the question.
+  await box.getByLabel("Answer").fill("Yes, park it behind the marigold gate.");
   await box.getByRole("button", { name: "Save answer" }).click();
   await expect(box).toBeHidden();
   const row = page.getByRole("listitem").filter({ hasText: "Can I park a bicycle?" });

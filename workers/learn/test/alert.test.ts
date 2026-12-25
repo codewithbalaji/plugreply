@@ -304,9 +304,9 @@ Open PlugReply: https://app.example/app
 We send this email only once.
 `);
   expect(aboutPlans.map((alert) => writeEmail(alert, app).text)).toEqual([
-    `You've used 80% of this month's messages
+    `You're running low on messages
 
-Your bot has used 1,600 of the 2,000 messages in your Starter plan. You get new messages on 14 January. When no messages are left, your bot can't answer, and visitors see your contact buttons.
+Your bot has used 1,600 of the 2,000 messages in your Starter plan. You get new messages on 14 January. When no messages are left, your bot can't answer. Visitors then see your contact buttons, if you added a WhatsApp number or email in "Your bot".
 
 Open Plan and billing: https://app.example/app/plan
 
@@ -314,7 +314,7 @@ You get this email because you have a PlugReply account.
 `,
     `This month's messages are used up
 
-Your bot has used all 2,000 messages in your Starter plan. Visitors now see your contact buttons. Your bot answers again on 14 January, when you get new messages.
+Your bot has used all 2,000 messages in your Starter plan. Visitors now see your contact buttons, if you added a WhatsApp number or email in "Your bot". Your bot answers again on 14 January, when you get new messages.
 
 Open Plan and billing: https://app.example/app/plan
 
@@ -330,7 +330,7 @@ You get this email because you have a PlugReply account.
 `,
     `Some of your old chats will be deleted
 
-You're on the Free plan now. Some of your chats are older than this plan keeps. We will delete them from 13 February. You can't download chats, so please copy what you need before then. Your enquiries stay.
+You're on the Free plan now. Chats that are older than this plan keeps will be deleted from 13 February. You can't download chats, so please copy what you need before then. Your enquiries stay.
 
 Open Plan and billing: https://app.example/app/plan
 
@@ -343,7 +343,7 @@ You get this email because you have a PlugReply account.
     expect(html.match(/href="[^"]*"/g)).toHaveLength(1);
     expect(html).toMatch(/href="https:\/\/app\.example\/app/);
     for (const line of plain.split("\n\n").slice(0, 2)) {
-      expect(html).toContain(line.replaceAll("'", "&#39;"));
+      expect(html).toContain(line.replaceAll("'", "&#39;").replaceAll('"', "&#34;"));
     }
     expect(plain.startsWith(subject)).toBe(true);
     // docs/01, the words we never show

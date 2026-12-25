@@ -6,6 +6,7 @@ import { Button, buttonClass } from "@plugreply/ui/button";
 import { Card } from "@plugreply/ui/card";
 import { Progress } from "@plugreply/ui/progress";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { runWords } from "../lib/learning-words";
 import { send } from "../lib/send";
@@ -142,6 +143,7 @@ export function LearningCard({
   addAnswer?: () => void;
 }) {
   const { bot } = useOwner();
+  const inSetup = usePathname().startsWith("/app/setup/");
   const { job, running, known = 0, restsUntil, start } = learning;
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
@@ -340,7 +342,7 @@ export function LearningCard({
             We read your most important pages. {count(job.left_out)}{" "}
             {job.left_out === 1 ? "was" : "were"} left out, because your plan is full.
           </p>
-          <SeePlans />
+          {!inSetup && <SeePlans />}
         </>
       )}
       {missed > 0 && <p>We didn't read {count(missed)}. The list of pages says why.</p>}
