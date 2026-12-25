@@ -9,7 +9,7 @@ How PlugReply is set up, configured, deployed, watched and recovered, on free ti
 | Environment | Purpose | Supabase | Cloudflare | Address |
 | --- | --- | --- | --- | --- |
 | Local | Building and tests | `supabase start` (Docker) | `wrangler dev` with Miniflare | `localhost:3000` dashboard, `localhost:8787` chat API, `localhost:8788` learning worker |
-| Dev | Shared testing | Project `plugreply-dev` (free) | Workers named `*-dev` | Today `plugreply.bkads.in` and `chat.plugreply.bkads.in`, soon `dev.plugreply.bkads.in` and `chat-dev.plugreply.bkads.in` ([Dev moves to its new address](#dev-moves-to-its-new-address)) |
+| Dev | Shared testing | Project `plugreply-dev` (free) | Workers named `*-dev` | `dev.plugreply.bkads.in` and `chat-dev.plugreply.bkads.in` ([Dev moves to its new address](#dev-moves-to-its-new-address)) |
 | Prod | Real businesses, the free beta included | Project `plugreply-prod` (free until the first spend) | Workers named without suffix | `plugreply.bkads.in`, `chat.plugreply.bkads.in`. With `plugreply.com` later, the line on every website changes |
 
 Each environment has a name under `env` in the three `wrangler.jsonc`. Their addresses are written only there: the workflows read them with `scripts/addresses.mjs`. The names at the top end in `-local`, so a deploy that forgets `--env` never touches production. Setting up production by hand: [production-setup.md](production-setup.md).

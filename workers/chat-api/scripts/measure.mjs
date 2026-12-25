@@ -34,8 +34,8 @@ const limitMs = 10;
 const { values, positionals } = parseArgs({
   allowPositionals: true,
   options: {
-    url: { type: "string", default: "https://chat.plugreply.bkads.in" },
-    app: { type: "string", default: "https://plugreply.bkads.in" },
+    url: { type: "string", default: "https://chat-dev.plugreply.bkads.in" },
+    app: { type: "string", default: "https://dev.plugreply.bkads.in" },
     key: { type: "string" },
     sent: { type: "string" },
     count: { type: "string", default: "1" },

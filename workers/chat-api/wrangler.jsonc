@@ -44,18 +44,14 @@
     // The deploy sets VERSION to the commit, and adds SUPABASE_URL and TURNSTILE_SITE_KEY to both.
     "dev": {
       "name": "plugreply-chat-dev",
-      // Moving, as the dashboard: see its wrangler.jsonc.
-      "routes": [
-        { "pattern": "chat.plugreply.bkads.in", "custom_domain": true },
-        { "pattern": "chat-dev.plugreply.bkads.in", "custom_domain": true }
-      ],
+      "routes": [{ "pattern": "chat-dev.plugreply.bkads.in", "custom_domain": true }],
       "workers_dev": true, // until scripts/check-live.sh has seen the address above
       "preview_urls": false,
       "vars": {
         "APP_ENV": "dev",
         "VERSION": "unknown",
-        "APP_URL": "https://plugreply.bkads.in",
-        "CHAT_URL": "https://chat.plugreply.bkads.in",
+        "APP_URL": "https://dev.plugreply.bkads.in",
+        "CHAT_URL": "https://chat-dev.plugreply.bkads.in",
         // Our guess until the score has chosen (docs/decisions/tech.md).
         "AI_ANSWER_MODEL": "@cf/google/gemma-4-26b-a4b-it"
       },
