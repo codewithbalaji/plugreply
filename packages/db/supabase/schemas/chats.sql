@@ -307,6 +307,8 @@ revoke all on function public.save_answer(uuid, uuid, uuid, bigint, text, text, 
 -- Saves the form of a chat, with the sentence the visitor agreed to. Sent again, it takes the place of the first.
 -- NOT_FOUND: no such chat of this bot and account, it was deleted, or it is a try-out. BOT_NOT_FOUND: paused.
 -- TOO_SOON: 5 times in this chat, or 100 new ones for this bot in 24 hours, so that nobody can fill an owner's list.
+-- A new one also writes the email "You have a new enquiry", on plans that have emails: at most 5 a day in India for
+-- each bot. The account is locked here, so two at the same moment take turns. The caller puts it in the queue.
 create or replace function public.save_lead(
   p_account_id uuid, p_bot_id uuid, p_conversation_id uuid, p_name text, p_phone text, p_email text,
   p_consent_text text)
@@ -350,6 +352,17 @@ begin
     end if;
     insert into public.leads (account_id, bot_id, conversation_id, name, phone, email, consent_text)
     values (p_account_id, p_bot_id, p_conversation_id, p_name, p_phone, p_email, p_consent_text);
+
+    insert into public.alerts (account_id, bot_id, kind, dedupe_key)
+    select a.id, p_bot_id, 'new_enquiry', k.dedupe_key
+    from public.accounts a
+    join public.plans p on p.id = a.plan_id
+    cross join generate_series(1, 5) n
+    cross join lateral (select concat_ws(':', 'new_enquiry', p_bot_id,
+      to_char(now() at time zone 'Asia/Kolkata', 'YYYY-MM-DD'), n) as dedupe_key) k
+    where a.id = p_account_id and p.has_alerts and a.alert_settings -> 'lead' is distinct from 'false'
+      and not exists (select from public.alerts old where old.dedupe_key = k.dedupe_key)
+    order by n limit 1;
   end if;
   update public.conversations set last_message_at = now() where id = p_conversation_id; -- so Chats shows it at once
 end $$;

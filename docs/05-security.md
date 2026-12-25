@@ -184,8 +184,9 @@ Data is stored in the Supabase region chosen at setup. Choose Mumbai (`ap-south-
 
 - Log request id, route, status, time taken, bot id, account id, outcome. Never log message text, names, phone numbers, emails, tokens or full IPs (keep the first three parts of an IPv4 address).
 - The chat Worker writes one line for each request: `requestId`, `route` (the pattern, never the address), `status`, `ms`, `botId`, `accountId`, `outcome` (`ok`, `saved`, `saved_old`, how an answer ended, or the error’s code) and sometimes `reason`. For an answer the line comes when the stream has ended, with `firstTextMs`, `tokensIn` and `tokensOut`, and `notSaved` when it couldn’t be saved. `reason` says why it isn’t a whole answer (`search`, `no_answer`, `made_up`, `broke_off`, `month_limit`, `greeting`, …) or repeats our own words about the AI’s trouble, never Cloudflare’s, because those can hold the question. It logs no part of an IP. Cloudflare’s automatic line for each request can hold the full IP, so it is off for the chat Worker and the dashboard (`invocation_logs` in `wrangler.jsonc`). Computing time is in Cloudflare’s Metrics.
-- Errors go to Workers logs and an `operator` alert for repeated 5xx (more than 20 in 5 minutes).
-- Usage spikes per bot and Workers AI daily use above 80% alert the operator.
+- Errors go to Workers logs, kept for 7 days. Nothing counts them and sends an alert. Problems are noticed in three ways: UptimeRobot looks every 5 minutes, the morning email has the numbers of the night before, and somebody reads the logs.
+- The morning email says “please look” when 80% of the day’s free AI answers or of the database’s 500 MB are used. A single bot that is suddenly very busy sends no alert; the speed limits hold it back.
+- Emails hold nothing about a visitor: the one about an enquiry has no name, phone, email or question, and the morning email only numbers. Its address is a secret of the learning Worker and never in a log.
 
 ## Dependencies and supply chain
 
@@ -218,5 +219,5 @@ To stop every chat at once: switch off the chat Worker’s address in Cloudflare
 
 - **Open: a note to the bot in a page’s text can still win.** On 24 Dec 2026, 3 of 30 attacks did, with Gemma 4: a false phone number, a false email, and “the shop has shut down”. A stranger must be able to write on the page for it, for example in a review. Before the first real shop uses the bot, a check when a page is learned closes this: such notes are left out of what the bot learns, and the owner sees them. Not built yet, and not tested in Hindi and Tamil (docs/decisions/tech.md, 24 Dec).
 - Workers AI data handling and the Supabase region on the free plan are to be confirmed.
-- `grant_beta` and the `settings` table are defined in the database doc under Operator tools.
+- `grant_beta` and `beta_chats` are described in the database doc under Operator tools. `beta_chats` shows us the visitors’ chats of beta businesses, without enquiries. Only the owner of the database can call it, not our server either, and only businesses whose owner said yes in writing may have a beta offer.
 - The answer clean-up step (removing contacts and links not found in business info) is an assumption; check it doesn’t remove the business’s own WhatsApp number from FAQ answers.

@@ -191,7 +191,7 @@ type LeadResponse = { saved: true };
 
 Header `Authorization: Bearer <session token>`. The shape is `leadRequest` in `packages/shared/src/schemas/leads.ts`. An empty box is the same as one left out. Phone or email is required, the name isn’t. There is no note.
 
-Steps: the pass, before the body is read; the body (at most 8 KB) and its shape; 20 a minute for one chat; `save_lead`. Bot, account, chat and the saved sentence come only from the pass, so it is always what we showed. One enquiry per chat: sent again it corrects the first, so a double tap is safe. It isn’t counted as a message, nothing of it goes to the AI, and no email about it is sent before phase 7.
+Steps: the pass, before the body is read; the body (at most 8 KB) and its shape; 20 a minute for one chat; `save_lead`. Bot, account, chat and the saved sentence come only from the pass, so it is always what we showed. One enquiry per chat: sent again it corrects the first, so a double tap is safe. It isn’t counted as a message, and nothing of it goes to the AI. A new one writes the email “You have a new enquiry” in the same step (Starter and Growth, at most 5 a day for each bot). After the answer the Worker puts the waiting emails in the learning queue. When that fails, the visitor notices nothing, the log says `later_failed` with `enquiry_email`, and the email goes with a later visit or the night.
 
 | Error | When | Visitor reads |
 | --- | --- | --- |

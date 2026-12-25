@@ -26,6 +26,10 @@ test("the database allows as many enquiries as we say, and texts as long", () =>
   expect(number(/l\.created_at > now\(\) - interval '24 hours'\) >= (\d+) then/)).toBe(
     limits.leadsPerBot,
   );
+  expect(number(/cross join generate_series\(1, (\d+)\) n\n/)).toBe(limits.leadEmails);
+  const outbox = new URL("../../db/supabase/schemas/outbox.sql", import.meta.url);
+  const last = readFileSync(outbox, "utf8").match(/a\.dedupe_key like '%:(\d+)'/)?.[1];
+  expect(Number(last)).toBe(limits.leadEmails);
   expect(number(/name text check \(char_length\(name\) <= (\d+)\)/)).toBe(limits.leadName);
   expect(number(/email text check \(char_length\(email\) <= (\d+)\)/)).toBe(limits.email);
   expect(number(/char_length\(consent_text\) <= (\d+)\)/)).toBe(limits.consentText);

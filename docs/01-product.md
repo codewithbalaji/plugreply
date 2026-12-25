@@ -259,14 +259,14 @@ Keyboard: Tab reaches every control, and stays in the chat when it fills the scr
 
 ## Emails
 
-All emails are plain, short, from “PlugReply <hello@plugreply.com>” (address assumed), with one button and a footer link to Settings to turn alerts off. Sign-in emails can’t be turned off. “Bot ready” and “Bot live” have no such link: each comes once for a bot, so there is nothing to turn off. The emails about messages, payments and old chats can’t be turned off either; they say “You get this email because you have a PlugReply account.”
+All emails are plain, short, from “PlugReply <hello@plugreply.com>” (address assumed), with one button and a footer link to Settings to turn alerts off. Sign-in emails can’t be turned off. “Bot ready” and “Bot live” have no such link: each comes once for a bot, so there is nothing to turn off. The emails about enquiries can’t be turned off yet, and those about messages, payments and old chats never; they say “You get this email because you have a PlugReply account.”
 
 | Email | When | Subject | Body (short) |
 | --- | --- | --- | --- |
 | Sign-in link | Email sign-in | Your PlugReply sign-in link | “Tap the button to sign in. It works once, for 1 hour.” |
 | Bot ready | The first time a bot has learned something (a page, a PDF or an answer) and no run is going | Your bot is ready | “The bot of {business} has read {n} pages of your website. Try asking it a question.” Without pages: “has learned what you added”. The button is “Try your bot” |
 | Bot live | The button is first seen on the website. If the bot has learned nothing yet, the email waits until it has | Your bot is live | “The chat button is on your website. Visitors can now chat with the bot of {business}.” After another website address no second one comes |
-| New enquiry | Enquiry saved | New enquiry: {name or phone} | Name, phone, email, the question, View chat |
+| New enquiry | A new enquiry is saved. At most 5 a day (India time) for each bot. Starter and Growth only | You have a new enquiry | “A visitor left their details in the chat on your website.” The fifth adds: “We send at most 5 of these emails a day, so more enquiries may be waiting.” No name, phone, email or question of the visitor. The button is “Open Enquiries” |
 | Visitor wants to talk | Handover saved | A visitor wants to talk to you | Their message and contact, the chat summary |
 | 80% used | Crossing 80%, once in a month of messages | You’re running low on messages | How many are used (it can be more than 80% by then), the plan, the day new ones come, and that visitors see the contact buttons when none are left, if the owner added a WhatsApp number or email in “Your bot”. The button is “Open Plan and billing” |
 | 100% used | Crossing 100%, once in a month of messages | This month’s messages are used up | Visitors now see the contact buttons, if the owner added a WhatsApp number or email in “Your bot”, and the day the bot answers again. The button is “Open Plan and billing” |
@@ -278,7 +278,9 @@ All emails are plain, short, from “PlugReply <hello@plugreply.com>” (address
 
 There is no email when a bot is very busy: over 30 messages a minute for one bot, visitors read “You’re sending messages quickly. Please wait a moment.”
 
-Enquiry and handover emails are sent at most once per chat. The first goes out at once; more enquiries in the next 5 minutes are grouped into one email.
+An enquiry gives at most one email per chat: when the visitor sends the form again, no second one comes. Handover emails (phase 7) will do the same.
+
+The operator gets an email of his own each morning, with numbers only: docs/02, “Scheduled jobs”.
 
 On the Free plan only sign-in, bot ready, bot live, usage and account emails are sent; new enquiry, visitor wants to talk and the daily summary need Starter (`plans.has_alerts`). Free owners still see enquiries and handovers in the dashboard. Reports on Free shows the screen with a short “Available on Starter” note (`plans.has_insights`), and “Powered by PlugReply” can be removed on Starter and Growth (`plans.show_powered_by`).
 

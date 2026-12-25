@@ -439,6 +439,11 @@ isOneToOne: false
               "answer": Json,"languages": (string)[],"msg_limit": number,"name": string,"question_id": number,"recent": Json,"rules": Json,"state": string,"store_name": string,"used": number
             }[]
                            },
+"beta_chats":
+{ Args: { "p_day"?: string }; Returns: {
+              "answer": string,"asked_at": string,"business": string,"chat": string,"outcome": string,"question": string
+            }[]
+                           },
 "billing_of":
 { Args: { "p_account_id": string }; Returns: {
               "cancel_at_end": boolean,"checkout_at": string,"checkout_plan_id": string,"checkout_url": string,"customer_id": string,"is_paid": boolean,"next_plan_id": string,"plan_id": string,"status": string,"subscription_id": string
@@ -452,7 +457,7 @@ isOneToOne: false
                            },
 "claim_alert":
 { Args: { "p_alert_id": string }; Returns: {
-              "attempts": number,"chats_go_on": string,"email": string,"ends_at": string,"kind": string,"msg_limit": number,"pages": number,"plan_name": string,"resets_on": string,"store_name": string,"used": number,"wait_seconds": number,"website_url": string
+              "attempts": number,"chats_go_on": string,"email": string,"ends_at": string,"is_last": boolean,"kind": string,"msg_limit": number,"pages": number,"plan_name": string,"resets_on": string,"store_name": string,"used": number,"wait_seconds": number,"website_url": string
             }[]
                            },
 "confirm_website":
@@ -562,6 +567,11 @@ isOneToOne: false
 "match_chunks":
 { Args: { "p_bot_id": string,"p_candidates"?: number,"p_embedding": unknown,"p_match_count"?: number,"p_query": string }; Returns: {
               "chunk_id": number,"content": string,"heading": string,"keyword_match": boolean,"score": number,"similarity": number,"source_id": string,"url": string
+            }[]
+                           },
+"morning_numbers":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "ai_answers": number,"answers": number,"chats": number,"database_mb": number,"enquiries": number,"failed_emails": number,"failed_pages": number,"not_found": number
             }[]
                            },
 "move_plan":

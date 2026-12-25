@@ -28,6 +28,7 @@ const aboutPlans: Alert[] = [
   { ...unpaid, kind: "payment_failed" },
   { ...smaller, kind: "plan_smaller" },
 ];
+const enquiry = { ...to, kind: "new_enquiry" as const, isLast: false };
 const site = { "priya.example.in/": text("We sell brass lamps and silk sarees in Chennai.") };
 
 /** A Worker with one email that waits, and Resend's answers. */
@@ -81,15 +82,18 @@ test("an email is sent once, also when its message comes twice", async () => {
   expect(logged()).toContain(alertId);
 });
 
-test.each(aboutPlans)("the email $kind is sent, without a business's name", async (alert) => {
-  const world = withEmail();
-  world.alerts.set(alertId, { ...alert, status: "pending", error: null, tryAfter: 0 });
-  expect(await world.deliver(message)).toBe("closed");
-  expect(world.now()?.status).toBe("sent");
-  const body = String(world.fetch.mock.calls[0]?.[1]?.body);
-  expect(JSON.parse(body).to).toBe("priya@owner.example");
-  expect(body).not.toMatch(/undefined|null|Invalid/);
-});
+test.each([...aboutPlans, enquiry])(
+  "the email $kind is sent, without a business's name",
+  async (alert) => {
+    const world = withEmail();
+    world.alerts.set(alertId, { ...alert, status: "pending", error: null, tryAfter: 0 });
+    expect(await world.deliver(message)).toBe("closed");
+    expect(world.now()?.status).toBe("sent");
+    const body = String(world.fetch.mock.calls[0]?.[1]?.body);
+    expect(JSON.parse(body).to).toBe("priya@owner.example");
+    expect(body).not.toMatch(/undefined|null|Invalid/);
+  },
+);
 
 test("two messages at the same moment send one email", async () => {
   const world = withEmail(async () => {
@@ -337,8 +341,28 @@ Open Plan and billing: https://app.example/app/plan
 You get this email because you have a PlugReply account.
 `,
   ]);
+  const enquiries = [enquiry, { ...enquiry, isLast: true }];
+  expect(enquiries.map((alert) => writeEmail(alert, app).text)).toEqual([
+    `You have a new enquiry
+
+A visitor left their details in the chat on your website.
+
+Open Enquiries: https://app.example/app/leads
+
+You get this email because you have a PlugReply account.
+`,
+    `You have a new enquiry
+
+A visitor left their details in the chat on your website. We send at most 5 of these emails a day, so more enquiries may be waiting.
+
+Open Enquiries: https://app.example/app/leads
+
+You get this email because you have a PlugReply account.
+`,
+  ]);
   // One button, to the dashboard, and the same words in both forms.
-  for (const alert of [ready, { ...ready, kind: "bot_live" as const }, ...aboutPlans]) {
+  const live = { ...ready, kind: "bot_live" as const };
+  for (const alert of [ready, live, ...aboutPlans, ...enquiries]) {
     const { html, text: plain, subject } = writeEmail(alert, app);
     expect(html.match(/href="[^"]*"/g)).toHaveLength(1);
     expect(html).toMatch(/href="https:\/\/app\.example\/app/);
