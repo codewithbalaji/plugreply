@@ -11,6 +11,10 @@ test("health says ok and which version is live", async () => {
   const response = await exports.default.fetch("https://chat.test/api/v1/health");
   expect(response.status).toBe(200);
   expect(await response.json()).toEqual({ ok: true, version: "local" });
+
+  // As UptimeRobot asks.
+  const head = await exports.default.fetch("https://chat.test/api/v1/health", { method: "HEAD" });
+  expect(head.status).toBe(200);
 });
 
 test("an unknown address is not found", async () => {
