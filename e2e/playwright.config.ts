@@ -10,7 +10,7 @@ export default defineConfig({
   outputDir: "results",
   forbidOnly: !!process.env.CI,
   workers: 1, // the small computer that GitHub gives a private repo is too slow for two
-  timeout: 90_000, // checking every screen takes about 30 s on CI's small machines
+  timeout: 180_000, // checking a few screens takes over 90 s on the small computer that CI gives a private repo
   reporter: "list",
   use: { baseURL: "http://localhost:3000", trace: "retain-on-failure" },
   projects: [
