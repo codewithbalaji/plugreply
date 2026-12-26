@@ -1,6 +1,6 @@
 # Signing up, passwords and the welcome page
 
-Status: **written, waits for Balaji's yes. Nothing is built** · Written 26 Dec 2026 · Comes after [phase 6](phase-6-free-beta.md), side by side with the page that sells PlugReply (`plans/landing-page.md`, on the branch `plan/landing-page`)
+Status: **approved by Balaji on 26 Dec 2026. Nothing is built yet** · Comes after [phase 6](phase-6-free-beta.md), side by side with the page that sells PlugReply (`plans/landing-page.md`, on the branch `plan/landing-page`)
 
 **Goal:** an owner makes an account alone, with email and password or with Google, answers three short questions, and we know who it is and whom we may write to. Signing in with a password, for owners we invited, is being built now (`feat/password-sign-in`): this plan takes it as there.
 
@@ -14,7 +14,7 @@ Status: **written, waits for Balaji's yes. Nothing is built** · Written 26 Dec 
 
 ## Decisions for Balaji
 
-**Answered on 26 Dec 2026:** 1: anybody can make an account, and Balaji lets them in. The others and the plan as a whole still wait for a yes.
+**All answered on 26 Dec 2026: yes to every suggestion.** For 1 that means: anybody can make an account, and Balaji lets them in. Built right after phase 6.
 
 | # | Question | My suggestion | Why |
 | --- | --- | --- | --- |
