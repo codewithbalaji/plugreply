@@ -1,7 +1,7 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { OwnerGate } from "../../../../../components/Owner";
-import { answers, getSession, type Query, step, tell } from "../../../../../test/fake-db";
+import { answers, getSession, type Query, settled, step, tell } from "../../../../../test/fake-db";
 import TryYourBot from "./page";
 
 const router = { replace: vi.fn() };
@@ -23,21 +23,48 @@ const bot = {
   accounts: { plans: { show_powered_by: false, max_ai_a_day: 77 } },
 };
 let learned = 1;
+/** The owner's own answer to the question that is corrected, and how many answers there are. */
+let own: { id: string; faq_answer: string }[] = [];
+let used = 0;
+const send = vi.fn();
 const sources = vi.fn<(query: Query) => { count: number; error?: unknown }>();
 const jobs = vi.fn();
 
+beforeAll(() => {
+  // jsdom doesn't have these.
+  Object.assign(HTMLDialogElement.prototype, {
+    showModal(this: HTMLDialogElement) {
+      this.open = true;
+    },
+    close() {},
+  });
+  Element.prototype.scrollIntoView = () => {};
+});
 beforeEach(() => {
   vi.resetAllMocks();
+  own = [];
+  used = 0;
+  answers.accounts = () => ({ data: { ...settled, plans: { max_faqs: 20 } } });
+  vi.stubGlobal(
+    "fetch",
+    send.mockImplementation(async () => Response.json({})),
+  );
   vi.useFakeTimers({ now: new Date("2026-12-24T11:00:00Z") });
   learned = 1;
   const user = { email: "priya@example.com" };
   getSession.mockResolvedValue({ data: { session: { user, access_token: "first" } } });
   answers.bots = (query) => ({ data: step(query, "single") ? bot : [bot] });
   answers.jobs = jobs.mockReturnValue({ data: [] });
-  answers.sources = sources.mockImplementation(() => ({ count: learned }));
+  sources.mockImplementation(() => ({ count: learned }));
+  answers.sources = (query) => {
+    const asks = query.steps.filter(([name]) => name === "eq").map(([, column]) => column);
+    if (asks.includes("faq_question")) return { data: own };
+    return asks.includes("type") ? { count: used } : sources(query);
+  };
 });
 afterEach(() => {
   vi.useRealTimers();
+  vi.unstubAllGlobals();
 });
 
 const pass = (ms = 0) => act(() => vi.advanceTimersByTimeAsync(ms));
@@ -54,8 +81,13 @@ const frame = () => screen.queryByTitle<HTMLIFrameElement>("Try your bot");
 function chatWindow() {
   const page = frame()?.contentWindow as Window;
   const told = vi.spyOn(page, "postMessage").mockImplementation(() => {});
-  const say = async (type: string, from: { origin?: string; source?: Window } = {}) => {
-    const init = { data: { type, v: 1 }, origin: "https://chat.test", source: page, ...from };
+  const say = async (type: string, from: { origin?: string; source?: Window } = {}, more = {}) => {
+    const init = {
+      data: { type, v: 1, ...more },
+      origin: "https://chat.test",
+      source: page,
+      ...from,
+    };
     window.dispatchEvent(new MessageEvent("message", init));
     await pass();
   };
@@ -196,4 +228,128 @@ test("when it can't load, the owner can try again", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Try again" }));
   await pass();
   expect(frame()).not.toBeNull();
+});
+
+const five = [
+  "What do you offer?",
+  "What are your prices?",
+  "How can I contact you?",
+  "Are you open on Sunday?",
+  "Do you give a guarantee?",
+];
+const button = (name: string | RegExp) => screen.getByRole<HTMLButtonElement>("button", { name });
+/** The chat is there. `news` is what its window tells us. */
+async function ready() {
+  await open();
+  const { told, say } = chatWindow();
+  await say("pr:hello");
+  await say("pr:ready");
+  const news = (busy: boolean, question: unknown = null, from = {}) =>
+    say("pr:chat", from, { busy, question });
+  await news(false);
+  told.mockClear();
+  return { told, news };
+}
+const correct = /^Correct this answer/;
+async function press(name: string | RegExp) {
+  fireEvent.click(button(name));
+  await pass();
+}
+const field = (name: string) => screen.getByRole<HTMLInputElement>("textbox", { name });
+
+test("five questions wait for the chat, and a tapped one goes to our chat address only", async () => {
+  await open();
+  expect(five.map((text) => button(text).disabled)).toEqual(Array(5).fill(true));
+  const { told, say } = chatWindow();
+  await say("pr:hello");
+  await say("pr:ready");
+  await say("pr:chat", { origin: "https://evil.example" }, { busy: false, question: null });
+  await say("pr:chat", { source: window }, { busy: false, question: null });
+  expect(button("What do you offer?").disabled).toBe(true);
+  await say("pr:chat", {}, { busy: false, question: null });
+  told.mockClear();
+  await press("Do you give a guarantee?");
+  expect(told.mock.calls).toEqual([
+    [{ type: "pr:ask", v: 1, text: "Do you give a guarantee?", fresh: false }, "https://chat.test"],
+  ]);
+  expect(document.activeElement).toBe(frame()); // the answer comes there
+  await say("pr:chat", {}, { busy: true, question: null });
+  expect(five.map((text) => button(text).disabled)).toEqual(Array(5).fill(true));
+  await say("pr:chat", {}, { busy: false, question: "Do you give a guarantee?" });
+  await press("Do you give a guarantee?"); // the same one once more
+  expect(told).toHaveBeenCalledTimes(2);
+});
+
+test("the owner corrects the last answer and asks again, in a new chat", async () => {
+  const { told, news } = await ready();
+  expect(screen.queryByRole("button", { name: correct })).toBeNull(); // nothing to correct yet
+  await news(false, "<b>Guarantee</b>?\nCall 98765 43210");
+  await press(correct);
+  expect(screen.getByRole("dialog", { name: "Add an answer" })).toBeDefined();
+  expect(field("Question").value).toBe("<b>Guarantee</b>? Call");
+  expect(document.querySelector("b")).toBeNull();
+  fireEvent.change(field("Answer"), { target: { value: "One year." } });
+  await press("Not now");
+  await press(correct);
+  expect(field("Answer").value).toBe("One year."); // still there
+  await press("Save answer");
+  const [path, init] = send.mock.calls[0] ?? [];
+  expect(path).toBe("/api/bots/bot-1/faqs");
+  expect(JSON.parse(init.body)).toMatchObject({ answer: "One year." });
+  expect(document.activeElement?.textContent).toMatch(
+    /^Saved\. Your bot learns it within a minute/,
+  );
+  expect(document.body.textContent).not.toMatch(/your answer first/i); // nobody can promise that
+  await press("Ask again");
+  expect(told.mock.lastCall?.[0]).toEqual({
+    type: "pr:ask",
+    v: 1,
+    text: "<b>Guarantee</b>?\nCall 98765 43210",
+    fresh: true,
+  });
+  await news(true);
+  await news(false, "<b>Guarantee</b>?\nCall 98765 43210");
+  expect(button(correct)).toBeDefined(); // the new answer can be wrong too
+});
+
+test("an answer that the owner typed before is changed, also on a full plan, so there are never two", async () => {
+  own = [{ id: "11111111-1111-4111-8111-111111111111", faq_answer: "Two years." }];
+  used = 20;
+  const { news } = await ready();
+  await news(false, "Do you give a guarantee?");
+  await press(correct);
+  const box = within(screen.getByRole("dialog", { name: "Change this answer" }));
+  expect(box.getByRole<HTMLInputElement>("textbox", { name: "Answer" }).value).toBe("Two years.");
+  await press("Save answer");
+  expect(JSON.parse(send.mock.calls[0]?.[1].body).sourceId).toBe(own[0]?.id);
+});
+
+test("a full plan says so, with the way out, before anyone types", async () => {
+  used = 20;
+  const { news } = await ready();
+  await news(false, "Do you give a guarantee?");
+  await press(correct);
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(screen.getByRole("alert").textContent).toMatch(/^Your plan is full/);
+  expect(screen.getByRole("link", { name: "See plans" })).toBeDefined();
+});
+
+test("without internet the owner is told, and can press again", async () => {
+  const { news } = await ready();
+  await news(false, "Do you give a guarantee?");
+  const works = answers.accounts;
+  answers.accounts = () => ({ error: {} });
+  await press(correct);
+  expect(screen.getByRole("alert").textContent).toMatch(/^That didn't work/);
+  if (works) answers.accounts = works;
+  await press(correct);
+  expect(screen.getByRole("dialog")).toBeDefined();
+});
+
+test("a greeting, or something that isn't text, has nothing to correct", async () => {
+  const { news } = await ready();
+  await news(false, "Hi there");
+  expect(screen.queryByRole("button", { name: correct })).toBeNull();
+  await news(false, { evil: 1 });
+  expect(screen.queryByRole("button", { name: correct })).toBeNull();
 });

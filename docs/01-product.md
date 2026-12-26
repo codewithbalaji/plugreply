@@ -109,6 +109,8 @@ If learning finishes before step 3, the preview on step 2 already answers real q
 
 From One chat or Reports, a bot answer marked “Couldn’t answer” or a visitor question has “Add an answer”. It opens a sheet with the question filled in; saving adds it to What it knows and shows “Your bot will use this within a minute.”
 
+Under an answer that is there but wrong, One chat and Try your bot have “Correct this answer”: the same sheet, with the question filled in. When the owner already typed an answer to exactly this question, that one opens to be changed, so there are never two. In One chat the sheet and the words after saving say that the new answer isn’t sent to the visitor in this chat. We don’t say that the bot uses the owner’s answer first: nothing in the search or the prompt puts it before a page. So Try your bot says after saving: ask again, and if your website says something else, change it there too.
+
 ### Upgrade
 
 Each “Your plan is full” has a link “See plans” to Plan and billing, which shows the three plans with the current one marked. The cards show only what works today. A business with a free offer reads “You have Growth for free until 1 May”, and sees no plans to choose.
@@ -190,7 +192,7 @@ The words of the three boxes are in `packages/shared/src/yes-words.ts`, and we s
 | How it talks | Friendly | Friendly or Formal |
 | Language | Match the visitor | Match the visitor, English only (Hindi and Tamil need Starter) |
 | Topics to avoid | Empty | Up to 10, added one at a time, 60 characters each |
-| When it doesn’t know | “I’m not sure about that. You can ask us directly.” + contact buttons | Up to 300 characters |
+| When it doesn’t know | “I’m not sure about that. You can ask us directly.” + contact buttons | Up to 300 characters. The owner’s own words also stand there when the AI can’t answer |
 | Ask for name and phone | Only when it can’t answer | Only when it can’t answer, At the start, After 3 messages, Never. Asks for a name, and a phone or email |
 | WhatsApp number | Empty | Indian mobile, 10 digits, stored as +91. A pasted +91, 0, spaces, dashes or wa.me link is fine, and so are Hindi or Tamil digits. Else “Enter a 10-digit mobile number.” |
 | Business email | Empty, because visitors see it. The sign-in email is offered to tap, never filled in by itself | Valid email |
@@ -262,10 +264,9 @@ These limits other than messages are open, like prices; answer limits are new in
 | First open | Welcome message, up to 3 suggested question chips, the input box, “AI answers. Check important details with us.” with the link “Privacy”, “Powered by PlugReply” (removable on Starter and Growth) |
 | Waiting for an answer | Three dots after 300 ms |
 | Answer used website pages | Up to 3 links under the answer: “From: Shipping policy” |
-| Couldn’t answer | The owner’s “doesn’t know” text and the contact buttons that are turned on: “Chat on WhatsApp”, “Send an email” |
+| Didn’t know | The owner’s “doesn’t know” text and the contact buttons that are turned on: “Chat on WhatsApp”, “Send an email”. Ready-made: “I’m not sure about that. You can ask us directly.” Without a button: “I’m not sure about that. Please try asking in other words.” |
 | The answer stops after a sentence was shown | The sentence stays, then “Please check this with us.” and the contact buttons |
-| Messages used up | Welcome text and contact buttons; typing is still allowed and goes to Leave a message |
-| AI not working | “I can’t answer right now.” + contact buttons |
+| Messages used up (month or 24 hours), our AI used up or not working | “I can’t answer right now. You can ask us directly.” + contact buttons. Without a button: “I can’t answer right now. Please try again later.” Words that the owner wrote for “doesn’t know” stand there instead |
 | Offline | “You’re offline. Please check your internet.” With a question waiting: “You’re offline. We’ll send your message when you’re back.”, and it goes by itself |
 | The connection breaks | The window asks again by itself, once. Then “Something went wrong. Please try again.” with Try again |
 | Sends too fast | “You’re sending messages quickly. Please wait a moment.” with Try again |

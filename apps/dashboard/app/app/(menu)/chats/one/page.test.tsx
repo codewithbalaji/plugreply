@@ -31,6 +31,8 @@ let messages: ReturnType<typeof message>[];
 let lead: object | null;
 let sources: object[];
 let used: number;
+/** The owner's own answer to the question that is corrected. */
+let own: { id: string; faq_answer: string }[];
 const conversations = vi.fn<(query: Query) => object | Promise<object>>();
 const readSources = vi.fn<(query: Query) => object>();
 const send = vi.fn();
@@ -53,6 +55,7 @@ beforeEach(() => {
   lead = null;
   sources = [];
   used = 0;
+  own = [];
   getSession.mockResolvedValue({ data: { session: { user: { email: "priya@example.com" } } } });
   const bot = { id: "bot-1", name: "A Help", store_name: "a.in", website_url: "https://a.in" };
   answers.bots = () => ({ data: [bot] });
@@ -63,7 +66,10 @@ beforeEach(() => {
   conversations.mockImplementation((query) =>
     step(query, "delete") ? { data: [{ id: "chat-1" }] } : { data: chat },
   );
-  answers.sources = (query) => (step(query, "in") ? readSources(query) : { count: used });
+  answers.sources = (query) => {
+    if (step(query, "in")) return readSources(query);
+    return step(query, "limit") ? { data: own } : { count: used };
+  };
   readSources.mockImplementation(() => ({ data: sources }));
   vi.stubGlobal(
     "fetch",
@@ -92,8 +98,13 @@ async function open() {
   );
   await pass();
 }
+/** Without the button under an answer. */
 const shown = () =>
-  screen.getAllByRole("listitem").map((item) => item.textContent?.replace(/, .*?[ap]m/, ": "));
+  screen.getAllByRole("listitem").map((item) => {
+    const words = item.cloneNode(true) as HTMLElement;
+    for (const button of words.querySelectorAll("button")) button.remove();
+    return words.textContent?.replace(/, .*?[ap]m/, ": ");
+  });
 
 test("every question and answer, and where each answer came from", async () => {
   const [a, b, c, d, gone] = ["a", "b", "c", "d", "gone"];
@@ -228,6 +239,48 @@ test("what the visitor told about themselves isn't filled in, and the box warns 
   expect(
     screen.getByText("Other visitors can see this question. Take out names and numbers."),
   ).toBeDefined();
+});
+
+test("an answer that is wrong can be corrected, and the owner knows that this visitor isn't told", async () => {
+  messages = [
+    message(1, "visitor", "Hello"),
+    message(2, "bot", "Happy to help!"),
+    message(3, "visitor", "<b>Guarantee</b>?\nI'm at priya@shop.in"),
+    message(4, "bot", "No accident will ever happen."),
+    ...unknown().map((one) => ({ ...one, id: one.id + 4, question_id: one.question_id && 5 })),
+  ];
+  await open();
+  // Not under the greeting, nor where the bot didn't know or our AI was away.
+  expect(screen.getAllByRole("button", { name: /^Correct this answer/ })).toHaveLength(1);
+  await press(/^Correct this answer/);
+  const box = within(screen.getByRole("dialog", { name: "Add an answer" }));
+  const field = (name: string) => box.getByRole<HTMLInputElement>("textbox", { name });
+  expect(field("Question").value).toBe("<b>Guarantee</b>? I'm at");
+  expect(document.querySelector("ol b, dialog b")).toBeNull();
+  expect(box.getByText(/^Your new answer isn't sent to the visitor in this chat\./)).toBeDefined();
+  fireEvent.change(field("Answer"), { target: { value: "One year, on every job." } });
+  await pressIn("Add an answer", "Save answer");
+  expect(JSON.parse(send.mock.calls[0]?.[1].body)).toMatchObject({
+    question: "<b>Guarantee</b>? I'm at",
+    answer: "One year, on every job.",
+  });
+  expect(document.activeElement?.textContent).toBe(
+    "Saved for the next visitors. Your bot learns it within a minute. It isn't sent to the visitor in this chat.",
+  );
+  expect(shown()[3]).toContain("No accident will ever happen."); // what was said stays
+});
+
+test("a wrong answer that came from the owner's own words opens those", async () => {
+  own = [{ id: "11111111-1111-4111-8111-111111111111", faq_answer: "Yes, always." }];
+  used = 20;
+  await open();
+  await press("Correct this answer: Is COD there?");
+  await pressIn("Change this answer", "Save answer");
+  expect(JSON.parse(send.mock.calls[0]?.[1].body)).toEqual({
+    sourceId: own[0]?.id,
+    question: "Is COD there?",
+    answer: "Yes, always.",
+  });
 });
 
 test("an answer that is saved while the chat loads isn't missed", async () => {
