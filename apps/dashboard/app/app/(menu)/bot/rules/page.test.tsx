@@ -139,6 +139,7 @@ test("Enquiry settings leads straight to that choice", async () => {
   cleanup();
   location.hash = "#ask";
   await open();
+  await waitFor(() => expect(shown).toHaveBeenCalled()); // on a busy computer a moment after the form
   location.hash = "";
   const choice = screen.getByRole("group", { name: "Ask for name and phone" });
   expect(shown.mock.contexts).toEqual([choice]);
