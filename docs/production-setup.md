@@ -1,6 +1,6 @@
 # Production, step by step
 
-What Balaji did by hand on 25 Dec 2026, in this order. It is kept for the day we need a new project: then every tick starts again. The names are the new ones; on that day they were still the old ones, and [bellreply.md](bellreply.md) says how they change. Plan an hour or two; all free. An agent can sit next to you, but only you type secrets.
+What Balaji did by hand on 25 Dec 2026, in this order. It is kept for the day we need a new project: then every tick starts again. The names are the new ones; on that day they were still the old ones, and changed on 26 Dec 2026. Plan an hour or two; all free. An agent can sit next to you, but only you type secrets.
 
 **Rules for secrets:** copy each one straight from where it is made to where it goes. Never into a chat, a file or an email. (The one exception is the backup key in step 1.) Commands that need one ask for it: paste it there and press Enter, nothing is shown. Production gets its own keys for everything; don’t use one of dev’s.
 
@@ -214,7 +214,7 @@ Then try all of this. A tick means: seen on production on 25 Dec 2026, or on the
 [UptimeRobot](https://uptimerobot.com), free account, two monitors of the kind HTTP(s), every 5 minutes, with an email to you:
 
 - `https://bellreply.in`
-- `https://chat.bellreply.in/api/v1/health?deep=1`, and the same at the old address of the chat while websites have it ([bellreply.md](bellreply.md))
+- `https://chat.bellreply.in/api/v1/health?deep=1`
 
 The second one also keeps the database awake.
 
@@ -255,4 +255,17 @@ Close it again: only step 2, off. It counts at once.
 
 ## Later
 
-The change from our old name to BellReply, on dev and production: [bellreply.md](bellreply.md). It also says which addresses go at the end.
+### What is left of the new name
+
+Our name changed on 26 Dec 2026: the six Workers, the settings at Supabase, Google, Resend and Dodo, the repository, and the lines on the websites. A Worker keeps everything when it gets a new name at Cloudflare (Settings → General → Name, saved with “Deploy”): secrets, queues, timer, versions and addresses. Seen on all six. Then the old addresses went.
+
+- [ ] When the version without the old addresses is on production: take them out of Supabase (Redirect URLs), Google (the two clients and Branding), Turnstile and UptimeRobot, and the old domain out of Resend
+- [ ] Look at each website with our chat: the button is there, and a chat opens
+- [ ] On dev and production by hand: sign in with Google and with a password, “Forgot password?”, on a phone, light and dark
+- [ ] The next morning: production’s morning email came, so the timer runs. (Dev has no `MORNING_EMAIL_TO`, so no email comes from there)
+- [ ] When the free AI is back: a question to each live chat, and a page learned again
+- [ ] The runs of Deploy to dev from before 26 Dec 2026, 18:00, are deleted ([how](07-operations.md#an-address-belongs-to-one-worker)), on Balaji’s word. Until then nobody presses “Re-run” on one
+- [ ] At Dodo the shop is called BKads, not BellReply
+- [ ] The sign-in of `wrangler` on the laptop: `pnpm --filter @bellreply/learn exec wrangler auth create bellreply`, choose the account with `bkads.in`, then delete the old profile
+- [ ] The backup key’s name in the password manager and on the USB stick. **The key itself stays.** A backup from before the change has the old name in its file
+- [ ] The folder on the laptop, last, when no agent works: git’s `core.hooksPath`, each worktree (`git worktree repair`) and Claude’s memory have the full path in them

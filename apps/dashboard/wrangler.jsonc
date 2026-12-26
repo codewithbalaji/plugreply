@@ -26,10 +26,7 @@
       // While an address is written under dev and prod, production can't be deployed: docs/07, "An address belongs to
       // one Worker".
       // The main one is APP_URL. The others lead to it (worker/forward.ts).
-      "routes": [
-        { "pattern": "dev.plugreply.bkads.in", "custom_domain": true },
-        { "pattern": "dev.bellreply.in", "custom_domain": true }
-      ],
+      "routes": [{ "pattern": "dev.bellreply.in", "custom_domain": true }],
       "workers_dev": false,
       "preview_urls": false,
       // Secrets, with `wrangler secret put`: SUPABASE_SECRET_KEY, DODO_API_KEY, DODO_WEBHOOK_SECRET and
@@ -48,7 +45,6 @@
     "prod": {
       "name": "bellreply-dashboard",
       "routes": [
-        { "pattern": "plugreply.bkads.in", "custom_domain": true },
         { "pattern": "bellreply.in", "custom_domain": true },
         { "pattern": "www.bellreply.in", "custom_domain": true }
       ],

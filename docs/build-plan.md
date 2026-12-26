@@ -304,7 +304,7 @@ The one list of what had to be done before a real business of any kind uses the 
 - [ ] Someone who knows the law answers two questions about enquiries: visitors under 18, whose parents must say yes (at a coaching centre, for example), and keeping an enquiry until the owner deletes it. **Open:** no answer yet, so no clinic and no coaching centre
 - [x] Balaji decided on 25 Dec 2026: owners get an email about a new enquiry already in the beta
 - [x] That email within a minute on production. 25 Dec 2026: sent 3 seconds after the form, and delivered, says Resend
-- [x] Our own domain: production started on 25 Dec 2026 at a part of `bkads.in`, and is at `bellreply.in` since 26 Dec 2026 ([the clicks](bellreply.md))
+- [x] Our own domain: production started on 25 Dec 2026 at a part of `bkads.in`, and is at `bellreply.in` since 26 Dec 2026
 - [ ] The hidden test page is taken off `bkads.in`. **Open:** not written down
 
 **Run the beta** (the first plan; what was dropped is [above](#how-phase-6-ended))

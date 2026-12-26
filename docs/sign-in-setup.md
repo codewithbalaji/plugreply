@@ -2,7 +2,7 @@
 
 For the dev project, `bellreply-dev`. About 25 minutes, all free. Production does the same with its own keys and address: [production-setup.md](production-setup.md) says what is different.
 
-Dev lives at `dev.bellreply.in`. Until the clicks in [bellreply.md](bellreply.md) are done, some of these settings still have our old name.
+Dev lives at `dev.bellreply.in`.
 
 Never send a **secret** to anyone or paste it in chat. Copy each one straight from where it is made to where it goes. Menu names were checked in the official docs in December 2026; a button may be called slightly differently on your screen.
 

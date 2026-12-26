@@ -837,25 +837,6 @@ test("the phone's Back button closes the chat, once for each time it is open", a
   expect(watchers).toHaveLength(2);
 });
 
-test("a chat from before our new name goes on, and its old place counts only once", async () => {
-  const old = { visitorId: "33333333-3333-4333-8333-333333333333", conversationId: chatId };
-  localStorage.setItem(`plugreply:${key}`, JSON.stringify({ ...old, at: Date.now() }));
-  session.mockImplementation(resumed);
-  await open();
-  await screen.findByText("Old answer");
-  expect(session.mock.calls[0]?.[0]).toMatchObject(old);
-
-  const place = `bellreply:${key}`;
-  await waitFor(() => expect(JSON.parse(localStorage.getItem(place) ?? "")).toMatchObject(old));
-  const visitorId = "44444444-4444-4444-8444-444444444444";
-  localStorage.setItem(place, JSON.stringify({ visitorId }));
-  await open();
-  await waitFor(() => expect(session).toHaveBeenCalledTimes(2));
-  const [again] = session.mock.calls[1] ?? [];
-  expect(again?.visitorId).toBe(visitorId);
-  expect(again).not.toHaveProperty("conversationId");
-});
-
 test("the same chat goes on for 24 hours, not longer", async () => {
   await open();
   await waitFor(() => expect(localStorage.length).toBe(1));
