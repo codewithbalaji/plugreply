@@ -14,7 +14,7 @@ export default function GlobalError() {
   return (
     <html lang="en-IN" suppressHydrationWarning>
       <head>
-        <title>PlugReply</title>
+        <title>BellReply</title>
         <script src="/theme.js" />
       </head>
       <body>

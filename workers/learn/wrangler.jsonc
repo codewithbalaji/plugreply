@@ -1,7 +1,7 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
   // Not a real Worker. Without --env, `wrangler deploy` would otherwise put a computer's settings on production.
-  "name": "plugreply-learn-local",
+  "name": "bellreply-learn-local",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
   // Strictly public: opening a website never takes a shortcut inside our own Cloudflare account.
@@ -36,12 +36,12 @@
   // The deploy sets SUPABASE_URL in both.
   "env": {
     "dev": {
-      "name": "plugreply-learn-dev",
+      "name": "bellreply-learn-dev",
       "vars": {
         "APP_ENV": "dev",
-        "APP_URL": "https://dev.plugreply.bkads.in",
+        "APP_URL": "https://dev.bellreply.in",
         "AI_EMBED_MODEL": "@cf/baai/bge-m3",
-        "EMAIL_FROM": "PlugReply dev <hello@plugreply.bkads.in>"
+        "EMAIL_FROM": "BellReply dev <hello@bellreply.in>"
       },
       "ai": { "binding": "AI" },
       // The clean-up, at 3:00 in India (the time here is UTC). One of the 5 timers of our whole Cloudflare
@@ -61,12 +61,12 @@
       }
     },
     "prod": {
-      "name": "plugreply-learn",
+      "name": "bellreply-learn",
       "vars": {
         "APP_ENV": "prod",
-        "APP_URL": "https://plugreply.bkads.in",
+        "APP_URL": "https://bellreply.in",
         "AI_EMBED_MODEL": "@cf/baai/bge-m3",
-        "EMAIL_FROM": "PlugReply <hello@plugreply.bkads.in>"
+        "EMAIL_FROM": "BellReply <hello@bellreply.in>"
       },
       "ai": { "binding": "AI" },
       // The second of the 5 timers, at the same time as dev's.

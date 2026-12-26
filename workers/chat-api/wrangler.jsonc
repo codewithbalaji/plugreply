@@ -1,13 +1,13 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
   // Not a real Worker. Without --env, `wrangler deploy` would otherwise put a computer's settings on production.
-  "name": "plugreply-chat-local",
+  "name": "bellreply-chat-local",
   "main": "src/index.ts",
   // The chat button and window. Cloudflare sends these files itself, for free and without starting the Worker, so
   // never set run_worker_first. _headers says how long browsers keep them.
   "assets": { "directory": "../../apps/widget/dist" },
   "build": {
-    "command": "pnpm --filter @plugreply/widget build && cp _headers ../../apps/widget/dist/"
+    "command": "pnpm --filter @bellreply/widget build && cp _headers ../../apps/widget/dist/"
   },
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
@@ -43,7 +43,7 @@
   "env": {
     // The deploy sets VERSION to the commit, and adds SUPABASE_URL and TURNSTILE_SITE_KEY to both.
     "dev": {
-      "name": "plugreply-chat-dev",
+      "name": "bellreply-chat-dev",
       // Each answers by itself, with the same chat. An address in the line on a website must stay here: without it the
       // chat there is gone, so scripts/addresses.mjs refuses. CHAT_URL is the one in the line of new bots: the Worker
       // doesn't need it, the script gives it to the dashboard.
@@ -56,8 +56,8 @@
       "vars": {
         "APP_ENV": "dev",
         "VERSION": "unknown",
-        "APP_URL": "https://dev.plugreply.bkads.in",
-        "CHAT_URL": "https://chat-dev.plugreply.bkads.in",
+        "APP_URL": "https://dev.bellreply.in",
+        "CHAT_URL": "https://chat-dev.bellreply.in",
         // Our guess until the score has chosen (docs/decisions/tech.md).
         "AI_ANSWER_MODEL": "@cf/google/gemma-4-26b-a4b-it"
       },
@@ -92,7 +92,7 @@
       ]
     },
     "prod": {
-      "name": "plugreply-chat",
+      "name": "bellreply-chat",
       "routes": [
         { "pattern": "chat.plugreply.bkads.in", "custom_domain": true }, // never take it out
         { "pattern": "chat.bellreply.in", "custom_domain": true }
@@ -102,8 +102,8 @@
       "vars": {
         "APP_ENV": "prod",
         "VERSION": "unknown",
-        "APP_URL": "https://plugreply.bkads.in",
-        "CHAT_URL": "https://chat.plugreply.bkads.in",
+        "APP_URL": "https://bellreply.in",
+        "CHAT_URL": "https://chat.bellreply.in",
         "AI_ANSWER_MODEL": "@cf/google/gemma-4-26b-a4b-it"
       },
       "ai": { "binding": "AI" },

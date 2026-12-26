@@ -1,4 +1,4 @@
-import { parseEnv } from "@plugreply/shared/env";
+import { parseEnv } from "@bellreply/shared/env";
 import { z } from "zod";
 
 /** Settings the browser can see. Next.js copies each one in at build time, so every name is written out in full. */
@@ -21,7 +21,7 @@ export const env = parseEnv(
       .string()
       .trim()
       .default("")
-      .transform((email) => email || "hello@plugreply.bkads.in") // GitHub gives "" for a variable that isn't there
+      .transform((email) => email || "hello@bellreply.in") // GitHub gives "" for a variable that isn't there
       .pipe(z.email()),
   }),
   {

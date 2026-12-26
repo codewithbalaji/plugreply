@@ -1,5 +1,5 @@
-import { businessKinds, heardFromPlaces, welcomeWords } from "@plugreply/shared/schemas/welcome";
-import { termsVersion, yesWords } from "@plugreply/shared/yes-words";
+import { businessKinds, heardFromPlaces, welcomeWords } from "@bellreply/shared/schemas/welcome";
+import { termsVersion, yesWords } from "@bellreply/shared/yes-words";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, expect, test, vi } from "vitest";
@@ -287,7 +287,7 @@ test.each([
   ["shop", "asha.example", "Your account is ready. Now it's our turn.", /You get an email when/],
   ["clinic", "asha.example", "We can't take clinics, schools and coaching centres yet.", /90 days/],
   ["school", null, "We can't take clinics, schools and coaching centres yet.", /write to you/],
-  [null, null, "PlugReply works on a website.", /^When you have one, type it here\.$/],
+  [null, null, "BellReply works on a website.", /^When you have one, type it here\.$/],
 ])("waiting with %s and the website %s: %s", async (kind, website, title, words) => {
   account = { ...waits, welcome_answers: { ...answered, kind, website } };
   bots = [];

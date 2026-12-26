@@ -1,11 +1,11 @@
-import type { Alert, MorningNumbers } from "@plugreply/db/functions";
-import { limits } from "@plugreply/shared/limits";
+import type { Alert, MorningNumbers } from "@bellreply/db/functions";
+import { limits } from "@bellreply/shared/limits";
 
 export type Email = { subject: string; html: string; text: string };
 
 // No link to Settings in either: there is nothing to turn off.
 const comesOnce = "We send this email only once.";
-const aboutPlan = "You get this email because you have a PlugReply account.";
+const aboutPlan = "You get this email because you have a BellReply account.";
 const ifAdded = 'if you added a WhatsApp number or email in "Your bot".';
 
 /** "14 January", in India. Takes a day (2027-01-14) and a full time. */
@@ -30,7 +30,7 @@ export function writeEmail(alert: Alert, appUrl: string): Email {
         title: "Your bot is live",
         // Never an address: the button works on up to 3, and we don't know on which one it was seen.
         words: `The chat button is on your website. Visitors can now chat with the bot of ${nameOf(alert)}.`,
-        button: "Open PlugReply",
+        button: "Open BellReply",
         link: `${appUrl}/app`,
         footer: comesOnce,
       });
@@ -86,14 +86,14 @@ export function writeEmail(alert: Alert, appUrl: string): Email {
     case "account_deleted":
       return build({
         title: "Your account will be deleted",
-        words: `Your PlugReply account will be deleted after ${day(alert.endsAt)}. If this wasn't you, sign in and press Keep my account.`,
-        button: "Open PlugReply",
+        words: `Your BellReply account will be deleted after ${day(alert.endsAt)}. If this wasn't you, sign in and press Keep my account.`,
+        button: "Open BellReply",
         link: `${appUrl}/app`,
         footer: aboutPlan,
       });
     case "let_in":
       return build({
-        title: "You can start with PlugReply now",
+        title: "You can start with BellReply now",
         words: `Your place is ready. It takes a few minutes.${alert.hasWebsite ? " Your website is filled in already." : ""}`,
         button: "Start",
         link: `${appUrl}/app`,
@@ -131,11 +131,11 @@ export function writeMorningEmail(
       ]
     : ["The numbers of the last 24 hours couldn't be read."];
   return build({
-    title: `PlugReply ${APP_ENV}: ${isWell ? "all is well" : "please look"}`,
+    title: `BellReply ${APP_ENV}: ${isWell ? "all is well" : "please look"}`,
     words: ["The last 24 hours", ...lines, `Parts of the clean-up that failed: ${failed}`].join(
       "\n",
     ),
-    button: "Open PlugReply",
+    button: "Open BellReply",
     link: `${APP_URL}/app`,
     footer: "This email comes each morning. When it doesn't, the work of the night didn't run.",
   });
@@ -165,7 +165,7 @@ function build(email: Record<"title" | "words" | "button" | "link" | "footer", s
 <body style="margin:0;background:#F5FAF9">
 <div style="background:#F5FAF9;padding:32px 16px;font-family:'Nunito Sans',Arial,sans-serif;color:#0B1F1E">
   <div style="max-width:480px;margin:0 auto;background:#FFFFFF;border:1px solid #D7E5E2;border-radius:16px;padding:24px">
-    <p style="margin:0 0 24px;font-size:20px;font-weight:800;color:#0F766E">PlugReply</p>
+    <p style="margin:0 0 24px;font-size:20px;font-weight:800;color:#0F766E">BellReply</p>
     <h1 style="margin:0 0 12px;font-size:22px;line-height:30px;color:#0B1F1E">${asText(title)}</h1>
     <p style="margin:0 0 24px;font-size:16px;line-height:24px;color:#0B1F1E">${asText(words).replaceAll("\n", "<br>")}</p>
     <a href="${asText(link)}"

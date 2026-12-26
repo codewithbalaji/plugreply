@@ -1,4 +1,4 @@
-import { limits } from "@plugreply/shared/limits";
+import { limits } from "@bellreply/shared/limits";
 
 const help = " Help";
 

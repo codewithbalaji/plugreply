@@ -1,7 +1,7 @@
-import type { Db } from "@plugreply/db/client";
-import { billingOf, deleteAccount } from "@plugreply/db/functions";
-import { AppError } from "@plugreply/shared/errors";
-import type { DeleteAccountResponse } from "@plugreply/shared/schemas/deleting";
+import type { Db } from "@bellreply/db/client";
+import { billingOf, deleteAccount } from "@bellreply/db/functions";
+import { AppError } from "@bellreply/shared/errors";
+import type { DeleteAccountResponse } from "@bellreply/shared/schemas/deleting";
 import { DodoError, dodo, dodoSettings } from "../../../../lib/dodo";
 import { queueEmails, secretDb } from "../../../../lib/learning";
 import { anyAccount, ownerRoute, readDelete } from "../../../../lib/owner-route";

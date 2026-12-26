@@ -1,6 +1,6 @@
-import { Badge } from "@plugreply/ui/badge";
-import { Button } from "@plugreply/ui/button";
-import { EmptyState } from "@plugreply/ui/empty-state";
+import { Badge } from "@bellreply/ui/badge";
+import { Button } from "@bellreply/ui/button";
+import { EmptyState } from "@bellreply/ui/empty-state";
 import { MessageCircleQuestion, Pencil, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useOwner } from "../../../../../components/Owner";

@@ -1,5 +1,5 @@
 @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800&family=Nunito+Sans:wght@400;600;700&display=swap');
-/* PlugReply components. Every value comes from tokens.css. Prefix: pr- */
+/* BellReply components. Every value comes from tokens.css. Prefix: pr- */
 *, *::before, *::after { box-sizing: border-box; }
 body { margin: 0; font-family: var(--font-body); font-size: 16px; line-height: 24px; background: var(--bg); color: var(--ink); -webkit-font-smoothing: antialiased; }
 h1, h2, h3, h4, p { margin: 0; }

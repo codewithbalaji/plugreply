@@ -1,7 +1,7 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
   // Not a real Worker. Without --env, `wrangler deploy` would otherwise put a computer's settings on production.
-  "name": "plugreply-dashboard-local",
+  "name": "bellreply-dashboard-local",
   "main": "worker/index.ts",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
@@ -22,7 +22,7 @@
   "env": {
     // The deploy adds SUPABASE_URL and CHAT_URL to both.
     "dev": {
-      "name": "plugreply-dashboard-dev",
+      "name": "bellreply-dashboard-dev",
       // Until 25 Dec 2026 dev had production's address: docs/07, "Dev moves to its new address". While an address is
       // written under dev and prod, production can't be deployed.
       // The main one is APP_URL. The others lead to it (worker/forward.ts).
@@ -37,7 +37,7 @@
       // and everything else works.
       "vars": {
         "APP_ENV": "dev",
-        "APP_URL": "https://dev.plugreply.bkads.in",
+        "APP_URL": "https://dev.bellreply.in",
         // Dodo's test mode: no real money. Live mode has its own products.
         "DODO_ENV": "test_mode",
         "DODO_PRODUCT_STARTER_MONTHLY": "pdt_0NupWYwUHWYoilcXirpqY",
@@ -46,7 +46,7 @@
       "queues": { "producers": [{ "binding": "LEARN_QUEUE", "queue": "learn-pages-dev" }] }
     },
     "prod": {
-      "name": "plugreply-dashboard",
+      "name": "bellreply-dashboard",
       "routes": [
         { "pattern": "plugreply.bkads.in", "custom_domain": true },
         { "pattern": "bellreply.in", "custom_domain": true },
@@ -55,7 +55,7 @@
       "workers_dev": false,
       "preview_urls": false,
       // One secret: SUPABASE_SECRET_KEY. None of Dodo's settings is here on purpose, so nobody can buy a plan.
-      "vars": { "APP_ENV": "prod", "APP_URL": "https://plugreply.bkads.in" },
+      "vars": { "APP_ENV": "prod", "APP_URL": "https://bellreply.in" },
       "queues": { "producers": [{ "binding": "LEARN_QUEUE", "queue": "learn-pages" }] }
     }
   }

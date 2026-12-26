@@ -8,4 +8,4 @@ What the shop's customers see. It must feel like WhatsApp: familiar, fast, no le
 - **Quick replies**: outlined pills under the welcome message; tapping one sends it. At most 4.
 - **Product card**: picture, name, price, one link. Comes from the shop's own pages.
 - **Typing**: three still dots (no animation when the visitor prefers reduced motion).
-- **Input**: rounded box + round send button. Footer "Powered by PlugReply" in 12px `ink-muted` (removable on paid plans).
+- **Input**: rounded box + round send button. Footer "Powered by BellReply" in 12px `ink-muted` (removable on paid plans).

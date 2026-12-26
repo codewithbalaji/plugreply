@@ -215,13 +215,13 @@ importers:
 
   apps/dashboard:
     dependencies:
-      '@plugreply/db':
+      '@bellreply/db':
         specifier: workspace:*
         version: link:../../packages/db
-      '@plugreply/shared':
+      '@bellreply/shared':
         specifier: workspace:*
         version: link:../../packages/shared
-      '@plugreply/ui':
+      '@bellreply/ui':
         specifier: workspace:*
         version: link:../../packages/ui
       '@supabase/ssr':
@@ -291,7 +291,7 @@ importers:
 
   apps/widget:
     dependencies:
-      '@plugreply/shared':
+      '@bellreply/shared':
         specifier: workspace:*
         version: link:../../packages/shared
       preact:
@@ -316,13 +316,13 @@ importers:
 
   evals:
     dependencies:
-      '@plugreply/ai':
+      '@bellreply/ai':
         specifier: workspace:*
         version: link:../packages/ai
-      '@plugreply/db':
+      '@bellreply/db':
         specifier: workspace:*
         version: link:../packages/db
-      '@plugreply/shared':
+      '@bellreply/shared':
         specifier: workspace:*
         version: link:../packages/shared
     devDependencies:
@@ -416,13 +416,13 @@ importers:
 
   workers/chat-api:
     dependencies:
-      '@plugreply/ai':
+      '@bellreply/ai':
         specifier: workspace:*
         version: link:../../packages/ai
-      '@plugreply/db':
+      '@bellreply/db':
         specifier: workspace:*
         version: link:../../packages/db
-      '@plugreply/shared':
+      '@bellreply/shared':
         specifier: workspace:*
         version: link:../../packages/shared
       hono:
@@ -450,13 +450,13 @@ importers:
 
   workers/learn:
     dependencies:
-      '@plugreply/ai':
+      '@bellreply/ai':
         specifier: workspace:*
         version: link:../../packages/ai
-      '@plugreply/db':
+      '@bellreply/db':
         specifier: workspace:*
         version: link:../../packages/db
-      '@plugreply/shared':
+      '@bellreply/shared':
         specifier: workspace:*
         version: link:../../packages/shared
       zod:

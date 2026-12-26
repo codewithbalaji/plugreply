@@ -1,4 +1,4 @@
-import type { MyPlan } from "@plugreply/shared/schemas/plan";
+import type { MyPlan } from "@bellreply/shared/schemas/plan";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { PlanProvider } from "../../../../components/PlanNotice";
@@ -83,7 +83,7 @@ test("the plan, what is left of it, and three plans to compare", async () => {
     ["Answers", "50"],
     ["Chats are kept", "14 days"],
     ["The bot answers in", "English"],
-    ["“Powered by PlugReply”", "Shown"],
+    ["“Powered by BellReply”", "Shown"],
   ]);
   expect(values(last).map(([, value]) => value)).toEqual([
     "6,000",

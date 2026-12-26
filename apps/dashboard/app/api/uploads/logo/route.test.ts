@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { limits } from "@plugreply/shared/limits";
+import { limits } from "@bellreply/shared/limits";
 import { beforeEach, expect, test, vi } from "vitest";
 import { answers, step } from "../../../../test/fake-db";
 import {

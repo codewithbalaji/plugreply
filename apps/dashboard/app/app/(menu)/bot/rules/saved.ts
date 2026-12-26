@@ -1,4 +1,4 @@
-import { type BotRules, botRules, readRules } from "@plugreply/shared/schemas/bot-settings";
+import { type BotRules, botRules, readRules } from "@bellreply/shared/schemas/bot-settings";
 import { supabase } from "../../../../../lib/supabase";
 
 /** What this screen shows. The other rules work in a later phase, and saving here leaves them as they are. */

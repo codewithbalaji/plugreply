@@ -1,5 +1,5 @@
-import { AppError } from "@plugreply/shared/errors";
-import type { limits } from "@plugreply/shared/limits";
+import { AppError } from "@bellreply/shared/errors";
+import type { limits } from "@bellreply/shared/limits";
 
 /** The bindings in wrangler.jsonc. A test compares their numbers with limits.ts. */
 const bindings = {

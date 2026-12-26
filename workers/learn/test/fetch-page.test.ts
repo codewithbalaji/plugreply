@@ -36,7 +36,7 @@ test("opens a web page, says who we are and sends no cookies", async () => {
   const opened = await visitor.open(home, "page");
   expect(opened.ok && new TextDecoder().decode(opened.body)).toBe("hello");
   expect(internet.headers[0]?.get("user-agent")).toBe(
-    "PlugReplyBot/1.0 (+https://app.example/bot)",
+    "BellReplyBot/1.0 (+https://app.example/bot)",
   );
   expect([...(internet.headers[0]?.keys() ?? [])]).toEqual(["accept", "user-agent"]);
 });

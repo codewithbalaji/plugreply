@@ -1,4 +1,4 @@
-import { factChecker } from "@plugreply/shared/check-answer";
+import { factChecker } from "@bellreply/shared/check-answer";
 import { render } from "@testing-library/preact";
 import { expect, test } from "vitest";
 import { RichText } from "./rich-text";

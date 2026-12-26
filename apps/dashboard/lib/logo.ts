@@ -1,4 +1,4 @@
-import { limits } from "@plugreply/shared/limits";
+import { limits } from "@bellreply/shared/limits";
 
 /** The first bytes of PNG, JPEG and WebP. */
 const kinds = [/^89504e470d0a1a0a/, /^ffd8ff/, /^52494646.{8}57454250/];

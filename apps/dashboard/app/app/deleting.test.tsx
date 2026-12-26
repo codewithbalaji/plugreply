@@ -1,4 +1,4 @@
-import type { MyPlan } from "@plugreply/shared/schemas/plan";
+import type { MyPlan } from "@bellreply/shared/schemas/plan";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeAll, beforeEach, expect, test, vi } from "vitest";
@@ -260,7 +260,7 @@ test("deleting the account, keeping it, and going on", async () => {
   expect(door.mock.lastCall?.[0]).toBe("/api/account/keep");
   expect(screen.getByText("Your bot shows on your website again within a minute.")).toBeDefined();
   expect(screen.getByText("You're on the Free plan now.")).toBeDefined();
-  press("Open PlugReply");
+  press("Open BellReply");
   expect(router.replace).toHaveBeenLastCalledWith("/app");
   expect(await screen.findByRole("navigation")).toBeDefined();
 });

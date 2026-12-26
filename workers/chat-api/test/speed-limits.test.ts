@@ -1,4 +1,4 @@
-import { limits } from "@plugreply/shared/limits";
+import { limits } from "@bellreply/shared/limits";
 import { expect, test, vi } from "vitest";
 import { checkSpeed, ipKey } from "../src/speed-limits";
 import config from "../wrangler.jsonc?raw";

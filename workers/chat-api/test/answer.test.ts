@@ -1,6 +1,6 @@
-import type { Match } from "@plugreply/db/functions";
-import type { PromptInput } from "@plugreply/shared/prompt";
-import { defaultRules, readRules } from "@plugreply/shared/schemas/bot-settings";
+import type { Match } from "@bellreply/db/functions";
+import type { PromptInput } from "@bellreply/shared/prompt";
+import { defaultRules, readRules } from "@bellreply/shared/schemas/bot-settings";
 import { afterEach, expect, test, vi } from "vitest";
 import { sourcesOf } from "../src/answer";
 import { contactLinks, fallbackText } from "../src/fallback";

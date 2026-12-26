@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Nunito, Nunito_Sans } from "next/font/google";
 import type { ReactNode } from "react";
-import appIcon from "../../../design/logo/plugreply-app-icon.svg";
+import appIcon from "../../../design/logo/bellreply-icon-small.svg";
 import "../env"; // stops the build when a setting is missing
 import "./globals.css";
 
@@ -17,7 +17,7 @@ const nunitoSans = Nunito_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "PlugReply",
+  title: "BellReply",
   description: "A chatbot for your website.",
   icons: { icon: appIcon.src },
   // The commit that was built. The deploy checks it to know the new version is live.

@@ -14,15 +14,15 @@ test("our own group is used instead of the one for everyone", () => {
   const robots = `User-agent: *
 Disallow: /
 User-agent: Googlebot
-User-agent: PLUGREPLYBOT/1.0
+User-agent: BELLREPLYBOT/1.0
 Disallow: /private # keep out
 
-User-agent: PlugReplyBot
+User-agent: BellReplyBot
 Disallow: /also`;
   expect(allows(robots, "/a")).toBe(true);
   expect(allows(robots, "/private/x")).toBe(false);
   expect(allows(robots, "/also")).toBe(false); // two groups for us count as one
-  expect(allows("User-agent: PlugReplyBotX\nDisallow: /", "/a")).toBe(true);
+  expect(allows("User-agent: BellReplyBotX\nDisallow: /", "/a")).toBe(true);
 });
 
 test("the longest rule wins, and Allow wins a tie", () => {

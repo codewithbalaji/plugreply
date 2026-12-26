@@ -1,7 +1,7 @@
-import { confirmWord, deleteRequest } from "@plugreply/shared/schemas/deleting";
-import { Button } from "@plugreply/ui/button";
-import { Modal } from "@plugreply/ui/modal";
-import { TextInput } from "@plugreply/ui/text-input";
+import { confirmWord, deleteRequest } from "@bellreply/shared/schemas/deleting";
+import { Button } from "@bellreply/ui/button";
+import { Modal } from "@bellreply/ui/modal";
+import { TextInput } from "@bellreply/ui/text-input";
 import Link from "next/link";
 import { type FormEvent, type ReactNode, useId, useState } from "react";
 import { ask } from "../lib/send";

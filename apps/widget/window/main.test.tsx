@@ -161,7 +161,7 @@ test("says hello, then shows the welcome, the questions and our own lines", asyn
   screen.getByRole("heading", { name: "Kaveri Help" });
   screen.getByText(welcome);
   screen.getByText(/^AI answers\. Check important details with us\./);
-  screen.getByText("Powered by PlugReply");
+  screen.getByText("Powered by BellReply");
   await waitFor(() => expect(document.activeElement).toBe(box()));
   expect(document.documentElement.style.getPropertyValue("--on-bot")).toBe("#000000");
 });
@@ -909,7 +909,7 @@ test("a config with bad values can't do harm", async () => {
   expect(screen.getAllByRole("button", { name: /^q+$/ })[0]?.textContent).toHaveLength(60);
   expect(screen.queryByText("four")).toBeNull();
   expect(document.documentElement.style.getPropertyValue("--bot")).toBe("#0F766E");
-  screen.getByText("Powered by PlugReply");
+  screen.getByText("Powered by BellReply");
   await waitFor(() => expect(session).toHaveBeenCalled());
   expect(session.mock.calls[0]?.[0].pageUrl).toBe(`${site}/`);
   expect(human.mock.calls[0]?.[0].sitekey).toBe("site-key");

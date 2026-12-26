@@ -1,4 +1,4 @@
-import { limits } from "@plugreply/shared/limits";
+import { limits } from "@bellreply/shared/limits";
 
 const email =
   /[^\s@＠]+\s*[@＠]\s*[^\s@＠]+\.\p{L}[\p{L}\p{M}]+|[^\s@＠]+[@＠](?=[^\s@＠]*\p{L})[^\s@＠]*[\p{L}\p{M}\p{N}]/gu;

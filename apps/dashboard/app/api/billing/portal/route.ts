@@ -1,5 +1,5 @@
-import { AppError } from "@plugreply/shared/errors";
-import type { PageResponse } from "@plugreply/shared/schemas/billing";
+import { AppError } from "@bellreply/shared/errors";
+import type { PageResponse } from "@bellreply/shared/schemas/billing";
 import { backUrl, door } from "../door";
 
 /** Dodo's page with the owner's bills and payment method. Also for somebody whose plan has ended. */

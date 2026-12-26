@@ -1,4 +1,4 @@
-import type { BotConfig } from "@plugreply/shared/schemas/chat";
+import type { BotConfig } from "@bellreply/shared/schemas/chat";
 
 /** What the chat window tells the page around it. */
 export type FromWindow =

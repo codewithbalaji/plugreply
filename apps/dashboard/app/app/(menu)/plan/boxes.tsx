@@ -1,7 +1,7 @@
-import type { ChangeResponse } from "@plugreply/shared/schemas/billing";
-import type { MyPlan } from "@plugreply/shared/schemas/plan";
-import { Button } from "@plugreply/ui/button";
-import { Modal } from "@plugreply/ui/modal";
+import type { ChangeResponse } from "@bellreply/shared/schemas/billing";
+import type { MyPlan } from "@bellreply/shared/schemas/plan";
+import { Button } from "@bellreply/ui/button";
+import { Modal } from "@bellreply/ui/modal";
 import { type ReactNode, useState } from "react";
 import { Problem, usePaymentPage } from "../../../../components/PaymentPage";
 import { day, usePlan } from "../../../../components/PlanNotice";

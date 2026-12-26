@@ -1,6 +1,6 @@
-import { DbError, filesToRemove, forgetFiles } from "@plugreply/db/functions";
-import { AppError } from "@plugreply/shared/errors";
-import { createFiles } from "@plugreply/shared/files";
+import { DbError, filesToRemove, forgetFiles } from "@bellreply/db/functions";
+import { AppError } from "@bellreply/shared/errors";
+import { createFiles } from "@bellreply/shared/files";
 import { secretDb } from "./learning";
 
 /**

@@ -1,5 +1,5 @@
 // A stand-in for a website and for our chat server, to look at the button and the window: pnpm --filter
-// @plugreply/widget demo, then http://localhost:4170. Type one of the words on that page to see a state.
+// @bellreply/widget demo, then http://localhost:4170. Type one of the words on that page to see a state.
 // The chat's page has the real safety rules (CSP), and Cloudflare's test keys for the human check.
 import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";

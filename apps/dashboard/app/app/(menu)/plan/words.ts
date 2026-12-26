@@ -1,4 +1,4 @@
-import type { MyPlan } from "@plugreply/shared/schemas/plan";
+import type { MyPlan } from "@bellreply/shared/schemas/plan";
 import { day } from "../../../../components/PlanNotice";
 
 export const isOver = (at: string | null) => !!at && Date.parse(at) <= Date.now();

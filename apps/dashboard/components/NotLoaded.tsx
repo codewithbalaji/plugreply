@@ -1,6 +1,6 @@
 "use client";
 
-import { Button } from "@plugreply/ui/button";
+import { Button } from "@bellreply/ui/button";
 import { loadAgain } from "../lib/leave";
 import { SignInCard } from "./SignInCard";
 import { WayHome, WayToHelp } from "./WaysOut";

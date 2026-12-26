@@ -1,7 +1,7 @@
-import { workersAi } from "@plugreply/ai/index";
-import { fakeAi } from "@plugreply/ai/testing";
-import { type Db, serverClient } from "@plugreply/db/client";
-import { createFiles } from "@plugreply/shared/files";
+import { workersAi } from "@bellreply/ai/index";
+import { fakeAi } from "@bellreply/ai/testing";
+import { type Db, serverClient } from "@bellreply/db/client";
+import { createFiles } from "@bellreply/shared/files";
 import { queueAlerts } from "./alert";
 import { cleanUp } from "./clean-up";
 import { consume } from "./consume";

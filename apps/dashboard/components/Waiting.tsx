@@ -1,5 +1,5 @@
-import { notYetKinds } from "@plugreply/shared/schemas/welcome";
-import { Button, buttonClass } from "@plugreply/ui/button";
+import { notYetKinds } from "@bellreply/shared/schemas/welcome";
+import { Button, buttonClass } from "@bellreply/ui/button";
 import Link from "next/link";
 import { useState } from "react";
 import { useOwner } from "./Owner";
@@ -31,7 +31,7 @@ export function Waiting() {
         "We keep your place for 90 days and write to you if that changes.",
       ]
     : needsWebsite
-      ? ["PlugReply works on a website.", "When you have one, type it here."]
+      ? ["BellReply works on a website.", "When you have one, type it here."]
       : [
           "Your account is ready. Now it's our turn.",
           "We let businesses in one after the other. You get an email when you can start. It can take some days. We keep your place for 90 days.",

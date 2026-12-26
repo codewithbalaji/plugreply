@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { DbError } from "@plugreply/db/functions";
+import { DbError } from "@bellreply/db/functions";
 import { Webhook } from "standardwebhooks";
 import { beforeEach, expect, test, vi } from "vitest";
 import {
@@ -19,7 +19,7 @@ vi.mock(
   "@opennextjs/cloudflare",
   async () => (await import("../../../../test/fake-server")).cloudflare,
 );
-vi.mock("@plugreply/db/functions", async (original) => ({
+vi.mock("@bellreply/db/functions", async (original) => ({
   ...(await original<object>()),
   ...(await import("../../../../test/fake-dodo")).db,
 }));

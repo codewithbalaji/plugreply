@@ -1,10 +1,10 @@
-# PlugReply build plan
+# BellReply build plan
 
 Dec 21, 2026 · @Balaji D
 
 ## At a glance
 
-Build PlugReply in 10 phases, each ending in something you can click and test, and don’t start a phase until the one before passes its checkpoint. Feature numbers (#1 to #15) match the 15 launch features in [Planning docs for the website chatbot SaaS](planning.md), and their “Done when” lines are your tests.
+Build BellReply in 10 phases, each ending in something you can click and test, and don’t start a phase until the one before passes its checkpoint. Feature numbers (#1 to #15) match the 15 launch features in [Planning docs for the website chatbot SaaS](planning.md), and their “Done when” lines are your tests.
 
 0. **Setup:** repo, tooling, free Supabase and Cloudflare projects, CI. Checkpoint: a “hello” dashboard and Worker deploy from one push.
 1. **Accounts and bots:** sign-in, database, row-level security. Features #1 (part), #10 (data separation).
@@ -32,14 +32,14 @@ Build PlugReply in 10 phases, each ending in something you can click and test, a
 
 - **Monorepo:** yes, one repo with pnpm workspaces and Turborepo. Folders as in the tech design: `apps/dashboard`, `apps/widget`, `workers/chat-api`, `workers/learn`, `packages/db`, `packages/shared`, `packages/ui`, `packages/ai`. One repo means shared types and one place for Claude Code to read.
 - **TypeScript strict** everywhere, plus Biome for lint and format, run before each commit and in CI.
-- **Design tokens:** put the PlugReply design system colours, fonts (Nunito, Nunito Sans) and spacing into a Tailwind 4 theme in `packages/ui`, with light and dark modes. Copy the logo SVGs into `apps/dashboard/public`.
-- **Supabase:** one free project, `plugreply-dev` (`plugreply-prod` comes in phase 6), plus the Supabase CLI for a local database (`supabase start`, needs Docker). Turn on the `vector` extension in the first migration.
+- **Design tokens:** put the BellReply design system colours, fonts (Nunito, Nunito Sans) and spacing into a Tailwind 4 theme in `packages/ui`, with light and dark modes. Copy the logo SVGs into `apps/dashboard/public`.
+- **Supabase:** one free project, `bellreply-dev` (`bellreply-prod` comes in phase 6), plus the Supabase CLI for a local database (`supabase start`, needs Docker). Turn on the `vector` extension in the first migration.
 - **Cloudflare:** one free account; Workers for the dashboard (OpenNext), chat API and learning worker; `wrangler` for deploys. R2, Workers AI, queues and crons are added in the phase that first uses them.
 - **Environments:** local and dev now, production in phase 6, each with its own keys. Secrets live in `.env.local` / `.dev.vars` (both in `.gitignore`) and `wrangler secret put`, never in code.
 - **CI:** GitHub Actions on every pull request: install, lint, type-check, test. Deploy to dev on merge to `main`; production deploys start in phase 6.
 - **AGENTS.md** at the root (under 100 lines, loaded by `CLAUDE.md`): commands, folder map, the plain-words rule, the “left out” list, and links to the planning docs.
 
-**Done when:** a push to `main` deploys a “Hello PlugReply” dashboard page and a Worker that returns `ok`, and CI fails on a lint error.
+**Done when:** a push to `main` deploys a “Hello BellReply” dashboard page and a Worker that returns `ok`, and CI fails on a lint error.
 
 **Best practices**
 
@@ -237,7 +237,7 @@ Build PlugReply in 10 phases, each ending in something you can click and test, a
 
 **Watch:** the free AI of the day ran out for the first time on 26 Dec 2026, at about 14:40. The full test round, 93 pages and about 45 questions had shared one day. Until 05:30 the next morning all bots showed only the contact buttons. Twice in a week brings back the decision about Workers Paid, $5 a month ([07-operations.md](07-operations.md)).
 
-**Goal:** real business owners set PlugReply up on their own sites, and you learn what confuses them before anyone pays.
+**Goal:** real business owners set BellReply up on their own sites, and you learn what confuses them before anyone pays.
 
 **Build**
 
@@ -251,7 +251,7 @@ The one list of what had to be done before a real business of any kind uses the 
 
 **Production**
 
-- [x] Production runs at `plugreply.bkads.in`. First deploy on 25 Dec 2026: run 51811569660, version cf7c573
+- [x] Production runs at `bellreply.in`. First deploy on 25 Dec 2026: run 51811569660, version cf7c573
 - [x] The first locked backup is made, before that deploy, on 25 Dec 2026
 - [x] A backup was brought back, and the bots’ search works in the copy. 25 Dec 2026: one of dev (run 51812088868) and one of production (run 51814148803), 45 of 45 counts the same
 - [x] Balaji’s own key opens a backup. Without that, nobody would know if we can use them. Done, told by the session of 25 and 26 Dec 2026
@@ -298,13 +298,13 @@ The one list of what had to be done before a real business of any kind uses the 
 **Ready for real visitors**
 
 - [ ] The nightly clean-up, seen deleting old chats on dev. It is built, and runs at 3:00 at night from 25 Dec 2026; the first real chats are 14 days old around 7 Jan 2027. **Open** until then
-- [x] The privacy page, and the link to it in the chat window. Built in #48, and live at `plugreply.bkads.in/privacy` since 25 Dec 2026. It names the 30 days that old chats stay after a smaller plan
+- [x] The privacy page, and the link to it in the chat window. Built in #48, and live at `bellreply.in/privacy` since 25 Dec 2026. It names the 30 days that old chats stay after a smaller plan
 - [ ] Deleting a bot or an account, with [its own small plan](../plans/delete-account.md). Part 1 (hiding, ending the plan and undo) is merged (#52), and its buttons are on dev only. **Open:** deleting at night waits for the lawyer, and real owners get the buttons with it
-- [x] The privacy page and the terms have no gaps: who runs PlugReply, visitors under 18, what we answer for, law and courts. From our own reading, not a lawyer’s ([legal-sources.md](legal-sources.md)). Live on production since 26 Dec 2026
+- [x] The privacy page and the terms have no gaps: who runs BellReply, visitors under 18, what we answer for, law and courts. From our own reading, not a lawyer’s ([legal-sources.md](legal-sources.md)). Live on production since 26 Dec 2026
 - [ ] Someone who knows the law answers two questions about enquiries: visitors under 18, whose parents must say yes (at a coaching centre, for example), and keeping an enquiry until the owner deletes it. **Open:** no answer yet, so no clinic and no coaching centre
 - [x] Balaji decided on 25 Dec 2026: owners get an email about a new enquiry already in the beta
 - [x] That email within a minute on production. 25 Dec 2026: sent 3 seconds after the form, and delivered, says Resend
-- [x] Our own domain: Balaji decided on 25 Dec 2026 to start production on `plugreply.bkads.in`. Every website keeps our chat address, so it goes on answering next to a new one ([the new name](../plans/new-name.md))
+- [x] Our own domain: Balaji decided on 25 Dec 2026 to start production on `bellreply.in`. Every website keeps our chat address, so it goes on answering next to a new one ([the new name](../plans/new-name.md))
 - [ ] The hidden test page is taken off `bkads.in`. **Open:** not written down
 
 **Run the beta** (the first plan; what was dropped is [above](#how-phase-6-ended))
@@ -331,7 +331,7 @@ The one list of what had to be done before a real business of any kind uses the 
 Both come before phase 7, and can be built side by side.
 
 1. **Sign-up and the welcome page:** [the plan](../plans/sign-up-and-welcome.md), approved by Balaji on 26 Dec 2026. Nothing is live yet. Anybody can make an account and answers three short questions. Then they wait until Balaji lets them in, one by one.
-2. **The page that sells PlugReply:** [the plan](../plans/landing-page.md) waits for Balaji’s yes. It takes “landing page with pricing” out of phase 8 and does it now. Phase 8 then only changes the button to “Start free”, and the prices from “planned” to “buy”.
+2. **The page that sells BellReply:** [the plan](../plans/landing-page.md) waits for Balaji’s yes. It takes “landing page with pricing” out of phase 8 and does it now. Phase 8 then only changes the button to “Start free”, and the prices from “planned” to “buy”.
 
 ## Phase 7: Launch extras
 
@@ -360,7 +360,7 @@ Both come before phase 7, and can be built side by side.
 
 ## Phase 8: Polish and paid launch
 
-**Goal:** PlugReply is ready for strangers to sign up and pay without talking to you.
+**Goal:** BellReply is ready for strangers to sign up and pay without talking to you.
 
 **Features:** #15 polish for production.
 
@@ -385,7 +385,7 @@ Both come before phase 7, and can be built side by side.
 - [ ] The free AI gives all businesses about 360 answers a day; two full Growth plans need more. Balaji decides about Workers Paid before the first real payment
 - [ ] What the plans still promise is built or left out for good: switching between 3 websites, learning by itself, reports
 - [ ] Dodo’s support has answered: is it exactly ₹999 every month although Dodo keeps the plan in dollars; can we avoid the 4% for changing money; GST for Indian buyers. A tax adviser says whether we need our own GST registration
-- [ ] At Dodo the shop is called PlugReply, not BKads, and the five switches (docs/07) are set in live mode too
+- [ ] At Dodo the shop is called BellReply, not BKads, and the five switches (docs/07) are set in live mode too
 - [ ] Seen for real: moving up by card, a UPI payment that is started and dropped (it blocked moving up for over 15 minutes), a plan that nobody pays after the 3 days, a monthly payment on our own server
 - [ ] Balaji decides whether Dodo tries failed payments again by itself, for 5% of what that saves
 

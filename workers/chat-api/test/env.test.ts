@@ -1,4 +1,4 @@
-import { parseEnv } from "@plugreply/shared/env";
+import { parseEnv } from "@bellreply/shared/env";
 import { expect, test } from "vitest";
 import dashboard from "../../../apps/dashboard/wrangler.jsonc?raw";
 import fileHeaders from "../_headers?raw";

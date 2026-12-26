@@ -1,4 +1,4 @@
-import { newPassword } from "@plugreply/shared/schemas/password";
+import { newPassword } from "@bellreply/shared/schemas/password";
 import { isAuthSessionMissingError } from "@supabase/supabase-js";
 import { supabase } from "./supabase";
 

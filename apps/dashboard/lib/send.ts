@@ -1,4 +1,4 @@
-import type { ApiError } from "@plugreply/shared/errors";
+import type { ApiError } from "@bellreply/shared/errors";
 
 type Method = "POST" | "PUT" | "DELETE";
 /** The words to show when it didn't work, and which fields were wrong, if the server named any. */

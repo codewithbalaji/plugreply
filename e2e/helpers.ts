@@ -211,7 +211,7 @@ export async function visitor(browser: Browser) {
   await page.addInitScript(() => {
     const attach = Element.prototype.attachShadow;
     Element.prototype.attachShadow = function (init) {
-      return attach.call(this, this.localName === "plugreply-chat" ? { mode: "open" } : init);
+      return attach.call(this, this.localName === "bellreply-chat" ? { mode: "open" } : init);
     };
   });
   return page;
@@ -220,7 +220,7 @@ export async function visitor(browser: Browser) {
 /** Opens the chat on a website, as a visitor does. */
 export async function openChat(page: Page, welcome = "Hi! How can I help you?") {
   await page.getByRole("button", { name: "Open chat" }).click();
-  const chat = page.locator("plugreply-chat iframe").contentFrame();
+  const chat = page.locator("bellreply-chat iframe").contentFrame();
   await expect(chat.getByText(welcome)).toBeVisible({ timeout: 20_000 });
   return chat;
 }
@@ -274,7 +274,7 @@ async function signedIn(page: Page) {
   return { apikey, Authorization: `Bearer ${access_token}` };
 }
 
-/** Calls the Supabase API directly, with the sign-in this owner's browser holds. No PlugReply code in between. */
+/** Calls the Supabase API directly, with the sign-in this owner's browser holds. No BellReply code in between. */
 export async function direct(
   page: Page,
   path: string,

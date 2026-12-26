@@ -1,5 +1,5 @@
 import { existsSync, readFileSync } from "node:fs";
-import { type AnswerModel, answerModels } from "@plugreply/ai/index";
+import { type AnswerModel, answerModels } from "@bellreply/ai/index";
 import { expect, test } from "vitest";
 import { type AnswerRun, type Questions, runAgain, runAnswers } from "./answers";
 import { checkPieces, createCheck } from "./page-check";

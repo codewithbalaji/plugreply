@@ -1,8 +1,8 @@
-import { limits } from "@plugreply/shared/limits";
-import { faqRequest } from "@plugreply/shared/schemas/faqs";
-import { Button } from "@plugreply/ui/button";
-import { Modal } from "@plugreply/ui/modal";
-import { TextArea, TextInput } from "@plugreply/ui/text-input";
+import { limits } from "@bellreply/shared/limits";
+import { faqRequest } from "@bellreply/shared/schemas/faqs";
+import { Button } from "@bellreply/ui/button";
+import { Modal } from "@bellreply/ui/modal";
+import { TextArea, TextInput } from "@bellreply/ui/text-input";
 import { type FormEvent, useId, useState } from "react";
 import { useOwner } from "../../../../../components/Owner";
 import { send } from "../../../../../lib/send";

@@ -1,6 +1,6 @@
-# PlugReply
+# BellReply
 
-PlugReply puts a friendly AI chat helper on small online shops. The people using our dashboard are shop owners, not developers, and their customers are everyday shoppers on phones. So the whole system follows one rule: **easy to use, nothing fancy**. Plain words, big readable text, clear buttons, one thing at a time.
+BellReply puts a friendly AI chat helper on small online shops. The people using our dashboard are shop owners, not developers, and their customers are everyday shoppers on phones. So the whole system follows one rule: **easy to use, nothing fancy**. Plain words, big readable text, clear buttons, one thing at a time.
 
 ## Principles
 

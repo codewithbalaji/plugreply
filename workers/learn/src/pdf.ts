@@ -1,7 +1,7 @@
-import { DailyLimitError, embedModel } from "@plugreply/ai/index";
-import { chunkText, textToEmbed } from "@plugreply/shared/chunks";
-import { pageText } from "@plugreply/shared/page-text";
-import type { PdfReason } from "@plugreply/shared/schemas/learning";
+import { DailyLimitError, embedModel } from "@bellreply/ai/index";
+import { chunkText, textToEmbed } from "@bellreply/shared/chunks";
+import { pageText } from "@bellreply/shared/page-text";
+import type { PdfReason } from "@bellreply/shared/schemas/learning";
 import type { Deps } from "./deps";
 import { withoutNotes } from "./notes";
 import { hasEnoughWords } from "./page";

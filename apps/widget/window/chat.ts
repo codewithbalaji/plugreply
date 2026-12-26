@@ -1,12 +1,12 @@
-import { words } from "@plugreply/shared/i18n/en";
+import { words } from "@bellreply/shared/i18n/en";
 import type {
   ChatMessage,
   LeadForm,
   MessageRequest,
   SessionRequest,
   SessionResponse,
-} from "@plugreply/shared/schemas/chat";
-import type { LeadRequest } from "@plugreply/shared/schemas/leads";
+} from "@bellreply/shared/schemas/chat";
+import type { LeadRequest } from "@bellreply/shared/schemas/leads";
 import { readEvents } from "./events";
 import { Failure } from "./failure";
 import { type Memory, newId, recall, remember } from "./memory";
@@ -94,7 +94,7 @@ export class Chat {
   constructor(options: Options) {
     this.#options = options;
     // An owner's try-out never goes on with a real chat.
-    this.#place = `plugreply:${options.tryOut ? "try:" : ""}${options.publicKey}`;
+    this.#place = `bellreply:${options.tryOut ? "try:" : ""}${options.publicKey}`;
     this.#memory = options.fresh ? { visitorId: newId() } : recall(this.#place);
   }
 

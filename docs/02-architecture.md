@@ -1,28 +1,28 @@
-# PlugReply architecture
+# BellReply architecture
 
 Dec 22, 2026 · @Balaji D
 
-PlugReply is one Next.js app for owners, two Cloudflare Workers (chat and learning), one Supabase database and Workers AI, all on free tiers. Visitors only ever touch the chat Worker; owners only touch the Next.js app; the learning Worker has no public address. This doc says what each part does, how requests flow, and why it’s built this way. Table and function names come from PlugReply database design; endpoints from PlugReply API spec.
+BellReply is one Next.js app for owners, two Cloudflare Workers (chat and learning), one Supabase database and Workers AI, all on free tiers. Visitors only ever touch the chat Worker; owners only touch the Next.js app; the learning Worker has no public address. This doc says what each part does, how requests flow, and why it’s built this way. Table and function names come from BellReply database design; endpoints from BellReply API spec.
 
 ## Web addresses
 
-PlugReply becomes BellReply ([the plan](../plans/new-name.md)). First the new addresses are added next to the old ones; the **main** ones are still the old. The second table says `plugreply.com` for the main address.
+BellReply becomes BellReply ([the plan](../plans/new-name.md)). First the new addresses are added next to the old ones; the **main** ones are still the old. The second table says `bellreply.in` for the main address.
 
 | | Main today | Also ours |
 | --- | --- | --- |
-| Production, dashboard | `plugreply.bkads.in` | `bellreply.in`, `www.bellreply.in` |
-| Production, chat | `chat.plugreply.bkads.in` | `chat.bellreply.in` |
-| Dev, dashboard | `dev.plugreply.bkads.in` | `dev.bellreply.in` |
-| Dev, chat | `chat-dev.plugreply.bkads.in` | `chat-dev.bellreply.in` |
+| Production, dashboard | `bellreply.in` | `bellreply.in`, `www.bellreply.in` |
+| Production, chat | `chat.bellreply.in` | `chat.bellreply.in` |
+| Dev, dashboard | `dev.bellreply.in` | `dev.bellreply.in` |
+| Dev, chat | `chat-dev.bellreply.in` | `chat-dev.bellreply.in` |
 
 - **The dashboard has one main address** (`APP_URL`). A page opened at another one leads to the same page at the main one (`apps/dashboard/worker/forward.ts`): for now (302), so we can go back. What comes after `#`, like the code in a sign-in link, stays: the browser keeps it. Not led on: everything under `/api/`, and everything but opening a page. Dodo doesn’t follow, and the browser wouldn’t let a page that is still open at the other address do it. So Dodo’s messages count at each address, and a change by an owner only from the main one.
 - **The chat has two that are equal.** Neither leads to the other. The button takes our address from its own line, and the window asks the address it came from. So a website with the old line gets everything from the old address, one with the new line from the new. The human check must name the address that was asked, and each address keeps its own short memory for answers.
-- **No website has to change its line for the new name.** That is why `chat.plugreply.bkads.in` must stay in the settings for as long as one website has it: a deploy takes away every address that is missing there. `scripts/addresses.mjs` refuses settings without it.
+- **No website has to change its line for the new name.** That is why `chat.bellreply.in` must stay in the settings for as long as one website has it: a deploy takes away every address that is missing there. `scripts/addresses.mjs` refuses settings without it.
 
 | Address | Serves | Code |
 | --- | --- | --- |
-| `plugreply.com` | Landing page, pricing, legal pages, owner dashboard under `/app`, server routes under `/api` (including the Dodo webhook) | `apps/dashboard` |
-| `chat.plugreply.com` | The widget loader (`/v1/loader.js`), the chat window page (`/w/:publicKey`), the chat API (`/api/v1/...`), the bots’ logos (`/logo/...`) | `workers/chat-api` + `apps/widget` build output |
+| `bellreply.in` | Landing page, pricing, legal pages, owner dashboard under `/app`, server routes under `/api` (including the Dodo webhook) | `apps/dashboard` |
+| `chat.bellreply.in` | The widget loader (`/v1/loader.js`), the chat window page (`/w/:publicKey`), the chat API (`/api/v1/...`), the bots’ logos (`/logo/...`) | `workers/chat-api` + `apps/widget` build output |
 | (none) | Queue consumer and scheduled jobs | `workers/learn` |
 
 Visitor traffic lives on a different host from the owner dashboard on purpose: a bug in the chat window can’t read owner sign-in cookies, and a business can block or allow one host cleanly.
@@ -33,7 +33,7 @@ Visitor traffic lives on a different host from the owner dashboard on purpose: a
 | --- | --- | --- | --- |
 | Dashboard (`apps/dashboard`) | Next.js 16 App Router on Cloudflare Workers via the OpenNext adapter | Supabase with the owner’s login (RLS applies), and with the secret key only through database functions; Queue producer `learn-pages`; Supabase Storage; Dodo API | Supabase secret key (server code only), Dodo API key and webhook secret |
 | Widget loader (`apps/widget/loader`) | Plain TypeScript built to one file under 10 KB, served as static assets by the chat Worker | Chat window by `postMessage` | None |
-| Chat window (`apps/widget/window`) | Preact page in an iframe on `chat.plugreply.com` | Chat API, same origin, so no CORS | None (Turnstile site key is public) |
+| Chat window (`apps/widget/window`) | Preact page in an iframe on `chat.bellreply.in` | Chat API, same origin, so no CORS | None (Turnstile site key is public) |
 | Chat API (`workers/chat-api`) | Cloudflare Worker with Hono for routing | Supabase with the secret key, only through database functions; Supabase Storage, for logos; Workers AI; Turnstile; Queue producer `learn-pages`, for the email “Your bot is live” | Supabase secret key, session signing key, Turnstile secret |
 | Learning worker (`workers/learn`) | Cloudflare Worker: Queue consumer plus Cron Triggers | Business websites (fetch), Supabase Storage, Workers AI, Supabase with the secret key, email provider | Supabase secret key, email API key |
 | Database | Supabase Postgres + pgvector, Auth | Nobody calls out from it | n/a |
@@ -42,11 +42,11 @@ Visitor traffic lives on a different host from the owner dashboard on purpose: a
 | Email | A free sending tier, Resend suggested (open) | n/a | n/a |
 | Payments | Dodo Payments: checkout, customer portal, webhooks | Dashboard webhook route | n/a |
 
-*Diagram: Visitors reach only the chat Worker; owners only the dashboard (PlugReply parts · 9 boxes)*
+*Diagram: Visitors reach only the chat Worker; owners only the dashboard (BellReply parts · 9 boxes)*
 
 Business website · loader.js + chat window\
-Owner's browser · plugreply.com/app\
-Chat API Worker · chat.plugreply.com\
+Owner's browser · bellreply.in/app\
+Chat API Worker · chat.bellreply.in\
 Dashboard (Next.js) · pages, server routes\
 Dodo Payments · checkout, webhooks\
 Workers AI · answers, embeddings\
@@ -64,11 +64,11 @@ The learning worker also calls Workers AI for embeddings, and an owner’s brows
 
 - `packages/shared`: zod schemas in `src/schemas/` (bot look and rules, API bodies), plan limit types, error codes, the AI’s instructions (`prompt.ts`), the check of its answer sentence by sentence (`check-answer.ts`), how a link is read, for that check and for the chat window (`links.ts`), greetings we answer ourselves (`greeting.ts`), the not-found threshold, widget strings in `i18n/en.json`, `hi.json`, `ta.json`. Both Workers and the dashboard import from here, so a rule lives in one place.
 - `packages/db`: the database as SQL files (`supabase/schemas/`), the migrations generated from them, pgTAP tests, `seed.sql`, generated `database.types.ts`, and typed wrappers for each database function (`useMessage`, `matchChunks`, and so on).
-- `packages/ui`: the PlugReply design tokens as a Tailwind 4 theme (light and dark), fonts, and the shared components from the design system.
+- `packages/ui`: the BellReply design tokens as a Tailwind 4 theme (light and dark), fonts, and the shared components from the design system.
 - `packages/ai`: the one place that calls Workers AI: `embed(texts)`, `generateAnswer({ model, messages })`, which gives the text as a stream without what the AI thinks, and the tokens at the end, `toMarkdown(file)`. Swapping models means editing only this package.
 
 ```
-plugreply/
+bellreply/
   apps/
     dashboard/          Next.js: landing, legal, /app, /api
     widget/
@@ -112,7 +112,7 @@ One page per queue message keeps each run inside the free plan’s 50 subrequest
 
 ### 3. The widget loads on a website page
 
-1. The website page includes `<script src='https://chat.plugreply.com/v1/loader.js' data-bot='pk_...' async>`.
+1. The website page includes `<script src='https://chat.bellreply.in/v1/loader.js' data-bot='pk_...' async>`.
 2. The loader fetches `GET /api/v1/config/:publicKey` (saved for 60 s, at Cloudflare’s edge and in the browser together). The browser sets the `Origin` header, so the chat API can call `mark_bot_seen` when that origin is an allowed domain: that’s how the dashboard knows the bot is live. Our own dashboard’s address (`APP_URL`) never counts, also when somebody lists it as a website: there it is a try-out.
 3. The loader draws the round button inside a shadow DOM. Nothing else loads until the visitor taps it.
 4. On tap, the loader adds an iframe pointing at `/w/:publicKey`. That page is served with `Content-Security-Policy: frame-ancestors` set to the bot’s allowed domains, so browsers refuse to show the chat window on any other site.
@@ -178,7 +178,7 @@ Two steps: hidden at once, deleted at night. **Only the first is built, and only
 
 ### 7. Scheduled jobs
 
-The free plan allows 5 Cron Triggers for the whole Cloudflare account, Balaji’s other websites included. PlugReply uses one, on the learning worker: `30 21 * * *` (UTC), 3:00 at night in India. `src/clean-up.ts` does this:
+The free plan allows 5 Cron Triggers for the whole Cloudflare account, Balaji’s other websites included. BellReply uses one, on the learning worker: `30 21 * * *` (UTC), 3:00 at night in India. `src/clean-up.ts` does this:
 
 1. `end_expired_plans` moves accounts whose plan is over to Free, and deletes sign-ins whose link nobody opened for 7 days. It can only end a plan, never give one. If it fails, the plan stays one more night.
 2. `purge_expired_history` deletes 200 old chats a time, until it says 0, at most 20 times: 4,000 a night. After a smaller plan, old chats stay for 30 more days, counted from the day the email about it went out.
@@ -200,7 +200,7 @@ Thought of for later, not built. Each would take one more of the 5, so ask first
 | `30 3 * * *` | 9:00 AM daily | Queues daily summary alerts for accounts that turned them on |
 | With the clean-up | 3:00 AM daily | `purge_deleted_accounts`, old jobs, alerts and webhook events; queues weekly (Starter, Sundays) and daily (Growth) re-learn jobs. Only pages whose sitemap date changed get a message: one full Growth business (2,000 pages) would use 6,000 of the day’s 10,000 free queue operations |
 
-The nightly database backup and the dev project’s keep-alive ping run as GitHub Actions, not Workers (PlugReply deployment and operations).
+The nightly database backup and the dev project’s keep-alive ping run as GitHub Actions, not Workers (BellReply deployment and operations).
 
 ### 8. Settings reach the website
 
@@ -223,7 +223,7 @@ Owner edits in the dashboard write straight to `bots` through RLS. The config en
 
 Limits checked on 21 to 22 December 2026 unless marked.
 
-| Service | Free limit | PlugReply use | When it runs out |
+| Service | Free limit | BellReply use | When it runs out |
 | --- | --- | --- | --- |
 | Workers requests | 100,000 a day, all Workers | Config and chat calls, dashboard pages | Workers Paid, $5 a month |
 | Workers CPU | 10 ms per run, queue messages too. Cloudflare lets a Worker go over “infrequently”, and stops one that does so “consistently” ([limits](https://developers.cloudflare.com/workers/platform/limits/#cpu-time)) | Chat API is mostly waiting on AI and database, which doesn’t count. **The learning worker is over it:** on dev on 23 Dec 2026 a page took 11 to 14 ms in the middle and up to 45, a PDF of 9.4 MB about 200. No run was stopped. Next.js server rendering may go over too | Its message fails after 4 tries, so a page or PDF isn’t learned. Workers Paid allows 30 seconds; see Open |
@@ -258,7 +258,7 @@ Not built at launch, but the shapes leave room: `packages/ai` gains tool calling
 ## Open and assumed
 
 - CPU of the learning worker: decide before real owners use it. The numbers and the ways out are in the phase 2 plan, “What stays open after phase 2”.
-- Domain: `plugreply.com` assumed; nothing bought.
+- Domain: `bellreply.in` assumed; nothing bought.
 - Answer model: Gemma 4 26B-A4B is the R&D pick, and its model id was confirmed on 22 Dec 2026; test Hindi and Tamil before phase 7.
 - Dashboard rendering: Next.js server rendering on the free plan’s 10 ms CPU may fail under real pages. Keep owner pages client-rendered (data loaded in the browser through Supabase with RLS) and only landing pages static; if that still isn’t enough, the first spend is Workers Paid at $5 a month.
 - Rate limiting: Cloudflare’s rate limiting binding counts per location and roughly, which is fine for abuse control. Cloudflare doesn’t say that the free plan has it. Without it people get through and the log says `no_speed_limit`: look for that line after the first deploy.

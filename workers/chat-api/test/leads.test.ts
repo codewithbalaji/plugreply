@@ -1,6 +1,6 @@
 import { env as bindings } from "cloudflare:workers";
-import { limits } from "@plugreply/shared/limits";
-import type { LeadForm } from "@plugreply/shared/schemas/chat";
+import { limits } from "@bellreply/shared/limits";
+import type { LeadForm } from "@bellreply/shared/schemas/chat";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { type Pass, sessionPasses } from "../src/session-pass";
 import type { SpeedLimits } from "../src/speed-limits";

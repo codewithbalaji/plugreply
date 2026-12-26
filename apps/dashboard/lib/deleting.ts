@@ -1,4 +1,4 @@
-import { limits } from "@plugreply/shared/limits";
+import { limits } from "@bellreply/shared/limits";
 
 /**
  * Whether owners can delete their bot and their account. Off, unless the build has NEXT_PUBLIC_DELETING=on: production gets

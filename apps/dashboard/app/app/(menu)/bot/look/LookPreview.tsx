@@ -1,5 +1,5 @@
-import { textOn } from "@plugreply/shared/color";
-import { lookColors } from "@plugreply/shared/schemas/bot-settings";
+import { textOn } from "@bellreply/shared/color";
+import { lookColors } from "@bellreply/shared/schemas/bot-settings";
 import { type CSSProperties, useMemo } from "react";
 import { TryChat } from "../try/TryChat";
 import { type ShownLook, tryConfig } from "./saved";

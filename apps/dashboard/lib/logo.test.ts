@@ -1,4 +1,4 @@
-import { limits } from "@plugreply/shared/limits";
+import { limits } from "@bellreply/shared/limits";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { smallLogo } from "./logo";
 

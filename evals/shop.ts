@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
-import { embedModel, restAi } from "@plugreply/ai/index";
-import { fakeAi } from "@plugreply/ai/testing";
-import { serverClient } from "@plugreply/db/client";
+import { embedModel, restAi } from "@bellreply/ai/index";
+import { fakeAi } from "@bellreply/ai/testing";
+import { serverClient } from "@bellreply/db/client";
 import {
   addSources,
   createJob,
@@ -10,10 +10,10 @@ import {
   finishJobStep,
   matchChunks,
   replaceSourceChunks,
-} from "@plugreply/db/functions";
-import { chunkText, textToEmbed } from "@plugreply/shared/chunks";
-import { contactText, nameContact, pageText } from "@plugreply/shared/page-text";
-import { searchWords } from "@plugreply/shared/search-words";
+} from "@bellreply/db/functions";
+import { chunkText, textToEmbed } from "@bellreply/shared/chunks";
+import { contactText, nameContact, pageText } from "@bellreply/shared/page-text";
+import { searchWords } from "@bellreply/shared/search-words";
 
 export const site = "https://kaveri-crafts.example";
 

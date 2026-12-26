@@ -1,5 +1,5 @@
-import type { Db } from "@plugreply/db/client";
-import { DbError } from "@plugreply/db/functions";
+import type { Db } from "@bellreply/db/client";
+import { DbError } from "@bellreply/db/functions";
 
 const callMs = 10_000;
 

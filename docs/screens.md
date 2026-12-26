@@ -1,4 +1,4 @@
-# PlugReply screens (64)
+# BellReply screens (64)
 
 Build notes for each screen in the prototype. Routes follow [01-product.md](01-product.md) and column names follow [03-database.md](03-database.md); the route labels inside the prototype are older.
 
@@ -8,7 +8,7 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Route: /
 - Phase: 1 · Build plan phase 8
 - Features: #1 Sign up and create a bot, #15 Polish for production
-- Shows: What PlugReply does, how setup works, who it is for, pricing teaser, install options, common questions.
+- Shows: What BellReply does, how setup works, who it is for, pricing teaser, install options, common questions.
 - Main action: Start free
 - Data: Static page. Plans and prices come from the plans table so they match Pricing.
 - Rules: No made-up numbers or customer quotes. Indian price format. Works at 360px wide.
@@ -44,7 +44,7 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Route: /privacy (and /terms, /refunds, /dpa)
 - Phase: 1 · `/privacy` and `/terms` in build plan phase 6, the other two in phase 8
 - Features: #10 Security
-- Shows: One layout for the legal pages, with links between them. Today Privacy and Terms, open to everybody. Privacy speaks to visitors first, then to owners: what we keep, for how long (14, 90 or 365 days, 30 more after a smaller plan, 14 in backups), that an AI at Cloudflare answers, that we read chats in the beta, and which companies help us. It also says what a visitor under 18 should do, how to see, correct or delete data, and where to complain. For owners also the answers of the welcome page, each yes with its words, and how long we keep somebody who waits. Terms have the rules for owners, that they agree with a tick on the welcome page, that we let businesses in one after the other, what we do with their visitors’ data, what we answer for (without an amount), and the law and courts (India, Chennai). Both name who runs PlugReply, and say they are for the beta.
+- Shows: One layout for the legal pages, with links between them. Today Privacy and Terms, open to everybody. Privacy speaks to visitors first, then to owners: what we keep, for how long (14, 90 or 365 days, 30 more after a smaller plan, 14 in backups), that an AI at Cloudflare answers, that we read chats in the beta, and which companies help us. It also says what a visitor under 18 should do, how to see, correct or delete data, and where to complain. For owners also the answers of the welcome page, each yes with its words, and how long we keep somebody who waits. Terms have the rules for owners, that they agree with a tick on the welcome page, that we let businesses in one after the other, what we do with their visitors’ data, what we answer for (without an amount), and the law and courts (India, Chennai). Both name who runs BellReply, and say they are for the beta.
 - Main action: None (reading page)
 - Data: Static pages.
 - Rules: Needed before taking payments (feature doc). The text for the beta is complete. It comes from what the code does and from our own reading of the law ([legal-sources.md](legal-sources.md)); no lawyer has read it (decided 26 Dec 2026). Change the words and the date in `LegalPage.tsx` together with the code they describe. Other words in the Terms also need a new `termsVersion` (`packages/shared/src/yes-words.ts`); a test asks for it.
@@ -117,7 +117,7 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Route: every address under /app, but not /app/settings
 - Phase: 1 · plans/sign-up-and-welcome.md
 - Features: #1 Sign up and create a bot
-- Shows: Normal: “Your account is ready. Now it’s our turn.” Clinic or school: “We can’t take clinics, schools and coaching centres yet.” No website: “PlugReply works on a website. When you have one, type it here.” No menu.
+- Shows: Normal: “Your account is ready. Now it’s our turn.” Clinic or school: “We can’t take clinics, schools and coaching centres yet.” No website: “BellReply works on a website. When you have one, type it here.” No menu.
 - Main action: Change my answers (filled only when the website is missing)
 - Data: `PUT /api/welcome` for changed answers.
 - Rules: “Change my answers” has the three questions with the answers filled in, and doesn’t ask for the Terms and news again. A clinic without a website reads the words for clinics. The other buttons are Settings, Help and Sign out everywhere. In Settings the card Plan and billing is hidden, because the plan opens only for owners who are in.
@@ -362,7 +362,7 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Shows: The PDFs with status, how many the plan allows, and how far an upload is.
 - Main action: Upload a PDF (the phone’s own file picker)
 - Data: Supabase Storage for the file, sources (type pdf), plans.
-- Rules: One upload at a time, up to 10 MB. It goes on while the owner looks at another tab or screen, but not when PlugReply is closed. A failed upload has Try again with the same file. It stops when the PDF is removed on another phone. Statuses: Uploading (on another screen), Not finished, Waiting, Learned (also when only the first part fitted), Couldn’t read, with the reason, and Try again where it can help. On a full plan the button is off: "Your plan is full. Remove a PDF to add a new one.", with See plans. Always shown: "Once your bot has learned a PDF, we delete the file and keep only its text." Removing asks first. Only when the file is still there it says "We delete the file too."; when that fails, the owner reads that we’ll try again.
+- Rules: One upload at a time, up to 10 MB. It goes on while the owner looks at another tab or screen, but not when BellReply is closed. A failed upload has Try again with the same file. It stops when the PDF is removed on another phone. Statuses: Uploading (on another screen), Not finished, Waiting, Learned (also when only the first part fitted), Couldn’t read, with the reason, and Try again where it can help. On a full plan the button is off: "Your plan is full. Remove a PDF to add a new one.", with See plans. Always shown: "Once your bot has learned a PDF, we delete the file and keep only its text." Removing asks first. Only when the file is still there it says "We delete the file too."; when that fails, the owner reads that we’ll try again.
 
 ### Your bot: look
 - Route: /app/bot/look
@@ -418,7 +418,7 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Shows: The plan, the day of the next payment, messages left with a bar, a card for each plan with the current one marked, Bills and payment method, Cancel plan.
 - Main action: Choose Starter, Choose Growth
 - Data: my_plan, plans; `/api/billing/*` for each change.
-- Rules: The cards show only what works today: messages a month and in 24 hours, pages, PDFs, answers, how long chats are kept, languages, "Powered by PlugReply". A business with a free offer reads "You have Growth for free until 1 May" and sees no cards. In the menu this screen belongs to Settings. A paid plan raises limits within 1 minute of payment (webhook). Limits enforced on the server.
+- Rules: The cards show only what works today: messages a month and in 24 hours, pages, PDFs, answers, how long chats are kept, languages, "Powered by BellReply". A business with a free offer reads "You have Growth for free until 1 May" and sees no cards. In the menu this screen belongs to Settings. A paid plan raises limits within 1 minute of payment (webhook). Limits enforced on the server.
 - After a change: The screen shows only what my_plan says. Until Dodo’s message has come, it asks every 5 seconds, says "One moment. We’re saving your change…", and offers no other change. After 2 minutes: "Your change is saved. It takes longer than usual to show here. You don’t need to do it again."
 - Cancelled: "Your plan ends on 14 Jan", with Keep my plan. Moving down: "Your plan becomes Starter on 14 Jan", with Keep my plan. While a cancellation is planned, no other plan can be chosen; the screen says to choose Keep my plan first. When the day has passed, until the night: "Your plan has ended. You move to the Free plan within a day.", without the button.
 - Payment date passed, no news yet (monthly UPI): "Your payment is being confirmed. With UPI this can take 2 to 3 days." Nothing can be changed or cancelled until Dodo’s message comes, for at most 4 days. After that the buttons are back, with "We haven’t heard about your last payment yet.", so that a lost message never locks the owner in.
@@ -434,7 +434,7 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Shows: What changes, the price with GST, that it is paid each month until cancelled, then hands over to Dodo Payments’ checkout page. From Starter to Growth: the new month starts today, and what is left of the old one is taken off.
 - Main action: Continue to payment
 - Data: Creates a Dodo checkout session, or a payment page for the change; the result comes back by webhook.
-- Rules: Payment happens on Dodo’s page. Back on PlugReply (`/app/plan?paid=1`): "Confirming your payment…", then "You’re on Growth now" at the top, only when my_plan shows it. After 2 minutes: "This is taking longer than usual. Your plan changes by itself as soon as the payment is confirmed. With UPI that can take longer. You don’t need to pay again. If you didn’t pay, choose the same plan again. If that doesn’t work yet, try again in 30 minutes." The address never proves a payment; when Dodo says there that it failed: "The payment didn’t go through. You can try again." Dodo adds the owner’s email to the address, so all but `paid=1` and Dodo’s word for how it went is taken off before the app loads (`public/theme.js`).
+- Rules: Payment happens on Dodo’s page. Back on BellReply (`/app/plan?paid=1`): "Confirming your payment…", then "You’re on Growth now" at the top, only when my_plan shows it. After 2 minutes: "This is taking longer than usual. Your plan changes by itself as soon as the payment is confirmed. With UPI that can take longer. You don’t need to pay again. If you didn’t pay, choose the same plan again. If that doesn’t work yet, try again in 30 minutes." The address never proves a payment; when Dodo says there that it failed: "The payment didn’t go through. You can try again." Dodo adds the owner’s email to the address, so all but `paid=1` and Dodo’s word for how it went is taken off before the app loads (`public/theme.js`).
 
 ### Cancel or move to a lower plan
 - Route: /app/plan (dialog)
@@ -449,7 +449,7 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Route: /app/settings
 - Phase: 1 · Build plan phase 4
 - Features: #14 Alerts, #9 Billing
-- Shows: On top Plan and billing, with the plan’s name; then account, email alerts, appearance, Reports, sign out, delete account. Today: Plan and billing, the email, sign out, Password, News and offers, Help with "Open Help", About PlugReply with "Tell us what you think", Privacy and Terms, and at the bottom "Delete my account" (dev only). Opens without a bot and while waiting too.
+- Shows: On top Plan and billing, with the plan’s name; then account, email alerts, appearance, Reports, sign out, delete account. Today: Plan and billing, the email, sign out, Password, News and offers, Help with "Open Help", About BellReply with "Tell us what you think", Privacy and Terms, and at the bottom "Delete my account" (dev only). Opens without a bot and while waiting too.
 - Main action: Save
 - Data: accounts (name, alert_settings); owner_yeses and welcome_answers.whatsapp, changed with `POST /api/account/yes`; email from the sign-in; light or dark is kept on the device.
 - Rules: Password has “Set a password” or “Change password”, with the human check: it emails a link to the screen “Choose a password”. News and offers has the two boxes of the welcome page. A tap saves at once and shows “You said yes on 3 January 2027.” A yes to WhatsApp needs a number first; a no deletes it. "Tell us what you think" opens the owner’s own WhatsApp with a short text to our number (`NEXT_PUBLIC_FEEDBACK_WHATSAPP`), and we save nothing. Without a number, or with one that isn’t only digits or starts with 0, it isn’t there. Alerts are phase 2. On a phone this page is where Reports and Plan and billing live in the menu.
@@ -565,7 +565,7 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 ## WordPress plugin
 
 ### WordPress plugin settings
-- Route: wp-admin → Settings → PlugReply
+- Route: wp-admin → Settings → BellReply
 - Phase: 1 · Build plan phase 6
 - Features: #3 Add to your website
 - Shows: One box for the key, Save, and a status line.
@@ -573,14 +573,14 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Data: Stores the key in wp_options; prints the script tag in the footer.
 - Rules: The plugin asks for nothing else. Zip for the beta, WordPress.org listing at launch.
 
-## Emails PlugReply sends
+## Emails BellReply sends
 
 ### Email: sign-in link
 - Route: Supabase Auth email template
 - Phase: 1 · Build plan phase 1
 - Features: #1 Sign up and create a bot
 - Shows: One button to sign in.
-- Main action: Sign in to PlugReply
+- Main action: Sign in to BellReply
 - Data: Supabase Auth.
 - Rules: The link works once, for 1 hour.
 
@@ -607,7 +607,7 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Phase: 1 · Build plan phase 3
 - Features: #3 Add to your website
 - Shows: That the button is on “your website”, without its address: a bot can have up to 3, and we don’t know on which one the button was seen.
-- Main action: Open PlugReply
+- Main action: Open BellReply
 - Data: alerts, bots.
 - Rules: Once for each bot, also after another website address. Waits until the bot has learned something.
 

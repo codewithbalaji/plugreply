@@ -1,5 +1,5 @@
-import { limits } from "@plugreply/shared/limits";
-import { consentText } from "@plugreply/shared/schemas/leads";
+import { limits } from "@bellreply/shared/limits";
+import { consentText } from "@bellreply/shared/schemas/leads";
 import { afterEach, expect, test, vi } from "vitest";
 import { sessionPasses } from "../src/session-pass";
 import { dev, ids } from "./fakes";

@@ -1,8 +1,8 @@
 "use client";
 
-import type { BotRules } from "@plugreply/shared/schemas/bot-settings";
-import { Button } from "@plugreply/ui/button";
-import { Card } from "@plugreply/ui/card";
+import type { BotRules } from "@bellreply/shared/schemas/bot-settings";
+import { Button } from "@bellreply/ui/button";
+import { Card } from "@bellreply/ui/card";
 import { useEffect, useState } from "react";
 import { useOwner } from "../../../../../components/Owner";
 import { RulesForm } from "./RulesForm";

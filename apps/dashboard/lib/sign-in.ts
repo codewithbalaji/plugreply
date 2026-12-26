@@ -20,7 +20,7 @@ export const rememberedLink = () => (sessionStorage.getItem(linkKey) ?? "signin"
  */
 export const signUpsClosed = "signup_disabled";
 export const notInvited =
-  "PlugReply is by invitation for now, and this email isn't invited. If we invited another email of yours, use that one.";
+  "BellReply is by invitation for now, and this email isn't invited. If we invited another email of yours, use that one.";
 
 export const checkMissing = "Quick safety check. If you see a box, tick it and try again.";
 const checkFailed = "The safety check didn't work. Refresh the page and try again.";

@@ -1,4 +1,4 @@
-/* PlugReply's design tokens as a Tailwind 4 theme. The values stay in design/system/tokens.css. */
+/* BellReply's design tokens as a Tailwind 4 theme. The values stay in design/system/tokens.css. */
 @import "tailwindcss";
 @import "../../../design/system/tokens.css";
 @source "./";
@@ -6,7 +6,7 @@
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 @theme inline {
-  /* Remove Tailwind's own palette and sizes, so only PlugReply's can be used. */
+  /* Remove Tailwind's own palette and sizes, so only BellReply's can be used. */
   --color-*: initial;
   --text-*: initial;
   --font-*: initial;

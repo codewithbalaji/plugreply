@@ -13,8 +13,8 @@ import {
 
 const soon = { timeout: 15_000 };
 const box = (page: Page, name: string) => page.getByRole("checkbox", { name });
-const byEmail = (page: Page) => box(page, "PlugReply may email me tips and offers.");
-const onWhatsapp = (page: Page) => box(page, "PlugReply may send me tips and offers on WhatsApp.");
+const byEmail = (page: Page) => box(page, "BellReply may email me tips and offers.");
+const onWhatsapp = (page: Page) => box(page, "BellReply may send me tips and offers on WhatsApp.");
 const number = (page: Page) => page.getByLabel("Your WhatsApp number");
 const press = (page: Page, name: string) => page.getByRole("button", { name, exact: true }).click();
 const title = (page: Page, name: string) =>
@@ -79,7 +79,7 @@ test("a new owner answers the questions, waits, and is let in", async ({ browser
   await box(page, "I don't have one yet").check();
   await page.getByLabel("Kind of business").selectOption("");
   await press(page, "Save my answers");
-  await title(page, "PlugReply works on a website.");
+  await title(page, "BellReply works on a website.");
   await checkScreen(page, "waiting-no-website", project.name);
 
   await press(page, "Change my answers");

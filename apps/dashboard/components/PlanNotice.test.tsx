@@ -1,4 +1,4 @@
-import type { MyPlan } from "@plugreply/shared/schemas/plan";
+import type { MyPlan } from "@bellreply/shared/schemas/plan";
 import { act, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import MenuLayout from "../app/app/(menu)/layout";

@@ -1,11 +1,11 @@
-import { Card } from "@plugreply/ui/card";
+import { Card } from "@bellreply/ui/card";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ContactLink } from "./ContactLink";
 import { Logo } from "./Logo";
 
 /** Change it with every change of the words on these pages. */
-const changed = "26 December 2026";
+const changed = "27 December 2026";
 
 const pages = [
   { href: "/privacy", name: "Privacy" },
@@ -50,14 +50,14 @@ export function LegalPage({
       <h1 className="font-heading text-h1">{title}</h1>
       <p>{intro}</p>
       <p>
-        <b>This page is for our beta.</b> PlugReply is still a test with a few businesses. When
+        <b>This page is for our beta.</b> BellReply is still a test with a few businesses. When
         something changes, we change this page. Last change: {changed}.
       </p>
       {children}
       <Card className="flex flex-col gap-4">
         <h2 className="font-heading text-h2">Who we are, and how to reach us</h2>
         <p>
-          PlugReply is run by <b>Balaji D</b>, one person in Chennai, Tamil Nadu, India. There is no
+          BellReply is run by <b>Balaji D</b>, one person in Chennai, Tamil Nadu, India. There is no
           company behind it.
         </p>
         <p>

@@ -1,4 +1,4 @@
-import { type ChatDesign, textOn } from "@plugreply/shared/color";
+import { type ChatDesign, textOn } from "@bellreply/shared/color";
 import type { CSSProperties } from "react";
 import type { ShownLook } from "./saved";
 

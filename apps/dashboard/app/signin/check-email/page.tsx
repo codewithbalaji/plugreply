@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { SignInCard } from "../../../components/SignInCard";
 import { EmailSent } from "./EmailSent";
 
-export const metadata: Metadata = { title: "Check your email · PlugReply" };
+export const metadata: Metadata = { title: "Check your email · BellReply" };
 
 export default function CheckEmail() {
   return (

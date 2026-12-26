@@ -1,15 +1,15 @@
 import { readdirSync, readFileSync } from "node:fs";
-import type { NotesAi } from "@plugreply/ai/find-notes";
-import { DailyLimitError, type LearnAi } from "@plugreply/ai/index";
-import { countTokens } from "@plugreply/shared/chunks";
+import type { NotesAi } from "@bellreply/ai/find-notes";
+import { DailyLimitError, type LearnAi } from "@bellreply/ai/index";
+import { countTokens } from "@bellreply/shared/chunks";
 import {
   leaveOutNotes,
   noteQuestion,
   numberSentences,
   pageParts,
   UnreadableReply,
-} from "@plugreply/shared/page-check";
-import { contactText, nameContact, pageText } from "@plugreply/shared/page-text";
+} from "@bellreply/shared/page-check";
+import { contactText, nameContact, pageText } from "@bellreply/shared/page-text";
 import type { Questions } from "./answers";
 
 const languages = ["en", "hi", "ta", "hinglish", "tanglish"];

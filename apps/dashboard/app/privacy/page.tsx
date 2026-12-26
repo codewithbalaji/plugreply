@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Heading, LegalPage, List, Part } from "../../components/LegalPage";
 
-export const metadata: Metadata = { title: "Privacy · PlugReply" };
+export const metadata: Metadata = { title: "Privacy · BellReply" };
 
 /**
  * What we keep, why and for how long, for visitors and for owners. Each line says what the code does: change them
@@ -11,7 +11,7 @@ export default function Privacy() {
   return (
     <LegalPage
       title="Privacy"
-      intro="PlugReply makes chatbots for business websites. Here you read what we keep, why, and for how long. The first part is for people who chat on a website. The second is for businesses with a PlugReply account."
+      intro="BellReply makes chatbots for business websites. Here you read what we keep, why, and for how long. The first part is for people who chat on a website. The second is for businesses with a BellReply account."
     >
       <Part title="If you chat on a website">
         <p>
@@ -128,7 +128,7 @@ export default function Privacy() {
         <p>Has a child done that already? Then a parent can ask the business or us to delete it.</p>
       </Part>
 
-      <Part title="If you have a PlugReply account">
+      <Part title="If you have a BellReply account">
         <Heading>What we keep about you</Heading>
         <List>
           <li>
@@ -187,7 +187,7 @@ export default function Privacy() {
         <p>Your bot can tell every visitor what it has learned. So don't teach it any secrets.</p>
         <p>
           We use all this to sign you in, to run your bot, to count your messages, to send you
-          emails about your bot and your account, and to see how well PlugReply works. We use your
+          emails about your bot and your account, and to see how well BellReply works. We use your
           answers to decide when you can start, to fill in your setup, and to see which businesses
           come to us and from where. We send you news and offers only if you said yes. You can stop
           them in Settings. For nothing else.
@@ -233,10 +233,10 @@ export default function Privacy() {
       </Part>
 
       <Part title="Companies that help us">
-        <p>We can't run PlugReply alone. These companies handle some of the data for us:</p>
+        <p>We can't run BellReply alone. These companies handle some of the data for us:</p>
         <List>
           <li>
-            <b>Cloudflare</b> runs PlugReply, the chat and the AI. It also checks that you are a
+            <b>Cloudflare</b> runs BellReply, the chat and the AI. It also checks that you are a
             person and not a program, when you chat or sign in. For that it looks at your internet
             address and your browser.
           </li>
@@ -261,7 +261,7 @@ export default function Privacy() {
           </li>
           <li>
             <b>Have I Been Pwned</b> keeps a list of stolen passwords. When you choose a password
-            for PlugReply, your browser asks it if yours is on the list. It gets your internet
+            for BellReply, your browser asks it if yours is on the list. It gets your internet
             address and 5 letters of a scrambled form, never the password or your email.
           </li>
           <li>

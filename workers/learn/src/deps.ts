@@ -1,7 +1,7 @@
-import type { NotesAi } from "@plugreply/ai/find-notes";
-import type { LearnAi } from "@plugreply/ai/index";
-import type { Files } from "@plugreply/shared/files";
-import type { LearnMessage } from "@plugreply/shared/schemas/learning";
+import type { NotesAi } from "@bellreply/ai/find-notes";
+import type { LearnAi } from "@bellreply/ai/index";
+import type { Files } from "@bellreply/shared/files";
+import type { LearnMessage } from "@bellreply/shared/schemas/learning";
 import type { VisitorOptions } from "./fetch-page";
 import type { SendEmail } from "./send-email";
 import type { Store } from "./store";

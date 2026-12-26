@@ -1,5 +1,5 @@
-import { serverClient } from "@plugreply/db/client";
-import { createFiles, newPdfKey } from "@plugreply/shared/files";
+import { serverClient } from "@bellreply/db/client";
+import { createFiles, newPdfKey } from "@bellreply/shared/files";
 import { afterEach, expect, test, vi } from "vitest";
 
 // With the real Supabase client, so a change in its answers shows here.

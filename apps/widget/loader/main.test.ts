@@ -62,7 +62,7 @@ function leave() {
   for (const args of listeners.splice(0)) window.removeEventListener(...args);
   for (const host of hosts()) host.remove();
   document.head.innerHTML = document.body.innerHTML = "";
-  delete window.PlugReply;
+  delete window.BellReply;
 }
 
 afterEach(() => {
@@ -76,7 +76,7 @@ afterEach(() => {
   sessionStorage.clear();
 });
 
-const hosts = () => [...document.querySelectorAll("plugreply-chat")];
+const hosts = () => [...document.querySelectorAll("bellreply-chat")];
 const button = () => root?.querySelector("button") as HTMLButtonElement;
 const panel = () => root?.querySelector("div") as HTMLDivElement;
 const frame = () => root?.querySelector("iframe") as HTMLIFrameElement;
@@ -109,7 +109,7 @@ test("one button, with a label and colours that can be read, and nothing else un
   expect(hosts()[0]?.getAttribute("style")).toContain("--back: #FFE600; --text: #000000");
   expect(button().querySelector("span")).toBeNull(); // only the icon, in the middle
   expect(frame()).toBeNull();
-  expect(window.PlugReply).toEqual({ version: "test" });
+  expect(window.BellReply).toEqual({ version: "test" });
 });
 
 test("the button's own words are part of its label", async () => {

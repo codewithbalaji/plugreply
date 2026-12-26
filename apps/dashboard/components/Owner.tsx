@@ -1,12 +1,12 @@
 "use client";
 
-import type { KeepAccountResponse } from "@plugreply/shared/schemas/deleting";
+import type { KeepAccountResponse } from "@bellreply/shared/schemas/deleting";
 import {
   type OwnerWelcome,
   ownerWelcome,
   ownerWelcomeColumns,
-} from "@plugreply/shared/schemas/welcome";
-import { Button } from "@plugreply/ui/button";
+} from "@bellreply/shared/schemas/welcome";
+import { Button } from "@bellreply/ui/button";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, type ReactNode, useContext, useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";

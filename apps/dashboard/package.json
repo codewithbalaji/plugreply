@@ -1,5 +1,5 @@
 {
-  "name": "@plugreply/dashboard",
+  "name": "@bellreply/dashboard",
   "private": true,
   "type": "module",
   "scripts": {
@@ -10,9 +10,9 @@
     "typecheck": "next typegen && tsc && tsc -p worker"
   },
   "dependencies": {
-    "@plugreply/db": "workspace:*",
-    "@plugreply/shared": "workspace:*",
-    "@plugreply/ui": "workspace:*",
+    "@bellreply/db": "workspace:*",
+    "@bellreply/shared": "workspace:*",
+    "@bellreply/ui": "workspace:*",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.120.1",
     "lucide-react": "^1.94.0",

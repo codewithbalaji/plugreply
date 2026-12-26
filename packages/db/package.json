@@ -1,5 +1,5 @@
 {
-  "name": "@plugreply/db",
+  "name": "@bellreply/db",
   "private": true,
   "type": "module",
   "exports": {

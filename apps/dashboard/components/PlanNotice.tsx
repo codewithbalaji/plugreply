@@ -1,7 +1,7 @@
 "use client";
 
-import { type MyPlan, myPlan } from "@plugreply/shared/schemas/plan";
-import { buttonClass } from "@plugreply/ui/button";
+import { type MyPlan, myPlan } from "@bellreply/shared/schemas/plan";
+import { buttonClass } from "@bellreply/ui/button";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {

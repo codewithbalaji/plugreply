@@ -1,6 +1,6 @@
 "use client";
 
-import { Tabs } from "@plugreply/ui/tabs";
+import { Tabs } from "@bellreply/ui/tabs";
 import { useEffect, useState } from "react";
 import { LearningCard, useLearning } from "../../../../../components/Learning";
 import type { AnswerText } from "./AnswerBox";

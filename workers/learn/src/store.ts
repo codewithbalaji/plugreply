@@ -1,5 +1,5 @@
-import type { Db } from "@plugreply/db/client";
-import * as functions from "@plugreply/db/functions";
+import type { Db } from "@bellreply/db/client";
+import * as functions from "@bellreply/db/functions";
 
 type Input<F extends (db: Db, input: never) => unknown> = Parameters<F>[1];
 

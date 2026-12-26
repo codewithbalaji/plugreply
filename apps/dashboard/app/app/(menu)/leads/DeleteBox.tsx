@@ -1,5 +1,5 @@
-import { Button } from "@plugreply/ui/button";
-import { Modal } from "@plugreply/ui/modal";
+import { Button } from "@bellreply/ui/button";
+import { Modal } from "@bellreply/ui/modal";
 import { useState } from "react";
 import { supabase } from "../../../../lib/supabase";
 

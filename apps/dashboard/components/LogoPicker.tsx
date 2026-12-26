@@ -1,9 +1,9 @@
 "use client";
 
-import { textOn } from "@plugreply/shared/color";
-import { firstLetters } from "@plugreply/shared/letters";
-import type { LogoResponse } from "@plugreply/shared/schemas/logos";
-import { Button } from "@plugreply/ui/button";
+import { textOn } from "@bellreply/shared/color";
+import { firstLetters } from "@bellreply/shared/letters";
+import type { LogoResponse } from "@bellreply/shared/schemas/logos";
+import { Button } from "@bellreply/ui/button";
 import { useEffect, useId, useRef, useState } from "react";
 import { env } from "../env";
 import { smallLogo } from "../lib/logo";

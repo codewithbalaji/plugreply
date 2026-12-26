@@ -1,5 +1,5 @@
-import { isGreeting } from "@plugreply/shared/greeting";
-import { Button } from "@plugreply/ui/button";
+import { isGreeting } from "@bellreply/shared/greeting";
+import { Button } from "@bellreply/ui/button";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useOwner } from "../../../../../components/Owner";
 import { SeePlans } from "../../../../../components/PlanNotice";

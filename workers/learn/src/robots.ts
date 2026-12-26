@@ -11,7 +11,7 @@ type Rule = {
 };
 type Group = { rules: Rule[]; letters: number };
 
-const ourName = "plugreplybot";
+const ourName = "bellreplybot";
 const maxSize = 500 * 1024; // what the standard (RFC 9309) asks for
 // More would use up the CPU time, so then we stay out.
 const maxRules = 1000;

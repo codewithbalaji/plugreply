@@ -1,8 +1,8 @@
-# PlugReply security
+# BellReply security
 
 Dec 22, 2026 · @Balaji D
 
-How PlugReply keeps each business’s data apart, keeps visitors and owners safe, and stays within India’s data law. Every rule here is a requirement: a pull request that breaks one isn’t done. Tests that prove each rule are in PlugReply testing; table and function details are in PlugReply database design.
+How BellReply keeps each business’s data apart, keeps visitors and owners safe, and stays within India’s data law. Every rule here is a requirement: a pull request that breaks one isn’t done. Tests that prove each rule are in BellReply testing; table and function details are in BellReply database design.
 
 ## What we protect
 
@@ -71,7 +71,7 @@ How PlugReply keeps each business’s data apart, keeps visitors and owners safe
 
 ### Safe on the business’s page
 
-- The loader is small, makes no `eval` or `document.write`, adds no global names except `window.PlugReply` (version only), and draws only inside a shadow DOM.
+- The loader is small, makes no `eval` or `document.write`, adds no global names except `window.BellReply` (version only), and draws only inside a shadow DOM.
 - The chat window runs in an iframe on our own host, so the website page can’t read chats and the window can’t read the website page.
 - `postMessage` messages have a fixed shape and both sides check `event.origin` (API spec).
 - No page can put a question into a visitor’s chat. Only our dashboard can do that, by its exact address, and only in the owner’s own try-out.
@@ -120,7 +120,7 @@ The crawler fetches addresses an owner typed, so it must not become a way to rea
 
 - Only `https` and `http` on ports 80 and 443. `http` is tried once, only when `https` gives no answer. No IP addresses typed as hosts, no `localhost`, no internal names, no hosts that resolve to private, loopback or link-local ranges (Workers can’t reach private networks anyway, but check before fetching).
 - Stay on the bot’s website, with or without `www.`; redirects to other sites are not followed (at most 3 redirects within the site, each checked again).
-- Respect `robots.txt` for the user agent `PlugReplyBot` (“PlugReplyBot/1.0 (+https://plugreply.com/bot)”). The `/bot` page explains what it is and how to block it. The file is read on the host where the home page ends (`www.` or not), again for pages learned earlier, and again when a page leads to another page. When it can’t be read or is too big, we stay out.
+- Respect `robots.txt` for the user agent `BellReplyBot` (“BellReplyBot/1.0 (+https://bellreply.in/bot)”). The `/bot` page explains what it is and how to block it. The file is read on the host where the home page ends (`www.` or not), again for pages learned earlier, and again when a page leads to another page. When it can’t be read or is too big, we stay out.
 - 10-second timeout, 2 MB per page, counted while reading, web pages only (plus `robots.txt` and the sitemap), one page per queue message, at most 2 pages a second per site.
 - Ownership: anyone can type any website. The owner must tick “This is my website, or I’m allowed to use it for my bot” before we read it. The server and `create_job` both demand it, and the database keeps who, when and for which address, on the bot and on every run (`jobs`), so the word stays when the bot moves to another website. It is a promise, not a proof. At launch the crawl limit (50 pages on Free) and the robots rule are the guard; the bot only goes live where its script is actually installed, which needs site access. Owner verification (a meta tag) is a later option if abuse appears.
 - All of this is in one file, `workers/learn/src/fetch-page.ts`, the only code that opens an address somebody typed. The made-up test website works only when `APP_ENV` is `local`; on dev and prod the Worker refuses to start with it.
@@ -140,7 +140,7 @@ The crawler fetches addresses an owner typed, so it must not become a way to rea
 
 ## Payments
 
-- Dodo is the merchant of record: card and UPI details never touch PlugReply.
+- Dodo is the merchant of record: card and UPI details never touch BellReply.
 - The webhook route verifies the signature on the raw body with `standardwebhooks`, before anything is asked or saved, and refuses a message older than 5 minutes. Every message’s id is saved together with what it changed, so the same message twice does nothing. A signed message is still only a hint: the state comes from Dodo itself, when we ask.
 - The plan changes only from webhooks (or the operator’s beta grant; the night can only end one), never from the checkout return page or anything the browser sends.
 - Which plan it is comes from the product’s number, compared with our own settings, and which account from Dodo’s customer number, compared with our own table. One we don’t know is logged and changes nothing. The amount isn’t compared, because tax and what is left of the old month change it.
@@ -167,7 +167,7 @@ The crawler fetches addresses an owner typed, so it must not become a way to rea
 
 ## HTTP headers
 
-Dashboard (`plugreply.com`): `Content-Security-Policy` with `default-src 'self'`, the Supabase host in `connect-src` (`https` only: we have no live updates, so no `wss`) and `https://api.pwnedpasswords.com` for the check against stolen passwords, Turnstile in `script-src` and `frame-src`, the chat window’s address in `frame-src` (`https://chat.../w/`, for “Try your bot”, and nothing else of that host), pictures from our own site and from `https://chat.../logo/`, `frame-ancestors 'none'`; `Strict-Transport-Security: max-age=31536000; includeSubDomains`; `X-Content-Type-Options: nosniff`; `Referrer-Policy: strict-origin-when-cross-origin`; `Permissions-Policy` turning off camera, microphone and location. Chat window: see API spec.
+Dashboard (`bellreply.in`): `Content-Security-Policy` with `default-src 'self'`, the Supabase host in `connect-src` (`https` only: we have no live updates, so no `wss`) and `https://api.pwnedpasswords.com` for the check against stolen passwords, Turnstile in `script-src` and `frame-src`, the chat window’s address in `frame-src` (`https://chat.../w/`, for “Try your bot”, and nothing else of that host), pictures from our own site and from `https://chat.../logo/`, `frame-ancestors 'none'`; `Strict-Transport-Security: max-age=31536000; includeSubDomains`; `X-Content-Type-Options: nosniff`; `Referrer-Policy: strict-origin-when-cross-origin`; `Permissions-Policy` turning off camera, microphone and location. Chat window: see API spec.
 
 How it is done: `apps/dashboard/worker/` sits in front of Next.js and adds these headers to every answer; files get theirs from `public/_headers`. Next.js puts small inline scripts in its pages, so each inline script gets a one-time code (nonce) that is also in the header, and pages stay ready-made. Two rules follow:
 
@@ -178,11 +178,11 @@ Inline styles are allowed, because Next.js sets one on its images. `next dev` do
 
 ## Privacy and the DPDP Act
 
-The Digital Personal Data Protection Act 2023 and its 2025 rules apply; the main duties start in the middle of May 2027. What each law says, its source and what is uncertain: [legal-sources.md](legal-sources.md). PlugReply is a data processor for visitors’ data (the business is the data fiduciary) and a data fiduciary for owners’ own data. For reading chats in the beta we may be a fiduciary too. This is a working summary, not legal advice, and no lawyer has read it.
+The Digital Personal Data Protection Act 2023 and its 2025 rules apply; the main duties start in the middle of May 2027. What each law says, its source and what is uncertain: [legal-sources.md](legal-sources.md). BellReply is a data processor for visitors’ data (the business is the data fiduciary) and a data fiduciary for owners’ own data. For reading chats in the beta we may be a fiduciary too. This is a working summary, not legal advice, and no lawyer has read it.
 
-| Duty | What PlugReply does |
+| Duty | What BellReply does |
 | --- | --- |
-| Notice and consent | The lead form shows one sentence right above its button (“By sharing, you agree that … may contact you about your question.”). Pressing the button is the yes; there is no box to tick, and the form can always be skipped. The server makes the sentence and signs it into the session token. A form with another sentence is refused, and the token’s own is stored with the time, so it is what the visitor was shown; the chat window links to PlugReply’s privacy page. A link to the business’s own isn’t built; the Terms ask owners to write about the chat on theirs. |
+| Notice and consent | The lead form shows one sentence right above its button (“By sharing, you agree that … may contact you about your question.”). Pressing the button is the yes; there is no box to tick, and the form can always be skipped. The server makes the sentence and signs it into the session token. A form with another sentence is refused, and the token’s own is stored with the time, so it is what the visitor was shown; the chat window links to BellReply’s privacy page. A link to the business’s own isn’t built; the Terms ask owners to write about the chat on theirs. |
 | The owner’s own yes | Terms, news by email and news on WhatsApp are three boxes, empty at the start. Each yes, and each time one is taken back, is a row with the words, the time and for the Terms their version. The words come from our code. Taking it back is one tap in Settings, always works, and deletes the WhatsApp number. After a backup is brought back, a no from that last day is lost: look at the backup’s date before sending news. |
 | Purpose limits | Visitor data is used only to answer, to give the business its leads and to stop spam. In the beta we also read chats to find wrong answers, and may keep a question for our tests, without anything that shows who asked. Never for ads, for training an AI or for other businesses. |
 | Keep only as long as needed | Chats deleted after the plan’s history days; a PDF’s file deleted once it is learned; deleted accounts purged within 30 days, except the owner’s yes for a website (the address, the date and an account number, no name or email), kept for 12 months in case somebody complains (planned; both come with deleting at night, and until then it’s done by hand and nothing is kept). The privacy policy must say that, and the length must be checked with someone who knows the law before deleting an account is built; logs kept 7 days. Two rules may want longer: CERT-In 180 days for logs, today, and the DPDP Rules one year for some data, from May 2027. |

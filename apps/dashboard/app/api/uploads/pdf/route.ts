@@ -1,6 +1,6 @@
-import { addPdf, deleteSource } from "@plugreply/db/functions";
-import { createFiles, newPdfKey } from "@plugreply/shared/files";
-import { type PdfResponse, pdfRequest } from "@plugreply/shared/schemas/pdfs";
+import { addPdf, deleteSource } from "@bellreply/db/functions";
+import { createFiles, newPdfKey } from "@bellreply/shared/files";
+import { type PdfResponse, pdfRequest } from "@bellreply/shared/schemas/pdfs";
 import { clearFiles, inPdfWords } from "../../../../lib/files";
 import { secretDb } from "../../../../lib/learning";
 import { ownBot, ownerRoute } from "../../../../lib/owner-route";

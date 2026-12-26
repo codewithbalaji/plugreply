@@ -1,7 +1,7 @@
-import { changeWebsite, DbError } from "@plugreply/db/functions";
-import { AppError } from "@plugreply/shared/errors";
-import { limits } from "@plugreply/shared/limits";
-import { type LearnResponse, learnRequest, mayUseWords } from "@plugreply/shared/schemas/bots";
+import { changeWebsite, DbError } from "@bellreply/db/functions";
+import { AppError } from "@bellreply/shared/errors";
+import { limits } from "@bellreply/shared/limits";
+import { type LearnResponse, learnRequest, mayUseWords } from "@bellreply/shared/schemas/bots";
 import { secretDb, startLearning } from "../../../../../lib/learning";
 import { ownBot, ownerRoute } from "../../../../../lib/owner-route";
 

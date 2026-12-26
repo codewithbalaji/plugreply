@@ -1,26 +1,26 @@
-import { askShort, shortModel } from "@plugreply/ai/ask-short";
+import { askShort, shortModel } from "@bellreply/ai/ask-short";
 import {
   type AiAnswer,
   type AnswerAi,
   type AnswerModel,
   DailyLimitError,
-} from "@plugreply/ai/index";
+} from "@bellreply/ai/index";
 import {
   type AnswerEnd,
   checkedAnswer,
   hasFact,
   plainDigits,
-} from "@plugreply/shared/check-answer";
-import { greetingReply, isGreeting } from "@plugreply/shared/greeting";
-import { limits } from "@plugreply/shared/limits";
+} from "@bellreply/shared/check-answer";
+import { greetingReply, isGreeting } from "@bellreply/shared/greeting";
+import { limits } from "@bellreply/shared/limits";
 import {
   answerSources,
   buildPrompt,
   type PromptInput,
   promptRules,
-} from "@plugreply/shared/prompt";
-import { readSearchAgain, searchAgain, searchAgainPrompt } from "@plugreply/shared/search-again";
-import { searchFor } from "@plugreply/shared/search-words";
+} from "@bellreply/shared/prompt";
+import { readSearchAgain, searchAgain, searchAgainPrompt } from "@bellreply/shared/search-again";
+import { searchFor } from "@bellreply/shared/search-words";
 
 type Known = { question: string; must?: string[] };
 export type Questions = {

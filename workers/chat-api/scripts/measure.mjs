@@ -3,7 +3,7 @@
 // Balaji before a run. Try-outs: the month isn't used, but a Free account has 50 AI answers a day.
 //
 // 1. A log in a second terminal, in workers/chat-api, for as long as the questions run:
-//      pnpm exec wrangler tail --env dev --profile plugreply --format json >> ~/measure/tail.json
+//      pnpm exec wrangler tail --env dev --profile bellreply --format json >> ~/measure/tail.json
 // 2. The owner's sign-in in OWNER_TOKEN: the access_token of the dashboard, good for an hour. Then:
 //      node scripts/measure.mjs ask --key pk_... --sent ~/measure/sent.jsonl --count 40
 //    Again on the next days, until 100. It stops by itself when the day's limit is reached.
@@ -34,8 +34,8 @@ const limitMs = 10;
 const { values, positionals } = parseArgs({
   allowPositionals: true,
   options: {
-    url: { type: "string", default: "https://chat-dev.plugreply.bkads.in" },
-    app: { type: "string", default: "https://dev.plugreply.bkads.in" },
+    url: { type: "string", default: "https://chat-dev.bellreply.in" },
+    app: { type: "string", default: "https://dev.bellreply.in" },
     key: { type: "string" },
     sent: { type: "string" },
     count: { type: "string", default: "1" },

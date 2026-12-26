@@ -1,4 +1,4 @@
-import type { Database } from "@plugreply/db/types";
+import type { Database } from "@bellreply/db/types";
 import { createBrowserClient } from "@supabase/ssr";
 import { env } from "../env";
 

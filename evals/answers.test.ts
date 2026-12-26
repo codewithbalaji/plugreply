@@ -1,9 +1,9 @@
 import { readdirSync, readFileSync } from "node:fs";
-import { type AnswerAi, DailyLimitError } from "@plugreply/ai/index";
-import { fakeAi } from "@plugreply/ai/testing";
-import { factChecker, hasFact } from "@plugreply/shared/check-answer";
-import { chunkText, textToEmbed } from "@plugreply/shared/chunks";
-import { pageText } from "@plugreply/shared/page-text";
+import { type AnswerAi, DailyLimitError } from "@bellreply/ai/index";
+import { fakeAi } from "@bellreply/ai/testing";
+import { factChecker, hasFact } from "@bellreply/shared/check-answer";
+import { chunkText, textToEmbed } from "@bellreply/shared/chunks";
+import { pageText } from "@bellreply/shared/page-text";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import {
   type AnswerRun,

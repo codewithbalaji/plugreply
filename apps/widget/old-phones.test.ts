@@ -16,7 +16,7 @@ const config = {
   storeName: "श्री Crafts",
   look: { color: "#0F766E", position: "right" },
 };
-const folder = mkdtempSync(join(tmpdir(), "plugreply-widget-"));
+const folder = mkdtempSync(join(tmpdir(), "bellreply-widget-"));
 
 beforeAll(() => {
   execFileSync(process.execPath, [fileURLToPath(new URL("build.mjs", import.meta.url)), folder]);

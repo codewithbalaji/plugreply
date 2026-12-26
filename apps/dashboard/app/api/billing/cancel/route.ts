@@ -1,4 +1,4 @@
-import { AppError } from "@plugreply/shared/errors";
+import { AppError } from "@bellreply/shared/errors";
 import { door, planNow } from "../door";
 import { moneyCanCome } from "../payments";
 

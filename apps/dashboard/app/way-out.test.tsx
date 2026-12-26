@@ -112,7 +112,7 @@ test("Help opens for everybody, with an email, and WhatsApp only when there is a
   const link = screen.getByRole<HTMLAnchorElement>("link", { name: "Write on WhatsApp" });
   const url = new URL(link.href);
   expect(url.origin + url.pathname).toBe("https://wa.me/919876543210");
-  expect(url.searchParams.get("text")).toBe("Hi! I need help with PlugReply: ");
+  expect(url.searchParams.get("text")).toBe("Hi! I need help with BellReply: ");
   expect(ways().at(-1)).toEqual(["Go to Home", "/app"]);
 });
 

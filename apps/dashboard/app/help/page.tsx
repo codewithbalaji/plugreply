@@ -1,5 +1,5 @@
-import { buttonClass } from "@plugreply/ui/button";
-import { Card } from "@plugreply/ui/card";
+import { buttonClass } from "@bellreply/ui/button";
+import { Card } from "@bellreply/ui/card";
 import { ChevronDown } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -11,7 +11,7 @@ import { WayHome } from "../../components/WaysOut";
 import { env } from "../../env";
 import { feedbackLink, helpWords } from "../../lib/feedback";
 
-export const metadata: Metadata = { title: "Help · PlugReply" };
+export const metadata: Metadata = { title: "Help · BellReply" };
 
 /** Open to everybody, and it loads nothing. Change an answer together with the screen that it describes. */
 export default function Help() {

@@ -1,5 +1,5 @@
-import { deleteSource } from "@plugreply/db/functions";
-import type { RemoveResponse } from "@plugreply/shared/schemas/pdfs";
+import { deleteSource } from "@bellreply/db/functions";
+import type { RemoveResponse } from "@bellreply/shared/schemas/pdfs";
 import { clearFiles } from "../../../../lib/files";
 import { secretDb } from "../../../../lib/learning";
 import { idFrom, ownAccount, ownerRoute } from "../../../../lib/owner-route";

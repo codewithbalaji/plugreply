@@ -1,6 +1,6 @@
-import { askShort, shortModel } from "@plugreply/ai/ask-short";
-import type { AiAnswer, AnswerAi, AnswerModel, LearnAi } from "@plugreply/ai/index";
-import type { Db } from "@plugreply/db/client";
+import { askShort, shortModel } from "@bellreply/ai/ask-short";
+import type { AiAnswer, AnswerAi, AnswerModel, LearnAi } from "@bellreply/ai/index";
+import type { Db } from "@bellreply/db/client";
 import {
   type AnswerSource,
   type BegunMessage,
@@ -10,15 +10,15 @@ import {
   releaseMessage,
   saveAnswer,
   useMessage,
-} from "@plugreply/db/functions";
-import { checkedAnswer } from "@plugreply/shared/check-answer";
-import { greetingReply, isGreeting } from "@plugreply/shared/greeting";
-import { limits } from "@plugreply/shared/limits";
-import { answerSources, buildPrompt, type PromptInput } from "@plugreply/shared/prompt";
-import { readRules } from "@plugreply/shared/schemas/bot-settings";
-import type { ChatEvent } from "@plugreply/shared/schemas/chat";
-import { readSearchAgain, searchAgain, searchAgainPrompt } from "@plugreply/shared/search-again";
-import { searchFor, searchWords } from "@plugreply/shared/search-words";
+} from "@bellreply/db/functions";
+import { checkedAnswer } from "@bellreply/shared/check-answer";
+import { greetingReply, isGreeting } from "@bellreply/shared/greeting";
+import { limits } from "@bellreply/shared/limits";
+import { answerSources, buildPrompt, type PromptInput } from "@bellreply/shared/prompt";
+import { readRules } from "@bellreply/shared/schemas/bot-settings";
+import type { ChatEvent } from "@bellreply/shared/schemas/chat";
+import { readSearchAgain, searchAgain, searchAgainPrompt } from "@bellreply/shared/search-again";
+import { searchFor, searchWords } from "@bellreply/shared/search-words";
 import { checkWithUs, contactLinks, fallbackText } from "./fallback";
 import type { Pass } from "./session-pass";
 

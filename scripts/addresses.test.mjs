@@ -73,9 +73,9 @@ test("the three Workers agree on the addresses, and each has its own name", () =
   // Without --env, a deploy must never reach production.
   for (const [name, worker] of Object.entries(workers)) {
     expect([worker.name, worker.env.dev.name, worker.env.prod.name]).toEqual([
-      `plugreply-${name}-local`,
-      `plugreply-${name}-dev`,
-      `plugreply-${name}`,
+      `bellreply-${name}-local`,
+      `bellreply-${name}-dev`,
+      `bellreply-${name}`,
     ]);
   }
 });

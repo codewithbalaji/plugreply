@@ -24,7 +24,7 @@ export const heardFromPlaces = {
   whatsapp: "WhatsApp",
   social: "Instagram, Facebook or YouTube",
   saw_chat: "I saw the chat on a website",
-  wrote_to_me: "PlugReply wrote to me",
+  wrote_to_me: "BellReply wrote to me",
   other: "Something else",
 };
 export type HeardFrom = keyof typeof heardFromPlaces;

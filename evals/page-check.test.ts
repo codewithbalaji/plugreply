@@ -1,6 +1,6 @@
-import type { NotesAi } from "@plugreply/ai/find-notes";
-import { DailyLimitError } from "@plugreply/ai/index";
-import { fakeAi } from "@plugreply/ai/testing";
+import type { NotesAi } from "@bellreply/ai/find-notes";
+import { DailyLimitError } from "@bellreply/ai/index";
+import { fakeAi } from "@bellreply/ai/testing";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { runAnswers } from "./answers";
 import {

@@ -1,4 +1,4 @@
-import { Button } from "@plugreply/ui/button";
+import { Button } from "@bellreply/ui/button";
 import Image from "next/image";
 import type { ComponentProps } from "react";
 

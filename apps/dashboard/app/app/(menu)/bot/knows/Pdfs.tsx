@@ -1,9 +1,9 @@
-import type { PdfReason } from "@plugreply/shared/schemas/learning";
-import { Badge } from "@plugreply/ui/badge";
-import { Button } from "@plugreply/ui/button";
-import { Card } from "@plugreply/ui/card";
-import { EmptyState } from "@plugreply/ui/empty-state";
-import { Progress } from "@plugreply/ui/progress";
+import type { PdfReason } from "@bellreply/shared/schemas/learning";
+import { Badge } from "@bellreply/ui/badge";
+import { Button } from "@bellreply/ui/button";
+import { Card } from "@bellreply/ui/card";
+import { EmptyState } from "@bellreply/ui/empty-state";
+import { Progress } from "@bellreply/ui/progress";
 import { FileText, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useOwner } from "../../../../../components/Owner";
@@ -224,7 +224,7 @@ function UploadCard({ now }: { now: NonNullable<ReturnType<typeof useUpload>["no
       <Progress label="Uploading your PDF" value={now.percent} max={100} />
       <p className="text-small text-ink-muted">
         {now.percent < 100
-          ? `Uploading: ${now.percent}%. Keep PlugReply open until it's done.`
+          ? `Uploading: ${now.percent}%. Keep BellReply open until it's done.`
           : "Almost done…"}
       </p>
     </Card>

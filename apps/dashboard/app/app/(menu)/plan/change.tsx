@@ -1,4 +1,4 @@
-import type { MyPlan } from "@plugreply/shared/schemas/plan";
+import type { MyPlan } from "@bellreply/shared/schemas/plan";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { day, usePlan } from "../../../../components/PlanNotice";
 

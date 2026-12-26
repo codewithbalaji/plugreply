@@ -1,4 +1,4 @@
-import { buttonClass } from "@plugreply/ui/button";
+import { buttonClass } from "@bellreply/ui/button";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AskForInvitation, byInvitation } from "../../components/ByInvitation";
@@ -6,7 +6,7 @@ import { LegalLinks } from "../../components/LegalLinks";
 import { SignInCard } from "../../components/SignInCard";
 import { SignUpForm } from "./SignUpForm";
 
-export const metadata: Metadata = { title: "Make your account · PlugReply" };
+export const metadata: Metadata = { title: "Make your account · BellReply" };
 
 /** While sign-up is closed this page has no form. Should the setting say "open" too early, Supabase still refuses. */
 export default function SignUp() {

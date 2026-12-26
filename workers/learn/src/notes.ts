@@ -1,5 +1,5 @@
-import type { NotesAi } from "@plugreply/ai/find-notes";
-import { leaveOutNotes } from "@plugreply/shared/page-check";
+import type { NotesAi } from "@bellreply/ai/find-notes";
+import { leaveOutNotes } from "@bellreply/shared/page-check";
 
 /** For all parts of one page together. The usual page has one, which takes half a second. */
 const longestCheck = 60_000;

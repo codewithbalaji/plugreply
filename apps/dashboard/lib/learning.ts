@@ -1,5 +1,4 @@
-import { getCloudflareContext } from "@opennextjs/cloudflare";
-import { type Db, serverClient } from "@plugreply/db/client";
+import { type Db, serverClient } from "@bellreply/db/client";
 import {
   alertsToQueue,
   confirmWebsite,
@@ -8,9 +7,10 @@ import {
   failFaq,
   failJob,
   failPdf,
-} from "@plugreply/db/functions";
-import { AppError } from "@plugreply/shared/errors";
-import type { LearnMessage } from "@plugreply/shared/schemas/learning";
+} from "@bellreply/db/functions";
+import { AppError } from "@bellreply/shared/errors";
+import type { LearnMessage } from "@bellreply/shared/schemas/learning";
+import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { env } from "../env";
 
 declare global {

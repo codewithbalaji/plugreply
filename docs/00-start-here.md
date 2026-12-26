@@ -1,12 +1,12 @@
-# PlugReply start here
+# BellReply start here
 
 Dec 22, 2026 · @Balaji D
 
-The front page of PlugReply’s docs: what we’re building in one paragraph, which doc answers which question, and the order to read them in for each build phase. The rules for the coding agent are in `AGENTS.md` at the root of the repo.
+The front page of BellReply’s docs: what we’re building in one paragraph, which doc answers which question, and the order to read them in for each build phase. The rules for the coding agent are in `AGENTS.md` at the root of the repo.
 
 ## What we’re building
 
-PlugReply is a chatbot that businesses of every kind in India, from shops and clinics to coaching centres and companies, add to their website with one script tag (or a WordPress plugin). It learns the business’s pages, PDFs and FAQs, answers visitors in English, Hindi and Tamil, collects leads, and hands visitors to the owner on WhatsApp when it can’t help. Owners aren’t technical, so setup takes three guided steps on a phone. It runs on Next.js, Supabase (Postgres + pgvector), Cloudflare Workers, Workers AI, R2 and Dodo Payments, all on free tiers until there are paying customers. Launch is phases 1 and 2 polished; taking actions for visitors (bookings, order status) comes after launch.
+BellReply is a chatbot that businesses of every kind in India, from shops and clinics to coaching centres and companies, add to their website with one script tag (or a WordPress plugin). It learns the business’s pages, PDFs and FAQs, answers visitors in English, Hindi and Tamil, collects leads, and hands visitors to the owner on WhatsApp when it can’t help. Owners aren’t technical, so setup takes three guided steps on a phone. It runs on Next.js, Supabase (Postgres + pgvector), Cloudflare Workers, Workers AI, R2 and Dodo Payments, all on free tiers until there are paying customers. Launch is phases 1 and 2 polished; taking actions for visitors (bookings, order status) comes after launch.
 
 **Where we are, 26 Dec 2026:** phase 6, the free beta, is closed, with [open points](build-plan.md#how-phase-6-ended). Next: [sign-up and the sales page](build-plan.md#next-sign-up-and-the-sales-page), then phase 7.
 
@@ -14,20 +14,20 @@ PlugReply is a chatbot that businesses of every kind in India, from shops and cl
 
 | # | Doc | Answers | Link |
 | --- | --- | --- | --- |
-| 00 | PlugReply start here | Where to begin, rules for the agent, open questions | This doc |
+| 00 | BellReply start here | Where to begin, rules for the agent, open questions | This doc |
 | – | R&D before building the website chatbot SaaS | Why this market, competitors, costs, payments, law | [research.md](research.md) |
 | – | Planning docs for the website chatbot SaaS | The 15 launch features with “Done when”, plans and prices, plain words | [planning.md](planning.md) |
-| – | PlugReply build plan | Phases 0 to 9 and how to work with Claude Code | [build-plan.md](build-plan.md) |
-| 01 | PlugReply product spec | Screens, routes, flows, fields, defaults, emails, out of scope | [01-product.md](01-product.md) |
-| – | PlugReply screens prototype | How each screen looks (clickable) | [prototype](../design/prototype/index.html) |
-| – | PlugReply design system, light and dark | Colours, fonts, components | [design system](../design/system/README.md) and [light-and-dark.html](../design/light-and-dark.html) |
-| – | PlugReply screens as text | Route, data, rules and main action of all 60 screens | [screens.md](screens.md) |
-| 02 | PlugReply architecture | Parts, hosts, request flows, free-tier budget | [02-architecture.md](02-architecture.md) |
-| 03 | PlugReply database design | Every table, RLS, functions, retention, migrations | [03-database.md](03-database.md) |
-| 04 | PlugReply API spec | Every endpoint, shapes, errors, limits | [04-api.md](04-api.md) |
-| 05 | PlugReply security | Business separation, widget, AI, crawler, secrets, DPDP | [05-security.md](05-security.md) |
-| 06 | PlugReply testing | Test kinds, AI evaluation, feature-to-test map, done means | [06-testing.md](06-testing.md) |
-| 07 | PlugReply deployment and operations | Environments, config, workflows, monitoring, runbooks | [07-operations.md](07-operations.md) |
+| – | BellReply build plan | Phases 0 to 9 and how to work with Claude Code | [build-plan.md](build-plan.md) |
+| 01 | BellReply product spec | Screens, routes, flows, fields, defaults, emails, out of scope | [01-product.md](01-product.md) |
+| – | BellReply screens prototype | How each screen looks (clickable) | [prototype](../design/prototype/index.html) |
+| – | BellReply design system, light and dark | Colours, fonts, components | [design system](../design/system/README.md) and [light-and-dark.html](../design/light-and-dark.html) |
+| – | BellReply screens as text | Route, data, rules and main action of all 60 screens | [screens.md](screens.md) |
+| 02 | BellReply architecture | Parts, hosts, request flows, free-tier budget | [02-architecture.md](02-architecture.md) |
+| 03 | BellReply database design | Every table, RLS, functions, retention, migrations | [03-database.md](03-database.md) |
+| 04 | BellReply API spec | Every endpoint, shapes, errors, limits | [04-api.md](04-api.md) |
+| 05 | BellReply security | Business separation, widget, AI, crawler, secrets, DPDP | [05-security.md](05-security.md) |
+| 06 | BellReply testing | Test kinds, AI evaluation, feature-to-test map, done means | [06-testing.md](06-testing.md) |
+| 07 | BellReply deployment and operations | Environments, config, workflows, monitoring, runbooks | [07-operations.md](07-operations.md) |
 | – | The law behind the privacy page and the terms | What the law says, sources, what is uncertain | [legal-sources.md](legal-sources.md) |
 | – | Beta log | What we changed for a business in the free beta, and why | [beta-log.md](beta-log.md) |
 
@@ -69,7 +69,7 @@ They live in [AGENTS.md](../AGENTS.md) only, with the lessons from earlier sessi
 | Dates | Store UTC, show India time (`Asia/Kolkata`) with `Intl.DateTimeFormat` |
 | Money | Integer paise, formatted with `Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' })` |
 | Text in the UI | From `i18n/*.json` for the widget; dashboard is English at launch but strings live in one file per screen |
-| Styling | Tailwind 4 with the PlugReply theme from `packages/ui`; no hard-coded colours |
+| Styling | Tailwind 4 with the BellReply theme from `packages/ui`; no hard-coded colours |
 | Comments | Explain why, not what; link the doc section for non-obvious rules |
 | Dependencies | Justify each new one in the PR; the loader has none |
 
@@ -77,7 +77,7 @@ They live in [AGENTS.md](../AGENTS.md) only, with the lessons from earlier sessi
 
 | Term | Means |
 | --- | --- |
-| Account | One owner’s PlugReply account; holds the plan |
+| Account | One owner’s BellReply account; holds the plan |
 | Bot | One chatbot for one business; Growth allows 3 |
 | Public key | `pk_...`, the bot’s id in the script tag; safe to show |
 | Source | One page, PDF or FAQ the bot learned |
@@ -108,7 +108,7 @@ They are in [decisions/](decisions/README.md), one file per topic.
 
 ## Assumptions in these docs
 
-- Where the docs say `plugreply.com`, read our own address: today `plugreply.bkads.in`, with the new name `bellreply.in` ([docs/02](02-architecture.md#web-addresses)).
+- Where the docs say `bellreply.in`, read our own address: today `bellreply.in`, with the new name `bellreply.in` ([docs/02](02-architecture.md#web-addresses)).
 - How Dodo behaves over time: when a cancelled plan reaches its end, and how long a monthly UPI payment stays open. Its eight states are from its docs (25 Dec 2026); test payments must show the rest.
 - The not-found similarity threshold of 0.5: kept after the first search score (22 Dec 2026), to check again on real websites.
 - Rate limit numbers, FAQ limits, 3-day payment grace, manual relearn once an hour.

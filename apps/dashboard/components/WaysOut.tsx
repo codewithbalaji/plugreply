@@ -1,6 +1,6 @@
 "use client";
 
-import { buttonClass } from "@plugreply/ui/button";
+import { buttonClass } from "@bellreply/ui/button";
 import { useSyncExternalStore } from "react";
 
 type Look = Parameters<typeof buttonClass>[0];

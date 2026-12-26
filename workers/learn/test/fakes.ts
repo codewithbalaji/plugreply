@@ -1,6 +1,6 @@
-import { fakeAi } from "@plugreply/ai/testing";
-import type { Alert } from "@plugreply/db/functions";
-import type { LearnMessage } from "@plugreply/shared/schemas/learning";
+import { fakeAi } from "@bellreply/ai/testing";
+import type { Alert } from "@bellreply/db/functions";
+import type { LearnMessage } from "@bellreply/shared/schemas/learning";
 import { vi } from "vitest";
 import schema from "../../../packages/db/supabase/schemas/knowledge.sql?raw";
 import { consume } from "../src/consume";

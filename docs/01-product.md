@@ -1,17 +1,17 @@
-# PlugReply product spec
+# BellReply product spec
 
 Dec 22, 2026 · @Balaji D
 
-What PlugReply does for whom, screen by screen, in enough detail to build without guessing. The 15 launch features and their “Done when” checks live in Planning docs for the website chatbot SaaS; this doc doesn’t repeat them. It adds who uses each screen, the route, the flows between screens, every field with its default and check, the words on screen and in emails, and what is out of scope. How each screen looks is in the PlugReply screens prototype (../design/prototype/index.html) and the design system page; where they disagree on look, the prototype wins; on behaviour and routes, this doc wins.
+What BellReply does for whom, screen by screen, in enough detail to build without guessing. The 15 launch features and their “Done when” checks live in Planning docs for the website chatbot SaaS; this doc doesn’t repeat them. It adds who uses each screen, the route, the flows between screens, every field with its default and check, the words on screen and in emails, and what is out of scope. How each screen looks is in the BellReply screens prototype (../design/prototype/index.html) and the design system page; where they disagree on look, the prototype wins; on behaviour and routes, this doc wins.
 
 ## Who it’s for
 
-| Person | Who they are | What they need from PlugReply |
+| Person | Who they are | What they need from BellReply |
 | --- | --- | --- |
 | Business owner | Runs any kind of business in India that has a website: a shop, clinic, coaching centre, salon or company. Often alone or with one helper; not technical; on a phone most of the day | Fewer repeat questions on WhatsApp, more customers from late-night visitors, phone numbers of interested people |
 | Business helper | Someone the owner asks to install it or read chats | The same dashboard (no separate roles at launch: they share the owner’s login or the owner forwards install steps) |
 | Visitor | Visits the website on a phone, often in Hindi, Tamil or mixed English | A fast, honest answer about what the business offers, prices, opening hours, booking, or delivery; a way to reach a person |
-| You (operator) | Runs PlugReply | Every business kept apart, costs inside free tiers, warnings before something breaks |
+| You (operator) | Runs BellReply | Every business kept apart, costs inside free tiers, warnings before something breaks |
 
 One rule above all: an owner who has never heard the words “AI”, “crawl” or “embed” must be able to finish setup on a phone in under 10 minutes. The plain-words table in the planning doc is binding for every label, error and email.
 
@@ -62,7 +62,7 @@ Every owner screen sits under `/app`. Names match the features list and the prot
 | Privacy, Terms, Refunds, Data addendum | `/privacy`, `/terms`, `/refunds`, `/dpa` | Security (#10) | Required by Dodo and the DPDP Act |
 | Help | `/help` | Add to website (#3), Polish (#15) | Seven short answers and how to write to us, open to everybody. `/help/shopify` comes later |
 | Error page, page not found | Any address | Polish (#15) | What happened, and the way out: Home for somebody who is signed in, else the first page, and Help |
-| About our page reader | `/bot` | Teach (#2) | For website owners: what PlugReplyBot is and how to block it |
+| About our page reader | `/bot` | Teach (#2) | For website owners: what BellReplyBot is and how to block it |
 | Make your account | `/signup` | Sign up (#1) | Google button, or an email link. While we only invite, it says so and how to ask |
 | Sign in | `/signin` | Sign up (#1) | Google button, email and password, or an email link; “Forgot password?” |
 | Check your email | `/signin/check-email` | Sign up (#1) | After an email link is sent |
@@ -120,7 +120,7 @@ Each “Your plan is full” has a link “See plans” to Plan and billing, whi
 
 **While nobody can buy** (production, until real payments start) no screen offers a plan. Every “See plans” and every “Choose …” button is gone, and there stands: “Paid plans aren’t open yet. Need more? Write to us:” with our email. The emails still lead to Plan and billing, which shows the messages left. The setting is `NEXT_PUBLIC_CAN_BUY`; what really refuses a purchase is the server.
 
-“Choose Starter” opens a box with what changes and the price. “Continue to payment” goes to Dodo’s page. Coming back shows “Confirming your payment…” until the plan has changed, then “You’re on Starter now” (PlugReply API spec, Billing). Moving up counts at once: a new month starts, and what is left of the old one is taken off. While Dodo is in test mode only named accounts can buy; others read “You can’t buy a plan yet.” after “Continue to payment”.
+“Choose Starter” opens a box with what changes and the price. “Continue to payment” goes to Dodo’s page. Coming back shows “Confirming your payment…” until the plan has changed, then “You’re on Starter now” (BellReply API spec, Billing). Moving up counts at once: a new month starts, and what is left of the old one is taken off. While Dodo is in test mode only named accounts can buy; others read “You can’t buy a plan yet.” after “Continue to payment”.
 
 ### Move down or cancel
 
@@ -232,7 +232,7 @@ An answer is Waiting, Learned, Not learned, or Not updated: the bot still uses t
 
 **The list of pages is short.** A learned page has no label, only what waits or went wrong has one. The website’s own name goes from the titles: when it is the business’s name, or when more than half of the pages on the screen have it. Below stands the address without the website, like “/pages/shipping”.
 
-A PDF goes from the phone straight to where files are kept, with the progress on screen: “Uploading: 41%. Keep PlugReply open until it’s done.” Then it is Waiting, Learned, Couldn’t read (with the reason) or Not finished (the upload stopped). An upload that stops gives its place in the plan back at once, or after 2 hours when the phone lost its internet. Once the bot has learned a PDF, we delete the file and keep only its text; the screen says so. The file also goes when reading it again can’t help (not a PDF, only pictures). One that Try again can still help stays, and goes when the owner removes the PDF. In 24 hours an account can start or try again 20 more PDFs than its plan holds (22 / 40 / 120): “You’ve uploaded or tried again many times in the last 24 hours. Please try again later.”
+A PDF goes from the phone straight to where files are kept, with the progress on screen: “Uploading: 41%. Keep BellReply open until it’s done.” Then it is Waiting, Learned, Couldn’t read (with the reason) or Not finished (the upload stopped). An upload that stops gives its place in the plan back at once, or after 2 hours when the phone lost its internet. Once the bot has learned a PDF, we delete the file and keep only its text; the screen says so. The file also goes when reading it again can’t help (not a PDF, only pictures). One that Try again can still help stays, and goes when the owner removes the PDF. In 24 hours an account can start or try again 20 more PDFs than its plan holds (22 / 40 / 120): “You’ve uploaded or tried again many times in the last 24 hours. Please try again later.”
 
 These limits other than messages are open, like prices; answer limits are new in this doc.
 
@@ -268,7 +268,7 @@ These limits other than messages are open, like prices; answer limits are new in
 
 | Situation | What the visitor sees |
 | --- | --- |
-| First open | Welcome message, up to 3 suggested question chips, the input box, “AI answers. Check important details with us.” with the link “Privacy”, “Powered by PlugReply” (removable on Starter and Growth) |
+| First open | Welcome message, up to 3 suggested question chips, the input box, “AI answers. Check important details with us.” with the link “Privacy”, “Powered by BellReply” (removable on Starter and Growth) |
 | Waiting for an answer | Three dots after 300 ms |
 | Answer used website pages | Up to 3 links under the answer: “From: Shipping policy” |
 | Didn’t know | The owner’s “doesn’t know” text and the contact buttons that are turned on: “Chat on WhatsApp”, “Send an email”. Ready-made: “I’m not sure about that. You can ask us directly.” Without a button: “I’m not sure about that. Please try asking in other words.” |
@@ -291,14 +291,14 @@ Keyboard: Tab reaches every control, and stays in the chat when it fills the scr
 
 ## Emails
 
-All emails are plain, short, from “PlugReply <hello@plugreply.com>” (address assumed), with one button and a footer link to Settings to turn alerts off. Sign-in emails can’t be turned off. “Bot ready” and “Bot live” have no such link: each comes once for a bot, so there is nothing to turn off. The emails about enquiries can’t be turned off yet, and those about messages, payments and old chats never; they say “You get this email because you have a PlugReply account.”
+All emails are plain, short, from “BellReply <hello@bellreply.in>” (address assumed), with one button and a footer link to Settings to turn alerts off. Sign-in emails can’t be turned off. “Bot ready” and “Bot live” have no such link: each comes once for a bot, so there is nothing to turn off. The emails about enquiries can’t be turned off yet, and those about messages, payments and old chats never; they say “You get this email because you have a BellReply account.”
 
 | Email | When | Subject | Body (short) |
 | --- | --- | --- | --- |
-| Sign-in link | Email sign-in | Your PlugReply sign-in link | “Tap the button to sign in. It works once, for 1 hour.” |
-| Link for a password | “Forgot password?”, or “Set a password” or “Change password” in Settings | Choose your PlugReply password | “Tap the button to choose a password. It works once, for 1 hour.” |
-| Password changed | Each time a password is set or changed | Your PlugReply password was changed | “Your account has a new password. Was it you? Then you’re done.” Else: “Forgot password?”, which signs out everybody else |
-| Another email | Somebody asks Supabase directly to change an account’s email. We have no screen for it | The email of a PlugReply account can’t be changed | “Nothing was changed.” No button |
+| Sign-in link | Email sign-in | Your BellReply sign-in link | “Tap the button to sign in. It works once, for 1 hour.” |
+| Link for a password | “Forgot password?”, or “Set a password” or “Change password” in Settings | Choose your BellReply password | “Tap the button to choose a password. It works once, for 1 hour.” |
+| Password changed | Each time a password is set or changed | Your BellReply password was changed | “Your account has a new password. Was it you? Then you’re done.” Else: “Forgot password?”, which signs out everybody else |
+| Another email | Somebody asks Supabase directly to change an account’s email. We have no screen for it | The email of a BellReply account can’t be changed | “Nothing was changed.” No button |
 | Bot ready | The first time a bot has learned something (a page, a PDF or an answer) and no run is going | Your bot is ready | “The bot of {business} has read {n} pages of your website. Try asking it a question.” Without pages: “has learned what you added”. The button is “Try your bot” |
 | Bot live | The button is first seen on the website. If the bot has learned nothing yet, the email waits until it has | Your bot is live | “The chat button is on your website. Visitors can now chat with the bot of {business}.” After another website address no second one comes |
 | New enquiry | A new enquiry is saved. At most 5 a day (India time) for each bot. Starter and Growth only | You have a new enquiry | “A visitor left their details in the chat on your website.” The fifth adds: “We send at most 5 of these emails a day, so more enquiries may be waiting.” No name, phone, email or question of the visitor. The button is “Open Enquiries” |
@@ -309,7 +309,7 @@ All emails are plain, short, from “PlugReply <hello@plugreply.com>” (address
 | Old chats | Once after a change of plan, only when there are chats that the new plan would delete now or within 30 days | Some of your old chats will be deleted | From which day, that chats can’t be downloaded, and that enquiries stay. The button is “Open Plan and billing”. It doesn’t say that the plan is smaller: from Growth to Free and then up to Starter, it comes too |
 | Daily summary | 9 AM, opt-in | Yesterday on {business name} | Chats, enquiries, couldn’t-answer count |
 | Card problem | Dodo says the card will fail next time | Your card needs an update | Update card before {date} |
-| Account deleted | The owner deleted the account, once each time | Your account will be deleted | “Your PlugReply account will be deleted after 8 January. If this wasn’t you, sign in and press Keep my account.” The button is “Open PlugReply” |
+| Account deleted | The owner deleted the account, once each time | Your account will be deleted | “Your BellReply account will be deleted after 8 January. If this wasn’t you, sign in and press Keep my account.” The button is “Open BellReply” |
 
 There is no email when a bot is very busy: over 30 messages a minute for one bot, visitors read “You’re sending messages quickly. Please wait a moment.”
 
@@ -317,7 +317,7 @@ An enquiry gives at most one email per chat: when the visitor sends the form aga
 
 The operator gets an email of his own each morning, with numbers only: docs/02, “Scheduled jobs”.
 
-On the Free plan only sign-in, bot ready, bot live, usage and account emails are sent; new enquiry, visitor wants to talk and the daily summary need Starter (`plans.has_alerts`). Free owners still see enquiries and handovers in the dashboard. Reports on Free shows the screen with a short “Available on Starter” note (`plans.has_insights`), and “Powered by PlugReply” can be removed on Starter and Growth (`plans.show_powered_by`).
+On the Free plan only sign-in, bot ready, bot live, usage and account emails are sent; new enquiry, visitor wants to talk and the daily summary need Starter (`plans.has_alerts`). Free owners still see enquiries and handovers in the dashboard. Reports on Free shows the screen with a short “Available on Starter” note (`plans.has_insights`), and “Powered by BellReply” can be removed on Starter and Growth (`plans.show_powered_by`).
 
 ## Home screen
 
@@ -378,7 +378,7 @@ The launch goals: half of sign-ups reach `bot_live` within a day, and three in f
 
 - Prices and message limits: confirmed for now by Balaji on 25 Dec 2026 (`docs/decisions/product.md`).
 - Answer limits and “manual learn again once an hour” are new here.
-- “Powered by PlugReply” removal on Starter and Growth follows the plans table in the database doc.
-- Sender address `hello@plugreply.com` assumes the domain is bought.
+- “Powered by BellReply” removal on Starter and Growth follows the plans table in the database doc.
+- Sender address `hello@bellreply.in` assumes the domain is bought.
 - Known gap: a website address in Hindi, Tamil or another Indian script shows as `xn--…` on our screens, as browsers send it. It works. Turning it back into letters needs a decoder or a package.
 - The colour isn’t taken from the business’s logo for now (Balaji, 24 Dec 2026): tapping one takes 2 seconds.

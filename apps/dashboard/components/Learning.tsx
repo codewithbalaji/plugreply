@@ -1,10 +1,10 @@
 "use client";
 
-import { mayUseWords } from "@plugreply/shared/schemas/bots";
-import { noButton } from "@plugreply/shared/website";
-import { Button, buttonClass } from "@plugreply/ui/button";
-import { Card } from "@plugreply/ui/card";
-import { Progress } from "@plugreply/ui/progress";
+import { mayUseWords } from "@bellreply/shared/schemas/bots";
+import { noButton } from "@bellreply/shared/website";
+import { Button, buttonClass } from "@bellreply/ui/button";
+import { Card } from "@bellreply/ui/card";
+import { Progress } from "@bellreply/ui/progress";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { type ReactNode, useEffect, useRef, useState } from "react";

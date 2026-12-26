@@ -1,5 +1,5 @@
-import { saveFaq } from "@plugreply/db/functions";
-import { faqRequest } from "@plugreply/shared/schemas/faqs";
+import { saveFaq } from "@bellreply/db/functions";
+import { faqRequest } from "@bellreply/shared/schemas/faqs";
 import { inAnswerWords, learnAnswer, secretDb } from "../../../../../lib/learning";
 import { ownBot, ownerRoute } from "../../../../../lib/owner-route";
 

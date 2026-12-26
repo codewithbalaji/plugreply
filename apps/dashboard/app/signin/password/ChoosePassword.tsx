@@ -1,8 +1,8 @@
 "use client";
 
-import { limits } from "@plugreply/shared/limits";
-import { Button, buttonClass } from "@plugreply/ui/button";
-import { TextInput } from "@plugreply/ui/text-input";
+import { limits } from "@bellreply/shared/limits";
+import { Button, buttonClass } from "@bellreply/ui/button";
+import { TextInput } from "@bellreply/ui/text-input";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useEffect, useRef, useState } from "react";
@@ -50,7 +50,7 @@ export function ChoosePassword() {
           Your password is saved. All your other devices are signed out within an hour.
         </p>
         <Link href="/app" className={buttonClass({ size: "lg" })}>
-          Go to PlugReply
+          Go to BellReply
         </Link>
       </>
     );

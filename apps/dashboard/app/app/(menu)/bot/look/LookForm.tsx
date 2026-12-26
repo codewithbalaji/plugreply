@@ -1,9 +1,9 @@
-import { limits } from "@plugreply/shared/limits";
-import { lookColors, readRules } from "@plugreply/shared/schemas/bot-settings";
-import { Button } from "@plugreply/ui/button";
-import { Card } from "@plugreply/ui/card";
-import { Radio } from "@plugreply/ui/radio";
-import { TextArea, TextInput } from "@plugreply/ui/text-input";
+import { limits } from "@bellreply/shared/limits";
+import { lookColors, readRules } from "@bellreply/shared/schemas/bot-settings";
+import { Button } from "@bellreply/ui/button";
+import { Card } from "@bellreply/ui/card";
+import { Radio } from "@bellreply/ui/radio";
+import { TextArea, TextInput } from "@bellreply/ui/text-input";
 import { useRouter } from "next/navigation";
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { LogoPicker } from "../../../../../components/LogoPicker";

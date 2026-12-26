@@ -1,7 +1,7 @@
-import { Button, buttonClass } from "@plugreply/ui/button";
-import { Card } from "@plugreply/ui/card";
-import { Radio } from "@plugreply/ui/radio";
-import { Tabs } from "@plugreply/ui/tabs";
+import { Button, buttonClass } from "@bellreply/ui/button";
+import { Card } from "@bellreply/ui/card";
+import { Radio } from "@bellreply/ui/radio";
+import { Tabs } from "@bellreply/ui/tabs";
 import { usePathname } from "next/navigation";
 import { type ReactNode, useRef, useState } from "react";
 import { env } from "../env";

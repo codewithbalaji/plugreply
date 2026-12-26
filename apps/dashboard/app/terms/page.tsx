@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import { LegalPage, List, Part } from "../../components/LegalPage";
 
-export const metadata: Metadata = { title: "Terms · PlugReply" };
+export const metadata: Metadata = { title: "Terms · BellReply" };
 
 /** The rules for owners in the beta, and what a visitor may expect. The law behind them: docs/legal-sources.md. */
 export default function Terms() {
   return (
     <LegalPage
       title="Terms"
-      intro="These are the rules for using PlugReply. Most of them are for businesses with an account. If you only chat on a website, read the first part."
+      intro="These are the rules for using BellReply. Most of them are for businesses with an account. If you only chat on a website, read the first part."
     >
       <Part title="If you chat on a website">
         <List>
@@ -25,7 +25,7 @@ export default function Terms() {
         </List>
       </Part>
 
-      <Part title="PlugReply is a test">
+      <Part title="BellReply is a test">
         <List>
           <li>
             Things can change, stop working for a while, or go wrong. Keep your phone number and
@@ -82,7 +82,7 @@ export default function Terms() {
             Your bot can tell every visitor what it has learned. Don't add secrets, or private
             things about other people.
           </li>
-          <li>Don't use PlugReply for anything that is against the law or that tricks people.</li>
+          <li>Don't use BellReply for anything that is against the law or that tricks people.</li>
         </List>
       </Part>
 
@@ -118,7 +118,7 @@ export default function Terms() {
           </li>
           <li>
             Tell your visitors about the chat, on your own website's privacy page. You can write:
-            "An AI answers in our chat. PlugReply runs it for us and saves what you write." Add a
+            "An AI answers in our chat. BellReply runs it for us and saves what you write." Add a
             link to our Privacy page.
           </li>
           <li>
@@ -168,7 +168,7 @@ export default function Terms() {
           <li>Write to us, and we delete your bot or your account by hand within 30 days.</li>
           <li>We may close an account that breaks these rules. We tell you why.</li>
           <li>
-            If we end PlugReply, we write to you at least 30 days before. Then you have time to
+            If we end BellReply, we write to you at least 30 days before. Then you have time to
             download your enquiries.
           </li>
         </List>
@@ -177,7 +177,7 @@ export default function Terms() {
       <Part title="If something goes wrong">
         <List>
           <li>
-            We run PlugReply with care. But it is a free test, run by one person. We can't promise
+            We run BellReply with care. But it is a free test, run by one person. We can't promise
             that it always works, or that every answer is right.
           </li>
           <li>Did we make a mistake that costs your business money? Tell us.</li>

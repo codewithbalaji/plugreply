@@ -132,7 +132,7 @@ test("a forgotten password: a new one, and the other devices are signed out", as
   expect((await withPassword(email, password)).status).toBe(200);
 
   // Again, from Settings. The same link never works twice.
-  await page.getByRole("link", { name: "Go to PlugReply" }).click();
+  await page.getByRole("link", { name: "Go to BellReply" }).click();
   await expect(page).toHaveURL(/\/app\/setup$/, soon);
   await page.goto("/app/settings");
   await expect(page.getByRole("button", { name: "Change password" })).toBeVisible(soon);

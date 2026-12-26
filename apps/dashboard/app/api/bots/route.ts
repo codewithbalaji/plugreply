@@ -1,5 +1,5 @@
-import { AppError } from "@plugreply/shared/errors";
-import { type CreateBotResponse, createBotRequest } from "@plugreply/shared/schemas/bots";
+import { AppError } from "@bellreply/shared/errors";
+import { type CreateBotResponse, createBotRequest } from "@bellreply/shared/schemas/bots";
 import { startLearning } from "../../../lib/learning";
 import { startNames } from "../../../lib/names";
 import { ownAccount, ownerRoute, waiting } from "../../../lib/owner-route";

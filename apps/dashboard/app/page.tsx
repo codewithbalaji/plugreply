@@ -1,4 +1,4 @@
-import { buttonClass } from "@plugreply/ui/button";
+import { buttonClass } from "@bellreply/ui/button";
 import Link from "next/link";
 import { AskForInvitation, byInvitation } from "../components/ByInvitation";
 import { LegalLinks } from "../components/LegalLinks";

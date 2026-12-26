@@ -1,8 +1,8 @@
 "use client";
 
-import type { MyPlan } from "@plugreply/shared/schemas/plan";
-import { Button } from "@plugreply/ui/button";
-import { Card } from "@plugreply/ui/card";
+import type { MyPlan } from "@bellreply/shared/schemas/plan";
+import { Button } from "@bellreply/ui/button";
+import { Card } from "@bellreply/ui/card";
 import { type ReactNode, useState } from "react";
 import { BillsButton, Problem } from "../../../../components/PaymentPage";
 import { canBuy, day, PlansNotOpen, usePlan } from "../../../../components/PlanNotice";

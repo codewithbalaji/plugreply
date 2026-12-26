@@ -45,7 +45,7 @@ jobs:
       - name: Use the local Supabase's keys
         if: inputs.score != 'page-check'
         run: |
-          key=$(pnpm --silent --filter @plugreply/db exec supabase status -o env | sed -n 's/^SECRET_KEY="\(.*\)"$/\1/p')
+          key=$(pnpm --silent --filter @bellreply/db exec supabase status -o env | sed -n 's/^SECRET_KEY="\(.*\)"$/\1/p')
           test -n "$key"
           echo "::add-mask::$key"
           echo "SUPABASE_SECRET_KEY=$key" >> "$GITHUB_ENV"
