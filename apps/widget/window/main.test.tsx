@@ -981,7 +981,9 @@ test("on a real website nobody can make the visitor ask something, not even our 
     await tellAsk({}, from);
     await tellAsk({ fresh: true }, from);
   }
-  await act(() => vi.advanceTimersByTimeAsync(1000));
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(1000);
+  });
   expect(messages).not.toHaveBeenCalled();
   expect(document.querySelector(".visitor")).toBeNull();
   expect(chatNews()).toEqual([]);
@@ -997,7 +999,9 @@ test.each([
   await tryOut(from);
   await tellAsk({}, from);
   await tellAsk({}, dashboard); // it hears only the page it began with
-  await act(() => vi.advanceTimersByTimeAsync(1000));
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(1000);
+  });
   expect(messages).not.toHaveBeenCalled();
   expect(chatNews()).toEqual([]);
 });
