@@ -42,6 +42,14 @@ test("the privacy page names how long we keep things, who reads them and who hel
     // What the code also keeps or sends, and is easily forgotten here.
     "the number and time of your last chat", // apps/widget/window/memory.ts
     "only a scrambled form of it, at Supabase and in our locked backups", // auth.users
+    "your website, the kind of your business, and how you heard of us", // welcome_answers
+    "with its words and the time", // owner_yeses
+    "your WhatsApp number, if you gave it to us for news", // welcome_answers.whatsapp
+    "to decide when you can start, to fill in your setup", // waiting_list and WebsiteForm
+    "We send you news and offers only if you said yes. You can stop them in Settings", // set_yes
+    "If you never open the link in our first email: 7 days", // end_expired_plans
+    "While you wait for your place: 90 days at most",
+    "Your WhatsApp number for news: until you take your yes back", // set_yes deletes it
     "your customer number at Dodo Payments", // billing_accounts
     "only if an owner opens the page to pay for a plan", // api/billing/checkout, before anything is paid
     "the file can stay until you try again or remove it", // fail_pdf
@@ -55,7 +63,8 @@ test("the privacy page names how long we keep things, who reads them and who hel
     "your data can leave India",
     "The chat is meant for adults. But it doesn't ask how old you are",
     "to see what is kept about you, to correct it, or to delete it",
-    "take back your yes",
+    "take back your yes to being contacted",
+    "take back your yes to news in Settings",
     "we do it by hand within 30 days",
     "at the latest 72 hours after we notice",
     "Data Protection Board",
@@ -79,6 +88,10 @@ test("the terms say what owners must do, what we answer for, and which law and c
   const text = words();
   for (const part of [
     "An AI writes the answers, and it can be wrong",
+    "You agree to these rules when you tick the box on the welcome page",
+    "We save the day and the version",
+    "We let businesses in one after the other, and we can say no",
+    "Keep your email and your password safe",
     "You need the right to use them",
     "Tell your visitors about the chat",
     "only if you said yes in writing",
@@ -94,5 +107,6 @@ test("the terms say what owners must do, what we answer for, and which law and c
   ]) {
     expect(text).toContain(part);
   }
+  expect(text).not.toContain("When you use PlugReply with an account"); // agreeing is a tick now
   expect(text).not.toMatch(/₹|we pay at most/); // no amount: docs/decisions, 26 Dec 2026
 });

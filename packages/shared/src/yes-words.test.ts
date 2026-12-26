@@ -8,7 +8,7 @@ import { termsVersion } from "./yes-words";
  * (Until the welcome page is live nobody has accepted any, so there the only line may still change.)
  */
 const versions: Record<string, string> = {
-  "2026-12-26": "40733c4a104471e1",
+  "2026-12-26": "fb82a411ed1057c9",
 };
 
 test("other words on the Terms page need a new version", () => {
