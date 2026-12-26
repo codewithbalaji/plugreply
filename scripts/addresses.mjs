@@ -12,6 +12,22 @@ export const parse = (text) => JSON.parse(text.replace(/(^|[^:])\/\/.*$/gm, "$1"
 
 const hosts = (config, env) => (config.env[env]?.routes ?? []).map(({ pattern }) => pattern);
 
+/** Addresses that stand in the line on websites. A deploy takes away every address that isn't in the settings. */
+const inLines = {
+  dev: ["chat-dev.plugreply.bkads.in", "Our test page may still have it in its line."],
+  prod: ["chat.plugreply.bkads.in", "Businesses have it in the line on their websites."],
+};
+
+/** Throws when an address is missing that websites need. */
+export function keepsOldLines(chat, env) {
+  const [host, why] = inLines[env];
+  if (!hosts(chat, env).includes(host)) {
+    throw new Error(
+      `${host} is missing in workers/chat-api/wrangler.jsonc. ${why} Without it their chat is gone.`,
+    );
+  }
+}
+
 export function addresses(dashboard, chat, env) {
   const other = env === "prod" ? "dev" : "prod";
   for (const config of [dashboard, chat]) {
@@ -43,7 +59,13 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   const read = (folder) =>
     parse(readFileSync(new URL(`../${folder}/wrangler.jsonc`, import.meta.url), "utf8"));
   try {
-    const found = addresses(read("apps/dashboard"), read("workers/chat-api"), process.argv[2]);
+    const [dashboard, chat, env] = [
+      read("apps/dashboard"),
+      read("workers/chat-api"),
+      process.argv[2],
+    ];
+    const found = addresses(dashboard, chat, env);
+    keepsOldLines(chat, env);
     for (const [name, value] of Object.entries(found)) console.log(`${name}=${value}`);
   } catch ({ message }) {
     console.error(message);

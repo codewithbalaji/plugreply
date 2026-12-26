@@ -25,7 +25,11 @@
       "name": "plugreply-dashboard-dev",
       // Until 25 Dec 2026 dev had production's address: docs/07, "Dev moves to its new address". While an address is
       // written under dev and prod, production can't be deployed.
-      "routes": [{ "pattern": "dev.plugreply.bkads.in", "custom_domain": true }],
+      // The main one is APP_URL. The others lead to it (worker/forward.ts).
+      "routes": [
+        { "pattern": "dev.plugreply.bkads.in", "custom_domain": true },
+        { "pattern": "dev.bellreply.in", "custom_domain": true }
+      ],
       "workers_dev": false,
       "preview_urls": false,
       // Secrets, with `wrangler secret put`: SUPABASE_SECRET_KEY, DODO_API_KEY, DODO_WEBHOOK_SECRET and
@@ -43,7 +47,11 @@
     },
     "prod": {
       "name": "plugreply-dashboard",
-      "routes": [{ "pattern": "plugreply.bkads.in", "custom_domain": true }],
+      "routes": [
+        { "pattern": "plugreply.bkads.in", "custom_domain": true },
+        { "pattern": "bellreply.in", "custom_domain": true },
+        { "pattern": "www.bellreply.in", "custom_domain": true }
+      ],
       "workers_dev": false,
       "preview_urls": false,
       // One secret: SUPABASE_SECRET_KEY. None of Dodo's settings is here on purpose, so nobody can buy a plan.
