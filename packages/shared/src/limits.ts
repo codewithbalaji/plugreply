@@ -21,6 +21,10 @@ export const limits = {
   avoidTopic: 60,
   unknownReply: 300,
 
+  // An owner's password
+  passwordLetters: 10, // at least. Supabase refuses shorter ones too, and a test compares them
+  passwordBytes: 72, // Supabase takes no longer one
+
   // So many days after deleting the account the owner can keep it. The database has the same number, and a test compares
   // them
   keepDays: 7,
