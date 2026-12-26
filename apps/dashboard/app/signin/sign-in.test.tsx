@@ -547,7 +547,8 @@ describe("by invitation", () => {
     const { default: Home } = await import("../page");
     render(<Home />);
     expect(screen.getAllByText(/By invitation for now\./)).toHaveLength(2);
-    expect(screen.getByRole("link", { name: "Sign in" })).toBeDefined();
+    const signIns = screen.getAllByRole("link", { name: "Sign in" }); // in the bar and in the phone's menu
+    expect(signIns.map((link) => link.getAttribute("href"))).toEqual(["/signin", "/signin"]);
     expect(screen.getByRole("link", { name: "hello@bellreply.in" })).toBeDefined();
     for (const link of screen.getAllByRole("link", { name: "Ask for an invitation" })) {
       expect(link.getAttribute("href")).toBe("/signup"); // it says how to ask
