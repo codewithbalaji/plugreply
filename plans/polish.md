@@ -1,6 +1,6 @@
 # The polish phase: an owner gets through alone
 
-Status: **written, waits for Balaji's yes. Nothing is built** · Written 26 Dec 2026 · Comes after the welcome page, side by side with [sign-up](sign-up-and-welcome.md) and the new name (`plans/new-name.md`, on the branch `docs/close-phase-6`). Phases 7, 8 and 9 wait
+Status: **being built since 26 Dec 2026.** Balaji: “spawn agents and work on these as i listed. i allow with full permissions”. The decisions below follow the suggestions until Balaji says otherwise · Written 26 Dec 2026 · Comes after the welcome page, side by side with [sign-up](sign-up-and-welcome.md) and the new name (`plans/new-name.md`, on the branch `docs/close-phase-6`). Phases 7, 8 and 9 wait
 
 **Goal:** the owner of a printing shop sets up the bot alone on a phone, sees each day what it brings, and never stands in front of a dead end.
 
