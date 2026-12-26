@@ -47,6 +47,15 @@ export default function Settings() {
       <Password />
       <News />
       <Card className="flex flex-col items-start gap-4">
+        <div>
+          <h2 className="font-heading text-h3">Help</h2>
+          <p>Short answers, and how to write to us.</p>
+        </div>
+        <Link href="/help" className={buttonClass({ variant: "secondary" })}>
+          Open Help
+        </Link>
+      </Card>
+      <Card className="flex flex-col items-start gap-4">
         <h2 className="font-heading text-h3">About PlugReply</h2>
         {feedback && (
           <>

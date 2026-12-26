@@ -49,6 +49,9 @@ export function Waiting() {
       <Link href="/app/settings" className={buttonClass({ variant: "secondary" })}>
         Settings
       </Link>
+      <Link href="/help" className={buttonClass({ variant: "secondary" })}>
+        Help
+      </Link>
       <SignOut />
     </Screen>
   );

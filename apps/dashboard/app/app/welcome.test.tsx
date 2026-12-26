@@ -300,6 +300,7 @@ test.each([
   open("/app", <p>Inside</p>);
   expect(await screen.findByText(words)).toBeDefined();
   expect(screen.getByRole("link", { name: "Settings" }).getAttribute("href")).toBe("/app/settings");
+  expect(screen.getByRole("link", { name: "Help" }).getAttribute("href")).toBe("/help");
   expect(screen.getByRole("button", { name: "Sign out everywhere" })).toBeDefined();
   expect(router.replace).not.toHaveBeenCalled();
 });

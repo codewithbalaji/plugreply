@@ -60,7 +60,8 @@ Every owner screen sits under `/app`. Names match the features list and the prot
 | Landing | `/` | Polish (#15) | Explain, show a live demo bot, Start free |
 | Pricing | `/pricing` | Plans (#8) | Three plans in rupees, common questions |
 | Privacy, Terms, Refunds, Data addendum | `/privacy`, `/terms`, `/refunds`, `/dpa` | Security (#10) | Required by Dodo and the DPDP Act |
-| Help | `/help`, `/help/shopify` | Add to website (#3), Polish (#15) | Short guides, install first |
+| Help | `/help` | Add to website (#3), Polish (#15) | Seven short answers and how to write to us, open to everybody. `/help/shopify` comes later |
+| Error page, page not found | Any address | Polish (#15) | What happened, and the way out: Home for somebody who is signed in, else the first page, and Help |
 | About our page reader | `/bot` | Teach (#2) | For website owners: what PlugReplyBot is and how to block it |
 | Make your account | `/signup` | Sign up (#1) | Google button, or an email link. While we only invite, it says so and how to ask |
 | Sign in | `/signin` | Sign up (#1) | Google button, email and password, or an email link; “Forgot password?” |
@@ -116,6 +117,8 @@ Under an answer that is there but wrong, One chat and Try your bot have “Corre
 ### Upgrade
 
 Each “Your plan is full” has a link “See plans” to Plan and billing, which shows the three plans with the current one marked. The cards show only what works today. A business with a free offer reads “You have Growth for free until 1 May”, and sees no plans to choose.
+
+**While nobody can buy** (production, until real payments start) no screen offers a plan. Every “See plans” and every “Choose …” button is gone, and there stands: “Paid plans aren’t open yet. Need more? Write to us:” with our email. The emails still lead to Plan and billing, which shows the messages left. The setting is `NEXT_PUBLIC_CAN_BUY`; what really refuses a purchase is the server.
 
 “Choose Starter” opens a box with what changes and the price. “Continue to payment” goes to Dodo’s page. Coming back shows “Confirming your payment…” until the plan has changed, then “You’re on Starter now” (PlugReply API spec, Billing). Moving up counts at once: a new month starts, and what is left of the old one is taken off. While Dodo is in test mode only named accounts can buy; others read “You can’t buy a plan yet.” after “Continue to payment”.
 

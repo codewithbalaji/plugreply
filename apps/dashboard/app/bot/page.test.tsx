@@ -28,6 +28,7 @@ test.each([
     (await import("./page")).default,
     (await import("../privacy/page")).default,
     (await import("../terms/page")).default,
+    (await import("../help/page")).default,
   ];
   for (const Page of pages) {
     const { unmount } = render(<Page />);

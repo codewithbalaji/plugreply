@@ -120,6 +120,7 @@ test.each([
         "/privacy",
       );
       expect(screen.getByRole("link", { name: "Terms" }).getAttribute("href")).toBe("/terms");
+      expect(screen.getByRole("link", { name: "Open Help" }).getAttribute("href")).toBe("/help");
       const link = screen.queryByRole<HTMLAnchorElement>("link", {
         name: "Tell us what you think",
       });

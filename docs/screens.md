@@ -24,12 +24,12 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 
 ### Help centre
 - Route: /help
-- Phase: 1 · Build plan phase 8
+- Phase: 1 · plans/polish.md, part 4
 - Features: #3 Add to your website, #15 Polish for production
-- Shows: Search and a short list of guides, install guides first.
-- Main action: Open a guide
-- Data: Static MDX pages in the repo.
-- Rules: Help video arrives in phase 2 polish. Keep each guide one screen of steps.
+- Shows: Seven questions, closed at first; a tap opens the answer: how to add the chat, an answer is wrong, my website has changed, why “I’m not sure”, the chat isn’t there, take the chat away, I can’t sign in. Below: “Still stuck? Write to us” with our email, and “Write on WhatsApp” only when `NEXT_PUBLIC_FEEDBACK_WHATSAPP` is set.
+- Main action: None (reading page). At the end “Go to Home”, or “Go to the first page” for somebody who isn’t signed in
+- Data: None. Static page, open to everybody.
+- Rules: Reached from the first page, sign-in, sign-up, Settings, the waiting screen, “Page not found” and the error page. We promise no answering time. It names buttons and screens as they are called; a test compares them. Change an answer together with the screen it describes. Guides with pictures and a search can come in phase 8.
 
 ### Help guide: add to Shopify
 - Route: /help/shopify
@@ -51,12 +51,20 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 
 ### Page not found
 - Route: any unknown path
-- Phase: 2 · Build plan phase 8
+- Phase: 1 · plans/polish.md, part 4
 - Features: #15 Polish for production
-- Shows: "Page not found" and a way back.
-- Main action: Go to home
-- Data: None.
-- Rules: Built early, with a button to the first page. In phase 8, signed-in owners go back to the dashboard Home instead.
+- Shows: “This page doesn’t exist”, “Maybe the address has a typing mistake, or the page has moved.”
+- Main action: Go to Home when signed in, else Go to the first page. Then Sign in (only when signed out) and Help
+- Data: None. Whether somebody is signed in it reads from the cookie of the sign-in, without asking anybody. When that sign-in is over, Home leads to the sign-in page.
+
+### Error page
+- Route: in place of any screen that breaks (`app/error.tsx`; `app/global-error.tsx` when even the frame around all pages breaks)
+- Phase: 1 · plans/polish.md, part 4
+- Features: #15 Polish for production
+- Shows: “This page didn’t load”, “It’s our mistake, not yours.”
+- Main action: Try again. Then Go to Home (or Go to the first page) and Help
+- Data: None. It loads nothing and knows nothing of the owner, because it must work when the rest doesn’t.
+- Rules: Try again loads the whole page, never by itself. All its ways out are plain links, which load the next page anew. When only something on a screen can’t load, that screen says so itself, as before.
 
 ## Sign up and sign in
 
@@ -112,7 +120,7 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Shows: Normal: “Your account is ready. Now it’s our turn.” Clinic or school: “We can’t take clinics, schools and coaching centres yet.” No website: “PlugReply works on a website. When you have one, type it here.” No menu.
 - Main action: Change my answers (filled only when the website is missing)
 - Data: `PUT /api/welcome` for changed answers.
-- Rules: “Change my answers” has the three questions with the answers filled in, and doesn’t ask for the Terms and news again. A clinic without a website reads the words for clinics. The other buttons are Settings and Sign out everywhere. In Settings the card Plan and billing is hidden, because the plan opens only for owners who are in.
+- Rules: “Change my answers” has the three questions with the answers filled in, and doesn’t ask for the Terms and news again. A clinic without a website reads the words for clinics. The other buttons are Settings, Help and Sign out everywhere. In Settings the card Plan and billing is hidden, because the plan opens only for owners who are in.
 
 ## Setup: 3 steps to a live bot
 
@@ -417,6 +425,7 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Payment failed: Update payment, and Cancel it and choose again, also when the plan has already become Free because of it. No other plan can be chosen until then. If the payment came just before the cancellation: "Your payment came after all", with the day the plan ends and Keep my plan.
 - Bills and payment method: for everybody who had a paid plan at least once (my_plan, has_bills), also after it has ended.
 - Who may buy: while Dodo is in test mode, only named accounts. Others see the buttons too, and read "You can’t buy a plan yet." after Continue to payment.
+- While nobody can buy (`NEXT_PUBLIC_CAN_BUY=no`, production until real payments start): the cards stay to read, without Choose buttons, and "Paid plans aren’t open yet. Need more? Write to us:" with our email stands above them. A business with a free offer reads it too. The same words stand in place of every See plans: in the banners and next to each "Your plan is full".
 
 ### Upgrade: confirm and pay
 - Route: /app/plan (dialog)
@@ -440,7 +449,7 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Route: /app/settings
 - Phase: 1 · Build plan phase 4
 - Features: #14 Alerts, #9 Billing
-- Shows: On top Plan and billing, with the plan’s name; then account, email alerts, appearance, Reports, sign out, delete account. Today: Plan and billing, the email, sign out, Password, News and offers, About PlugReply with "Tell us what you think", Privacy and Terms, and at the bottom "Delete my account" (dev only). Opens without a bot and while waiting too.
+- Shows: On top Plan and billing, with the plan’s name; then account, email alerts, appearance, Reports, sign out, delete account. Today: Plan and billing, the email, sign out, Password, News and offers, Help with "Open Help", About PlugReply with "Tell us what you think", Privacy and Terms, and at the bottom "Delete my account" (dev only). Opens without a bot and while waiting too.
 - Main action: Save
 - Data: accounts (name, alert_settings); owner_yeses and welcome_answers.whatsapp, changed with `POST /api/account/yes`; email from the sign-in; light or dark is kept on the device.
 - Rules: Password has “Set a password” or “Change password”, with the human check: it emails a link to the screen “Choose a password”. News and offers has the two boxes of the welcome page. A tap saves at once and shows “You said yes on 3 January 2027.” A yes to WhatsApp needs a number first; a no deletes it. "Tell us what you think" opens the owner’s own WhatsApp with a short text to our number (`NEXT_PUBLIC_FEEDBACK_WHATSAPP`), and we save nothing. Without a number, or with one that isn’t only digits or starts with 0, it isn’t there. Alerts are phase 2. On a phone this page is where Reports and Plan and billing live in the menu.
