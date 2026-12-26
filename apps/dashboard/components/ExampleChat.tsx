@@ -1,5 +1,4 @@
 import { words } from "@bellreply/shared/i18n/en";
-import { consentText } from "@bellreply/shared/schemas/leads";
 import { X } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
 
@@ -50,42 +49,6 @@ const Contact = () => (
   </p>
 );
 
-const hotel = "Hill View Stay";
-
-/** On a phone only the messages show, like in the examples above it, and the form is cut off as in ExampleChat. */
-export function ExampleForm() {
-  return (
-    <Window onlyMessages name={hotel} letters="HV" caption="An example. The hotel is made up.">
-      <Visitor>Can you host a birthday for 60 guests?</Visitor>
-      <Bot>I'm not sure about that. You can ask us directly.</Bot>
-      <Contact />
-      <div className="mt-2.5 self-stretch rounded-lg border border-border bg-surface p-3.5 max-lg:-mb-4 max-lg:rounded-b-none max-lg:border-b-0 max-lg:pb-2">
-        <p className="font-bold">{words.wantContact}</p>
-        <div className="max-lg:hidden">
-          {[words.yourName, words.yourPhone, words.yourEmail].map((label) => (
-            <p key={label} className="mt-2.5 text-small">
-              {label}
-              <span className="mt-0.5 block h-12 rounded-md border border-border-strong" />
-              {label === words.yourPhone && (
-                <span className="mt-1 block text-[13px] leading-[18px] text-ink-muted">
-                  {words.phoneHint}
-                </span>
-              )}
-            </p>
-          ))}
-          <p className="mt-2.5 text-[13px] leading-[18px] text-ink-muted">{consentText(hotel)}</p>
-          <p className="mt-2.5 flex flex-wrap gap-2">
-            <span className={`${pill} border-border-strong bg-action text-on-action`}>
-              {words.sendDetails}
-            </span>
-            <span className={`${pill} border-border-strong bg-surface`}>{words.skip}</span>
-          </p>
-        </div>
-      </div>
-    </Window>
-  );
-}
-
 /** One question and its answer, without the window around it. */
 export const ExampleAnswer = (props: { question: string; answer: string; source: ReactNode }) => (
   <div className="flex flex-col items-start text-body">
@@ -97,20 +60,11 @@ export const ExampleAnswer = (props: { question: string; answer: string; source:
   </div>
 );
 
-function Window(props: {
-  name: string;
-  letters: string;
-  caption: string;
-  onlyMessages?: boolean;
-  children: ReactNode;
-}) {
-  const around = props.onlyMessages ? "max-lg:hidden" : "";
+function Window(props: { name: string; letters: string; caption: string; children: ReactNode }) {
   return (
     <figure className="mx-auto w-full max-w-100">
       <div className="cursor-default overflow-hidden rounded-xl border border-border bg-surface text-[15px] leading-[22px] shadow-lg">
-        <div
-          className={`${around} flex min-h-18 items-center gap-3 bg-action py-3 pr-2 pl-4 text-on-action`}
-        >
+        <div className="flex min-h-18 items-center gap-3 bg-action py-3 pr-2 pl-4 text-on-action">
           <span
             aria-hidden
             className="grid size-10 shrink-0 place-items-center rounded-full bg-on-action font-heading font-extrabold text-action"
@@ -128,7 +82,7 @@ function Window(props: {
         <div className="flex flex-col items-start border-b border-border bg-bg p-4">
           {props.children}
         </div>
-        <div aria-hidden className={`${around} flex gap-2 px-3 pt-3 pb-2`}>
+        <div aria-hidden className="flex gap-2 px-3 pt-3 pb-2">
           <p className="flex h-12 flex-1 items-center rounded-xl border border-border-strong bg-bg px-4 text-body text-ink-muted">
             {words.yourQuestion}
           </p>
@@ -144,7 +98,7 @@ function Window(props: {
             </svg>
           </span>
         </div>
-        <p className={`${around} px-4 pb-2.5 text-center text-[12px] leading-4 text-ink-muted`}>
+        <p className="px-4 pb-2.5 text-center text-[12px] leading-4 text-ink-muted">
           {words.aiNote}
         </p>
       </div>
