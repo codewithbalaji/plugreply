@@ -166,8 +166,8 @@ export function App({ look, chat, ownHost, offline, opens, close, privacy, human
   const card = useRef<HTMLDivElement>(null);
   const cardUnder = useRef<string | null>(null);
   /** Does the visitor read the end of the chat? Undefined until something was shown there. */
-  const atEnd = useRef<boolean>();
-  const lastAsked = useRef<string>();
+  const atEnd = useRef<boolean | undefined>(undefined);
+  const lastAsked = useRef<string | undefined>(undefined);
   const { messages, busy, waiting, problem } = chat;
   const full = problem?.next === "newChat";
   const text = draft.trim();

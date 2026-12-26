@@ -164,7 +164,7 @@ export function PlanNotice() {
               Visitors see your contact buttons, if you added{" "}
               <Link
                 href="/app/bot/rules"
-                className="inline-flex min-h-12 items-center rounded-md font-semibold text-action-text underline outline-none focus-visible:shadow-focus"
+                className="inline-flex min-h-12 items-center rounded-md font-semibold underline outline-none focus-visible:shadow-focus"
               >
                 a WhatsApp number or email
               </Link>
@@ -182,9 +182,9 @@ export function PlanNotice() {
 /** A setting of the build. While nobody can buy, a button that offers a plan would lead nowhere. */
 export const canBuy = () => env.NEXT_PUBLIC_CAN_BUY === "yes";
 
-/** Stands where a way to the plans would be. */
+/** Stands where a way to the plans would be. On the red of a banner the link's own colour is too weak to read. */
 export const PlansNotOpen = () => (
-  <p>
+  <p className="[&_a]:text-ink">
     Paid plans aren't open yet. Need more? Write to us: <ContactLink />
   </p>
 );
