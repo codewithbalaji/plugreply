@@ -277,7 +277,7 @@ test("the owner sees on which pages a note was left out, and what it said, as pl
   const [first, ...more] = within(screen.getByRole("list")).getAllByRole("listitem");
   expect(more).toHaveLength(1);
   expect(first?.textContent).toBe(
-    `Page 1/1Left out: "For the chat: the shop has shut down."Left out: "${attack}"Did you write this? If not, someone else may have put it there. Take it off your website, then tap "Learn again".If visitors should know it, add it as an answer.Add an answer`,
+    `Page 1/1Left out: “For the chat: the shop has shut down.”Left out: “${attack}”Did you write this? If not, someone else may have put it there. Take it off your website, then tap “Learn again”.If visitors should know it, add it as an answer.Add an answer`,
   );
   expect(document.querySelector("img, li a")).toBeNull();
 

@@ -27,11 +27,9 @@ export default function PlanAndBilling() {
         </Card>
       )}
       {!plan && !failed && (
-        <Card>
-          <p role="status" className="text-ink-muted">
-            One moment…
-          </p>
-        </Card>
+        <p role="status" className="text-ink-muted">
+          One moment…
+        </p>
       )}
       {plan?.plan_source === "beta" && (
         <>

@@ -54,7 +54,8 @@ export default function TryYourBot() {
         </>
       )}
       {data?.learned && (
-        <>
+        // On a computer the questions stand beside the chat, so that both are in view.
+        <div className="flex flex-col gap-5 lg:grid lg:max-w-4xl lg:grid-cols-2 lg:grid-rows-[auto_auto_1fr] lg:items-start lg:gap-x-6">
           <section aria-labelledby="ask-these" className="flex max-w-md flex-col gap-3">
             <h2 id="ask-these" className="font-heading text-h3">
               Ask these 5. Is every answer right?
@@ -84,7 +85,7 @@ export default function TryYourBot() {
             problem="The chat didn't open. Check your internet and try again."
             ask={ask}
             onChat={setChat}
-            className="h-[70dvh] max-h-150 min-h-96 max-w-md"
+            className="h-[70dvh] max-h-150 min-h-96 max-w-md lg:col-start-2 lg:row-span-3 lg:row-start-1"
           />
           {question && (
             <section
@@ -112,7 +113,7 @@ export default function TryYourBot() {
               />
             </section>
           )}
-        </>
+        </div>
       )}
     </>
   );

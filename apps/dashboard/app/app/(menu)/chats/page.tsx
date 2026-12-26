@@ -239,7 +239,7 @@ export default function Chats() {
         </p>
       )}
       {!(isAll && list?.chats.length === 0) && (
-        <div className="flex flex-col gap-3">
+        <div className="flex max-w-2xl flex-col gap-3">
           <TextInput
             label="Search your chats"
             placeholder="For example: delivery"

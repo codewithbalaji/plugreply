@@ -194,7 +194,7 @@ export function Install({ live, onPerson }: { live: Live; onPerson?: (person: Pe
             </a>
           </div>
           <p className="text-small text-ink-muted">
-            Once they have added it and somebody has opened your website, Home shows "Live".
+            Once they have added it and somebody has opened your website, Home shows “Live”.
           </p>
         </Card>
       )}

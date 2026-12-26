@@ -6,6 +6,7 @@ import { Radio } from "@bellreply/ui/radio";
 import { TextArea, TextInput } from "@bellreply/ui/text-input";
 import { Lock, Trash2 } from "lucide-react";
 import { type FormEvent, useEffect, useRef, useState } from "react";
+import { aboveSaveBar, SaveBar, useAskBeforeLeaving } from "../../../../../components/SaveBar";
 import { left } from "../knows/AnswerBox";
 import { ContactBoxes, fillContact, toContact, wordsFor } from "./Contact";
 import { type ShownRules, saveRules, shownRules } from "./saved";
@@ -74,7 +75,11 @@ export function RulesForm({ botId, start }: { botId: string; start: BotRules }) 
   const topic = typed.topic.trim();
   const isListed = typed.avoidTopics.some((other) => other.toLowerCase() === topic.toLowerCase());
   const withTopic = isListed ? typed.avoidTopics : [...typed.avoidTopics, topic];
-  const isUnsaved = state !== "saving" && (changed.size > 0 || topic !== "");
+  const hasChanges = changed.size > 0 || topic !== "";
+  const isUnsaved = state !== "saving" && hasChanges;
+  /** Also after saving, so that the words about it are seen. */
+  const saveStays = hasChanges || state !== "typing";
+  useAskBeforeLeaving(hasChanges);
   function addTopic() {
     topicBox.current?.focus();
     const { data, error } = shownRules.shape.avoidTopics.safeParse(withTopic);
@@ -119,7 +124,7 @@ export function RulesForm({ botId, start }: { botId: string; start: BotRules }) 
 
   return (
     <Card className="max-w-2xl">
-      <form onSubmit={save} noValidate>
+      <form onSubmit={save} noValidate className={aboveSaveBar}>
         <fieldset disabled={state === "saving"} className="flex min-w-0 flex-col gap-6">
           <ContactBoxes
             typed={typed}
@@ -252,7 +257,7 @@ export function RulesForm({ botId, start }: { botId: string; start: BotRules }) 
             </p>
           </div>
 
-          <div className="flex flex-col items-start gap-3">
+          <SaveBar stays={saveStays}>
             {isUnsaved && state !== "failed" && notSaved}
             {state === "failed" && (
               <p role="alert" className="text-small font-semibold text-error">
@@ -262,10 +267,10 @@ export function RulesForm({ botId, start }: { botId: string; start: BotRules }) 
             <p role="status">
               {state === "saved" && "Saved. Visitors get the new answers within a minute."}
             </p>
-            <Button ref={saveButton} type="submit" className="scroll-mb-20">
+            <Button ref={saveButton} type="submit" className={saveStays ? "" : "scroll-mb-20"}>
               {state === "saving" ? "Saving…" : "Save"}
             </Button>
-          </div>
+          </SaveBar>
         </fieldset>
       </form>
     </Card>
