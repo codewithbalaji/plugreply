@@ -5,20 +5,23 @@ import { TextInput } from "@plugreply/ui/text-input";
 import { Mail } from "lucide-react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useRef, useState } from "react";
 import { z } from "zod";
 import { HumanCheck } from "../../components/HumanCheck";
-import { rememberEmail, sendLink } from "../../lib/sign-in";
+import { rememberEmail, sendLink, signInWithPassword } from "../../lib/sign-in";
 import { supabase } from "../../lib/supabase";
 
 export function SignInForm() {
   const router = useRouter();
-  const [email, setEmail] = useState("");
+  // Read when a button is pressed, because a password manager can fill them in before React runs.
+  const email = useRef<HTMLInputElement>(null);
+  const password = useRef<HTMLInputElement>(null);
   const [token, setToken] = useState<string>();
   const [check, setCheck] = useState(0); // a new number asks for a new token
   const [emailError, setEmailError] = useState<string>();
+  const [passwordError, setPasswordError] = useState<string>();
   const [error, setError] = useState<string>();
-  const [busy, setBusy] = useState<"google" | "email">();
+  const [busy, setBusy] = useState<"google" | "password" | "link">();
 
   async function google() {
     setError(undefined);
@@ -32,27 +35,54 @@ export function SignInForm() {
     setError("We couldn't open Google. Try again, or use your email.");
   }
 
-  async function sendEmail(event: FormEvent) {
-    event.preventDefault();
-    setError(undefined);
-    const address = z.email().safeParse(email.trim());
+  /** The email and the human check, which both ways need. A check works once, so each try ends with a new one. */
+  async function tryWith(
+    way: "password" | "link",
+    send: (email: string, token: string) => Promise<string | undefined>,
+    done: (email: string) => void,
+  ) {
+    const address = z.email().safeParse(email.current?.value.trim());
     setEmailError(address.success ? undefined : "Enter an email like name@business.in");
-    if (!address.success) return;
+    if (!address.success) {
+      email.current?.focus(); // the link's button is further down, so the message could be off the screen
+      return;
+    }
     if (!token) {
       setError("Quick safety check. If you see a box, tick it and try again.");
       return;
     }
-    setBusy("email");
-    const problem = await sendLink(address.data, token);
+    setBusy(way);
+    const problem = await send(address.data, token);
     if (!problem) {
-      rememberEmail(address.data);
-      router.push("/signin/check-email");
+      done(address.data);
       return;
     }
     setBusy(undefined);
     setToken(undefined);
     setCheck(check + 1);
     setError(problem);
+  }
+
+  function withPassword(event: FormEvent) {
+    event.preventDefault();
+    setError(undefined);
+    const secret = password.current?.value; // never trimmed: a space can be part of it
+    setPasswordError(secret ? undefined : "Enter your password, or get a sign-in link below.");
+    if (!secret) return;
+    tryWith(
+      "password",
+      (address, token) => signInWithPassword(address, secret, token),
+      () => router.replace("/app"),
+    );
+  }
+
+  function withLink() {
+    setError(undefined);
+    setPasswordError(undefined);
+    tryWith("link", sendLink, (address) => {
+      rememberEmail(address);
+      router.push("/signin/check-email");
+    });
   }
 
   return (
@@ -62,28 +92,38 @@ export function SignInForm() {
         {busy === "google" ? "Opening Google…" : "Continue with Google"}
       </Button>
       <p className="text-center text-small text-ink-muted">or</p>
-      <form onSubmit={sendEmail} noValidate className="flex flex-col gap-4">
+      {/* The fields have no `name`: a browser that sends the form before our code runs would put them in the address. */}
+      <form onSubmit={withPassword} noValidate className="flex flex-col gap-4">
         <TextInput
+          ref={email}
           label="Your email"
           type="email"
-          name="email"
           autoComplete="email"
           placeholder="you@yourbusiness.in"
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
           error={emailError}
         />
+        <TextInput
+          ref={password}
+          label="Password"
+          type="password"
+          autoComplete="current-password"
+          error={passwordError}
+        />
         <HumanCheck key={check} onToken={setToken} />
+        {error && (
+          <p role="alert" className="font-semibold text-error">
+            {error}
+          </p>
+        )}
         <Button type="submit" size="lg" disabled={!!busy}>
-          <Mail size={20} aria-hidden />
-          {busy === "email" ? "Sending…" : "Send me a sign-in link"}
+          {busy === "password" ? "Signing in…" : "Sign in"}
         </Button>
       </form>
-      {error && (
-        <p role="alert" className="font-semibold text-error">
-          {error}
-        </p>
-      )}
+      <p className="text-ink-muted">No password, or forgot it? We'll email you a link.</p>
+      <Button variant="secondary" onClick={withLink} disabled={!!busy}>
+        <Mail size={20} aria-hidden />
+        {busy === "link" ? "Sending…" : "Send me a sign-in link"}
+      </Button>
     </>
   );
 }

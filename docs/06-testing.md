@@ -102,6 +102,7 @@ Against the local stack (`pnpm stack:start:files`, which also starts Supabase St
 | Visitor chat | On the test site: open the widget, ask a question in the seed FAQ, see the answer and a source link, see it in Chats |
 | Look | `e2e/look.spec.ts`: change the design, the colour and the name, choose a logo, see them in the preview at once without the chat being lost, save, see them as a visitor. Takes a picture of each design, light and dark. Another phone saved in between: nothing is overwritten. Another owner can’t. Long Hindi and Tamil words and the form fit into all four designs, 320 px wide and with the text twice as big |
 | Our corner | `e2e/our-corner.spec.ts`: a website with a WhatsApp button in our corner, and a bar on phones. With `data-bottom` our button and window stay off it, also on a low screen, and a phone’s window still fills the screen. The Privacy link in all four designs opens our page in a new tab |
+| Sign in with a password | `e2e/sign-in.spec.ts`: a user made with a password, as for an invitation; a wrong password, then the right one |
 | Privacy and Terms | `e2e/sign-in.spec.ts`: both open without signing in, on phone and computer, light and dark |
 | Doesn’t know | Ask something absent, see the doesn’t-know text and contact buttons, see it in Reports |
 | Lead | Answer 2 questions, fill the lead form, see it in Enquiries, download the file |
@@ -256,15 +257,15 @@ Load tests never run against production or the real AI.
 
 ## CI
 
-GitHub Actions on every pull request (free for a public repo; a private one has 2,000 minutes a month, so keep runs short all the same). Phase 0 starts with items 1 to 3, gitleaks and the audit; each other check joins with the first thing it can check:
+GitHub Actions on every pull request (our repo is private, so all runs together have 2,000 free minutes a month: keep them short). Phase 0 starts with items 1 to 3, gitleaks and the audit; each other check joins with the first thing it can check:
 
 1. `pnpm install --frozen-lockfile`, Biome lint and format check, `tsc --noEmit`.
 2. Unit, component and Worker tests.
 3. When `packages/db` changed: `supabase db start`, check that `schemas/` and `migrations/` match, then the pgTAP tests, and a backup that is made and brought back (docs/07, “Backups”).
-4. Playwright end-to-end with axe (only when `apps`, `packages`, `workers`, `evals/store`, `e2e`, the lockfile or `.github` changed). It may take 20 minutes at most. The system packages for the browsers get 2 minutes; after that they come from another server.
+4. Playwright end-to-end with axe (only when `apps`, `packages`, `workers`, `evals/store`, `e2e`, the lockfile or `.github` changed). In three parts side by side (computer, and twice phone), each at most 20 minutes and one test at a time: a private repo gets a computer half as strong, and one run with everything was too much for it (26 Dec 2026). The system packages for the browsers get 2 minutes; after that they come from another server.
 5. Loader size check, bundle secret check, gitleaks, `pnpm audit --prod`.
 
-The job `changes` first looks at what changed. Then 3 and 4 start side by side with the rest, so a pull request takes about 10 minutes. When a quick check fails, the slow jobs still run to their end: stop the run by hand to save the minutes.
+The job `changes` first looks at what changed. Then 3 and 4 start side by side with the rest, so a pull request takes as long as 4. When a quick check fails, the slow jobs still run to their end: stop the run by hand to save the minutes.
 
 `main` isn’t protected at GitHub, so the rule is ours to keep: merge only through a pull request with all checks green. The deploy also waits for CI. The nightly evaluation runs as its own workflow.
 

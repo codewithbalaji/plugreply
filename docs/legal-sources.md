@@ -53,4 +53,4 @@ Everything here was read on 26 Dec 2026. “Copy” means that we couldn’t ope
 - An answer to every question or complaint within 30 days.
 - 30 days’ notice before PlugReply ends, and a message before a rule changes that matters.
 - The chat is “meant for adults”. That schools, coaching centres and clinics wait was decided on 25 Dec 2026.
-- The page says openly that others can download our locked backups, because the repo is public.
+- The repo was public until 26 Dec 2026, 11:10, so the locked backups made until then could be downloaded. Since then it is private, and the page says only that they are locked.

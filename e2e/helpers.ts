@@ -131,6 +131,23 @@ export async function newOwner(browser: Browser) {
   return page;
 }
 
+/** The headers with which our servers call Supabase. CI puts the local secret key in this file. */
+function secret() {
+  const file = readFileSync("apps/dashboard/.env.local", "utf8");
+  const key = /^SUPABASE_SECRET_KEY=(.+)$/m.exec(file)?.[1] ?? "";
+  return { apikey: key, Authorization: `Bearer ${key}` };
+}
+
+/** A user with a password, made as Balaji does it by hand for an invited owner (docs/production-setup.md, step 11). */
+export async function invite(email: string, password: string) {
+  const made = await fetch(`${supabase}/auth/v1/admin/users`, {
+    method: "POST",
+    headers: { ...secret(), "Content-Type": "application/json" },
+    body: JSON.stringify({ email, password, email_confirm: true }),
+  });
+  expect(made.status).toBe(200);
+}
+
 /** A visitor in their own browser. Our button hides its inside from the website, so tests ask for it to stay open. */
 export async function visitor(browser: Browser) {
   const page = await (await browser.newContext()).newPage();
@@ -159,13 +176,11 @@ export async function askBot(chat: FrameLocator, question: string, answer: strin
   await expect(chat.getByText(answer)).toBeVisible({ timeout: 60_000 });
 }
 
-/** What the bot's search finds, asked as our servers do. CI puts the local secret key in this file. */
+/** What the bot's search finds, asked as our servers do. */
 export async function search(botId: string, words: string): Promise<string[]> {
-  const file = readFileSync("apps/dashboard/.env.local", "utf8");
-  const key = /^SUPABASE_SECRET_KEY=(.+)$/m.exec(file)?.[1] ?? "";
   const response = await fetch(`${supabase}/rest/v1/rpc/match_chunks`, {
     method: "POST",
-    headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+    headers: { ...secret(), "Content-Type": "application/json" },
     // The fake AI's numbers mean nothing, so only the words count here.
     body: JSON.stringify({
       p_bot_id: botId,
