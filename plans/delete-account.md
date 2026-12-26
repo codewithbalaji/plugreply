@@ -70,7 +70,7 @@ At the bottom of Settings, "Delete my account" opens this one:
 | Dodo doesn't answer | "We couldn't end your plan, so we deleted nothing. Please try again in a few minutes." |
 | A payment is on its way | "A payment was started and isn't finished yet, so we deleted nothing. Please try again in 30 minutes. With UPI it can take up to 3 days." |
 | The plan has ended, but our database failed | "Your plan has ended, but we couldn't delete your account. Please try again." |
-| Email, at once | "Your PlugReply account will be deleted after 8 January. If this wasn't you, sign in and press Keep my account." |
+| Email, at once | "Your BellReply account will be deleted after 8 January. If this wasn't you, sign in and press Keep my account." |
 | A visitor in the middle of a chat | An answer being written still arrives. After that: "This chat isn't available right now." (there today) |
 
 **Also needed:** an owner without a bot can open only the first setup screen today, so neither Settings nor Plan. Without a change, somebody who deleted the bot couldn't cancel the plan or delete the account. Both open without a bot, and the setup screen gets a link to Settings.

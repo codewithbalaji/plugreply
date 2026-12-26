@@ -8,15 +8,15 @@ Who it is for, what it does, and the words we use.
 | 21 Dec 2026 | Phase 1 is a normal RAG chatbot; agentic actions come after launch | Balaji |
 | 21 Dec 2026 | Launch = phases 1 and 2 polished | Balaji |
 | 21 Dec 2026 | Simple UI for non-technical owners | Balaji |
-| 21 Dec 2026 | Name PlugReply; logo option 3; design system confirmed (light Calm Teal, softened dark) | Balaji |
+| 21 Dec 2026 | Name BellReply; logo option 3; design system confirmed (light Calm Teal, softened dark) | Balaji |
 | 22 Dec 2026 | Not-found answers and AI failures are never counted | These docs |
 | 22 Dec 2026 | Docs review: 3 days of grace after a failed payment, tone is Friendly or Formal, lead form choices as in the prototype | Docs review, for Balaji to confirm |
-| 22 Dec 2026 | PlugReply is for every kind of business, not only online stores. We write “business” and “visitor”, never “store” or “shopper”. Older words in the prototype, `planning.md`, `research.md`, `niche.md` and finished plans stay as they were; this row wins | Balaji |
+| 22 Dec 2026 | BellReply is for every kind of business, not only online stores. We write “business” and “visitor”, never “store” or “shopper”. Older words in the prototype, `planning.md`, `research.md`, `niche.md` and finished plans stay as they were; this row wins | Balaji |
 | 22 Dec 2026 | Short, simple, common words everywhere. On screen we say “chatbot” first, then “your bot”, and “Enquiries”, “Reports” and “Add an answer” instead of Leads, Insights and FAQ. The list and the writing rules are in 01-product.md; names in the code stay | Balaji |
 | 22 Dec 2026 | When a website doesn’t open, the bot is saved anyway, and the owner gets Try again, Change the address, and Add an answer | Balaji, with the phase 2 plan |
 | 22 Dec 2026 | We follow a website’s rules for page readers (`robots.txt`), also when the owner asked us to read it, and say which pages we left out. We can’t prove who owns a website | Balaji, with the phase 2 plan |
 | 22 Dec 2026 | After typing the website, the owner sees the progress screen, then Home. The other setup steps come in phases 3 and 4 | Balaji, with the phase 2 plan |
-| 23 Dec 2026 | Owners must tick “This is my website, or I’m allowed to use it for my bot” before we read any website, not only Shopify. It is built before real owners use PlugReply. Other people’s terms often forbid copying, but accept the owner’s own yes | Balaji, with the plan for Shopify websites |
+| 23 Dec 2026 | Owners must tick “This is my website, or I’m allowed to use it for my bot” before we read any website, not only Shopify. It is built before real owners use BellReply. Other people’s terms often forbid copying, but accept the owner’s own yes | Balaji, with the plan for Shopify websites |
 | 23 Dec 2026 | When a website keeps refusing us, the run stops with the real reason, and the owner starts it again an hour later. By ourselves would need a timer; look again in phase 4. **“Look again in phase 4”: replaced on 24 Dec 2026** | Balaji, with the plan for Shopify websites |
 | 23 Dec 2026 | We test many pages of a Shopify shop only when its owner said yes in writing. Balaji keeps those messages himself. The owners of 7 shops agreed, and the test uses three of them (shop 1, 2 and 3; Balaji has their names). Only the first was tried before Shopify was set aside | Balaji, with the plan for Shopify websites |
 | 23 Dec 2026 | Free Google Sites and Wix addresses (`sites.google.com/view/...`, `name.wixsite.com/...`) are refused with a clear message, not read: our chat button couldn’t work there | Balaji, with the plan for ordinary websites |
@@ -68,3 +68,11 @@ Who it is for, what it does, and the words we use.
 | 26 Dec 2026 | The Help page shows our email now, and WhatsApp when there is a number for the business. We promise no answering time | Followed the suggestion, Balaji on 26 Dec 2026: “spawn agents and work on these as i listed” |
 | 26 Dec 2026 | When the AI or the messages are used up, visitors read “I can’t answer right now. You can ask us directly.” Words that the owner wrote stay as they are | Followed the suggestion, Balaji on 26 Dec 2026: “spawn agents and work on these as i listed” |
 | 26 Dec 2026 | No buy buttons on production until real payments start. Instead: “Paid plans aren’t open yet. Need more? Write to us.” Dev keeps them for tests | Followed the suggestion, Balaji on 26 Dec 2026: “spawn agents and work on these as i listed” |
+| 26 Dec 2026 | The front page of the sales page is built first, alone. The price page and the parts for Google come when Balaji likes its look | Balaji, 26 Dec |
+| 26 Dec 2026 | The picture on its first screen is an example of our own chat with a made-up business: one answer, and one “I’m not sure” with WhatsApp and email. No photo | Balaji, 26 Dec |
+| 26 Dec 2026 | The front page feels warm and plain: large letters, short sentences, our own colours | Balaji, 26 Dec |
+| 26 Dec 2026 | The front page sells: what owners gain and why to choose us. No section about what we don’t do; the limits stand in the questions, and who must wait also stands next to the last button. This replaces “four things it doesn’t do” | Balaji, 26 Dec |
+| 26 Dec 2026 | The front page has some motion: the example chat plays once, parts ease in, questions open softly, buttons press in. People who asked their phone for less motion see none | Balaji, 26 Dec |
+| 26 Dec 2026 | The goal of the public pages: visitors make an account, use their bot, and later pay. Being found on Google and in AI answers counts too, so the price page and the parts for Google are built now | Balaji, 26 Dec |
+| 26 Dec 2026 | The button on the public pages says “Get a free account”, with “We email you when you can start. It can take some days.” next to it. This replaces “Ask for a place”. While sign-up is closed it stays “Ask for an invitation” | Balaji, 26 Dec |
+| 26 Dec 2026 | The public pages have a switch for light and dark, and so does Settings. Until someone taps it, they follow the device | Balaji, 26 Dec |

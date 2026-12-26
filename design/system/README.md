@@ -53,7 +53,7 @@ Brand colours come from the logo: **Teal `#0D9488`**, **Deep teal `#134E4A`**, *
 - **Nunito** (Google Fonts, free) for headings, buttons and big numbers. Its rounded ends match the logo.
 - **Nunito Sans** (Google Fonts, free) for body text, labels and tables. Same family feel, easier to read at small sizes.
 - Tamil text falls back to **Noto Sans Tamil** (free) until we test Tamil answers.
-- Scale: display 36, h1 28, h2 22, h3 18, body-lg 18, body 16, label 15, small 14, caption 13. Nothing a customer must read is smaller than 14px.
+- Scale: display 36, h1 28, h2 22, h3 18, body-lg 18, body 16, label 15, small 14, caption 13. Only the first page has two more, which grow with the screen: hero 36 to 84 and section 28 to 48. Nothing a customer must read is smaller than 14px.
 
 ## Spacing, shape and depth
 

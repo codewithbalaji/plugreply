@@ -30,7 +30,7 @@ All free. Each signs up with the BellReply business email, kept separate from an
 | Google Cloud | Google sign-in OAuth client | Phase 1 |
 | UptimeRobot | Looks every 5 minutes if we are up | Phase 6 |
 | Shopify Partners | A free development store for tests | Phase 6 |
-| Domain registrar | `bellreply.in`, Balaji’s since 26 Dec 2026 | Now. `bkads.in` too, while a website has our old address in its line. Automatic renewal on for both |
+| Domain registrar | `bellreply.in`, Balaji’s since 26 Dec 2026 | Now. Automatic renewal on |
 
 PDFs and logos go in Supabase Storage (1 GB free), because R2 needs a checkout to switch on. The code reaches files only through `packages/shared/src/files.ts`, so switching is that file and `apps/dashboard/lib/upload.ts`, which sends one from the browser.
 
@@ -213,10 +213,6 @@ What it does:
 
 **To go back by hand,** for example an hour later: Cloudflare → Workers & Pages → the Worker → Deployments → the version before → Rollback. All three, the dashboard first.
 
-### The new name
-
-Which clicks turn the old name into BellReply at Cloudflare, Supabase and the others, in which order, for dev and then for production: [bellreply.md](bellreply.md).
-
 ### An address belongs to one Worker
 
 On GitHub `wrangler deploy` never asks: **it takes an address away from another Worker**, and it takes away from a Worker each address that is no longer in its `wrangler.jsonc` (read in the code of wrangler 4.176, `publishCustomDomains`; [Cloudflare’s page](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/) describes only the first). So:
@@ -258,6 +254,23 @@ Commands in the root `package.json`. The ones for tests in a browser, the widget
 | `EVAL_FAKE_AI=1 pnpm evals page-check.eval` | The page check without the real AI: do the parts fit, and how many units would the real test take (docs/06) |
 | `EVAL_MODEL=… EVAL_ROUND=short pnpm evals answers.eval` | The answer score of one AI (docs/06). Run `pnpm db:reset` between two scores |
 | `pnpm build:widget` | Build loader and window, check size |
+
+## Being found on Google
+
+**Today it is closed.** Every page asks Google to leave it out, until Balaji says yes. Nobody can promise a place on Google, and a new address can take months. The first goal: we come up for “bellreply”.
+
+In this order. Steps 1, 2, 4 and 5 are by hand in the browser, and nothing here costs money.
+
+1. **Open `https://bellreply.in` on a phone.** Read the front page, the prices, Help, Privacy and Terms. Is every sentence true? Write to the email that stands there: did it arrive?
+2. **Look at Cloudflare’s own rules for `bellreply.in`.** It is a zone of its own, so what counts for `bkads.in` doesn’t count here. In the zone, look for the settings about AI crawlers and `robots.txt`. AI **training** may be told “Disallow” in `robots.txt`. Don’t choose “Block”: that can also stop programs that search. AI **search** stays allowed. Then open `https://bellreply.in/robots.txt`: nothing there may close the whole website to everybody (`User-agent: *` with `Disallow: /`), and the last line names our sitemap.
+3. **Open the switch.** In `apps/dashboard/wrangler.jsonc`, under `prod`, change `"OPEN_TO_GOOGLE": "no"` to `"yes"`, as a pull request, and deploy to production. Then check, on a computer: `curl -sI https://bellreply.in/ | grep -i robots` shows nothing, and the same for `/signin` shows `noindex`. On dev both show `noindex`, always. **To close it again,** put `"no"` back and deploy.
+4. **[Google Search Console](https://search.google.com/search-console).** Add `bellreply.in` as a “Domain”: Google gives one line of text, which goes into the zone’s DNS at Cloudflare. Then Sitemaps → `https://bellreply.in/sitemap.xml`. Then “URL inspection” for the front page and the prices → “Request indexing”.
+5. **[Bing Webmaster Tools](https://www.bing.com/webmasters).** It can take everything over from Search Console. Some AI answers use Bing.
+6. **Links from real websites:** our own first, then customers who are happy to. Never buy links or reviews.
+
+**After that:** once a week, Search Console shows which words we come up for, and how many people tapped. After 4 weeks: does Google have the pages? After 3 months: which words bring people? When the words of a page change, change its date in `apps/dashboard/lib/site-pages.ts` too.
+
+**The old address leads to the new one “for now” (302)** (`apps/dashboard/worker/forward.ts`). Google takes only “for ever” (308) as a sign that we moved. Change it when `bellreply.in` has worked on production for two quiet weeks and nobody wants to go back: browsers remember a “for ever”.
 
 ## Watching it
 

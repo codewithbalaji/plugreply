@@ -45,7 +45,7 @@ Also tested: one store can't read or change another store's bots, an owner can't
 | Question | Needed by | My suggestion |
 | --- | --- | --- |
 | Three lines in `CLAUDE.md`: Node 22 to 26, "plan first", and "change `schemas/` first" | Phase 0 | Yes |
-| When to buy `plugreply.com` (costs money). Without a domain you own, Resend can't email real owners | Phase 6 | Just before the beta |
+| When to buy our own `.com` address (costs money). Without a domain you own, Resend can't email real owners | Phase 6 | Just before the beta |
 | Should Free owners get an email when a shopper leaves a message? Two docs disagree | Phase 7 | Yes: a missed shopper is a lost sale |
 
 ## To check later

@@ -497,8 +497,12 @@ test("Supabase's own library reads that refusal from the address where Google's 
 test("without the setting anybody can start, as on dev", async () => {
   const { default: Home } = await import("../page");
   render(<Home />);
-  expect(screen.getByRole("link", { name: "Start free" }).getAttribute("href")).toBe("/signup");
-  expect(screen.getByText(/Create your free account now/)).toBeDefined();
+  for (const link of screen.getAllByRole("link", { name: "Get a free account" })) {
+    expect(link.getAttribute("href")).toBe("/signup");
+  }
+  expect(
+    screen.getAllByText(/We email you when you can start\. It can take some days\./),
+  ).toHaveLength(2);
   expect(screen.queryByText(/invitation/)).toBeNull();
 });
 
@@ -531,7 +535,9 @@ describe("by invitation", () => {
     const { default: Page } = await import("../signup/page");
     render(<Page />);
     expect(screen.getByRole("heading", { name: "By invitation for now" })).toBeDefined();
-    expect(screen.queryByRole("button")).toBeNull();
+    // Only the one for light and dark.
+    const buttons = screen.getAllByRole("button");
+    expect(buttons.map((one) => one.hasAttribute("data-theme-switch"))).toEqual([true]);
     expect(screen.queryByRole("textbox")).toBeNull();
     expect(screen.getByRole("link", { name: "hello@bellreply.in" })).toBeDefined();
     expect(screen.getByRole("link", { name: "Have an account? Sign in" })).toBeDefined();
@@ -540,9 +546,13 @@ describe("by invitation", () => {
   test("the front page says so, and how to ask", async () => {
     const { default: Home } = await import("../page");
     render(<Home />);
-    expect(screen.getByText(/By invitation for now\./)).toBeDefined();
-    expect(screen.getByRole("link", { name: "Sign in" })).toBeDefined();
+    expect(screen.getAllByText(/By invitation for now\./)).toHaveLength(2);
+    const signIns = screen.getAllByRole("link", { name: "Sign in" }); // in the bar and in the phone's menu
+    expect(signIns.map((link) => link.getAttribute("href"))).toEqual(["/signin", "/signin"]);
     expect(screen.getByRole("link", { name: "hello@bellreply.in" })).toBeDefined();
-    expect(screen.queryByText(/free/i)).toBeNull();
+    for (const link of screen.getAllByRole("link", { name: "Ask for an invitation" })) {
+      expect(link.getAttribute("href")).toBe("/signup"); // it says how to ask
+    }
+    expect(screen.queryByText(/we email you|free account/i)).toBeNull();
   });
 });

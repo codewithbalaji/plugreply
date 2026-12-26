@@ -37,7 +37,7 @@ flowchart TD
     class F problem
 ```
 
-Green: what the owner sees or does. Yellow: something was found. Purple: what PlugReply does by itself.
+Green: what the owner sees or does. Yellow: something was found. Purple: what BellReply does by itself.
 
 ## Decisions for Balaji
 

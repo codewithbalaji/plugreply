@@ -1,15 +1,15 @@
 # The page that sells BellReply, and being found on Google
 
-Status: **written, waits for Balaji's yes. Nothing is built** · Written 26 Dec 2026 · Comes after [phase 6](phase-6-free-beta.md)
+Status: **approved (Balaji, 26 Dec 2026). The front page, the price page and the parts for Google are built on `feat/sales-page`, not merged. Our own bot in the corner comes later** · Written 26 Dec 2026 · Comes after [phase 6](phase-6-free-beta.md)
 
-**Goal:** an owner who searches on Google, or gets our link on WhatsApp, understands BellReply within a minute, tries it, and asks for an invitation.
+**Goal:** an owner who searches on Google, or gets our link on WhatsApp, understands BellReply within a minute, tries it, and makes an account.
 
 **The honest part first:** nobody can promise a place on Google. [Google says so itself](https://developers.google.com/search/docs/fundamentals/do-i-need-seo): no one can guarantee first place, and a change shows after hours or after [several months](https://developers.google.com/search/docs/fundamentals/seo-starter-guide). We can make a good page, let Google read it, and measure. **The first customers will come from links you send yourself.**
 
 **Done when:**
 
 - [ ] Someone who isn't technical, and not from our team, reads the front page on a phone and can say what it does, what it costs and what to do next
-- [ ] A tap on the button opens WhatsApp or email with the text filled in, and the message arrives
+- [ ] A tap on the button opens `/signup`: the account can be made there, or it says how to ask for an invitation
 - [ ] Every sentence on the pages is true that day. No invented customers, numbers or reviews
 - [ ] Search Console says that Google has both pages. The owner's screens and dev stay out. Google's own test (PageSpeed, phone) gives at least 90 for speed, and 100 for accessibility and for SEO
 
@@ -21,17 +21,17 @@ Status: **written, waits for Balaji's yes. Nothing is built** · Written 26 Dec 
 flowchart TD
     A["Owner searches on Google,<br/>like: chatbot for website price"] --> C["Opens our page<br/>on the phone"]
     B["Balaji sends the link<br/>on WhatsApp"] --> C
-    C --> D["Reads what it does,<br/>what it doesn't, the price"]
+    C --> D["Reads what they gain,<br/>why us, the price"]
     D --> E{"Wants to<br/>see it work?"}
     E -- "Yes" --> F["Asks our own bot<br/>in the corner"]
     E -- "No need" --> G{"Interested?"}
     F --> G
     G -- "No" --> H["Leaves.<br/>We keep no name"]
-    G -- "Yes" --> I["Taps Ask for<br/>an invitation"]
-    I --> J["WhatsApp or email opens,<br/>the text is filled in"]
+    G -- "Yes" --> I["Taps Get a free account"]
+    I --> J["Makes an account and<br/>answers three questions"]
     J --> K{"Can we take this<br/>business now?"}
-    K -- "Yes" --> L["Balaji invites the email.<br/>The owner signs in"]
-    K -- "Not yet" --> M["Balaji says so,<br/>and writes when we can"]
+    K -- "Yes" --> L["Balaji lets them in"]
+    K -- "Not yet" --> M["They wait, and their<br/>screen says so"]
 
     classDef owner fill:#CCFBF1,stroke:#0F766E,color:#134E4A
     classDef balaji fill:#FEF3C7,stroke:#B45309,color:#78350F
@@ -45,8 +45,8 @@ Green: what the owner does. Yellow: what you do by hand.
 | # | Question | My suggestion | Why |
 | --- | --- | --- | --- |
 | 1 | Which address? | **Answered on 26 Dec 2026: `bellreply.in`,** with our new name ([the plan](new-name.md)). Balaji owns it | Strangers had registered the .com and the .in of the name before |
-| 2 | What does the button do? | **"Ask for an invitation": WhatsApp, with email as second way.** No form. **I need a number that everybody may see.** Until then, email only | It needs no new screen and we save nothing. Open sign-up isn't ready: seven full Free accounts would use all the free AI of a day (7 × 50 of about 360), and deleting accounts at night still waits for the lawyer |
-| 3 | Do we show prices? | **Yes, as "planned prices":** ₹0, ₹999, ₹2,499. Above them: "By invitation now: Starter free for 3 months" | People search for the price, and others show theirs. You called these prices "for now", and Dodo hasn't confirmed exactly ₹999, so the page says "planned" |
+| 2 | What does the button do? | **Answered on 26 Dec 2026, with [the sign-up plan](sign-up-and-welcome.md): "Get a free account", to `/signup`, with the wait next to it** (first "Ask for a place"). While sign-up is closed: "Ask for an invitation", to the same page, which says how. The first idea was: **"Ask for an invitation": WhatsApp, with email as second way.** No form. **I need a number that everybody may see.** Until then, email only | It needs no new screen and we save nothing. Open sign-up isn't ready: seven full Free accounts would use all the free AI of a day (7 × 50 of about 360), and deleting accounts at night still waits for the lawyer |
+| 3 | Do we show prices? | **Yes, as "planned prices":** ₹0, ₹999, ₹2,499. Above them: "Paid plans aren't open yet. Everybody starts on Free." | People search for the price, and others show theirs. You called these prices "for now", and Dodo hasn't confirmed exactly ₹999, so the page says "planned" |
 | 4 | Which languages? | **English first.** A Hindi page later, when someone who reads Hindi well checks it. Then Tamil | Google's suggestions in India were mostly English words, or Hindi in English letters ("chatbot kya hota hai"). A badly translated page costs trust |
 | 5 | Whom do we show as an example? | **Only our own `bkads.in`.** The two clients later, each with a written yes | A client's name on the page would also stand in our public repo, and you decided against that. So a yes from the client isn't enough: you must change that rule too |
 | 6 | Does our real chat run on the page? | **Yes, in the corner,** as on any customer's website. A bot of its own, with Starter by `grant_beta` (for a time you choose) | Best proof we have. At most 150 answers a day, about 40% of the free AI. With Free it would be 50 a day (14%), but only 100 a month and only in English. When the morning email says 80%, we take it off |
@@ -84,8 +84,8 @@ Looked up on 26 Dec 2026 in Google's suggestions and first result pages, set to 
 | For whom | An owner with a website who answers the same questions all day | An owner who asks "what does it cost?" first |
 | The search it answers | "website chatbot for small business", and "bellreply" | "chatbot for website price in India" |
 | Title | Website chatbot for small businesses in India – BellReply | Website chatbot price in India, per month – BellReply |
-| Description | BellReply answers your website visitors' questions from your own pages, day and night, and collects enquiries. In English, Hindi and Tamil. By invitation now. | What a chatbot for your website costs with BellReply: planned prices of ₹0, ₹999 and ₹2,499 a month, GST included. What you get, and what happens at the limit. |
-| Parts, in order | First screen · example chat · three steps · what it does · what it doesn't do · price in short · worries · questions · button again · Privacy, Terms, Sign in | Free for invited businesses · three planned plans · what counts as a message · what happens at the limit · what isn't in the price (your website, changes to it) · questions · button |
+| Description | BellReply answers visitors' questions from your own website, says so when it isn't sure, and brings you enquiries. Start on the Free plan. | What a chatbot for your website costs with BellReply: planned prices of ₹0, ₹999 and ₹2,499 a month, GST included. What you get, and what happens at the limit. |
+| Parts, in order | First screen with the example chat · what owners gain · three steps · four kinds of business · why choose us · from Free to Starter · what BellReply is and questions · button again | Three planned plans · what Starter adds · all plans line by line · what counts as a message · what happens at the limit · what isn't in the price (your website, changes to it) · questions · button |
 
 **Later, one at a time, when we have something of our own to say:**
 1. "How to add a chatbot to your website": WordPress, Wix, own code, with our own pictures.
@@ -95,83 +95,24 @@ Looked up on 26 Dec 2026 in Google's suggestions and first result pages, set to 
 
 **Never:** the same page copied for each city or trade. [Google's spam rules](https://developers.google.com/search/docs/essentials/spam-policies) name such pages.
 
-## The words of the front page (draft)
+## The words of the front page
 
-> # A chatbot for your website that answers your visitors
-> It learns from your own pages and answers questions day and night. When it isn't sure, it says so and shows your WhatsApp or email.
->
-> **[ Ask for an invitation ]**<br>
-> By invitation now. Free for 3 months, no card.<br>
-> *Try it: tap the chat button in the corner. That's our own bot.*
->
-> **Example** *(a made-up business)*<br>
-> Visitor: Are you open on Sunday?<br>
-> Bot: Yes, on Sundays we're open from 10 am to 2 pm.<br>
-> Visitor: Can I get a discount for 50 pieces?<br>
-> Bot: I'm not sure about that. You can ask us directly. [WhatsApp] [Email]
->
-> ## Three steps
-> 1. **Type your website's address.** Your bot reads your pages. On our own website it read 22 pages in about a minute.
-> 2. **Try it and make it yours.** Ask it questions. Choose the colour, add your logo, and add answers it doesn't know.
-> 3. **Add one line to your website.** We show the steps, or you send them to the person who looks after your website.
->
-> ## What it does
-> - Answers from your pages, your PDFs and the answers you type
-> - Replies in English, Hindi and Tamil (with the Starter plan)
-> - Asks interested visitors for their name and phone number (they can say no), and sends you an email (Starter, up to 5 a day)
-> - Shows you every chat, on your phone
->
-> ## What it doesn't do
-> - It doesn't answer on WhatsApp. It works on your website, and visitors can go on to your WhatsApp
-> - It doesn't take bookings, orders or payments
-> - You can't type into the chat yourself
-> - It doesn't notice changes on your website by itself. You press a button, and it learns again
->
-> ## What it costs
-> Invited businesses use Starter free for 3 months. After that your plan becomes Free by itself. You pay only if you choose a plan yourself. Planned prices: Free ₹0, Starter ₹999, Growth ₹2,499 a month, GST included. **[See the prices]**
->
-> ## You may be wondering
-> **Can it give a wrong answer?** Yes. A computer (AI) writes the answers from what you taught it, and it can be wrong. So try it first, look at the chats, and add an answer where one is missing. The chat tells visitors to check important details.<br>
-> **How good are Hindi and Tamil?** They are newer than English and less tested. Please read a few answers yourself before you rely on them.<br>
-> **Who sees the chats?** You see only your own, and no other business can see them. We read them only if you say yes in writing. We don't sell anything or use it for adverts. **[Privacy]**<br>
-> **I have no website person.** With WordPress you can follow our steps yourself. With other websites you need someone who can add one line. If you're stuck, write to us. Without a website, BellReply can't help you yet.
->
-> ## Questions
-> **Which websites does it work with?** WordPress, and any website where you can add your own code. Wix only with your own web address. Not with Google Sites. **Not yet:** Shopify shops, clinics and coaching centres.<br>
-> **What if my messages for the month are used up?** The bot stops answering until the next month. Visitors see your WhatsApp and email, if you added them. You never pay extra.<br>
-> **Can I stop?** At any time. Take the line off your website, and the chat is gone.<br>
-> **Who makes it?** Balaji D, one person in Chennai. *(The same name and city as on the Privacy page.)*
->
-> **[ Ask for an invitation ]** or write an email
+They stand in `apps/dashboard/app/page.tsx`, in the order of the table above. "How it works" is a part of the front page: it gets a page of its own when we have real pictures of the screens.
 
-**The text in WhatsApp:** "Hello, I'd like an invitation to BellReply. My website is: ". From the price page it starts "Hello, I read your prices.", so we know the page without following anybody.
+**Changed on 26 Dec 2026, after looking at 20 other websites:** the first version had "four things it doesn't do". None of the 11 chatbot companies we read has such a part, and Balaji wants the page to sell. So it says what owners gain and why to choose us, and the limits stand in the questions.
 
-**Checked against today's product:** all of it works on production, or is a rule you decided. We leave out what isn't there yet: 3 websites with Growth, learning by itself, reports, the WordPress plugin.
+**Left out of the first draft, because it isn't true for everybody or not there yet:**
+- "Free for 3 months": since the sign-up plan everybody starts on Free, and Starter is given by hand
+- "Tap the chat button in the corner": it isn't there yet
+- "Day and night": the free AI of a day can be used up, and then visitors see the contact buttons
+- "22 pages in about a minute": one measurement, on one website
+- The email about a new enquiry: only Starter and Growth, at most 5 a day
 
 ## The look
 
-Our own look, not a new one: `packages/ui` colours, Nunito, the mint page, white cards, one filled teal button on each screen. No moving pictures, no stock photos, no gradients. The example chat is drawn with our own chat's shapes, so it is text and not a picture. Dark mode follows the phone, as today.
+Our own look, not a new one: `packages/ui` colours, Nunito, the mint page, white cards, one filled teal button on each screen. Little motion: the example chat plays once, parts ease in, questions open softly, buttons press in. No stock photos, no gradients. The example chat is drawn with our own chat's shapes, so it is text and not a picture. Dark mode follows the phone, until someone taps the switch on top.
 
-```text
-+------------------------------+  360 px
-| (logo) BellReply    Sign in  |
-|                              |
-| A chatbot for your           |  28 px, bold
-| website that answers         |
-| your visitors                |
-|                              |
-| It learns from your own      |  18 px
-| pages and answers day and    |
-| night. When it isn't sure,   |
-| it says so and shows your    |
-| WhatsApp or email.           |
-|                              |
-| [ Ask for an invitation    ] |  48 px high, teal
-| By invitation now. Free for  |
-| 3 months, no card.           |
-| Try it: tap the button (o)   |  our real chat button,
-+------------------------------+  never on top of the teal one
-```
+The front page follows the pictures in the pull request. Its first screen: the headline, one sentence and the button on the left, the example chat on the right; on a phone one below the other.
 
 | Speed | Today's front page | Goal |
 | --- | --- | --- |

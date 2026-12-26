@@ -1,9 +1,27 @@
+import { sitePages } from "../lib/site-pages";
+
+/**
+ * May Google show this page? Only a page in our list, only on production, and only after Balaji's yes: OPEN_TO_GOOGLE
+ * in wrangler.jsonc. A setting that is missing or written in another way means no.
+ */
+export function isOpenToGoogle(url: string, env: { APP_ENV?: string; OPEN_TO_GOOGLE?: string }) {
+  if (env.APP_ENV !== "prod" || env.OPEN_TO_GOOGLE !== "yes") return false;
+  const { pathname, searchParams } = new URL(url);
+  // _rsc: Next.js loads the data of a page, not the page.
+  return Object.hasOwn(sitePages, pathname) && !searchParams.has("_rsc");
+}
+
 /**
  * Adds the safety headers from docs/05 to everything Next.js answers.
  * Next.js puts small inline scripts in its ready-made pages; each one gets a one-time code here.
  * Every inline script in the page is trusted, so owner or visitor text must never be put in a page on the server.
  */
-export function secure(response: Response, supabaseUrl: string, chatUrl: string): Response {
+export function secure(
+  response: Response,
+  supabaseUrl: string,
+  chatUrl: string,
+  openToGoogle: boolean,
+): Response {
   const nonce = crypto.randomUUID();
   const supabase = new URL(supabaseUrl).origin;
   const chat = new URL(chatUrl).origin;
@@ -31,6 +49,8 @@ export function secure(response: Response, supabaseUrl: string, chatUrl: string)
   headers.set("X-Content-Type-Options", "nosniff");
   headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
   headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+
+  if (!openToGoogle) headers.set("X-Robots-Tag", "noindex");
 
   if (!headers.get("Content-Type")?.startsWith("text/html")) return secured;
 

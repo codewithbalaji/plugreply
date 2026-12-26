@@ -6,6 +6,7 @@ What we changed for a business in the free beta, and why, so that we know later 
 
 | Date | Business | What we changed | Why |
 | --- | --- | --- | --- |
+| 26 Dec 2026 | Our own website and business 1 | The chat’s line has the new address, `chat.bellreply.in`. At business 1 also the safety rule (both addresses) and the privacy page | Our old name is gone. A chat that was open starts anew once |
 | 26 Dec 2026 | Business 2 | Three typed answers: safety, tower cranes, and one load size. The one about safety is learned, the other two wait for the free AI. **Its chat isn’t live yet** | Asked if we guarantee that there will be no accident, the bot repeated a line from the home page that sounds like a promise. Tower cranes come only on request, and the answer didn’t say so |
 | 26 Dec 2026 | Business 1 | The chat is on its website, looked at in phone and computer size | 19 of 20 answers were good, and the wrong one was corrected |
 | 26 Dec 2026 | Business 1 | A typed answer: this kind of banner only in its own city | The bot said yes to a banner in another city, although the website says no. Asked again in three ways: right |

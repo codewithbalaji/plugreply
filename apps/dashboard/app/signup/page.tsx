@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: "Make your account · BellReply" };
 /** While sign-up is closed this page has no form. Should the setting say "open" too early, Supabase still refuses. */
 export default function SignUp() {
   return (
-    <SignInCard title={byInvitation ? "By invitation for now" : "Make your account"}>
+    <SignInCard title={byInvitation ? "By invitation for now" : "Make your account"} hasSwitch>
       {byInvitation ? (
         <>
           <p>You can't make an account by yourself yet. We invite each business.</p>

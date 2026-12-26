@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
-import { addresses, inLines, keepsOldLines, parse } from "./addresses.mjs";
+import { addresses, parse } from "./addresses.mjs";
 
 const config = (name, dev, prod, main = dev[0]) => {
   const env = (hosts, first) => ({
@@ -47,31 +47,6 @@ const workers = {
   learn: read("workers/learn"),
 };
 
-test.each(["dev", "prod"])("%s has the old address of the chat while websites do", (env) => {
-  // Red here? Put the address back into its routes. After the last step (docs/bellreply.md) it is in neither.
-  expect(() => keepsOldLines(workers.chat, env)).not.toThrow();
-});
-
-test("the lock: an address that is still in lines can't be left out, and after the last step it can", () => {
-  const list = { prod: ["chat.old.in", "Shops have it."] };
-  const [without, both] = [["chat.new.in"], ["chat.old.in", "chat.new.in"]].map((prod) =>
-    config("CHAT_URL", ["chat-dev.new.in"], prod),
-  );
-  expect(() => keepsOldLines(both, "prod", list)).not.toThrow();
-  expect(() => keepsOldLines(without, "prod", list)).toThrow(
-    "chat.old.in is missing in workers/chat-api/wrangler.jsonc. Shops have it. Without it their chat is gone.",
-  );
-  expect(() => keepsOldLines(without, "dev", list)).not.toThrow();
-  expect(() => keepsOldLines(without, "prod", {})).not.toThrow();
-});
-
-test("an old address of the dashboard lives as long as the chat's", () => {
-  for (const env of ["dev", "prod"]) {
-    const old = workers.dashboard.env[env].routes.some(({ pattern }) => /bkads/.test(pattern));
-    expect([env, old]).toEqual([env, Boolean(inLines[env])]);
-  }
-});
-
 test("the three Workers agree on the addresses, and each has its own name", () => {
   const { dashboard, chat, learn } = workers;
   for (const env of ["dev", "prod"]) {
@@ -99,5 +74,5 @@ test("dev and production share no queue, and nobody can buy on production", () =
   const prod = queues("prod").filter(Boolean);
   expect(new Set(prod)).toEqual(new Set(["learn-pages", "learn-dlq"]));
   expect(queues("dev").filter((queue) => prod.includes(queue))).toEqual([]);
-  expect(Object.keys(dashboard.env.prod.vars)).toEqual(["APP_ENV", "APP_URL"]);
+  expect(Object.keys(dashboard.env.prod.vars)).toEqual(["APP_ENV", "APP_URL", "OPEN_TO_GOOGLE"]);
 });

@@ -10,6 +10,7 @@ import { DeleteBox, KeepEnquiries } from "../../../../components/DeleteBox";
 import { useOwner } from "../../../../components/Owner";
 import { usePlan } from "../../../../components/PlanNotice";
 import { SignOut } from "../../../../components/SignOut";
+import { ThemeSwitch } from "../../../../components/ThemeSwitch";
 import { env } from "../../../../env";
 import { canDelete } from "../../../../lib/deleting";
 import { feedbackLink } from "../../../../lib/feedback";
@@ -46,6 +47,10 @@ export default function Settings() {
       </Card>
       <Password />
       <News />
+      <Card className="flex items-center justify-between gap-4">
+        <h2 className="font-heading text-h3">Light or dark</h2>
+        <ThemeSwitch />
+      </Card>
       <Card className="flex flex-col items-start gap-4">
         <div>
           <h2 className="font-heading text-h3">Help</h2>

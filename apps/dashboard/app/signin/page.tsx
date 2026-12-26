@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "Sign in · BellReply" };
 
 export default function SignIn() {
   return (
-    <SignInCard title="Sign in">
+    <SignInCard title="Sign in" hasSwitch>
       {byInvitation && (
         <p className="text-ink-muted">
           BellReply is by invitation for now. Use the email that we invited.
