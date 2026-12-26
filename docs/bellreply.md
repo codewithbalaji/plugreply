@@ -7,7 +7,7 @@ Since the end of December 2026 the code says BellReply everywhere. This page say
 ```mermaid
 flowchart TD
     A["Part 1: new addresses, sender and<br/>sign-in are allowed, next to the old"] --> B["The change is merged"]
-    B --> C["Balaji renames the three Workers of dev,<br/>an agent starts the deploy again"]
+    B --> C["The three Workers of dev get their<br/>new names, then the deploy goes on"]
     C --> D{"Does dev work,<br/>with the old line too?"}
     D -- "No" --> E["Repair it, or give the Workers<br/>their old names. No client notices"]
     E --> D
@@ -18,53 +18,68 @@ flowchart TD
     I --> J["The last step:<br/>the old addresses go"]
 
     classDef balaji fill:#FEF3C7,stroke:#B45309,color:#78350F
-    class A,C,G,H balaji
+    class B,F,H balaji
 ```
+Yellow: only on Balaji’s word.
 
-## Before everything
+## For the agent that clicks
 
-The new addresses run next to the old ones (`feat/two-addresses`), on dev **and** on production. For that, this exists at Cloudflare, in the account with `bkads.in`:
+Written for an agent in Balaji’s Chrome, dev first. A step isn’t done until “Worked when” is true.
 
-1. The domain `bellreply.in`, **Active**, without old entries in its DNS for `bellreply.in` itself and `www` (A, AAAA, CNAME, from the shop where it was bought).
-2. The API token of GitHub may change `bellreply.in` too: Zone Resources. The token itself stays the same.
-3. Turnstile, the chat’s two widgets: the hostname `chat.bellreply.in` for production, `chat-dev.bellreply.in` for dev. **No deploy notices when this is missing:** the button shows, but no new chat starts at the new address.
+- **Passwords, keys and secrets: only Balaji types them.** Does a page ask for one, or to sign in? Stop and tell him.
+- **Always add the new next to the old.** Take nothing away before part 4.
+- Cloudflare: the account that has `bkads.in`, **not the one from work**. Look at its name before the first click.
+- Supabase: the addresses here have `<dev>` or `<prod>`: the project’s short name, from [the list of projects](https://supabase.com/dashboard/projects). Read the project’s name at the top of the page before you save.
+- A menu may be called a little differently. Addresses with (?) weren’t opened when this was written. If one opens nothing, go there by the menu.
 
-Without 1 and 2 the deploy is red. Check: `https://chat.bellreply.in/api/v1/health` answers, and `https://bellreply.in` leads to the old address.
+**Done already, on 26 Dec 2026:**
+
+- [x] Cloudflare: `bellreply.in` is there, and GitHub’s token covers all zones
+- [x] Turnstile: all four widgets have their new names and the new hostnames next to the old
+- [x] Supabase, both projects: the new Redirect URLs
+- [x] Resend: `bellreply.in` is verified
+- [x] Supabase, dev: the texts “Reset password”, “Change email address” and “Password changed” say BellReply
+
+**Before everything:** the new addresses answer next to the old ones, on dev **and** production. Worked when `https://chat-dev.bellreply.in/api/v1/health` and `https://chat.bellreply.in/api/v1/health` both say `"ok":true`. Production’s doesn’t? Then the version with the two addresses isn’t on production yet. Dev can go on without it, part 2 can’t.
 
 ## Part 1: dev
 
-### Before the merge, in any order
+### A. Before the merge, in any order
 
-Always **add** the new next to the old. Take nothing away.
-
-| # | Who | Where | What | Too late |
+| # | Page | Do | Worked when | Too late |
 | --- | --- | --- | --- | --- |
-| 1 | Balaji | Supabase (dev) → Authentication → URL Configuration → Redirect URLs | Add `https://dev.bellreply.in/auth/callback` | Google sign-in ends on the wrong page |
-| 2 | Balaji | Google Auth Platform → Branding → authorised domains; then Clients, dev’s | Add `bellreply.in`; add the JavaScript origin `https://dev.bellreply.in` | Google may refuse |
-| 3 | Balaji | Cloudflare → Turnstile, dev’s widget for sign-in | Add the hostname `dev.bellreply.in` | No sign-in with a password or by email |
-| 4 | Balaji | Resend → Domains, then API Keys | Add `bellreply.in`, put its lines into Cloudflare, tracking off, wait for **Verified**. Then the four keys (`supabase-dev`, `learn-dev`, `supabase-prod`, `learn-prod`): from the old domain to all domains. Their value stays. The old domain stays | Emails about enquiries wait, for a week at most, and then go out |
+| 1 | [resend.com/api-keys](https://resend.com/api-keys) | For each of the four keys (`supabase-dev`, `learn-dev`, `supabase-prod`, `learn-prod`): ⋯ → Edit → Domain: from `plugreply.bkads.in` to **All domains**. Permission stays **Sending access**. Make no new key: the value stays | All four say “All domains” | Emails about enquiries wait, for a week at most, and then go out. With step 9 done first: **no sign-in emails at all** |
+| 2 | [console.cloud.google.com/auth/branding](https://console.cloud.google.com/auth/branding) (?), the project of our sign-in | Authorised domains → Add: `bellreply.in`. Save. Does Google say that the change must be checked or verified? Don’t send it, and tell Balaji | `bellreply.in` stands there after loading the page again, next to the old one | Google may refuse the next step |
+| 3 | [console.cloud.google.com/auth/clients](https://console.cloud.google.com/auth/clients) (?) → the client of dev | Authorised JavaScript origins → Add URI: `https://dev.bellreply.in`. Save. Don’t touch the redirect URI: it is Supabase’s | It stands there after loading again | Google may refuse to sign in |
 
-### The merge and the three Workers
+### B. The merge and the three Workers
 
-| # | Who | What | Too early | Too late |
+| # | Who | Do | Worked when |
+| --- | --- | --- | --- |
+| 4 | Agent, on Balaji’s word | Merge. **No other merge until step 6 is green** | The run stands under [Deploy to dev](https://github.com/codewithbalaji/plugreply/actions/workflows/deploy-dev.yml). The tests take a while before the deploy looks for the Workers |
+| 5 | Agent | **Now, not before the merge.** One Worker after the other, in this order. Settings → General → Name, type the new name, save:<br>1. [`plugreply-learn-dev`](https://dash.cloudflare.com/?to=/:account/workers/services/view/plugreply-learn-dev/production/settings) → `bellreply-learn-dev`<br>2. [`plugreply-dashboard-dev`](https://dash.cloudflare.com/?to=/:account/workers/services/view/plugreply-dashboard-dev/production/settings) → `bellreply-dashboard-dev`<br>3. [`plugreply-chat-dev`](https://dash.cloudflare.com/?to=/:account/workers/services/view/plugreply-chat-dev/production/settings) → `bellreply-chat-dev` | After each one, [the list below](#after-each-new-name) is all true. **If one point isn’t: [go back](#when-a-new-name-goes-wrong)** |
+| 6 | Agent | Is the run red at “Are the three Workers there, by their names?”? It only came too early, and nothing has changed. “Re-run failed jobs” | The run is green, and `https://chat-dev.plugreply.bkads.in/api/v1/health` and `https://chat-dev.bellreply.in/api/v1/health` have the new commit as `version` |
+| 7 | Agent, on Balaji’s word | Delete the runs of Deploy to dev from **before** the merge ([how](07-operations.md#an-address-belongs-to-one-worker)) | The list has only new ones. An old one, started again, would make three empty Workers with the old names, and they would take dev’s addresses |
+
+**Why not before the merge:** a deploy of the old code finds no Worker with the old name, and makes an empty one that takes the address. **Never make a Worker by hand with one of these six names.**
+
+### C. When the deploy is green
+
+| # | Page | Do | Worked when | Too early or late |
 | --- | --- | --- | --- | --- |
-| 5 | Agent, on Balaji’s word | Merge. **No other merge until step 7 is green** | | |
-| 6 | **Balaji** | Cloudflare → Workers & Pages → each of these → Settings → General → Name: `plugreply-learn-dev` → `bellreply-learn-dev`, `plugreply-chat-dev` → `bellreply-chat-dev`, `plugreply-dashboard-dev` → `bellreply-dashboard-dev`. After each one, look at [the list below](#after-each-new-name) | **Before the merge:** a deploy of the old code finds no Worker with the old name and makes an empty one | The deploy is red at “Are the three Workers there, by their names?”. Nothing has changed then |
-| 7 | Agent | Is the deploy red at that step? Start it again. When it is green: delete the runs from before the merge ([how](07-operations.md#an-address-belongs-to-one-worker)) | | One of them, started again, would make three empty Workers with the old names, and they would take dev’s addresses |
+| 8 | `https://supabase.com/dashboard/project/<dev>/auth/url-configuration` | Site URL: `https://dev.bellreply.in`. Save. The Redirect URLs stay, old and new | It stands there after loading again | Late: links in emails take the way over the old address. They work |
+| 9 | `https://supabase.com/dashboard/project/<dev>/auth/smtp` (?), or Authentication → Emails → SMTP Settings | **Only after step 1.** Sender email: `hello@bellreply.in`. Sender name: `BellReply`. Host, port, username and password stay. Does it want the password again? Stop, Balaji types it | Ask for a sign-in link to Balaji’s address: it comes from `BellReply <hello@bellreply.in>` | Early: no sign-in emails at all. Late: they say PlugReply |
+| 10 | `https://supabase.com/dashboard/project/<dev>/auth/templates` (?) | **Confirm sign up**, then **Magic link**, each: subject `Your BellReply sign-in link`; body: replace all of it with everything in `packages/db/supabase/templates/sign-in.html`. Save each | Load each one again: no “PlugReply” in it, and `{{ .SiteURL }}/signin/confirm#token_hash={{ .TokenHash }}` is there. The email of step 9 has the new name, and its button signs in | Late: emails say PlugReply |
+| 11 | [app.dodopayments.com](https://app.dodopayments.com) (?), **test mode** on → Developer → Webhooks | Edit **our** webhook: `https://dev.bellreply.in/api/webhooks/dodo`. Don’t make a new one: it would have another secret. Then the shop’s name and the two products: `BellReply`, `BellReply Starter`, `BellReply Growth` | Send a test event from there: the answer is 200 | Late: nothing, until the last step |
 
-**Never make a new Worker with one of these names,** old or new: it would be empty, and the next deploy would take it for the right one.
+### D. The check on dev
 
-### When the deploy is green
-
-| # | Who | Where | What | Too early | Too late |
-| --- | --- | --- | --- | --- | --- |
-| 8 | Balaji | Supabase (dev) → Authentication → URL Configuration | Site URL `https://dev.bellreply.in` | Nothing: the new address leads to the old one | Links in emails go to the old address, which leads to the new one |
-| 9 | Balaji | The same → Emails → SMTP Settings | Sender `hello@bellreply.in`, name `BellReply` | **Before step 4 is done: no sign-in emails at all** | Emails say PlugReply |
-| 10 | Balaji | The same → Templates, **twice**: Magic link and Confirm sign up | Subject `Your BellReply sign-in link`, body: everything in `packages/db/supabase/templates/sign-in.html` | | The same |
-| 11 | Balaji | Dodo (test mode) → Developer → Webhooks → **our** address | Change it to `https://dev.bellreply.in/api/webhooks/dodo`. Don’t make a new one: it would have another secret. Shop and the two products: BellReply | Before “Before everything”: no messages | Nothing until the last step. Then payments don’t arrive |
-| 12 | Agent | Dev | The check below | | |
-
-**The check on dev:** sign in with a password, with Google and by email. Open a link from an old email. On the hidden test page: a chat with the old line that was open before goes on, a new chat starts, an enquiry arrives and its email says BellReply. Then the new line, on a phone: the same. Both lines on the page at once: one button. The next morning: the morning email came, so the timer runs.
+- [ ] `https://dev.plugreply.bkads.in/signin?a=1` leads to `https://dev.bellreply.in/signin?a=1`
+- [ ] Sign in with Google and by email. Balaji: with a password. “Forgot password?” sends an email that says BellReply
+- [ ] Home, Try your bot, `/help`, `/signup`, and an address that doesn’t exist: the new name and logo, light and dark. No “PlugReply”
+- [ ] The hidden test page, still with the **old** line: a chat that was open before goes on, a new chat starts, an enquiry arrives and its email says BellReply
+- [ ] Then the new line there, on a phone: a new chat starts. Both lines at once: one button
+- [ ] The next morning: the morning email came, so the timer runs. A page learned again: the queue works
 
 ## Part 2: production
 
@@ -72,26 +87,33 @@ Always **add** the new next to the old. Take nothing away.
 
 From the merge on, production can’t be deployed until its Workers have their new names, not even an urgent repair. So don’t wait for weeks.
 
-| # | Who | What | Too early | Too late |
+| # | Page | Do | Worked when | If it is too early or too late |
 | --- | --- | --- | --- | --- |
-| 1 | Balaji | Supabase (prod): Redirect URL `https://bellreply.in/auth/callback`. Google, production’s client: origin `https://bellreply.in`. Turnstile, production’s widget for sign-in: hostname `bellreply.in` | | Nobody can sign in at the new address |
-| 2 | **Balaji** | Rename the Workers, **the chat last**: `plugreply-learn` → `bellreply-learn`, `plugreply-dashboard` → `bellreply-dashboard`, `plugreply-chat` → `bellreply-chat`. After each one the list below. **If the old address of the chat doesn’t answer after a minute, give the Worker its old name back** and tell the agent | Before dev has shown that it works | Deploy to production stops at “Write down which versions are live now”. Nothing has changed then |
-| 3 | Balaji, or agent on his word | GitHub → Actions → Deploy to production, right after it | | |
-| 4 | Balaji | Supabase (prod): Site URL `https://bellreply.in`, SMTP sender and name, both templates. As steps 8 to 10 of dev | Sender before Resend is done: no sign-in emails at all | Emails say PlugReply |
-| 5 | Balaji | UptimeRobot: **add** `https://bellreply.in` and `https://chat.bellreply.in/api/v1/health?deep=1`. Keep the watcher on the old chat address | It is red until “Before everything” is done | Nobody notices when the new address stops |
-| 6 | Agent | The check from dev, and a look at each of the three websites | | |
+| 1 | Google → Clients → production’s client | As dev’s step 3, with `https://bellreply.in` | It stands there after loading again | Late: Google may refuse to sign in |
+| 2 | Cloudflare, as dev’s step 5 | **The chat last:**<br>1. [`plugreply-learn`](https://dash.cloudflare.com/?to=/:account/workers/services/view/plugreply-learn/production/settings) → `bellreply-learn`<br>2. [`plugreply-dashboard`](https://dash.cloudflare.com/?to=/:account/workers/services/view/plugreply-dashboard/production/settings) → `bellreply-dashboard`<br>3. [`plugreply-chat`](https://dash.cloudflare.com/?to=/:account/workers/services/view/plugreply-chat/production/settings) → `bellreply-chat`. Have `https://chat.plugreply.bkads.in/api/v1/health?deep=1` open next to it | The list below, after each one. **The old address of the chat doesn’t answer after a minute? Give the old name back at once** | Late: the deploy stops at “Write down which versions are live now”, and nothing has changed |
+| 3 | [Deploy to production](https://github.com/codewithbalaji/plugreply/actions/workflows/deploy-prod.yml) | On Balaji’s word, right after step 2: Run workflow → `main`, type `prod` | Green, and both addresses of the chat have the new commit as `version` | |
+| 4 | Supabase, `<prod>` | Dev’s steps 8, 9 and 10, with Site URL `https://bellreply.in`. The three texts for passwords too, if they still say PlugReply: [production-setup.md](production-setup.md), step 14, part A | As on dev | Sender before the Resend keys: no sign-in emails at all |
+| 5 | [dashboard.uptimerobot.com/monitors](https://dashboard.uptimerobot.com/monitors) (?) | **Add** two of the kind HTTP(s), every 5 minutes, email to Balaji: `https://bellreply.in` and `https://chat.bellreply.in/api/v1/health?deep=1`. Keep the one on the old chat address | All are “Up” | Late: nobody notices when the new address stops |
+| 6 | The three websites | Look at each on a phone: the button is there, and a chat opens and answers. Then the check from dev | | |
 
-Red deploy? The Workers go back to their versions before by themselves, under their new names. Both addresses work with those versions too. To go back for good: undo the merge, and give the Workers their old names **after** that merge, as in part 1.
+Red deploy? The Workers go back to their versions before by themselves, under their new names. Both addresses work with those versions too.
 
 Owners sign in once more, because a browser keeps a sign-in for one address only. They also see the welcome page’s sentences with the new name when they haven’t answered them yet. A yes that was saved with the old name stays as it was.
 
 ### After each new name
 
-- [ ] Settings → Variables and Secrets: the secrets are listed as before
+- [ ] Settings → Variables and Secrets: the secrets are listed as before. Dev and prod, learn: `SUPABASE_SECRET_KEY`, `RESEND_API_KEY`, `MORNING_EMAIL_TO`. Chat: `SUPABASE_SECRET_KEY`, `SESSION_SIGNING_KEY`, `TURNSTILE_SECRET_KEY`. Dashboard: `SUPABASE_SECRET_KEY`, on dev also Dodo’s. **Write the list down before you change the name**
 - [ ] Settings → Domains & Routes: the old **and** the new address
 - [ ] Deployments: the old versions are there
-- [ ] Learning Worker: Settings → Trigger Events has the timer and two queues. And from the other side: Queues → `learn-pages` (dev: `learn-pages-dev`) → the consumer has the **new** name, the same for `learn-dlq`
-- [ ] Chat and dashboard: open both addresses
+- [ ] Learning Worker: Settings → Trigger Events has the timer (`30 21 * * *`) and two queues. And from the other side: [Queues](https://dash.cloudflare.com/?to=/:account/workers/queues) → `learn-pages-dev` and `learn-dlq-dev` (production: without `-dev`) → the consumer has the **new** name
+- [ ] Chat and dashboard: open both addresses. They answer
+- [ ] Workers & Pages: there is no second Worker with the old name
+
+### When a new name goes wrong
+
+1. **Give the old name back,** in the same place. The code that runs doesn’t know its own name, so this needs no deploy. Then look at the list again. The next deploy is red at the names and changes nothing.
+2. **To go back for good:** first undo the merge, on Balaji’s word. When that merge is on `main`, give the Workers their old names, and start its deploy again if it was too early. The same order as on the way there: **merge first, names second.**
+3. **There are two Workers now, one with the old name and one with the new?** An old deploy ran in between. The one with the secrets is the real one. Run the newest deploy again: it takes the addresses back. Then Balaji decides about deleting the empty one.
 
 ## What a new name of a Worker keeps
 
@@ -126,17 +148,16 @@ Any day, in any order, each on its own. Nothing here touches the three websites.
 | --- | --- | --- |
 | The sign-in of `wrangler` on the laptop | `pnpm --filter @bellreply/learn exec wrangler auth create bellreply`, choose the account with `bkads.in`, then `wrangler auth delete plugreply` | **First of all.** Our docs say `--profile bellreply`. Until it exists, wrangler asks to sign in; it doesn’t use the account from work |
 | The local database | **Before** the new `main` is on the laptop: `pnpm db:stop`. Too late? `pnpm --filter @bellreply/db exec supabase stop --project-id plugreply` | The old one holds our ports, and the new one can’t start. It starts empty: `pnpm db:reset` |
-| Supabase, both projects | Project Settings → General → name: `bellreply-dev`, `bellreply-prod` | The short name in the address (project ref) stays, so nothing else changes |
-| Turnstile, four widgets | `bellreply-dev`, `bellreply-chat-dev`, `bellreply-prod`, `bellreply-chat-prod` | Change the name, don’t make new ones: a new one has new keys |
+| Supabase, both projects | `https://supabase.com/dashboard/project/<dev>/settings/general` → Project name: `bellreply-dev`. For `<prod>`: `bellreply-prod` | The short name in the address (project ref) stays, so nothing else changes |
 | Google | The project’s name, Branding → app name, and the clients’ names | If Google wants to check the app’s name first, leave the old one and tell the agent |
 | UptimeRobot | The names of the watchers | |
-| GitHub | Settings → General → Repository name: `bellreply`. Then in the main folder `git remote set-url origin <the new address>` | GitHub [leads old links on](https://docs.github.com/en/repositories/creating-and-managing-repositories/renaming-a-repository). **Never make a new repo with the old name:** that ends it. Our workflows take the repo’s name from GitHub |
+| GitHub | [Settings → General](https://github.com/codewithbalaji/plugreply/settings) → Repository name: `bellreply` → Rename. Then in the main folder `git remote set-url origin github-personal:codewithbalaji/bellreply.git` | GitHub [leads old links on](https://docs.github.com/en/repositories/creating-and-managing-repositories/renaming-a-repository). **Never make a new repo with the old name:** that ends it. Our workflows take the repo’s name from GitHub |
 | The backup key | The file’s name in the password manager and on the USB stick | **The key itself stays.** With a new one, the old backups don’t open. A backup from before the change is called `plugreply.age`: write that name in the commands of [Look into a backup](07-operations.md#look-into-a-backup) |
 | The folder on the laptop | Last, when no agent works | Three things have the full path in them: git’s `core.hooksPath` (else the check before a commit is skipped without a word), each worktree (`git worktree repair`), and Claude’s memory of this project. Leaving the folder as it is harms nothing |
 
 ## Part 4: the three websites, and the last step
 
-1. **Agent, on Balaji’s word, website by website:** the new line from **Your bot → Add to your website**, in place of the old one. Our own `bkads.in` first, the clients after a quiet week. Does the website have a safety rule (Content-Security-Policy) that names our old address? Then add the new one there first. An open chat starts anew on the day of the change, because the browser keeps it by address.
+1. **Agent, on Balaji’s word, website by website:** the new line from **Your bot → Add to your website**, in place of the old one. Our own `bkads.in` first, the clients after a quiet week. **Look for a safety rule first** (Content-Security-Policy, in the website’s code or its answer’s headers). The website of business 1 has one that names `https://chat.plugreply.bkads.in` in `script-src`, `connect-src` and `frame-src`. Add `https://chat.bellreply.in` to all three before the line changes, or in the same change; both at once is fine. Without it the button doesn’t show. An open chat starts anew on the day of the change, because the browser keeps it by address.
 2. On the same day: the word and the link on the clients’ privacy pages.
 3. **Wait two weeks.** Cloudflare → `bkads.in` → Analytics → the host `chat.plugreply.bkads.in` must have no visits but UptimeRobot’s. Is there still one? A website has the old line somewhere.
 4. **Agent: the last step,** a small pull request:

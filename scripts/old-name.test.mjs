@@ -40,7 +40,7 @@ const untilTheLastStep = {
   "apps/widget/window/memory.ts": 1,
   "apps/widget/window/main.test.tsx": 1,
   // The clicks at Cloudflare, Supabase and the others name what is renamed.
-  "docs/bellreply.md": 22,
+  "docs/bellreply.md": 39,
 };
 
 const places = { ...always, ...(Object.keys(inLines).length > 0 && untilTheLastStep) };
