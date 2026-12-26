@@ -304,7 +304,7 @@ The one list of what had to be done before a real business of any kind uses the 
 - [ ] Someone who knows the law answers two questions about enquiries: visitors under 18, whose parents must say yes (at a coaching centre, for example), and keeping an enquiry until the owner deletes it. **Open:** no answer yet, so no clinic and no coaching centre
 - [x] Balaji decided on 25 Dec 2026: owners get an email about a new enquiry already in the beta
 - [x] That email within a minute on production. 25 Dec 2026: sent 3 seconds after the form, and delivered, says Resend
-- [x] Our own domain: production started on 25 Dec 2026 at a part of `bkads.in`, and gets `bellreply.in` with the new name ([the clicks](bellreply.md))
+- [x] Our own domain: production started on 25 Dec 2026 at a part of `bkads.in`, and is at `bellreply.in` since 26 Dec 2026 ([the clicks](bellreply.md))
 - [ ] The hidden test page is taken off `bkads.in`. **Open:** not written down
 
 **Run the beta** (the first plan; what was dropped is [above](#how-phase-6-ended))
@@ -330,7 +330,7 @@ The one list of what had to be done before a real business of any kind uses the 
 
 Both come before phase 7, and can be built side by side.
 
-1. **Sign-up and the welcome page:** [the plan](../plans/sign-up-and-welcome.md), approved by Balaji on 26 Dec 2026. Nothing is live yet. Anybody can make an account and answers three short questions. Then they wait until Balaji lets them in, one by one.
+1. **Sign-up and the welcome page:** [the plan](../plans/sign-up-and-welcome.md), approved by Balaji on 26 Dec 2026. **Built, and on production since that evening, but closed there:** strangers can’t sign up until [step 14](production-setup.md#14-passwords-and-opening-sign-up) is done. When it is open, anybody can make an account and answers three short questions. Then they wait until Balaji lets them in, one by one.
 2. **The page that sells BellReply:** [the plan](../plans/landing-page.md) waits for Balaji’s yes. It takes “landing page with pricing” out of phase 8 and does it now. Phase 8 then only changes the button to “Start free”, and the prices from “planned” to “buy”.
 
 ## Phase 7: Launch extras

@@ -22,6 +22,21 @@ flowchart TD
 ```
 Yellow: only on Balaji’s word.
 
+## State
+
+**26 Dec 2026, in the evening: parts 1 and 2 are done, and of part 4 the new lines.** Balaji wanted all of it on one day, so dev didn’t run for a night first. The old address of the chat was asked about every 4 seconds during both renames and the deploy, and answered every time.
+
+Open:
+
+- [ ] What is without a tick under [the check on dev](#d-the-check-on-dev), and the same on production: Google, a password, “Forgot password?”, a phone, light and dark
+- [ ] The next morning: the morning email of production came, so the timer runs
+- [ ] When the free AI is back: a question to each live chat, and a page learned again
+- [ ] The old runs of Deploy to dev (step 7), on Balaji’s word. Until then: **never press “Re-run” on a run from before 26 Dec 2026, 18:00**
+- [ ] At Dodo: the shop’s name and the two products (the rest of step 11)
+- [ ] The third website, business 2. Its pull request still has the old line
+- [ ] [Part 3](#part-3-names-that-only-we-see). Until its first row is done, wrangler’s profile on the laptop still has the old name
+- [ ] The last step, not before 9 Jan 2027
+
 ## For the agent that clicks
 
 Written for an agent in Balaji’s Chrome, dev first. A step isn’t done until “Worked when” is true.
@@ -74,12 +89,12 @@ Written for an agent in Balaji’s Chrome, dev first. A step isn’t done until 
 
 ### D. The check on dev
 
-- [ ] `https://dev.plugreply.bkads.in/signin?a=1` leads to `https://dev.bellreply.in/signin?a=1`
-- [ ] Sign in with Google and by email. Balaji: with a password. “Forgot password?” sends an email that says BellReply
-- [ ] Home, Try your bot, `/help`, `/signup`, and an address that doesn’t exist: the new name and logo, light and dark. No “PlugReply”
-- [ ] The hidden test page, still with the **old** line: a chat that was open before goes on, a new chat starts, an enquiry arrives and its email says BellReply
-- [ ] Then the new line there, on a phone: a new chat starts. Both lines at once: one button
-- [ ] The next morning: the morning email came, so the timer runs. A page learned again: the queue works
+- [x] `https://dev.plugreply.bkads.in/signin?a=1` leads to `https://dev.bellreply.in/signin?a=1`
+- [ ] Sign in with Google and by email. Balaji: with a password. “Forgot password?” sends an email that says BellReply. **Done: by email.** Open: the rest
+- [ ] Home, Try your bot, `/help`, `/signup`, and an address that doesn’t exist: the new name and logo, light and dark. No “PlugReply”. **Done: no old name in these pages, and Home looked at in dark.** Open: the rest
+- [x] The hidden test page, still with the **old** line: a chat that was open before goes on, an enquiry arrives and its email says BellReply
+- [ ] Then the new line there, on a phone: a new chat starts. Both lines at once: one button. **Done on a computer**
+- [ ] A page learned again. (The queue itself works: it carried the enquiry’s email. The morning email can’t come from dev, which has no `MORNING_EMAIL_TO`)
 
 ## Part 2: production
 
@@ -102,7 +117,7 @@ Owners sign in once more, because a browser keeps a sign-in for one address only
 
 ### After each new name
 
-- [ ] Settings → Variables and Secrets: the secrets are listed as before. Dev and prod, learn: `SUPABASE_SECRET_KEY`, `RESEND_API_KEY`, `MORNING_EMAIL_TO`. Chat: `SUPABASE_SECRET_KEY`, `SESSION_SIGNING_KEY`, `TURNSTILE_SECRET_KEY`. Dashboard: `SUPABASE_SECRET_KEY`, on dev also Dodo’s. **Write the list down before you change the name**
+- [ ] Settings → Variables and Secrets: the secrets are listed as before. Learn: `SUPABASE_SECRET_KEY`, `RESEND_API_KEY`, on prod also `MORNING_EMAIL_TO`. Chat: `SUPABASE_SECRET_KEY`, `SESSION_SIGNING_KEY`, `TURNSTILE_SECRET_KEY`. Dashboard: `SUPABASE_SECRET_KEY`, on dev also Dodo’s. **Write the list down before you change the name**
 - [ ] Settings → Domains & Routes: the old **and** the new address
 - [ ] Deployments: the old versions are there
 - [ ] Learning Worker: Settings → Trigger Events has the timer (`30 21 * * *`) and two queues. And from the other side: [Queues](https://dash.cloudflare.com/?to=/:account/workers/queues) → `learn-pages-dev` and `learn-dlq-dev` (production: without `-dev`) → the consumer has the **new** name
@@ -117,7 +132,7 @@ Owners sign in once more, because a browser keeps a sign-in for one address only
 
 ## What a new name of a Worker keeps
 
-Cloudflare has no page about it, so the menu may be called a little differently: “Settings → General → Name” is from people who did it. What is known on 26 Dec 2026:
+**Seen on 26 Dec 2026, on all six Workers: everything came along,** the secrets, both queues, the timer, the versions and the addresses. The menu is Settings → General → Name, and the button to save is called “Deploy”. What was known before:
 
 | | Kept? | Who says so |
 | --- | --- | --- |

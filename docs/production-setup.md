@@ -209,7 +209,7 @@ Then try all of this. A tick means: seen on production on 25 Dec 2026, or on the
 
 ## 13. The watcher
 
-- [x] Set up, told by the session of 25 and 26 Dec 2026
+- [x] Set up, told by the session of 25 and 26 Dec 2026. The two at `bellreply.in` were added on 26 Dec 2026
 
 [UptimeRobot](https://uptimerobot.com), free account, two monitors of the kind HTTP(s), every 5 minutes, with an email to you:
 
@@ -226,13 +226,13 @@ The second one also keeps the database awake.
 
 | | Where | What | Dev | Prod |
 | --- | --- | --- | --- | --- |
-| 1 | Authentication → Sign In / Providers | **Allow manual linking: off. Allow anonymous sign-ins: off** | [ ] | [ ] |
-| 2 | The same page → Email | **Confirm email: on.** Secure email change: on. **Secure password change: on.** Require current password: off. Minimum password length: **10**. Email OTP length: **10** (a code that we never show, but a stranger could guess a short one). Email OTP expiration: 3600. Leave “Prevent use of leaked passwords” off: it needs the Pro plan, and we check ourselves | [ ] | [ ] |
-| 3 | Authentication → Multi-Factor | App Authenticator (TOTP): **Disabled**. We have no screen for it, and somebody with an owner’s open phone could lock the owner out of changing the password | [ ] | [ ] |
-| 4 | Authentication → Emails → Templates → **Reset password** | Subject `Choose your BellReply password`, body everything in `packages/db/supabase/templates/password.html` | [ ] | [ ] |
-| 5 | The same place → **Change email address** | Subject `The email of a BellReply account can't be changed`, body `email-change.html` from the same folder | [ ] | [ ] |
-| 6 | The same place, the security emails → **Password changed** | Switch it **on**. Subject `Your BellReply password was changed`, body `password-changed.html`. If Supabase wants money for it, leave it off and tell the agent: everything else works, but owners get no warning | [ ] | [ ] |
-| 7 | Authentication → Rate Limits | Emails: **20 an hour**. Leave the others | [ ] | [ ] |
+| 1 | Authentication → Sign In / Providers | **Allow manual linking: off. Allow anonymous sign-ins: off** | [x] | [x] |
+| 2 | The same page → Email | **Confirm email: on.** Secure email change: on. **Secure password change: on.** Require current password: off. Minimum password length: **10**. Email OTP length: **10** (a code that we never show, but a stranger could guess a short one). Email OTP expiration: 3600. Leave “Prevent use of leaked passwords” off: it needs the Pro plan, and we check ourselves | [x] | [x] |
+| 3 | Authentication → Multi-Factor | App Authenticator (TOTP): **Disabled**. We have no screen for it, and somebody with an owner’s open phone could lock the owner out of changing the password | [x] | [x] |
+| 4 | Authentication → Emails → Templates → **Reset password** | Subject `Choose your BellReply password`, body everything in `packages/db/supabase/templates/password.html` | [x] | [x] |
+| 5 | The same place → **Change email address** | Subject `The email of a BellReply account can't be changed`, body `email-change.html` from the same folder | [x] | [x] |
+| 6 | The same place, the security emails → **Password changed** | Switch it **on**. Subject `Your BellReply password was changed`, body `password-changed.html`. If Supabase wants money for it, leave it off and tell the agent: everything else works, but owners get no warning | [x] | [x] |
+| 7 | Authentication → Rate Limits | Emails: **20 an hour**. Leave the others | [x] | [x] |
 
 An agent can check 1 and “Confirm email” without a secret, with the publishable key: `/auth/v1/settings` must say `"mailer_autoconfirm": false`, `"phone_autoconfirm": false` (else a direct sign-up tells who has an account; the switch is “Enable phone confirmations”, on, under Phone) and, under `external`, `"anonymous_users": false`.
 
