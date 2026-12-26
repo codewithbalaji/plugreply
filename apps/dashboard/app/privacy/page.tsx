@@ -38,7 +38,8 @@ export default function Privacy() {
             A random number for your browser. With it, your chat goes on when you come back within
             24 hours. It doesn't say who you are. Until you clear its data, your browser keeps this
             number too, with the number and time of your last chat, and whether you're done with the
-            form.
+            form. If you close a chat that opened by itself, your browser remembers that until you
+            close the tab.
           </li>
           <li>
             Your name, phone number and email, only if you type them into the form and press "Send
@@ -100,6 +101,7 @@ export default function Privacy() {
           </li>
           <li>
             <b>Backups:</b> what is deleted can stay in our locked backups for up to 14 more days.
+            Under "Companies that help us" you read who can copy them.
           </li>
         </List>
 
@@ -202,8 +204,9 @@ export default function Privacy() {
         <p>We can't run PlugReply alone. These companies handle some of the data for us:</p>
         <List>
           <li>
-            <b>Cloudflare</b> runs PlugReply, the chat and the AI. It also checks that a visitor is
-            a person and not a program, and looks at the internet address and the browser for that.
+            <b>Cloudflare</b> runs PlugReply, the chat and the AI. It also checks that you are a
+            person and not a program, when you chat or sign in. For that it looks at your internet
+            address and your browser.
           </li>
           <li>
             <b>Supabase</b> keeps our database and files in Mumbai, India, and handles sign-in.
@@ -217,7 +220,8 @@ export default function Privacy() {
             download the locked file and keep it. Without the key they can't read it.
           </li>
           <li>
-            <b>Google</b>, only if an owner signs in with Google.
+            <b>Google</b>, if an owner signs in with Google, and when you send us an email: our
+            mailbox is at Google.
           </li>
           <li>
             <b>Dodo Payments</b>, only if an owner opens the page to pay for a plan. In the beta
@@ -260,8 +264,8 @@ export default function Privacy() {
           the law gives you.
         </p>
         <p>
-          India also has a Data Protection Board. From May 2027 it can look into complaints about
-          personal data, when we didn't solve them.
+          India is also setting up a Data Protection Board. By law it can look into complaints about
+          personal data from May 2027, when we didn't solve them.
         </p>
       </Part>
     </LegalPage>

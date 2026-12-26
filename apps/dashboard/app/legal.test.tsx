@@ -18,7 +18,7 @@ test.each([
   expect(screen.getByRole("link", { current: "page" }).textContent).toBe(title);
   expect(screen.getByRole("link", { name: /@/ }).getAttribute("href")).toMatch(/^mailto:/);
   expect(words()).toContain("run by Balaji D, one person in Chennai, Tamil Nadu, India");
-  expect(words()).toContain("He answers within 30 days");
+  expect(words()).toContain("Write to us. You get an answer within 30 days");
 });
 
 test("nothing on the pages is left open", () => {
@@ -45,6 +45,8 @@ test("the privacy page names how long we keep things, who reads them and who hel
     "only if an owner opens the page to pay for a plan", // api/billing/checkout, before anything is paid
     "the file can stay until you try again or remove it", // fail_pdf
     "What you ask when you try your bot yourself", // conversations.is_preview
+    "If you close a chat that opened by itself", // closedMark in apps/widget/loader/main.ts
+    "our mailbox is at Google", // the GitHub variable CONTACT_EMAIL
     "small notes for our screens", // LeftOut.tsx and plan/change.tsx keep them in the browser
     "for up to a year at Cloudflare and in your visitors' browsers", // logoHeaders in the chat worker
     // What the law wants people to know: docs/legal-sources.md.
@@ -82,12 +84,15 @@ test("the terms say what owners must do, what we answer for, and which law and c
     "only if you said yes in writing",
     "don't put the chat on a website for people under 18",
     "at the latest 72 hours after we notice",
-    "we pay at most ₹5,000",
-    "nowhere where the law doesn't allow them",
+    "a mistake that costs your business money? Tell us.",
+    "We don't pay for sales or profit that you missed",
+    "nowhere where the law doesn't allow it",
+    "picture files aren't in the backup", // backup.sh saves tables only
     "The law of India counts",
     "the courts in Chennai decide",
     "another court or office, you still can",
   ]) {
     expect(text).toContain(part);
   }
+  expect(text).not.toMatch(/₹|we pay at most/); // no amount: docs/decisions, 26 Dec 2026
 });

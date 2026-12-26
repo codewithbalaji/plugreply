@@ -61,8 +61,8 @@ export function LegalPage({
           company behind it.
         </p>
         <p>
-          Do you have a question or a complaint, also about your data? Write to him. He answers
-          within 30 days:
+          Do you have a question or a complaint, also about your data? Write to us. You get an
+          answer within 30 days:
         </p>
         <p>
           <ContactLink />

@@ -33,7 +33,8 @@ export default function Terms() {
           </li>
           <li>
             We make a backup each night. In the worst case, what came in since the last one is lost.
-            Download your enquiries now and then.
+            Download your enquiries now and then, and keep your logo: picture files aren't in the
+            backup.
           </li>
           <li>
             Beta businesses pay nothing until the day we agreed on. After that day your plan becomes
@@ -102,8 +103,8 @@ export default function Terms() {
         <List>
           <li>
             Chats and enquiries belong to your business. You decide what happens with them, and you
-            answer for that to your visitors. The law calls you the data fiduciary, and us the data
-            processor.
+            answer for that to your visitors. For the chat, the law calls you the data fiduciary,
+            and us the data processor.
           </li>
           <li>
             Tell your visitors about the chat, on your own website's privacy page. You can write:
@@ -169,17 +170,14 @@ export default function Terms() {
             We run PlugReply with care. But it is a free test, run by one person. We can't promise
             that it always works, or that every answer is right.
           </li>
-          <li>
-            Did we make a mistake that costs your business money? Tell us. For everything together,
-            we pay at most ₹5,000, or what you paid us in the last 12 months, if that is more.
-          </li>
+          <li>Did we make a mistake that costs your business money? Tell us.</li>
           <li>We don't pay for sales or profit that you missed.</li>
           <li>
-            These limits don't count when we do harm on purpose or are very careless, and nowhere
-            where the law doesn't allow them.
+            That doesn't count when we do harm on purpose or are very careless, and nowhere where
+            the law doesn't allow it.
           </li>
           <li>
-            They are only between your business and us. They take nothing away from your visitors.
+            It is only between your business and us. It takes nothing away from your visitors.
           </li>
           <li>
             You answer for what you teach your bot, and for your own products, orders and promises.
