@@ -4,9 +4,9 @@ import { buttonClass } from "@plugreply/ui/button";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { LearningCard, SeePages, takesButton, useLearning } from "../../../../components/Learning";
-import { Logo } from "../../../../components/Logo";
 import { useOwner } from "../../../../components/Owner";
 import { supabase } from "../../../../lib/supabase";
+import { StepTop } from "../StepTop";
 
 /** The first learn, with each page as it is learned. The owner can leave; reading goes on. */
 export default function Reading() {
@@ -39,7 +39,7 @@ export default function Reading() {
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-xl flex-col gap-6 px-4 py-6">
-      <Logo />
+      <StepTop step={1} />
       <h1 className="font-heading text-h1">Your website</h1>
       <LearningCard learning={learning} action={<SeePages />} />
       {known > 0 && titles.length > 0 && (

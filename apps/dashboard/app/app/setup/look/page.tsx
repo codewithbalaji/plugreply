@@ -4,8 +4,8 @@ import { buttonClass } from "@plugreply/ui/button";
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { LearningCard, SeePages, useLearning } from "../../../../components/Learning";
-import { Logo } from "../../../../components/Logo";
 import { LookScreen } from "../../(menu)/bot/look/LookScreen";
+import { StepTop } from "../StepTop";
 
 const next = "/app/setup/install";
 
@@ -35,19 +35,20 @@ export default function SetupLook() {
   const top = useSteady();
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-xl flex-col gap-5 px-4 py-6 lg:max-w-5xl">
-      <Logo />
+      <StepTop step={2} />
       <h1 className="font-heading text-h1">Make it yours</h1>
       <div ref={top}>
         {/* Without internet the form says so, and this comes back by itself. */}
         {!learning.failed && <LearningCard learning={learning} action={<SeePages />} />}
       </div>
-      <p className="text-ink-muted">Everything is filled in already. Change what you like.</p>
+      <p className="text-ink-muted">Is the name right? And tell visitors how to reach you.</p>
       <LookScreen next={next} learning={learning} />
       <Link href={next} className={buttonClass({ variant: "ghost", size: "lg" })}>
-        Skip this step
+        Later
       </Link>
       <p className="text-center text-small text-ink-muted">
-        You can change all of this later: open Your bot, then Look.
+        You can change this later in Your bot. There you can also choose a design, a logo and the
+        first words.
       </p>
     </main>
   );

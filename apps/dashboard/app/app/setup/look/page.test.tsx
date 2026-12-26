@@ -2,7 +2,7 @@ import { createRequire } from "node:module";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { OwnerGate } from "../../../../components/Owner";
-import { answers, getSession, type Query, step } from "../../../../test/fake-db";
+import { answers, getSession, type Query, settled, step } from "../../../../test/fake-db";
 import Look from "../../(menu)/bot/look/page";
 import YourBot from "../../(menu)/bot/page";
 import SetupLook from "./page";
@@ -19,7 +19,7 @@ let website_url: string;
 const start = { name: "kaveri.example Help", store_name: "kaveri.example" };
 /** As name_business in the database changes them, once learning has read the first page. */
 const found = { name: "Kaveri Crafts Help", store_name: "Kaveri Crafts" };
-type Row = { name: string; store_name: string; look: unknown };
+type Row = { name: string; store_name: string; look: unknown; rules: unknown };
 let row: Row & { updated_at: string };
 const change = (values: Partial<Row>) => {
   row = { ...row, ...values, updated_at: `${row.updated_at}+` };
@@ -43,7 +43,7 @@ beforeEach(() => {
   learned = 0;
   website_url = "https://www.kaveri.example";
   job = { status: "running", total: 0, done: 0, error: null };
-  row = { ...start, look: {}, updated_at: "1" };
+  row = { ...start, look: {}, rules: {}, updated_at: "1" };
   const user = { email: "priya@example.com" };
   getSession.mockResolvedValue({ data: { session: { user, access_token: "mine" } } });
   read.mockImplementation(() => row);
@@ -114,21 +114,23 @@ async function preview() {
   };
 }
 
-test("the shorter form is filled in, and says that it can all be changed later", async () => {
+test("the shorter form has the name, an empty number and email, and the colour, and says what comes later", async () => {
   await open();
   expect(screen.getByRole("heading", { name: "Make it yours" })).toBeDefined();
   const groups = screen.getAllByRole("group", { name: /./ });
   expect(groups.map((one) => one.querySelector("legend")?.textContent)).toEqual([
-    "Design",
+    "How can visitors reach you?",
     "Colour",
   ]);
   const boxes = screen.getAllByRole<HTMLInputElement>("textbox");
   expect(boxes.map(({ name, value }) => [name, value])).toEqual([
-    ["name", "kaveri.example Help"],
-    ["welcome", "Hi! How can I help you?"],
+    ["storeName", "kaveri.example"],
+    ["whatsappNumber", ""],
+    ["contactEmail", ""],
   ]);
   expect(screen.getByText(/hasn't learned anything yet, so it can't answer/)).toBeDefined();
-  expect(screen.getByText(/change all of this later: open Your bot, then Look/)).toBeDefined();
+  expect(screen.getByText(/You can change this later in Your bot/)).toBeDefined();
+  expect(screen.getByText("Step 2 of 3")).toBeDefined();
   expect(screen.queryByText(/Not saved yet/)).toBeNull();
 });
 
@@ -142,7 +144,7 @@ test("Next with nothing changed goes on and saves nothing", async () => {
 
 test("Next saves what changed, then goes on, and can't be pressed twice", async () => {
   await open();
-  type("Bot name", "Asha");
+  type("Business name", "Asha");
   pick("Pink");
   expect(screen.getByText("Not saved yet. Pressing Next saves it.")).toBeDefined();
   press();
@@ -151,13 +153,13 @@ test("Next saves what changed, then goes on, and can't be pressed twice", async 
   expect(router.push).not.toHaveBeenCalled();
   await wentOn();
   expect(screen.getByRole("button", { name: "Saving…" }).closest("fieldset")?.disabled).toBe(true);
-  expect(row).toMatchObject({ name: "Asha", store_name: "kaveri.example" });
+  expect(row).toMatchObject({ name: "Asha Help", store_name: "Asha" });
 
   // Coming back shows it, and so does Your bot, Look.
   for (const page of [<SetupLook key="setup" />, <Look key="look" />]) {
     cleanup();
     show(page);
-    await waitFor(() => expect(box("Bot name").value).toBe("Asha"));
+    await waitFor(() => expect(box("Business name").value).toBe("Asha"));
     expect(screen.getByRole<HTMLInputElement>("radio", { name: "Pink" }).checked).toBe(true);
   }
 });
@@ -171,24 +173,19 @@ test("what the shorter form doesn't show stays exactly as it was saved, also odd
     logoUrl: "https://files.test/a.png",
     later: { a: [1] },
   };
-  change({ store_name: " ", look: kept });
+  change({ name: "Zari", look: kept });
   await open();
   pick("Blue");
   press();
   await wentOn();
-  expect(row.store_name).toBe(" ");
-  expect(row.look).toEqual({
-    ...kept,
-    color: "#1D4ED8",
-    welcome: "Hi! How can I help you?",
-    design: "classic",
-  });
+  expect(row).toMatchObject({ name: "Zari", store_name: "kaveri.example", rules: {} });
+  expect(row.look).toEqual({ ...kept, color: "#1D4ED8" });
 });
 
-test("Skip goes on without saving, also after a change", async () => {
+test("Later goes on without saving, also after a change", async () => {
   await open();
-  type("Bot name", "Asha");
-  const skip = screen.getByRole("link", { name: "Skip this step" });
+  type("Business name", "Asha");
+  const skip = screen.getByRole("link", { name: "Later" });
   expect(skip.getAttribute("href")).toBe("/app/setup/install");
   fireEvent.click(skip);
   expect(update).not.toHaveBeenCalled();
@@ -196,37 +193,37 @@ test("Skip goes on without saving, also after a change", async () => {
 
 test("an owner who left while it was saving isn't pulled back", async () => {
   await open();
-  type("Bot name", "Asha");
+  type("Business name", "Asha");
   press();
   cleanup();
-  await waitFor(() => expect(row.name).toBe("Asha"));
+  await waitFor(() => expect(row.store_name).toBe("Asha"));
   await pass();
   expect(router.push).not.toHaveBeenCalled();
 });
 
 test("a wrong box says why, and a save that fails says so: both stay here with what was typed", async () => {
   await open();
-  type("Bot name", " ");
+  type("Business name", " ");
   press();
   expect(document.activeElement).toBe(
-    screen.getByRole("textbox", { name: "Bot name", description: "Type something." }),
+    screen.getByRole("textbox", { name: "Business name", description: "Type something." }),
   );
-  type("Bot name", "Asha");
+  type("Business name", "Asha");
   update.mockReturnValueOnce({ error: {} });
   press();
   expect(await alert()).toBe("We couldn't save this. Check your internet and try again.");
-  expect(box("Bot name").value).toBe("Asha");
+  expect(box("Business name").value).toBe("Asha");
   expect(router.push).not.toHaveBeenCalled();
   press();
   await wentOn();
-  expect(row.name).toBe("Asha");
+  expect(row.name).toBe("Asha Help");
 });
 
 test("when the form can't load, the owner can still go on", async () => {
   read.mockReturnValue(undefined);
   show();
   expect(await alert()).toMatch(/^We couldn't load this/);
-  expect(screen.getByRole("link", { name: "Skip this step" })).toBeDefined();
+  expect(screen.getByRole("link", { name: "Later" })).toBeDefined();
   expect(screen.getByRole("button", { name: "Try again" })).toBeDefined();
 });
 
@@ -236,7 +233,7 @@ test("the business's name arrives while the form is open: it shows by itself, an
   expect(names()).toEqual([start.name, start.store_name]);
   find();
   await pass();
-  expect(box("Bot name").value).toBe("Kaveri Crafts Help");
+  expect(box("Business name").value).toBe("Kaveri Crafts");
   expect(names()).toEqual([found.name, found.store_name]);
   expect(screen.queryByText(/Not saved yet/)).toBeNull();
   press();
@@ -247,50 +244,49 @@ test("the business's name arrives while the form is open: it shows by itself, an
 test("the name arrives after the owner typed: theirs stays, and is saved over ours", async () => {
   await open();
   const names = await preview();
-  type("Bot name", "Asha");
+  type("Business name", "Asha");
   pick("Pink");
   find();
   await pass();
-  expect(box("Bot name").value).toBe("Asha");
-  expect(names()).toEqual(["Asha", "Kaveri Crafts"]); // the mark has the right letters
+  expect(box("Business name").value).toBe("Asha");
+  expect(names()).toEqual(["Asha Help", "Asha"]);
   press();
   await wentOn();
-  expect(row).toMatchObject({ name: "Asha", store_name: "Kaveri Crafts" });
+  expect(row).toMatchObject({ name: "Asha Help", store_name: "Asha" });
 });
 
 test("the same when Next is pressed before the form has seen the new name", async () => {
   await open();
-  type("Bot name", "Asha");
+  type("Business name", "Asha");
   change(found);
   press();
   await wentOn();
-  expect(row).toMatchObject({ name: "Asha", store_name: "Kaveri Crafts" });
+  expect(row).toMatchObject({ name: "Asha Help", store_name: "Asha" });
 });
 
 test("the name doesn't change in a box that the owner is in, only when they leave it", async () => {
   await open();
-  act(() => box("Bot name").focus());
+  act(() => box("Business name").focus());
   find();
   await pass();
   await pass();
-  expect(box("Bot name").value).toBe(start.name);
-  act(() => box("Welcome words").focus());
-  expect(box("Bot name").value).toBe(found.name);
+  expect(box("Business name").value).toBe(start.store_name);
+  act(() => box("WhatsApp number").focus());
+  expect(box("Business name").value).toBe(found.store_name);
 });
 
-test("a save whose answer got lost, and then the name arrives: nobody else did anything", async () => {
+test("a save whose answer got lost is still the owner's own work", async () => {
   await open();
-  type("Bot name", "Asha");
+  type("Business name", "Asha");
   update.mockImplementationOnce((query) => {
     change((step(query, "update") as [Row])[0]);
     return { error: {} };
   });
   press();
   await alert();
-  change({ store_name: found.store_name }); // the bot's name isn't ours any more, so only this one
   press();
   await wentOn();
-  expect(row).toMatchObject({ name: "Asha", store_name: "Kaveri Crafts" });
+  expect(row).toMatchObject({ name: "Asha Help", store_name: "Asha" });
 });
 
 test.each([
@@ -300,7 +296,7 @@ test.each([
   ["the look with our names", { ...found, look: { color: "#1D4ED8" } }],
 ])("another tab saved %s: the owner's name doesn't overwrite it", async (_, theirs) => {
   await open();
-  type("Bot name", "Asha");
+  type("Business name", "Asha");
   change(theirs);
   job.total = 40; // so the form asks for the names, and sees these
   const before = row;
@@ -308,17 +304,17 @@ test.each([
   press();
   expect(await alert()).toMatch(/^This was changed somewhere else, so yours isn't saved/);
   expect(row).toBe(before);
-  expect(box("Bot name").value).toBe("Asha");
+  expect(box("Business name").value).toBe("Asha");
   expect(router.push).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("button", { name: "Show what is saved now" }));
-  expect(box("Bot name").value).toBe(before.name);
+  expect(box("Business name").value).toBe(before.store_name);
   press();
   await wentOn();
 });
 
 test("another tab saved after learning gave the names: that isn't ours to overwrite", async () => {
   await open();
-  type("Bot name", "Asha");
+  type("Business name", "Asha");
   find();
   await pass();
   change({ name: "Theirs" });
@@ -334,7 +330,7 @@ test.each([
 ])("the owner had chosen %s, so later ones aren't ours, also when they look so", async (_, own) => {
   change({ ...own, look: { color: "#BE185D" } });
   await open();
-  type("Bot name", "Mine");
+  type("Business name", "Mine");
   change({ name: "Zari Help", store_name: "Zari" });
   const before = row;
   press();
@@ -358,7 +354,7 @@ test("the name arrives while a save is running: the form takes it only after tha
   find();
   await pass();
   expect(screen.getByRole("button", { name: "Saving…" })).toBeDefined();
-  expect(box("Bot name").value).toBe(start.name);
+  expect(box("Business name").value).toBe(start.store_name);
   await act(async () => answer({ data: [] })); // the row changed in between
   expect(await alert()).toMatch(/^We couldn't save this/);
   expect(names()).toEqual([found.name, found.store_name]);
@@ -369,19 +365,19 @@ test("the name arrives while a save is running: the form takes it only after tha
 
 test("Enter in the name box when the name has arrived, and the answer gets lost: it is still the owner's own work", async () => {
   await open();
-  act(() => box("Bot name").focus());
-  type("Bot name", "Asha");
+  act(() => box("Business name").focus());
+  type("Business name", "Asha");
   find();
   await pass();
   update.mockImplementationOnce((query) => {
     change((step(query, "update") as [Row])[0]);
     return { error: {} };
   });
-  fireEvent.submit(box("Bot name").form as HTMLFormElement);
+  fireEvent.submit(box("Business name").form as HTMLFormElement);
   expect(await alert()).toMatch(/^We couldn't save this/);
   press();
   await wentOn();
-  expect(row).toMatchObject({ name: "Asha", store_name: "Kaveri Crafts" });
+  expect(row).toMatchObject({ name: "Asha Help", store_name: "Asha" });
 });
 
 test("the progress stands on top, and the form doesn't ask for it a second time", async () => {
@@ -426,7 +422,7 @@ test("Your bot has the name that learning found, when the owner changes nothing"
 
 test("the end of learning reaches Your bot too, also while the owner is in the name box", async () => {
   await showBoth();
-  act(() => box("Bot name").focus());
+  act(() => box("Business name").focus());
   find();
   await pass();
   expect(yourBot()).toBe(start.name);
@@ -440,7 +436,7 @@ test("the end of learning reaches Your bot too, also while the owner is in the n
 test("when learning fails the owner reads it here and can try again, and what was typed stays", async () => {
   const post = vi.spyOn(globalThis, "fetch").mockResolvedValue(Response.json({}));
   await open();
-  type("Bot name", "Asha");
+  type("Business name", "Asha");
   job = { ...job, status: "failed", error: "website_closed" };
   await pass();
   expect(screen.getByRole("heading", { name: "We couldn't open your website" })).toBeDefined();
@@ -449,11 +445,11 @@ test("when learning fails the owner reads it here and can try again, and what wa
   fireEvent.click(screen.getByRole("button", { name: "Try again" }));
   expect(await screen.findByText("Looking for the pages of your website")).toBeDefined();
   expect(post.mock.calls[0]?.[0]).toBe("/api/bots/bot-1/learn");
-  expect(box("Bot name").value).toBe("Asha");
+  expect(box("Business name").value).toBe("Asha");
 });
 
 test.each([
-  ["left alone", undefined, "silks.example Help"],
+  ["left alone", undefined, "silks.example"],
   ["changed", "Mine", "Mine"],
 ])(
   "another website address brings new names, and a name that the owner %s",
@@ -462,7 +458,7 @@ test.each([
     job = { ...job, status: "failed", error: "website_closed" };
     await open();
     await pass();
-    if (typed) type("Bot name", typed);
+    if (typed) type("Business name", typed);
     vi.spyOn(globalThis, "fetch").mockImplementation(async () => {
       website_url = "https://silks.example"; // as change_website does
       change({ name: "silks.example Help", store_name: "silks.example" });
@@ -474,12 +470,131 @@ test.each([
     fireEvent.click(screen.getByRole("button", { name: "Start learning" }));
     await waitFor(() => expect(screen.queryByLabelText("Website address")).toBeNull());
     await pass();
-    expect(box("Bot name").value).toBe(end);
+    expect(box("Business name").value).toBe(end);
     press();
     await wentOn();
-    expect(row).toMatchObject({ name: end, store_name: "silks.example" });
+    expect(row).toMatchObject({ name: `${end} Help`, store_name: end });
   },
 );
+
+const contact = { whatsappNumber: "+919876543210", contactEmail: "hello@kaveri.example" };
+
+test("visitors see the number and the email, so neither is filled in without a tap", async () => {
+  const known = { ...settled.welcome_answers, whatsapp: "+919123456789" };
+  const accounts = answers.accounts;
+  answers.accounts = () => ({ data: { ...settled, welcome_answers: known } });
+  await open();
+  answers.accounts = accounts as typeof answers.accounts;
+  expect(box("WhatsApp number").value).toBe("");
+  expect(box("Business email").value).toBe("");
+  expect(document.body.textContent).not.toMatch(/91234/);
+  press();
+  await wentOn();
+  expect(row.rules).toEqual({});
+  cleanup();
+  router.push.mockClear();
+
+  await open();
+  fireEvent.click(screen.getByRole("button", { name: "Use priya@example.com" }));
+  expect(box("Business email").value).toBe("priya@example.com");
+  expect(document.activeElement).toBe(box("Business email"));
+  expect(row.rules).toEqual({}); // only with Next
+  press();
+  await wentOn();
+  expect(row.rules).toEqual({ contactEmail: "priya@example.com" });
+});
+
+test("the number and the email are saved in one change with the look, and other rules stay", async () => {
+  change({ rules: { leadMode: "off", later: { a: 1 } } });
+  await open();
+  type("Business name", "Asha");
+  type("WhatsApp number", "098765 43210");
+  type("Business email", " hello@kaveri.example ");
+  change({ rules: { leadMode: "start", later: { a: 1 } } }); // another tab
+  press();
+  await wentOn();
+  expect(update).toHaveBeenCalledOnce();
+  expect(row).toMatchObject({ store_name: "Asha", look: { color: "#0F766E" } });
+  expect(row.rules).toEqual({ leadMode: "start", later: { a: 1 }, ...contact });
+
+  // Coming back shows them. An empty box takes the number away, and leaves the email.
+  cleanup();
+  router.push.mockClear();
+  await open();
+  expect(box("WhatsApp number").value).toBe("9876543210");
+  expect(box("Business email").value).toBe(contact.contactEmail);
+  type("WhatsApp number", "");
+  press();
+  await wentOn();
+  expect(row.rules).toMatchObject({ ...contact, whatsappNumber: null });
+});
+
+test("a number or an email that is wrong says why, and nothing is saved", async () => {
+  await open();
+  type("Business name", "Asha");
+  type("Business email", "hello@");
+  type("WhatsApp number", "98765");
+  press();
+  expect(screen.getByText("Enter an email like name@yourbusiness.in")).toBeDefined();
+  expect(document.activeElement).toBe(
+    screen.getByRole("textbox", {
+      name: "WhatsApp number",
+      description: "Enter a 10-digit mobile number.",
+    }),
+  );
+  await pass();
+  expect(update).not.toHaveBeenCalled();
+  expect(router.push).not.toHaveBeenCalled();
+});
+
+test.each(["read", "update"])(
+  "when saving fails at the %s, all of it stays as typed",
+  async (at) => {
+    await open();
+    type("Business name", "Asha");
+    type("WhatsApp number", "98765 43210");
+    type("Business email", contact.contactEmail);
+    if (at === "read") read.mockReturnValueOnce(undefined);
+    else update.mockReturnValueOnce({ error: {} });
+    press();
+    expect(await alert()).toMatch(/^We couldn't save this/);
+    const typed = ["Business name", "WhatsApp number", "Business email"].map(
+      (one) => box(one).value,
+    );
+    expect(typed).toEqual(["Asha", "98765 43210", contact.contactEmail]);
+    expect(row).toMatchObject({ ...start, rules: {} });
+    press();
+    await wentOn();
+    expect(row).toMatchObject({ store_name: "Asha", rules: contact });
+  },
+);
+
+test("somebody else's name takes the place of the owner's, but the typed number stays and is saved", async () => {
+  await open();
+  type("Business name", "Asha");
+  type("WhatsApp number", "98765 43210");
+  change({ name: "Theirs", store_name: "Their Shop" });
+  press();
+  expect(await alert()).toMatch(/^This was changed somewhere else/);
+  expect(row.rules).toEqual({});
+  fireEvent.click(screen.getByRole("button", { name: "Show what is saved now" }));
+  expect(box("Business name").value).toBe("Their Shop");
+  expect(box("WhatsApp number").value).toBe("98765 43210");
+  expect(screen.getByText(/Not saved yet/)).toBeDefined();
+  press();
+  await wentOn();
+  expect(row).toMatchObject({ name: "Theirs", store_name: "Their Shop" });
+  expect(row.rules).toEqual({ whatsappNumber: contact.whatsappNumber });
+});
+
+test("a bot name that the owner chose in Look stays when they change the business's name", async () => {
+  change({ name: "Zari" });
+  await open();
+  type("Business name", "Asha");
+  press();
+  await wentOn();
+  expect(row).toMatchObject({ name: "Zari", store_name: "Asha" });
+});
 
 test("without internet it says so once, and both parts come back by themselves", async () => {
   read.mockReturnValue(undefined);
@@ -530,7 +645,7 @@ test("nothing for axe to complain about, also with a wrong box", async () => {
   type Found = { violations: { id: string; nodes: { html: string }[] }[] };
   const axe: { run(page: Element, options: object): Promise<Found> } = near("axe-core");
   await open();
-  type("Bot name", "");
+  type("Business name", "");
   press();
   vi.useRealTimers();
   const rules = { "color-contrast": { enabled: false } }; // jsdom draws nothing

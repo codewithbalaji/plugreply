@@ -70,6 +70,13 @@ test("a new bot shows the ready-made rules, and nothing that doesn't work yet", 
     ["tone", true],
     ["tone", false],
   ]);
+  // How visitors reach the business stands on top.
+  const boxes = screen.getAllByRole<HTMLInputElement>("textbox");
+  expect(boxes.map(({ name }) => name).slice(0, 3)).toEqual([
+    "whatsappNumber",
+    "contactEmail",
+    "avoidTopics",
+  ]);
   expect(unsaved()).toBe(0);
   expect(screen.getByText("0 of 10 topics")).toBeDefined();
   expect(box("When it doesn't know").value).toBe(
