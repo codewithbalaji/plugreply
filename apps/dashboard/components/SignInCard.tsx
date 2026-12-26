@@ -1,4 +1,4 @@
-import { Card } from "@plugreply/ui/card";
+import { Card } from "@bellreply/ui/card";
 import type { ReactNode } from "react";
 import { Logo } from "./Logo";
 

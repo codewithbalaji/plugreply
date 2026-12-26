@@ -1,6 +1,6 @@
 # Planning docs for the website chatbot SaaS
 
-> Written for online stores. Since 22 Dec 2026 PlugReply is for every kind of business: read “store” as business and “shopper” as visitor.
+> Written for online stores. Since 22 Dec 2026 BellReply is for every kind of business: read “store” as business and “shopper” as visitor.
 
 Dec 21, 2026 · @Balaji D
 
@@ -21,7 +21,7 @@ These five docs turn the research into a build plan for a plug-and-play AI chatb
 
 ## Open questions
 
-- **Domain:** not bought. The name is PlugReply; it is written as “the product” below.
+- **Domain:** `bellreply.in`, Balaji’s since 26 Dec 2026. “The product” below is BellReply.
 - **AI model:** Gemma 4 26B-A4B is the pick, but run 30 to 50 real Hindi and Tamil questions through it, GLM-4.7-flash and Llama 3.3 70B before you commit.
 - **Hindi and Tamil demand:** not proven, and Hinglish may matter more. Ask in the 3 to 5 store owner talks.
 - **Prices and limits:** the numbers in doc 5 are a starting point to test with the first 10 stores.

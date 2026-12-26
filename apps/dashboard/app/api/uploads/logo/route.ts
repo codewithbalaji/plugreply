@@ -1,9 +1,9 @@
-import { AppError } from "@plugreply/shared/errors";
-import { createLogos } from "@plugreply/shared/files";
-import { limits } from "@plugreply/shared/limits";
-import { isLogoPng } from "@plugreply/shared/logo";
-import { readLook } from "@plugreply/shared/schemas/bot-settings";
-import { type LogoResponse, logoRequest, notALogo } from "@plugreply/shared/schemas/logos";
+import { AppError } from "@bellreply/shared/errors";
+import { createLogos } from "@bellreply/shared/files";
+import { limits } from "@bellreply/shared/limits";
+import { isLogoPng } from "@bellreply/shared/logo";
+import { readLook } from "@bellreply/shared/schemas/bot-settings";
+import { type LogoResponse, logoRequest, notALogo } from "@bellreply/shared/schemas/logos";
 import { secretDb } from "../../../../lib/learning";
 import { ownBot, ownerRoute } from "../../../../lib/owner-route";
 

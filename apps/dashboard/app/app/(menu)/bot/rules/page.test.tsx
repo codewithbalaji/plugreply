@@ -1,4 +1,4 @@
-import { defaultRules } from "@plugreply/shared/schemas/bot-settings";
+import { defaultRules } from "@bellreply/shared/schemas/bot-settings";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, expect, test, vi } from "vitest";
 import { OwnerGate } from "../../../../../components/Owner";

@@ -1,8 +1,8 @@
-# PlugReply API spec
+# BellReply API spec
 
 Dec 22, 2026 · @Balaji D
 
-Every endpoint PlugReply exposes, with request and response shapes, errors and limits. Two surfaces: the public chat API on `chat.plugreply.com` (visitors, no login) and the dashboard’s server routes on `plugreply.com/api` (owners, Supabase login). Most owner reads and writes don’t need an endpoint: the dashboard talks to Supabase directly and RLS keeps each owner to their own rows (PlugReply database design). Shapes are written as TypeScript types; the real source is the zod schemas in `packages/shared/src/api/`, and these types are generated from them.
+Every endpoint BellReply exposes, with request and response shapes, errors and limits. Two surfaces: the public chat API on `chat.bellreply.in` (visitors, no login) and the dashboard’s server routes on `bellreply.in/api` (owners, Supabase login). Most owner reads and writes don’t need an endpoint: the dashboard talks to Supabase directly and RLS keeps each owner to their own rows (BellReply database design). Shapes are written as TypeScript types; the real source is the zod schemas in `packages/shared/src/api/`, and these types are generated from them.
 
 ## Rules for every endpoint
 
@@ -43,7 +43,7 @@ type ApiError = {
 | `NOT_FOUND` | 404 | Dashboard route: no such bot or page, or it belongs to another owner | “We couldn’t find that. Please open the page again.” (for a bot: “We couldn’t find your bot.”) |
 | `LIMIT_REACHED` | 409 | A plan limit on pages, PDFs, FAQs or bots | Plain limit message, with Upgrade from phase 5. For answers: “Your plan is full. Remove an answer to add a new one.” |
 | `CANT_BUY_YET` | 403 | Buying while the account isn’t on our list, during a free offer, or while Dodo isn’t set up | “You can’t buy a plan yet.” |
-| `ACCOUNT_DELETED` | 403 | Any dashboard route but deleting and keeping, for an account that its owner deleted | “This account will be deleted. To keep it, open PlugReply again.” |
+| `ACCOUNT_DELETED` | 403 | Any dashboard route but deleting and keeping, for an account that its owner deleted | “This account will be deleted. To keep it, open BellReply again.” |
 | `WAITING` | 403 | Making a bot or buying a plan before we let the owner in | “Your place isn’t ready yet. You get an email when you can start.” |
 | `TOO_LATE` | 409 | Keeping a deleted account after its 7 days | “The 7 days are over, so you can’t keep this account any more.” |
 | `HAS_PLAN` | 409 | Buying a plan while one runs, isn’t paid, or is being paid, or the plan the owner has already | “You already have a plan. Open Plan and billing again.” |
@@ -57,7 +57,7 @@ type ApiError = {
 
 The chat window never shows an error for AI trouble or a used-up message limit: those come back as fallbacks inside a normal reply (below).
 
-## Chat API (chat.plugreply.com)
+## Chat API (chat.bellreply.in)
 
 Served by `workers/chat-api` with Hono. The chat window page and the API share one origin, so the API sends no CORS headers except on the config endpoint, which the loader calls from the business’s page.
 
@@ -81,7 +81,7 @@ Optional tag attributes: `data-position='left|right'` (overrides the bot setting
 
 ### GET /w/:publicKey
 
-Returns the chat window HTML. Headers: `Content-Security-Policy: frame-ancestors https://<each allowed domain> https://www.<each allowed domain>; default-src 'none'; script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin`. The address of the logos joins `img-src` in phase 4. No inline script or style runs. The page holds only the bot’s key, the Turnstile site key, the address of our privacy page (`APP_URL` and `/privacy`) and whether it is a preview, in `<div id="app" data-key data-turnstile data-privacy data-preview>`; `/window/window.js` and `/window/window.css` do the rest. Unknown or paused bot: 404 with an empty page. When something fails it is a line of plain text, because the visitor would read it. The dashboard preview uses `/w/:publicKey?preview=1`, which only `https://plugreply.com` may show, and never counts messages (preview questions go through the same API with `preview: true` on the session, see below).
+Returns the chat window HTML. Headers: `Content-Security-Policy: frame-ancestors https://<each allowed domain> https://www.<each allowed domain>; default-src 'none'; script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin`. The address of the logos joins `img-src` in phase 4. No inline script or style runs. The page holds only the bot’s key, the Turnstile site key, the address of our privacy page (`APP_URL` and `/privacy`) and whether it is a preview, in `<div id="app" data-key data-turnstile data-privacy data-preview>`; `/window/window.js` and `/window/window.css` do the rest. Unknown or paused bot: 404 with an empty page. When something fails it is a line of plain text, because the visitor would read it. The dashboard preview uses `/w/:publicKey?preview=1`, which only `https://bellreply.in` may show, and never counts messages (preview questions go through the same API with `preview: true` on the session, see below).
 
 ### GET /api/v1/config/:publicKey
 
@@ -101,7 +101,7 @@ type BotConfig = {
   };
   welcome: string;              // max 200 chars
   suggestedQuestions: string[]; // up to 3
-  showPoweredBy: boolean;       // “Powered by PlugReply”, from the plan
+  showPoweredBy: boolean;       // “Powered by BellReply”, from the plan
   turnstileSiteKey: string;
   status: 'ready' | 'learning'; // 'learning' still shows, answers may be thin
 };
@@ -177,7 +177,7 @@ Response: `text/event-stream`. Events, in order:
 
 What is refused before `meta` is an ordinary JSON error with its status: 401 `SESSION_EXPIRED` (also when the chat was deleted, so the window starts a new one), 400 `VALIDATION_FAILED`, 413 `MESSAGE_TOO_LONG`, 429 `RATE_LIMITED`, 404 `BOT_NOT_FOUND`, 409 `CHAT_TOO_LONG`, 500 `INTERNAL`.
 
-A repeat `clientMessageId` within the conversation returns the saved answer as one `delta` + `sources` + `done`, or the saved fallback with its buttons, without searching or counting again. An answer that was cut short comes back with “Please check this with us.” in its text and without buttons. While that answer is still being written (`begin_message` says `writing`), it returns `RATE_LIMITED` with `retryAfter: 4`. On 10 seconds or less the window waits and asks for that same question again, for up to a minute, without a word to the visitor. So “Try again” after an `error` works too, while the server still counts the first try as running. A longer `retryAfter` means really too fast, and the visitor reads it. The worker ends every try within 40 seconds, saving included: after 60 a resend may answer. The flow (rate limit, `peek_usage`, search, threshold, when nothing is found one more search in English, `use_message`, AI, `release_message`) is in PlugReply architecture, flow 4; keep the order exactly, because it is what keeps not-found and failed answers from being counted.
+A repeat `clientMessageId` within the conversation returns the saved answer as one `delta` + `sources` + `done`, or the saved fallback with its buttons, without searching or counting again. An answer that was cut short comes back with “Please check this with us.” in its text and without buttons. While that answer is still being written (`begin_message` says `writing`), it returns `RATE_LIMITED` with `retryAfter: 4`. On 10 seconds or less the window waits and asks for that same question again, for up to a minute, without a word to the visitor. So “Try again” after an `error` works too, while the server still counts the first try as running. A longer `retryAfter` means really too fast, and the visitor reads it. The worker ends every try within 40 seconds, saving included: after 60 a resend may answer. The flow (rate limit, `peek_usage`, search, threshold, when nothing is found one more search in English, `use_message`, AI, `release_message`) is in BellReply architecture, flow 4; keep the order exactly, because it is what keeps not-found and failed answers from being counted.
 
 ### POST /api/v1/leads
 
@@ -243,9 +243,9 @@ The summary is built without AI from the last 6 messages, under 500 characters, 
 
 The per-minute limits use the Workers rate limiting binding. It counts roughly, and in each Cloudflare place for itself. When it is missing or fails, people get through, and the log says so once (`no_speed_limit`): a chat that works matters more, and the month and the day are counted exactly in the database. IPv6 visitors count by the first half of their address (`/64`), because one phone has the whole half. Many phones in India share one IPv4 address, so each kind has its own count, and one person can’t use up the others: false bot keys and looks from a saved answer aren’t counted, and messages count only per chat and per bot. Over a limit, `RATE_LIMITED` says `retryAfter: 60`. The binding only counts over 10 or 60 seconds, so the database checks the longer limits: `save_lead` with a number in the enquiry’s own row and by counting the bot’s new rows, `save_handover` by counting rows. All values live in `packages/shared/src/limits.ts`.
 
-## Dashboard server routes (plugreply.com/api)
+## Dashboard server routes (bellreply.in/api)
 
-These exist only for work the browser can’t do with RLS alone: anything needing a secret, a queue, a file upload or an outside service. Each checks the Supabase session from the cookie and loads the account from the database, never from the body. Mutating routes need the `Origin` header to be `https://plugreply.com` (CSRF guard) on top of the cookie being `SameSite=Lax`. Downloading enquiries has no route: the owner’s browser makes the file from the rows it may read anyway.
+These exist only for work the browser can’t do with RLS alone: anything needing a secret, a queue, a file upload or an outside service. Each checks the Supabase session from the cookie and loads the account from the database, never from the body. Mutating routes need the `Origin` header to be `https://bellreply.in` (CSRF guard) on top of the cookie being `SameSite=Lax`. Downloading enquiries has no route: the owner’s browser makes the file from the rows it may read anyway.
 
 | Method and path | Purpose | Plan check |
 | --- | --- | --- |

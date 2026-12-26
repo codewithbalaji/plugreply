@@ -1,9 +1,9 @@
-import { AppError } from "@plugreply/shared/errors";
+import { AppError } from "@bellreply/shared/errors";
 import {
   type ChangeResponse,
   choosePlanRequest,
   paidPlanId,
-} from "@plugreply/shared/schemas/billing";
+} from "@bellreply/shared/schemas/billing";
 import { DodoError, planOf } from "../../../../lib/dodo";
 import { door, paidUrl, planNow } from "../door";
 

@@ -1,11 +1,11 @@
 "use client";
 
-import { richParts } from "@plugreply/shared/links";
-import { readablePhone } from "@plugreply/shared/phone";
-import { Badge } from "@plugreply/ui/badge";
-import { Button, buttonClass } from "@plugreply/ui/button";
-import { Card } from "@plugreply/ui/card";
-import { Modal } from "@plugreply/ui/modal";
+import { richParts } from "@bellreply/shared/links";
+import { readablePhone } from "@bellreply/shared/phone";
+import { Badge } from "@bellreply/ui/badge";
+import { Button, buttonClass } from "@bellreply/ui/button";
+import { Card } from "@bellreply/ui/card";
+import { Modal } from "@bellreply/ui/modal";
 import { ArrowLeft, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";

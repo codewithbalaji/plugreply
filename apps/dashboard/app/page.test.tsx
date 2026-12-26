@@ -9,7 +9,7 @@ test("greets the visitor", () => {
 
 test("has a described logo for light and for dark", () => {
   render(<Home />);
-  const [light, dark] = screen.getAllByAltText("PlugReply");
+  const [light, dark] = screen.getAllByAltText("BellReply");
   expect(light?.className).toContain("dark:hidden");
   expect(dark?.className).toContain("hidden dark:block");
 });

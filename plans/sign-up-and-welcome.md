@@ -1,6 +1,6 @@
 # Signing up, passwords and the welcome page
 
-Status: **approved by Balaji on 26 Dec 2026. Built on `feat/welcome-page` and `feat/sign-up`, neither is merged yet** · Comes after [phase 6](phase-6-free-beta.md), side by side with the page that sells PlugReply (`plans/landing-page.md`, on the branch `plan/landing-page`)
+Status: **approved by Balaji on 26 Dec 2026. Built on `feat/welcome-page` and `feat/sign-up`, neither is merged yet** · Comes after [phase 6](phase-6-free-beta.md), side by side with the page that sells BellReply (`plans/landing-page.md`, on the branch `plan/landing-page`)
 
 **Goal:** an owner makes an account alone, with email and password or with Google, answers three short questions, and we know who it is and whom we may write to. Signing in with a password, for owners we invited, is being built now (`feat/password-sign-in`): this plan takes it as there.
 
@@ -68,7 +68,7 @@ Both plans ask "how does a stranger get in?". That one has a button "Ask for an 
 ```text
  1. /signup                   2. after the link            3. /app/welcome
 +--------------------------+ +--------------------------+ +--------------------------+
-| (logo) PlugReply         | | Choose a password        | | Welcome! Three quick     |
+| (logo) BellReply         | | Choose a password        | | Welcome! Three quick     |
 | Make your account        | | For signing in next time.| | questions                |
 | Free. We let businesses  | |                          | | Your website             |
 | in one after the other.  | | New password      [Show] | | [ yourbusiness.in      ] |
@@ -80,9 +80,9 @@ Both plans ask "how does a stranger get in?". That one has a button "Ask for an 
 | [   Send me the link   ] | | [    Save password     ] | | [ ] I'm 18 or older and  |
 |                          | |  Not now, I'll use a link| |     accept the Terms.    |
 | Have an account? Sign in | |                          | | News, only if you like:  |
-+--------------------------+ +--------------------------+ | [ ] PlugReply may email  |
++--------------------------+ +--------------------------+ | [ ] BellReply may email  |
                                                           |     me tips and offers.  |
-                                                          | [ ] PlugReply may send me|
+                                                          | [ ] BellReply may send me|
                                                           |     tips and offers on   |
                                                           |     WhatsApp.            |
                                                           | [        Go on         ] |
@@ -109,14 +109,14 @@ Both plans ask "how does a stranger get in?". That one has a button "Ask for an 
 | --- | --- |
 | Normal | **"Your account is ready. Now it's our turn."** "We let businesses in one after the other. You get an email when you can start. It can take some days. We keep your place for 90 days." [Change my answers] [Settings] [Sign out] |
 | Clinic, or school and coaching | "We can't take clinics, schools and coaching centres yet. We keep your place for 90 days and write to you if that changes." |
-| No website | "PlugReply works on a website. When you have one, type it here." [Change my answers] |
-| The email when you let them in | Subject "You can start with PlugReply now". "Your place is ready. It takes a few minutes. Your website is filled in already." [Start] |
+| No website | "BellReply works on a website. When you have one, type it here." [Change my answers] |
+| The email when you let them in | Subject "You can start with BellReply now". "Your place is ready. It takes a few minutes. Your website is filled in already." [Start] |
 
 **Then setup, as today.** The website is filled in. The box "This is my website, or I'm allowed to use it" stays empty: we read nothing before that tick.
 
 **Settings,** two new cards
 
-- **Password:** "Set a password" or "Change password". The tap sends an email: "Choose your PlugReply password", with a link that works once, for 1 hour. It opens the password screen above. **"Forgot password?" on the sign-in page does exactly the same.** One way for all three, and nobody has to remember the old one. "Email me a sign-in link" stays too.
+- **Password:** "Set a password" or "Change password". The tap sends an email: "Choose your BellReply password", with a link that works once, for 1 hour. It opens the password screen above. **"Forgot password?" on the sign-in page does exactly the same.** One way for all three, and nobody has to remember the old one. "Email me a sign-in link" stays too.
 - **News and offers:** the two switches, each with "You said yes on 3 January 2027". Off counts at once and deletes the number.
 
 ## The questions
@@ -125,7 +125,7 @@ Both plans ask "how does a stranger get in?". That one has a button "Ask for an 
 | --- | --- | --- |
 | Website | You look at it: is it real, is it a Shopify shop? Then it is filled in at setup | The day you let them in |
 | Kind of business: online shop · shop or showroom · food, hotel or travel · services and repairs · factory or wholesale · clinic or health · school or coaching · something else | Clinics and schools read the truth at once. And which trades come: the next example on the sales page | The same minute, and once a month |
-| How did you hear of us: Google · a friend or another business · WhatsApp · Instagram, Facebook or YouTube · I saw the chat on a website · PlugReply wrote to me · something else | Where your time pays off. **It is our only way to know:** we don't follow visitors | Once a month |
+| How did you hear of us: Google · a friend or another business · WhatsApp · Instagram, Facebook or YouTube · I saw the chat on a website · BellReply wrote to me · something else | Where your time pays off. **It is our only way to know:** we don't follow visitors | Once a month |
 
 **Left out:** *your name* (Google often gives it, nothing uses it) · *business name* (we find it on the website) · *language of the visitors* (with Starter the bot answers in the visitor's language by itself, there is nothing to set) · *what should the bot do, how many visitors, how big is the business* (nothing would change).
 
@@ -134,7 +134,7 @@ Both plans ask "how does a stranger get in?". That one has a button "Ask for an 
 | Way | Rule (read on 26 Dec 2026, not checked by a lawyer) | So |
 | --- | --- | --- |
 | Email | The DPDP Act (from May 2027) wants a free, clear yes for one purpose, and taking it back must be as easy ([our notes](../docs/legal-sources.md)). The telecom rules are about calls and messages over the phone network; email isn't named. I found no law only about advertising by email | Box, and Settings. **No news email goes out before each one has its own "Stop" link** |
-| WhatsApp | [WhatsApp's own policy](https://whatsappbusiness.com/policy/): only to people who gave their number **and** said yes, and every "stop" counts. The yes must [name the business](https://developers.facebook.com/documentation/business-messaging/whatsapp/getting-opt-in) | Box with "PlugReply" and "WhatsApp" in it. You write by hand. The first message asks if it is the right person |
+| WhatsApp | [WhatsApp's own policy](https://whatsappbusiness.com/policy/): only to people who gave their number **and** said yes, and every "stop" counts. The yes must [name the business](https://developers.facebook.com/documentation/business-messaging/whatsapp/getting-opt-in) | Box with "BellReply" and "WhatsApp" in it. You write by hand. The first message asks if it is the right person |
 | SMS, calls | [TRAI](https://trai.gov.in/advice-to-senders): register as a sender, register the sender name, every text and the customers' yes. [Stricter again since 18 Sep 2026](https://www.trai.gov.in/sites/default/files/2026-09/PR_No119of2026.pdf). About ₹5,900 to register, [say sellers of SMS](https://www.infobip.com/docs/essentials/asia-registration/dlt-registration) | **We do neither** |
 
 ## What changes on Privacy and Terms
@@ -142,11 +142,11 @@ Both plans ask "how does a stranger get in?". That one has a button "Ask for an 
 | Page | Today | New |
 | --- | --- | --- |
 | Privacy, "What we keep about you" | "Your email. If you sign in with Google, also the name and picture that Google gives us." | Adds: "If you choose a password, it is kept scrambled. We can't read it." And two new points: the answers of the welcome page; each yes or no, with its words and the time, and your WhatsApp number if you gave it for news |
-| Privacy, "What we keep for your bot" | "We use all this to sign you in, to run your bot, to count your messages, to send you emails about your bot and your account, and to see how well PlugReply works. For nothing else." | "…and to see how well PlugReply works. We use your answers to decide when you can start, to fill in your setup, and to see which businesses come to us and from where. We send you news and offers only if you said yes. You can stop them in Settings. For nothing else." |
+| Privacy, "What we keep for your bot" | "We use all this to sign you in, to run your bot, to count your messages, to send you emails about your bot and your account, and to see how well BellReply works. For nothing else." | "…and to see how well BellReply works. We use your answers to decide when you can start, to fill in your setup, and to see which businesses come to us and from where. We send you news and offers only if you said yes. You can stop them in Settings. For nothing else." |
 | Privacy, "How long we keep it" | "As long as you have your account." | Adds: never opened our link, 7 days; waiting, 90 days at most; the WhatsApp number, until you take your yes back |
 | Privacy, "What you can ask us" | "You can ask what we keep about you…" | Adds: "You can take back your yes to news in Settings." |
 | Privacy, "Companies that help us" | GitHub's locked backup | It also holds the scrambled passwords. And a new point: Have I Been Pwned |
-| Terms, "Your account" | "When you use PlugReply with an account, you agree to these rules." And: "Keep your email safe. Whoever can open it can sign in to your account." | "You agree to these rules when you tick the box on the welcome page. We save the day and the version." And: "An account doesn't give you a bot at once. We let businesses in one after the other, and we can say no." And: "Keep your email and your password safe. Whoever has one of them can sign in to your account." |
+| Terms, "Your account" | "When you use BellReply with an account, you agree to these rules." And: "Keep your email safe. Whoever can open it can sign in to your account." | "You agree to these rules when you tick the box on the welcome page. We save the day and the version." And: "An account doesn't give you a bot at once. We let businesses in one after the other, and we can say no." And: "Keep your email and your password safe. Whoever has one of them can sign in to your account." |
 
 "You are 18 or older" stays, and so does "we don't use it for adverts": that is about visitors.
 

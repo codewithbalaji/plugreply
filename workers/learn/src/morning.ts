@@ -1,5 +1,5 @@
-import type { Db } from "@plugreply/db/client";
-import { morningNumbers } from "@plugreply/db/functions";
+import type { Db } from "@bellreply/db/client";
+import { morningNumbers } from "@bellreply/db/functions";
 import { inTime } from "./clean-up";
 import { writeMorningEmail } from "./emails";
 import type { SendEmail } from "./send-email";

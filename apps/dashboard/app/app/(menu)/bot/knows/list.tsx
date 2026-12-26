@@ -1,5 +1,5 @@
-import { Button } from "@plugreply/ui/button";
-import { Card } from "@plugreply/ui/card";
+import { Button } from "@bellreply/ui/button";
+import { Card } from "@bellreply/ui/card";
 import { type ReactNode, useEffect, useState } from "react";
 
 export const pageSize = 50;

@@ -1,7 +1,7 @@
 import { env as bindings } from "cloudflare:workers";
-import { fakeAi } from "@plugreply/ai/testing";
-import type { Db } from "@plugreply/db/client";
-import type { ChatEvent } from "@plugreply/shared/schemas/chat";
+import { fakeAi } from "@bellreply/ai/testing";
+import type { Db } from "@bellreply/db/client";
+import type { ChatEvent } from "@bellreply/shared/schemas/chat";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { type AnswerLog, answerMessage } from "../src/answer";
 import { createApp } from "../src/app";

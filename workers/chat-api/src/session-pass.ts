@@ -1,5 +1,5 @@
-import type { ChatIds } from "@plugreply/db/functions";
-import { AppError } from "@plugreply/shared/errors";
+import type { ChatIds } from "@bellreply/db/functions";
+import { AppError } from "@bellreply/shared/errors";
 import { sign, verify } from "hono/jwt";
 
 /** What a visitor's window may do: this bot, this chat. Always take the ids from here, never from the request. */

@@ -366,14 +366,14 @@ test("a pass for the old chat that comes late doesn't bring the old chat back", 
   expect(leads.mock.calls[1]?.[1].authorization).toBe("Bearer pass-2");
   expect(thanks()).toBeNull();
   expect(form()).not.toBeNull();
-  expect(JSON.parse(localStorage.getItem(`plugreply:${key}`) ?? "").conversationId).toBe(
+  expect(JSON.parse(localStorage.getItem(`bellreply:${key}`) ?? "").conversationId).toBe(
     conversationId,
   );
 });
 
 test("skipped in another tab: this one doesn't bring it back", async () => {
   await open();
-  const place = `plugreply:${key}`;
+  const place = `bellreply:${key}`;
   const other = JSON.parse(localStorage.getItem(place) ?? "");
   localStorage.setItem(place, JSON.stringify({ ...other, noForm: true }));
   await ask("Cars?");

@@ -1,4 +1,4 @@
-import { learnMessage, type RunMessage } from "@plugreply/shared/schemas/learning";
+import { learnMessage, type RunMessage } from "@bellreply/shared/schemas/learning";
 import { alert, queueAlerts } from "./alert";
 import type { Deps } from "./deps";
 import { discover } from "./discover";

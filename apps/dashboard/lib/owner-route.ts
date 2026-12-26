@@ -1,8 +1,8 @@
-import { DbError } from "@plugreply/db/functions";
-import type { Database } from "@plugreply/db/types";
-import { AppError, errorResponse } from "@plugreply/shared/errors";
-import { mayUseWords } from "@plugreply/shared/schemas/bots";
-import { deleteRequest } from "@plugreply/shared/schemas/deleting";
+import { DbError } from "@bellreply/db/functions";
+import type { Database } from "@bellreply/db/types";
+import { AppError, errorResponse } from "@bellreply/shared/errors";
+import { mayUseWords } from "@bellreply/shared/schemas/bots";
+import { deleteRequest } from "@bellreply/shared/schemas/deleting";
 import { createServerClient } from "@supabase/ssr";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
@@ -54,7 +54,7 @@ export async function ownAccount(supabase: SupabaseClient<Database>) {
   if (account.deleted_at) {
     throw new AppError(
       "ACCOUNT_DELETED",
-      "This account will be deleted. To keep it, open PlugReply again.",
+      "This account will be deleted. To keep it, open BellReply again.",
     );
   }
   return account;
@@ -84,7 +84,7 @@ export async function ownerRoute(
     // Only our own pages may send changes (docs/04, CSRF guard).
     const appUrl = process.env.APP_URL;
     if (!appUrl || request.headers.get("Origin") !== appUrl) {
-      throw new AppError("FORBIDDEN", "This request didn't come from PlugReply.");
+      throw new AppError("FORBIDDEN", "This request didn't come from BellReply.");
     }
     const jar = await cookies();
     const supabase = createServerClient<Database>(

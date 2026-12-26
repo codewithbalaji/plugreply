@@ -1,4 +1,4 @@
-import { Button } from "@plugreply/ui/button";
+import { Button } from "@bellreply/ui/button";
 import { useState } from "react";
 import { supabase } from "../lib/supabase";
 

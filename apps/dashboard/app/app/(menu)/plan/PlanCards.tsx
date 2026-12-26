@@ -1,6 +1,6 @@
-import { Badge } from "@plugreply/ui/badge";
-import { Button } from "@plugreply/ui/button";
-import { Card } from "@plugreply/ui/card";
+import { Badge } from "@bellreply/ui/badge";
+import { Button } from "@bellreply/ui/button";
+import { Card } from "@bellreply/ui/card";
 import type { ReactNode } from "react";
 import { amount } from "../../../../components/PlanNotice";
 import { supabase } from "../../../../lib/supabase";
@@ -39,7 +39,7 @@ const rows = (plan: Plan): [name: string, value: string][] => [
     "The bot answers in",
     plan.languages.some((language) => language !== "en") ? "The visitor's language" : "English",
   ],
-  ["“Powered by PlugReply”", plan.show_powered_by ? "Shown" : "Not shown"],
+  ["“Powered by BellReply”", plan.show_powered_by ? "Shown" : "Not shown"],
 ];
 
 /** What is different in another plan. */

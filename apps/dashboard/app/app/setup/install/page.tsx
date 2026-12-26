@@ -1,6 +1,6 @@
 "use client";
 
-import { buttonClass } from "@plugreply/ui/button";
+import { buttonClass } from "@bellreply/ui/button";
 import Link from "next/link";
 import { useState } from "react";
 import { Install, type Person } from "../../../../components/Install";

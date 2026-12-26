@@ -1,8 +1,8 @@
-# PlugReply testing
+# BellReply testing
 
 Dec 22, 2026 · @Balaji D
 
-How PlugReply is tested, what must pass before a merge and before a release, and how each of the 15 launch features is proven done. All tools are free. The rule for the coding agent: every change ships with the tests that prove it, and a failing test is fixed, never skipped or deleted.
+How BellReply is tested, what must pass before a merge and before a release, and how each of the 15 launch features is proven done. All tools are free. The rule for the coding agent: every change ships with the tests that prove it, and a failing test is fixed, never skipped or deleted.
 
 ## Kinds of tests
 
@@ -23,7 +23,7 @@ More of the first four, fewer of the slow ones. Aim for 80% line coverage in `pa
 ## Local test stack
 
 - `supabase start` runs Postgres and Auth in Docker with `seed.sql` (Store A and Store B).
-- `pnpm dev` starts everything with Turbo, each part on its own, so a message from the dashboard doesn’t reach the learning worker. `pnpm --filter @plugreply/dashboard preview` builds the dashboard and starts both with one `wrangler dev` and one Miniflare queue; `preview:start` does it with the build you already have. The browser tests use `preview:start`, and `evals/store/serve.mjs` for the made-up shop, `kaveri-crafts.example`. They need the local Supabase’s secret key in all three Workers; `.github/actions/browser-stack` does that in CI. The chat worker runs beside them on port 8787.
+- `pnpm dev` starts everything with Turbo, each part on its own, so a message from the dashboard doesn’t reach the learning worker. `pnpm --filter @bellreply/dashboard preview` builds the dashboard and starts both with one `wrangler dev` and one Miniflare queue; `preview:start` does it with the build you already have. The browser tests use `preview:start`, and `evals/store/serve.mjs` for the made-up shop, `kaveri-crafts.example`. They need the local Supabase’s secret key in all three Workers; `.github/actions/browser-stack` does that in CI. The chat worker runs beside them on port 8787.
 - Workers AI in tests: a fake in `packages/ai/testing` returns fixed embeddings (a hash of the text turned into a 1024-number vector) and fixed answers, so tests are fast, free and the same every run. Only `evals/` calls the real model.
 - Turnstile in tests: Cloudflare’s published test keys that always pass or always fail.
 - Dodo in tests: `e2e/dodo.mjs` stands in for it on a computer and in CI. It answers our server’s calls, has a payment page, and sends signed messages to our webhook. The answers are built from the files in `e2e/fixtures/dodo/`. Our server uses it only while `DODO_API_ORIGIN` is set, which it refuses everywhere else. Dodo’s own test mode is for the check by hand.
@@ -37,7 +37,7 @@ One Vitest setup at the root with a project for each part (shared, dashboard, wi
 - Every form: the good path, each error message, and the saving state. Every list: loading, empty, error and filled.
 - Text from visitors and owners stays text: a message with `<img onerror>` shows as letters.
 - Words on screen: none of the banned words in the plain-words table. The chat’s words are in `packages/shared/src/i18n/en.json`, and a test reads them all.
-- To look at the chat button and window without our server: `pnpm --filter @plugreply/widget demo`, then http://localhost:4170. It is a made-up website with every state to try, also on websites that are hard to live in. It is not in `pnpm dev`.
+- To look at the chat button and window without our server: `pnpm --filter @bellreply/widget demo`, then http://localhost:4170. It is a made-up website with every state to try, also on websites that are hard to live in. It is not in `pnpm dev`.
 - The chat must work on phones from about 2020 (Chrome 80, iOS 14). `apps/widget/old-phones.test.ts` runs the built files without the functions that came later.
 - Vitest can’t test pages that load data on the server (async Server Components). Playwright covers those, and layout, dark mode and real browsers.
 
@@ -224,7 +224,7 @@ The same sets pick the answer model at the start of phase 3: run them for each c
 Before each release, by a Playwright script plus a 10-minute manual check:
 
 - A Shopify development store (free with a Shopify Partner account) with the script added through the theme editor.
-- A WooCommerce site: the workflow `woocommerce.yml`, by hand. It makes a WordPress that exists only for the run, adds the line as our steps say (WPCode, Footer), and checks that the shop page keeps its size and words and that the chat answers. In phase 6 with the PlugReply plugin zip.
+- A WooCommerce site: the workflow `woocommerce.yml`, by hand. It makes a WordPress that exists only for the run, adds the line as our steps say (WPCode, Footer), and checks that the shop page keeps its size and words and that the chat answers. In phase 6 with the BellReply plugin zip.
 - A plain HTML page.
 
 On each: the button appears within 2 seconds of page load, the page’s own layout and checkout are unchanged, the chat works, and Lighthouse performance on the website page drops by no more than 2 points with the widget added.

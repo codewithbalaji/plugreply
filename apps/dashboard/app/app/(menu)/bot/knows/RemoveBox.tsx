@@ -1,6 +1,6 @@
-import type { RemoveResponse } from "@plugreply/shared/schemas/pdfs";
-import { Button } from "@plugreply/ui/button";
-import { Modal } from "@plugreply/ui/modal";
+import type { RemoveResponse } from "@bellreply/shared/schemas/pdfs";
+import { Button } from "@bellreply/ui/button";
+import { Modal } from "@bellreply/ui/modal";
 import { useState } from "react";
 import { ask } from "../../../../../lib/send";
 

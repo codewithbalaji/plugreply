@@ -1,5 +1,5 @@
 {
-  "name": "@plugreply/learn",
+  "name": "@bellreply/learn",
   "private": true,
   "type": "module",
   "scripts": {
@@ -15,9 +15,9 @@
     "wrangler": "^4.176.0"
   },
   "dependencies": {
-    "@plugreply/ai": "workspace:*",
-    "@plugreply/db": "workspace:*",
-    "@plugreply/shared": "workspace:*",
+    "@bellreply/ai": "workspace:*",
+    "@bellreply/db": "workspace:*",
+    "@bellreply/shared": "workspace:*",
     "zod": "^4.6.7"
   }
 }

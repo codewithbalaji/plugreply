@@ -1,4 +1,4 @@
-import { faqRequest } from "@plugreply/shared/schemas/faqs";
+import { faqRequest } from "@bellreply/shared/schemas/faqs";
 import { expect, test } from "vitest";
 import { withoutContact } from "./question";
 

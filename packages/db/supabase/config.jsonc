@@ -1,7 +1,7 @@
 {
   "$schema": "https://supabase.com/schemas/config/v1.json",
-  "project_id": "plugreply",
-  // Ports 54620 to 54629, so PlugReply can run next to other Supabase projects.
+  "project_id": "bellreply",
+  // Ports 54620 to 54629, so BellReply can run next to other Supabase projects.
   "api": { "port": 54621 },
   "db": { "port": 54622, "shadow_port": 54620, "major_version": 17, "pooler": { "port": 54629 } },
   "studio": { "port": 54623 },
@@ -35,26 +35,26 @@
       "otp_length": 10,
       "template": {
         "confirmation": {
-          "subject": "Your PlugReply sign-in link",
+          "subject": "Your BellReply sign-in link",
           "content_path": "./supabase/templates/sign-in.html"
         },
         "magic_link": {
-          "subject": "Your PlugReply sign-in link",
+          "subject": "Your BellReply sign-in link",
           "content_path": "./supabase/templates/sign-in.html"
         },
         "recovery": {
-          "subject": "Choose your PlugReply password",
+          "subject": "Choose your BellReply password",
           "content_path": "./supabase/templates/password.html"
         },
         "email_change": {
-          "subject": "The email of a PlugReply account can't be changed",
+          "subject": "The email of a BellReply account can't be changed",
           "content_path": "./supabase/templates/email-change.html"
         }
       },
       "notification": {
         "password_changed": {
           "enabled": true,
-          "subject": "Your PlugReply password was changed",
+          "subject": "Your BellReply password was changed",
           "content_path": "./supabase/templates/password-changed.html"
         }
       }

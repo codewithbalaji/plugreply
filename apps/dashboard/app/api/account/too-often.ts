@@ -1,5 +1,5 @@
-import { DbError } from "@plugreply/db/functions";
-import { AppError } from "@plugreply/shared/errors";
+import { DbError } from "@bellreply/db/functions";
+import { AppError } from "@bellreply/shared/errors";
 
 /** For saveWelcome and setYes: more than 20 changes in 24 hours. */
 export function tooOften(error: unknown): never {

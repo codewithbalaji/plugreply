@@ -1,13 +1,13 @@
-import { saveWelcome } from "@plugreply/db/functions";
-import type { Database } from "@plugreply/db/types";
-import { AppError } from "@plugreply/shared/errors";
+import { saveWelcome } from "@bellreply/db/functions";
+import type { Database } from "@bellreply/db/types";
+import { AppError } from "@bellreply/shared/errors";
 import {
   answersRequest,
   type WelcomeResponse,
   welcomeRequest,
   welcomeWords,
-} from "@plugreply/shared/schemas/welcome";
-import { termsVersion, yesWords } from "@plugreply/shared/yes-words";
+} from "@bellreply/shared/schemas/welcome";
+import { termsVersion, yesWords } from "@bellreply/shared/yes-words";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { secretDb } from "../../../lib/learning";
 import { ownAccount, ownerRoute } from "../../../lib/owner-route";

@@ -1,5 +1,5 @@
-import { applyBillingEvent, type DodoState } from "@plugreply/db/functions";
-import { errorResponse } from "@plugreply/shared/errors";
+import { applyBillingEvent, type DodoState } from "@bellreply/db/functions";
+import { errorResponse } from "@bellreply/shared/errors";
 import { Webhook } from "standardwebhooks";
 import { z } from "zod";
 import { DodoError, type DodoSettings, dodo, dodoSettings, planOf } from "../../../../lib/dodo";

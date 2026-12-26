@@ -130,7 +130,7 @@ test("an owner with a paid plan deletes the account, and keeps it after all", as
   await expect(page.getByText("Your bot shows on your website again")).toBeVisible();
   await expect(page.getByText("You're on the Free plan now.")).toBeVisible();
   await checkScreen(page, "account-kept", project.name);
-  await press(page, "Open PlugReply");
+  await press(page, "Open BellReply");
   await expect(page.getByRole("heading", { level: 1, name: "Asha" })).toBeVisible();
   expect(answers(bot.public_key)).toBe("1");
   await expect(async () => {

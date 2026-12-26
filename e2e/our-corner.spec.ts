@@ -58,7 +58,7 @@ test("data-bottom keeps our button and window off the website's own, and all fou
     await picture(guest, { path: `e2e/screens/${project.name}-corner.png` });
 
     const chat = await openChat(guest);
-    const open = await edges(guest.locator("plugreply-chat iframe"));
+    const open = await edges(guest.locator("bellreply-chat iframe"));
     expect(open.top).toBeGreaterThanOrEqual(0);
     if (isPhone) expect(open).toEqual({ top: 0, bottom: height });
     else expect(open.bottom).toBeLessThan(other.top);

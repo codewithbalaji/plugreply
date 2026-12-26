@@ -1,6 +1,6 @@
 # Start here
 
-This folder is the root of the PlugReply repo, a pnpm monorepo. The Next.js app goes in `apps/dashboard`, not at the root.
+This folder is the root of the BellReply repo, a pnpm monorepo. The Next.js app goes in `apps/dashboard`, not at the root.
 
 1. Read `docs/00-start-here.md`.
 2. Every piece of work has a plan in `plans/`. Nothing is built until Balaji approves its plan.
@@ -47,10 +47,10 @@ node evals/store/serve.mjs
 In another terminal, stop `pnpm dev` and start the dashboard and the learning worker together. This builds the dashboard first, which needs a lot of memory:
 
 ```bash
-pnpm --filter @plugreply/dashboard preview
+pnpm --filter @bellreply/dashboard preview
 ```
 
-Type `kaveri-crafts.example` as the website address. To try the bot, also put the secret key into `workers/chat-api/.dev.vars` and run `pnpm --filter @plugreply/chat-api dev` in a third terminal. An `.env.local` from before 24 Dec 2026 needs one more line: `NEXT_PUBLIC_CHAT_URL=http://localhost:8787`. With `pnpm dev` the two don’t share a queue, so learning doesn’t start there.
+Type `kaveri-crafts.example` as the website address. To try the bot, also put the secret key into `workers/chat-api/.dev.vars` and run `pnpm --filter @bellreply/chat-api dev` in a third terminal. An `.env.local` from before 24 Dec 2026 needs one more line: `NEXT_PUBLIC_CHAT_URL=http://localhost:8787`. With `pnpm dev` the two don’t share a queue, so learning doesn’t start there.
 
 The dashboard is at http://localhost:3000 and the chat API at http://localhost:8787/api/v1/health. All commands are in `docs/07-operations.md`.
 
@@ -58,7 +58,7 @@ The dashboard is at http://localhost:3000 and the chat API at http://localhost:8
 
 Do this once in the Supabase project for dev, and once more in the one for production when it exists. Your computer and CI make it by themselves.
 
-1. Open https://supabase.com/dashboard and click the PlugReply project.
+1. Open https://supabase.com/dashboard and click the BellReply project.
 2. On the left, click **Storage**, then **New bucket**.
 3. Name: `logos`. Exactly so, in small letters.
 4. Leave **Public bucket** off.

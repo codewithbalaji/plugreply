@@ -1,8 +1,8 @@
-import { type ChatDesign, cut, safeColor, safeDesign, safeTheme } from "@plugreply/shared/color";
-import { words } from "@plugreply/shared/i18n/en";
-import { firstLetters } from "@plugreply/shared/letters";
-import { limits } from "@plugreply/shared/limits";
-import { safeLogo } from "@plugreply/shared/logo";
+import { type ChatDesign, cut, safeColor, safeDesign, safeTheme } from "@bellreply/shared/color";
+import { words } from "@bellreply/shared/i18n/en";
+import { firstLetters } from "@bellreply/shared/letters";
+import { limits } from "@bellreply/shared/limits";
+import { safeLogo } from "@bellreply/shared/logo";
 
 /** What the window needs from the bot's config. */
 export type Look = {

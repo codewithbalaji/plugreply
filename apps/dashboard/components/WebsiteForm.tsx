@@ -1,9 +1,9 @@
 "use client";
 
-import { createBotRequest } from "@plugreply/shared/schemas/bots";
-import { Button } from "@plugreply/ui/button";
-import { Checkbox } from "@plugreply/ui/checkbox";
-import { TextInput } from "@plugreply/ui/text-input";
+import { createBotRequest } from "@bellreply/shared/schemas/bots";
+import { Button } from "@bellreply/ui/button";
+import { Checkbox } from "@bellreply/ui/checkbox";
+import { TextInput } from "@bellreply/ui/text-input";
 import { type FormEvent, useState } from "react";
 
 /** The one question before we read a website. */

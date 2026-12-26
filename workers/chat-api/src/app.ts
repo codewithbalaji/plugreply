@@ -1,5 +1,5 @@
-import { type AnswerModel, workersAi } from "@plugreply/ai/index";
-import { fakeAi } from "@plugreply/ai/testing";
+import { type AnswerModel, workersAi } from "@bellreply/ai/index";
+import { fakeAi } from "@bellreply/ai/testing";
 import {
   alertsToQueue,
   type Bot,
@@ -8,21 +8,21 @@ import {
   markBotSeen,
   resolveBot,
   startConversation,
-} from "@plugreply/db/functions";
-import { type ApiError, AppError, errorResponse } from "@plugreply/shared/errors";
-import { openLogo } from "@plugreply/shared/files";
-import { limits } from "@plugreply/shared/limits";
-import { safeLogo } from "@plugreply/shared/logo";
-import { readLook, readRules } from "@plugreply/shared/schemas/bot-settings";
+} from "@bellreply/db/functions";
+import { type ApiError, AppError, errorResponse } from "@bellreply/shared/errors";
+import { openLogo } from "@bellreply/shared/files";
+import { limits } from "@bellreply/shared/limits";
+import { safeLogo } from "@bellreply/shared/logo";
+import { readLook, readRules } from "@bellreply/shared/schemas/bot-settings";
 import {
   type BotConfig,
   messageRequest,
   publicKey,
   type SessionResponse,
   sessionRequest,
-} from "@plugreply/shared/schemas/chat";
-import { leadRequest } from "@plugreply/shared/schemas/leads";
-import type { LearnMessage } from "@plugreply/shared/schemas/learning";
+} from "@bellreply/shared/schemas/chat";
+import { leadRequest } from "@bellreply/shared/schemas/leads";
+import type { LearnMessage } from "@bellreply/shared/schemas/learning";
 import { type Context, Hono, type MiddlewareHandler } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { matchedRoutes } from "hono/route";

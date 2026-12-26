@@ -1,6 +1,6 @@
 "use client";
 
-import { buttonClass } from "@plugreply/ui/button";
+import { buttonClass } from "@bellreply/ui/button";
 import { isAuthImplicitGrantRedirectError } from "@supabase/supabase-js";
 import Link from "next/link";
 import { useRouter } from "next/navigation";

@@ -1,5 +1,5 @@
-import type { Alert } from "@plugreply/db/functions";
-import { parseEnv } from "@plugreply/shared/env";
+import type { Alert } from "@bellreply/db/functions";
+import { parseEnv } from "@bellreply/shared/env";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { writeEmail } from "../src/emails";
 import { settings } from "../src/env";
@@ -41,7 +41,7 @@ function withEmail(answer: () => Response | Promise<Response> = () => Response.j
   const fetch = vi.fn(async (_url: unknown, _init?: RequestInit) => answer());
   world.deps.sendEmail = resend({
     apiKey: "re_test",
-    from: "PlugReply <hello@app.example>",
+    from: "BellReply <hello@app.example>",
     fetch: fetch as unknown as typeof globalThis.fetch,
   });
   return { ...world, fetch, now: () => world.alerts.get(alertId) };
@@ -78,7 +78,7 @@ test("an email is sent once, also when its message comes twice", async () => {
   expect(headers.get("idempotency-key")).toBe(alertId);
   expect(headers.get("user-agent")).toBeTruthy();
   expect(JSON.parse(String(init?.body))).toMatchObject({
-    from: "PlugReply <hello@app.example>",
+    from: "BellReply <hello@app.example>",
     to: "priya@owner.example",
     subject: "Your bot is ready",
   });
@@ -306,7 +306,7 @@ We send this email only once.
 
 The chat button is on your website. Visitors can now chat with the bot of Kaveri Crafts.
 
-Open PlugReply: https://app.example/app
+Open BellReply: https://app.example/app
 
 We send this email only once.
 `);
@@ -317,7 +317,7 @@ Your bot has used 1,600 of the 2,000 messages in your Starter plan. You get new 
 
 Open Plan and billing: https://app.example/app/plan
 
-You get this email because you have a PlugReply account.
+You get this email because you have a BellReply account.
 `,
     `This month's messages are used up
 
@@ -325,7 +325,7 @@ Your bot has used all 2,000 messages in your Starter plan. Visitors now see your
 
 Open Plan and billing: https://app.example/app/plan
 
-You get this email because you have a PlugReply account.
+You get this email because you have a BellReply account.
 `,
     `Your payment didn't go through
 
@@ -333,7 +333,7 @@ Your Starter plan stays until 17 January. To keep it, please update your payment
 
 Update payment: https://app.example/app/plan
 
-You get this email because you have a PlugReply account.
+You get this email because you have a BellReply account.
 `,
     `Some of your old chats will be deleted
 
@@ -341,7 +341,7 @@ You're on the Free plan now. Chats that are older than this plan keeps will be d
 
 Open Plan and billing: https://app.example/app/plan
 
-You get this email because you have a PlugReply account.
+You get this email because you have a BellReply account.
 `,
   ]);
   const enquiries = [enquiry, { ...enquiry, isLast: true }];
@@ -352,7 +352,7 @@ A visitor left their details in the chat on your website.
 
 Open Enquiries: https://app.example/app/leads
 
-You get this email because you have a PlugReply account.
+You get this email because you have a BellReply account.
 `,
     `You have a new enquiry
 
@@ -360,18 +360,18 @@ A visitor left their details in the chat on your website. We send at most 5 of t
 
 Open Enquiries: https://app.example/app/leads
 
-You get this email because you have a PlugReply account.
+You get this email because you have a BellReply account.
 `,
   ]);
   expect(writeEmail(deleted, app).text).toBe(`Your account will be deleted
 
-Your PlugReply account will be deleted after 8 January. If this wasn't you, sign in and press Keep my account.
+Your BellReply account will be deleted after 8 January. If this wasn't you, sign in and press Keep my account.
 
-Open PlugReply: https://app.example/app
+Open BellReply: https://app.example/app
 
-You get this email because you have a PlugReply account.
+You get this email because you have a BellReply account.
 `);
-  expect(writeEmail(letIn, app).text).toBe(`You can start with PlugReply now
+  expect(writeEmail(letIn, app).text).toBe(`You can start with BellReply now
 
 Your place is ready. It takes a few minutes. Your website is filled in already.
 
@@ -428,7 +428,7 @@ test("dev sends with its key and From, only when it has a key; a computer never 
     ...shared,
     APP_ENV: "dev" as const,
     AI_EMBED_MODEL: "@cf/baai/bge-m3" as const,
-    EMAIL_FROM: "PlugReply <hello@app.example>",
+    EMAIL_FROM: "BellReply <hello@app.example>",
   };
   const email = { to: "a@b.example", key: "k", subject: "S", html: "H", text: "T" };
   expect(createSender(dev, send)).toBeUndefined();
@@ -441,7 +441,7 @@ test("dev sends with its key and From, only when it has a key; a computer never 
   });
   const init = fetch.mock.calls[0]?.[1];
   expect(new Headers(init?.headers).get("authorization")).toBe("Bearer re_dev");
-  expect(JSON.parse(String(init?.body)).from).toBe("PlugReply <hello@app.example>");
+  expect(JSON.parse(String(init?.body)).from).toBe("BellReply <hello@app.example>");
 });
 
 test("a computer can't send real email, and dev starts without a key", () => {

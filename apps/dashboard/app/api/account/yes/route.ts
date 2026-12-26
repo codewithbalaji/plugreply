@@ -1,6 +1,6 @@
-import { setYes } from "@plugreply/db/functions";
-import { type YesResponse, yesRequest } from "@plugreply/shared/schemas/welcome";
-import { yesWords } from "@plugreply/shared/yes-words";
+import { setYes } from "@bellreply/db/functions";
+import { type YesResponse, yesRequest } from "@bellreply/shared/schemas/welcome";
+import { yesWords } from "@bellreply/shared/yes-words";
 import { secretDb } from "../../../../lib/learning";
 import { ownAccount, ownerRoute } from "../../../../lib/owner-route";
 import { tooOften } from "../too-often";

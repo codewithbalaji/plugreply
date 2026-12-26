@@ -4,11 +4,11 @@ import {
   heardFromPlaces,
   type OwnerWelcome,
   welcomeRequest,
-} from "@plugreply/shared/schemas/welcome";
-import { termsVersion, yesWords } from "@plugreply/shared/yes-words";
-import { Button } from "@plugreply/ui/button";
-import { Checkbox } from "@plugreply/ui/checkbox";
-import { TextInput } from "@plugreply/ui/text-input";
+} from "@bellreply/shared/schemas/welcome";
+import { termsVersion, yesWords } from "@bellreply/shared/yes-words";
+import { Button } from "@bellreply/ui/button";
+import { Checkbox } from "@bellreply/ui/checkbox";
+import { TextInput } from "@bellreply/ui/text-input";
 import Link from "next/link";
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { ask } from "../lib/send";

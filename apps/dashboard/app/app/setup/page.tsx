@@ -1,6 +1,6 @@
 "use client";
 
-import { buttonClass } from "@plugreply/ui/button";
+import { buttonClass } from "@bellreply/ui/button";
 import Link from "next/link";
 import { useOwner } from "../../../components/Owner";
 import { SignOut } from "../../../components/SignOut";

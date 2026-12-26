@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
-import { addresses, keepsOldLines, parse } from "./addresses.mjs";
+import { addresses, inLines, keepsOldLines, parse } from "./addresses.mjs";
 
 const config = (name, dev, prod, main = dev[0]) => {
   const env = (hosts, first) => ({
@@ -47,21 +47,30 @@ const workers = {
   learn: read("workers/learn"),
 };
 
-test.each([
-  ["prod", "chat.plugreply.bkads.in", "Businesses have it in the line on their websites."],
-  ["dev", "chat-dev.plugreply.bkads.in", "Our test page may still have it in its line."],
-])(
-  "%s keeps the old address of the chat, because websites have it in their line",
-  (env, host, why) => {
-    const { chat } = workers;
-    expect(() => keepsOldLines(chat, env)).not.toThrow(); // red here? Put the address back into its routes
-    const without = structuredClone(chat);
-    without.env[env].routes = chat.env[env].routes.filter(({ pattern }) => pattern !== host);
-    expect(() => keepsOldLines(without, env)).toThrow(
-      `${host} is missing in workers/chat-api/wrangler.jsonc. ${why} Without it their chat is gone.`,
-    );
-  },
-);
+test.each(["dev", "prod"])("%s has the old address of the chat while websites do", (env) => {
+  // Red here? Put the address back into its routes. After the last step (docs/bellreply.md) it is in neither.
+  expect(() => keepsOldLines(workers.chat, env)).not.toThrow();
+});
+
+test("the lock: an address that is still in lines can't be left out, and after the last step it can", () => {
+  const list = { prod: ["chat.old.in", "Shops have it."] };
+  const [without, both] = [["chat.new.in"], ["chat.old.in", "chat.new.in"]].map((prod) =>
+    config("CHAT_URL", ["chat-dev.new.in"], prod),
+  );
+  expect(() => keepsOldLines(both, "prod", list)).not.toThrow();
+  expect(() => keepsOldLines(without, "prod", list)).toThrow(
+    "chat.old.in is missing in workers/chat-api/wrangler.jsonc. Shops have it. Without it their chat is gone.",
+  );
+  expect(() => keepsOldLines(without, "dev", list)).not.toThrow();
+  expect(() => keepsOldLines(without, "prod", {})).not.toThrow();
+});
+
+test("an old address of the dashboard lives as long as the chat's", () => {
+  for (const env of ["dev", "prod"]) {
+    const old = workers.dashboard.env[env].routes.some(({ pattern }) => /bkads/.test(pattern));
+    expect([env, old]).toEqual([env, Boolean(inLines[env])]);
+  }
+});
 
 test("the three Workers agree on the addresses, and each has its own name", () => {
   const { dashboard, chat, learn } = workers;
@@ -73,9 +82,9 @@ test("the three Workers agree on the addresses, and each has its own name", () =
   // Without --env, a deploy must never reach production.
   for (const [name, worker] of Object.entries(workers)) {
     expect([worker.name, worker.env.dev.name, worker.env.prod.name]).toEqual([
-      `plugreply-${name}-local`,
-      `plugreply-${name}-dev`,
-      `plugreply-${name}`,
+      `bellreply-${name}-local`,
+      `bellreply-${name}-dev`,
+      `bellreply-${name}`,
     ]);
   }
 });

@@ -1,6 +1,6 @@
 import { env as raw } from "cloudflare:workers";
-import { embedModel } from "@plugreply/ai/index";
-import { parseEnv } from "@plugreply/shared/env";
+import { embedModel } from "@bellreply/ai/index";
+import { parseEnv } from "@bellreply/shared/env";
 import { z } from "zod";
 
 const shared = {

@@ -1,14 +1,14 @@
 {
-  "name": "@plugreply/evals",
+  "name": "@bellreply/evals",
   "private": true,
   "type": "module",
   "scripts": {
     "typecheck": "tsc"
   },
   "dependencies": {
-    "@plugreply/ai": "workspace:*",
-    "@plugreply/db": "workspace:*",
-    "@plugreply/shared": "workspace:*"
+    "@bellreply/ai": "workspace:*",
+    "@bellreply/db": "workspace:*",
+    "@bellreply/shared": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

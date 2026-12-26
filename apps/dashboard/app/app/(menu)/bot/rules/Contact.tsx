@@ -1,7 +1,7 @@
-import { indianMobile } from "@plugreply/shared/phone";
-import type { BotRules } from "@plugreply/shared/schemas/bot-settings";
-import { Button } from "@plugreply/ui/button";
-import { TextInput } from "@plugreply/ui/text-input";
+import { indianMobile } from "@bellreply/shared/phone";
+import type { BotRules } from "@bellreply/shared/schemas/bot-settings";
+import { Button } from "@bellreply/ui/button";
+import { TextInput } from "@bellreply/ui/text-input";
 import { useRef } from "react";
 import type { ZodError } from "zod";
 import { useOwner } from "../../../../../components/Owner";

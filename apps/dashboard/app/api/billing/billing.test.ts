@@ -25,7 +25,7 @@ vi.mock(
   async () => (await import("../../../test/fake-server")).cloudflare,
 );
 vi.mock("@supabase/ssr", async () => (await import("../../../test/fake-server")).ssr);
-vi.mock("@plugreply/db/functions", async (original) => ({
+vi.mock("@bellreply/db/functions", async (original) => ({
   ...(await original<object>()),
   ...(await import("../../../test/fake-dodo")).db,
 }));

@@ -1,13 +1,13 @@
-import { buttonClass } from "@plugreply/ui/button";
-import Link from "next/link";
 import { SignInCard } from "../components/SignInCard";
+import { WayHome, WayToHelp, WayToSignIn } from "../components/WaysOut";
 
 export default function NotFound() {
   return (
-    <SignInCard title="Page not found">
-      <Link href="/" className={buttonClass({ size: "lg" })}>
-        Go to home
-      </Link>
+    <SignInCard title="This page doesn't exist">
+      <p>Maybe the address has a typing mistake, or the page has moved.</p>
+      <WayHome look={{ size: "lg" }} />
+      <WayToSignIn />
+      <WayToHelp />
     </SignInCard>
   );
 }

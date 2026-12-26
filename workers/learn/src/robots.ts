@@ -11,7 +11,8 @@ type Rule = {
 };
 type Group = { rules: Rule[]; letters: number };
 
-const ourName = "plugreplybot";
+// The second was our name until December 2026. It stays: who closed a page to us then didn't open it since.
+const ourNames = ["bellreplybot", "plugreplybot"];
 const maxSize = 500 * 1024; // what the standard (RFC 9309) asks for
 // More would use up the CPU time, so then we stay out.
 const maxRules = 1000;
@@ -43,7 +44,7 @@ export function readRobots(text: string) {
       inRules = false;
       const name = value.split("/", 1)[0]?.trim().toLowerCase();
       if (name === "*") groups.add(everyone);
-      if (name === ourName) {
+      if (name && ourNames.includes(name)) {
         ours ??= { rules: [], letters: 0 };
         groups.add(ours);
       }

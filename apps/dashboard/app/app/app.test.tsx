@@ -120,6 +120,7 @@ test.each([
         "/privacy",
       );
       expect(screen.getByRole("link", { name: "Terms" }).getAttribute("href")).toBe("/terms");
+      expect(screen.getByRole("link", { name: "Open Help" }).getAttribute("href")).toBe("/help");
       const link = screen.queryByRole<HTMLAnchorElement>("link", {
         name: "Tell us what you think",
       });
@@ -127,7 +128,7 @@ test.each([
       if (!link) return;
       const url = new URL(link.href);
       expect(url.origin + url.pathname).toBe("https://wa.me/919876543210");
-      expect(url.searchParams.get("text")).toBe("Hi! I use PlugReply, and this is what I think: ");
+      expect(url.searchParams.get("text")).toBe("Hi! I use BellReply, and this is what I think: ");
       expect([link.target, link.rel]).toEqual(["_blank", "noreferrer"]);
     } finally {
       env.NEXT_PUBLIC_FEEDBACK_WHATSAPP = before;

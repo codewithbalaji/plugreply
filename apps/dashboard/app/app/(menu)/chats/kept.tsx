@@ -1,6 +1,6 @@
 "use client";
 
-import type { ChatCursor, ChatFilter, ListedChat } from "@plugreply/db/functions";
+import type { ChatCursor, ChatFilter, ListedChat } from "@bellreply/db/functions";
 import {
   createContext,
   type Dispatch,

@@ -31,14 +31,14 @@ runs:
       shell: bash
     - name: Use the local Supabase's key
       run: |
-        key=$(pnpm --silent --filter @plugreply/db exec supabase status -o env | sed -n 's/^PUBLISHABLE_KEY="\(.*\)"$/\1/p')
+        key=$(pnpm --silent --filter @bellreply/db exec supabase status -o env | sed -n 's/^PUBLISHABLE_KEY="\(.*\)"$/\1/p')
         echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$key" >> "$GITHUB_ENV"
       shell: bash
-    - run: pnpm --filter @plugreply/dashboard build
+    - run: pnpm --filter @bellreply/dashboard build
       shell: bash
     - name: Give the Workers the local secret key
       run: |
-        key=$(pnpm --silent --filter @plugreply/db exec supabase status -o env | sed -n 's/^SECRET_KEY="\(.*\)"$/\1/p')
+        key=$(pnpm --silent --filter @bellreply/db exec supabase status -o env | sed -n 's/^SECRET_KEY="\(.*\)"$/\1/p')
         test -n "$key"
         echo "::add-mask::$key"
         echo "SUPABASE_SECRET_KEY=$key" | tee apps/dashboard/.env.local > workers/learn/.dev.vars

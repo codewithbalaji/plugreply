@@ -1,4 +1,4 @@
-import type { ChatEvent } from "@plugreply/shared/schemas/chat";
+import type { ChatEvent } from "@bellreply/shared/schemas/chat";
 
 /** Server-sent events. It never waits for the visitor, and goes on when the visitor has left. */
 export function eventStream() {

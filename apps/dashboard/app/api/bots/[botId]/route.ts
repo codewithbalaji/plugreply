@@ -1,4 +1,4 @@
-import { deleteBot } from "@plugreply/db/functions";
+import { deleteBot } from "@bellreply/db/functions";
 import { clearFiles } from "../../../../lib/files";
 import { secretDb } from "../../../../lib/learning";
 import { idFrom, ownAccount, ownerRoute, readDelete } from "../../../../lib/owner-route";

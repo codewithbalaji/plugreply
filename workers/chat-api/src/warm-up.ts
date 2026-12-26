@@ -1,7 +1,7 @@
-import { fakeAi } from "@plugreply/ai/testing";
-import type { Db } from "@plugreply/db/client";
-import { beginMessage } from "@plugreply/db/functions";
-import { messageRequest } from "@plugreply/shared/schemas/chat";
+import { fakeAi } from "@bellreply/ai/testing";
+import type { Db } from "@bellreply/db/client";
+import { beginMessage } from "@bellreply/db/functions";
+import { messageRequest } from "@bellreply/shared/schemas/chat";
 import { answerMessage } from "./answer";
 
 const id = "00000000-0000-4000-8000-000000000000";

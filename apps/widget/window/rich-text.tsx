@@ -1,4 +1,4 @@
-import { readLink, readUrl, richParts } from "@plugreply/shared/links";
+import { readLink, readUrl, richParts } from "@bellreply/shared/links";
 import type { ComponentChildren } from "preact";
 
 const listItem = /^\s*(?:[-*•]|(\d{1,3})[.)])\s+(.+)$/;

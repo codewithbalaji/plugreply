@@ -1,7 +1,8 @@
-import type { MyPlan } from "@plugreply/shared/schemas/plan";
+import type { MyPlan } from "@bellreply/shared/schemas/plan";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
-import { beforeEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { PlanProvider } from "../../../../components/PlanNotice";
+import { env } from "../../../../env";
 import { answers } from "../../../../test/fake-db";
 import PlanAndBilling from "./page";
 
@@ -82,7 +83,7 @@ test("the plan, what is left of it, and three plans to compare", async () => {
     ["Answers", "50"],
     ["Chats are kept", "14 days"],
     ["The bot answers in", "English"],
-    ["“Powered by PlugReply”", "Shown"],
+    ["“Powered by BellReply”", "Shown"],
   ]);
   expect(values(last).map(([, value]) => value)).toEqual([
     "6,000",
@@ -100,6 +101,28 @@ test("the plan, what is left of it, and three plans to compare", async () => {
   // Nothing to choose on the plan of today, and no bills yet.
   const buttons = screen.getAllByRole("button").map((button) => button.textContent);
   expect(buttons).toEqual(["Choose Starter", "Choose Growth"]);
+});
+
+afterEach(() => {
+  env.NEXT_PUBLIC_CAN_BUY = "yes";
+});
+
+test("while nobody can buy, the plans are there to read, without a button to choose one", async () => {
+  env.NEXT_PUBLIC_CAN_BUY = "no";
+  open();
+  expect(await screen.findAllByRole("listitem")).toHaveLength(3);
+  expect(screen.getByText(/^Paid plans aren't open yet\. Need more\? Write to us:/)).toBeDefined();
+  expect(screen.queryByText(/You can cancel at any time/)).toBeNull();
+  expect(screen.queryByRole("button")).toBeNull();
+});
+
+test("while nobody can buy, a beta business reads how to get more", async () => {
+  env.NEXT_PUBLIC_CAN_BUY = "no";
+  myPlan.mockReturnValue({ data: { ...free, plan_name: "Growth", plan_source: "beta" } });
+  open();
+  expect(await screen.findByText(/^You have Growth for free/)).toBeDefined();
+  expect(screen.getByText(/^Paid plans aren't open yet/)).toBeDefined();
+  expect(screen.queryByRole("button")).toBeNull();
 });
 
 test("a beta business sees until when it is free, and nothing to choose", async () => {

@@ -14,15 +14,28 @@ test("our own group is used instead of the one for everyone", () => {
   const robots = `User-agent: *
 Disallow: /
 User-agent: Googlebot
-User-agent: PLUGREPLYBOT/1.0
+User-agent: BELLREPLYBOT/1.0
 Disallow: /private # keep out
 
-User-agent: PlugReplyBot
+User-agent: BellReplyBot
 Disallow: /also`;
   expect(allows(robots, "/a")).toBe(true);
   expect(allows(robots, "/private/x")).toBe(false);
   expect(allows(robots, "/also")).toBe(false); // two groups for us count as one
-  expect(allows("User-agent: PlugReplyBotX\nDisallow: /", "/a")).toBe(true);
+  expect(allows("User-agent: BellReplyBotX\nDisallow: /", "/a")).toBe(true);
+});
+
+test("rules that were written for our old name still count", () => {
+  const old = "User-agent: *\nAllow: /\n\nUser-agent: PlugReplyBot\nDisallow: /private";
+  expect(allows(old, "/private/x")).toBe(false);
+  expect(allows(old, "/a")).toBe(true);
+  // Both names: all their rules count, wherever they stand.
+  const both = `${old}\n\nUser-agent: BellReplyBot\nDisallow: /also`;
+  expect(allows(both, "/private/x")).toBe(false);
+  expect(allows(both, "/also")).toBe(false);
+  expect(allows("User-agent: BellReplyBot\nUser-agent: PLUGREPLYBOT/1.0\nDisallow: /", "/a")).toBe(
+    false,
+  );
 });
 
 test("the longest rule wins, and Allow wins a tie", () => {

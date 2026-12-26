@@ -1,5 +1,5 @@
-import { retryFaq, retryPdf } from "@plugreply/db/functions";
-import { AppError } from "@plugreply/shared/errors";
+import { retryFaq, retryPdf } from "@bellreply/db/functions";
+import { AppError } from "@bellreply/shared/errors";
 import { clearFiles, inPdfWords } from "../../../../../lib/files";
 import { inAnswerWords, learnAnswer, learnPdf, secretDb } from "../../../../../lib/learning";
 import { idFrom, ownAccount, ownerRoute } from "../../../../../lib/owner-route";

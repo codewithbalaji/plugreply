@@ -6,8 +6,8 @@
       "env": ["VERSION", "NEXT_PUBLIC_*"],
       "outputs": [".next/**", "!.next/cache/**", ".open-next/**", "dist/**"]
     },
-    "@plugreply/chat-api#build": {
-      "dependsOn": ["^build", "@plugreply/widget#build"],
+    "@bellreply/chat-api#build": {
+      "dependsOn": ["^build", "@bellreply/widget#build"],
       "env": ["VERSION"],
       "outputs": ["dist/**"]
     },

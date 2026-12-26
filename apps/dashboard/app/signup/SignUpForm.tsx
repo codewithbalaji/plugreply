@@ -1,7 +1,7 @@
 "use client";
 
-import { Button } from "@plugreply/ui/button";
-import { TextInput } from "@plugreply/ui/text-input";
+import { Button } from "@bellreply/ui/button";
+import { TextInput } from "@bellreply/ui/text-input";
 import { useRouter } from "next/navigation";
 import type { FormEvent } from "react";
 import { AskForInvitation } from "../../components/ByInvitation";

@@ -1,6 +1,6 @@
-import { words } from "@plugreply/shared/i18n/en";
-import { limits } from "@plugreply/shared/limits";
-import { indianMobile } from "@plugreply/shared/phone";
+import { words } from "@bellreply/shared/i18n/en";
+import { limits } from "@bellreply/shared/limits";
+import { indianMobile } from "@bellreply/shared/phone";
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import { composing } from "./app";
 import type { Details, Wrong } from "./chat";

@@ -1,4 +1,4 @@
-import { readRules } from "@plugreply/shared/schemas/bot-settings";
+import { readRules } from "@bellreply/shared/schemas/bot-settings";
 import { supabase } from "../../../lib/supabase";
 import { withoutContact } from "./chats/one/question";
 

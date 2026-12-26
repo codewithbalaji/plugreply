@@ -1,5 +1,5 @@
-import type { KeepAccountResponse } from "@plugreply/shared/schemas/deleting";
-import { Button } from "@plugreply/ui/button";
+import type { KeepAccountResponse } from "@bellreply/shared/schemas/deleting";
+import { Button } from "@bellreply/ui/button";
 import { useState } from "react";
 import { lastDay } from "../lib/deleting";
 import { ask } from "../lib/send";
@@ -46,7 +46,7 @@ export function KeptAccount(props: { hasBot: boolean; wasPaid: boolean; goOn: ()
       {props.hasBot && <p>Your bot shows on your website again within a minute.</p>}
       {props.wasPaid && <p>You're on the Free plan now.</p>}
       <Button size="lg" onClick={props.goOn}>
-        Open PlugReply
+        Open BellReply
       </Button>
     </Screen>
   );

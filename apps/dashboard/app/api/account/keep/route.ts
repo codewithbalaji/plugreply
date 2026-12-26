@@ -1,6 +1,6 @@
-import { DbError, keepAccount } from "@plugreply/db/functions";
-import { AppError } from "@plugreply/shared/errors";
-import type { KeepAccountResponse } from "@plugreply/shared/schemas/deleting";
+import { DbError, keepAccount } from "@bellreply/db/functions";
+import { AppError } from "@bellreply/shared/errors";
+import type { KeepAccountResponse } from "@bellreply/shared/schemas/deleting";
 import { secretDb } from "../../../../lib/learning";
 import { anyAccount, ownerRoute } from "../../../../lib/owner-route";
 

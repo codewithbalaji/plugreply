@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
-import AboutPlugReplyBot from "./page";
+import AboutBellReplyBot from "./page";
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -8,16 +8,16 @@ afterEach(() => {
 });
 
 test("says how to keep our page reader out, and how to reach us", () => {
-  const { container } = render(<AboutPlugReplyBot />);
-  expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("PlugReplyBot");
-  expect(container.querySelector("pre")?.textContent).toBe("User-agent: PlugReplyBot\nDisallow: /");
+  const { container } = render(<AboutBellReplyBot />);
+  expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("BellReplyBot");
+  expect(container.querySelector("pre")?.textContent).toBe("User-agent: BellReplyBot\nDisallow: /");
   expect(screen.getByRole("link", { name: /hello@/ }).getAttribute("href")).toBe(
-    "mailto:hello@plugreply.bkads.in",
+    "mailto:hello@bellreply.in",
   );
 });
 
 test.each([
-  ["", "hello@plugreply.bkads.in"], // what GitHub gives for a variable that isn't there
+  ["", "hello@bellreply.in"], // what GitHub gives for a variable that isn't there
   [" someone@example.com\n", "someone@example.com"],
 ])("the setting %j makes every page say: write to %s", async (setting, address) => {
   vi.resetModules();
@@ -28,6 +28,7 @@ test.each([
     (await import("./page")).default,
     (await import("../privacy/page")).default,
     (await import("../terms/page")).default,
+    (await import("../help/page")).default,
   ];
   for (const Page of pages) {
     const { unmount } = render(<Page />);

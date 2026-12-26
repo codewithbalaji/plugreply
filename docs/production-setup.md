@@ -1,6 +1,6 @@
 # Production, step by step
 
-What Balaji did by hand on 25 Dec 2026, in this order. It is kept for the day we need a new project: then every tick starts again. Plan an hour or two; all free. An agent can sit next to you, but only you type secrets.
+What Balaji did by hand on 25 Dec 2026, in this order. It is kept for the day we need a new project: then every tick starts again. The names are the new ones; on that day they were still the old ones, and [bellreply.md](bellreply.md) says how they change. Plan an hour or two; all free. An agent can sit next to you, but only you type secrets.
 
 **Rules for secrets:** copy each one straight from where it is made to where it goes. Never into a chat, a file or an email. (The one exception is the backup key in step 1.) Commands that need one ask for it: paste it there and press Enter, nothing is shown. Production gets its own keys for everything; don’t use one of dev’s.
 
@@ -10,9 +10,9 @@ Menu names are from December 2026. A button may be called slightly differently o
 
 **Before you start**
 
-- [x] The pull request for production is merged, and dev has moved: steps 1 to 6 of “Dev moves to its new address” in [07-operations.md](07-operations.md). Until then the deploy refuses
+- [x] The pull request for production is merged, and dev has none of production’s addresses ([why](07-operations.md#an-address-belongs-to-one-worker)). Until then the deploy refuses
 - [x] On your computer: the newest `main` (`git switch main && git pull && pnpm install`), and Docker runs. The install sets git’s `core.hooksPath` to `.githooks`. In the main folder that is right, so leave it
-- [x] Supabase, signed in as for `plugreply-dev`: GitHub’s key for Supabase must reach both projects. It shows room for one more active project (the free plan has 2 for you as a person)
+- [x] Supabase, signed in as for `bellreply-dev`: GitHub’s key for Supabase must reach both projects. It shows room for one more active project (the free plan has 2 for you as a person)
 - [x] Cloudflare: at most 4 timers in use. Workers & Pages → each Worker → Settings → Trigger Events
 
 All commands are for the main folder of the repo.
@@ -23,7 +23,7 @@ All commands are for the main folder of the repo.
 
 ```sh
 sudo apt install age
-age-keygen -o ~/plugreply-backup-key.txt
+age-keygen -o ~/bellreply-backup-key.txt
 ```
 
 It shows a **public key** that starts with `age1`. That one isn’t secret; you need it in step 9.
@@ -32,7 +32,7 @@ The file is the only thing that opens the backups. Put it in two places that don
 
 ## 2. Supabase
 
-New project: name `plugreply-prod`, region Mumbai (production is there today). Another region means changing the privacy page. Let it make the database password, and keep that in your password manager: you need it in step 9.
+New project: name `bellreply-prod`, region Mumbai (production is there today). Another region means changing the privacy page. Let it make the database password, and keep that in your password manager: you need it in step 9.
 
 Leave the switch for the **Data API** on: our servers talk to the database through it. “Automatically expose new tables” can be on or off.
 
@@ -42,23 +42,23 @@ Then in the new project:
 | --- | --- |
 | Authentication → Sign In / Providers | **Allow new users to sign up: off.** This is what makes it “by invitation” |
 | The same page → Email, manual linking, anonymous sign-ins | As in step 14, part A |
-| Authentication → URL Configuration | Site URL `https://plugreply.bkads.in`. Redirect URLs: add `https://plugreply.bkads.in/auth/callback` |
+| Authentication → URL Configuration | Site URL `https://bellreply.in`. Redirect URLs: add `https://bellreply.in/auth/callback` |
 | Storage | Two buckets, both **not public**: `private-files` (at most 10 MB, only `application/pdf`) and `logos` (at most 100 KB, only `image/png`) |
 
 ## 3. Google
 
-In the [Google Auth Platform](https://console.cloud.google.com/auth/overview), the same project `PlugReply` as for dev:
+In the [Google Auth Platform](https://console.cloud.google.com/auth/overview), the same project `BellReply` as for dev:
 
-1. **Clients** → create a client → Web application, name `plugreply-prod`.
-2. Authorized JavaScript origins: `https://plugreply.bkads.in`
+1. **Clients** → create a client → Web application, name `bellreply-prod`.
+2. Authorized JavaScript origins: `https://bellreply.in`
 3. Authorized redirect URIs: the **Callback URL** from the new Supabase project (Authentication → Sign In / Providers → Google).
 4. Copy the Client ID and the Client secret into that Supabase page, switch Google on, save.
 
 ## 4. Resend
 
-1. An API key named `supabase-prod`, permission **Sending access**, domain `plugreply.bkads.in`.
+1. An API key named `supabase-prod`, permission **Sending access**, domain `bellreply.in`.
 2. Paste it in the new Supabase project → Authentication → Emails → SMTP Settings, with the same values as in [sign-in-setup.md](sign-in-setup.md), part 3.
-3. Then, in the same place → Templates, for **Magic link** and for **Confirm sign up**: subject `Your PlugReply sign-in link`, body everything in `packages/db/supabase/templates/sign-in.html`. And the three other texts of step 14, part A.
+3. Then, in the same place → Templates, for **Magic link** and for **Confirm sign up**: subject `Your BellReply sign-in link`, body everything in `packages/db/supabase/templates/sign-in.html`. And the three other texts of step 14, part A.
 
 Dev and production share Resend’s 100 emails a day.
 
@@ -68,24 +68,24 @@ Cloudflare → Turnstile → two new widgets, mode **Managed**:
 
 | Name | Hostname | Site key goes to | Secret key goes to |
 | --- | --- | --- | --- |
-| `plugreply-prod` | `plugreply.bkads.in` | GitHub, step 9 | Supabase → Authentication → Attack Protection → CAPTCHA on, Turnstile |
-| `plugreply-chat-prod` | `chat.plugreply.bkads.in` | GitHub, step 9 | The chat Worker, step 6 |
+| `bellreply-prod` | `bellreply.in` | GitHub, step 9 | Supabase → Authentication → Attack Protection → CAPTCHA on, Turnstile |
+| `bellreply-chat-prod` | `chat.bellreply.in` | GitHub, step 9 | The chat Worker, step 6 |
 
 ## 6. Queues and secrets at Cloudflare
 
 First look where you are signed in. It must show the account with `bkads.in`, not the one from work:
 
 ```sh
-pnpm --filter @plugreply/learn exec wrangler whoami --profile plugreply
+pnpm --filter @bellreply/learn exec wrangler whoami --profile bellreply
 ```
 
-**Every command here ends with `--profile plugreply`.** Without it, wrangler uses the account from work.
+**Every command here ends with `--profile bellreply`.** Without it, wrangler uses the account from work.
 
 Two queues:
 
 ```sh
-pnpm --filter @plugreply/learn exec wrangler queues create learn-pages --profile plugreply
-pnpm --filter @plugreply/learn exec wrangler queues create learn-dlq --profile plugreply
+pnpm --filter @bellreply/learn exec wrangler queues create learn-pages --profile bellreply
+pnpm --filter @bellreply/learn exec wrangler queues create learn-dlq --profile bellreply
 ```
 
 Then the secrets. Run the commands one at a time. The first one for each Worker asks if it should make the Worker: yes.
@@ -95,27 +95,27 @@ Make each key at the moment when the command asks for it, copy it, and paste it 
 The learning Worker:
 
 ```sh
-pnpm --filter @plugreply/learn exec wrangler secret put SUPABASE_SECRET_KEY --env prod --profile plugreply
-pnpm --filter @plugreply/learn exec wrangler secret put RESEND_API_KEY --env prod --profile plugreply
-pnpm --filter @plugreply/learn exec wrangler secret put MORNING_EMAIL_TO --env prod --profile plugreply
+pnpm --filter @bellreply/learn exec wrangler secret put SUPABASE_SECRET_KEY --env prod --profile bellreply
+pnpm --filter @bellreply/learn exec wrangler secret put RESEND_API_KEY --env prod --profile bellreply
+pnpm --filter @bellreply/learn exec wrangler secret put MORNING_EMAIL_TO --env prod --profile bellreply
 ```
 
-They ask for: a new Supabase key named `workers`; a new Resend key named `learn-prod` (Sending access, domain `plugreply.bkads.in`); the email address where you want the morning email.
+They ask for: a new Supabase key named `workers`; a new Resend key named `learn-prod` (Sending access, domain `bellreply.in`); the email address where you want the morning email.
 
 The chat Worker:
 
 ```sh
-pnpm --filter @plugreply/chat-api exec wrangler secret put SUPABASE_SECRET_KEY --env prod --profile plugreply
-pnpm --filter @plugreply/chat-api exec wrangler secret put TURNSTILE_SECRET_KEY --env prod --profile plugreply
-openssl rand -base64 32 | pnpm --filter @plugreply/chat-api exec wrangler secret put SESSION_SIGNING_KEY --env prod --profile plugreply
+pnpm --filter @bellreply/chat-api exec wrangler secret put SUPABASE_SECRET_KEY --env prod --profile bellreply
+pnpm --filter @bellreply/chat-api exec wrangler secret put TURNSTILE_SECRET_KEY --env prod --profile bellreply
+openssl rand -base64 32 | pnpm --filter @bellreply/chat-api exec wrangler secret put SESSION_SIGNING_KEY --env prod --profile bellreply
 ```
 
-They ask for: a new Supabase key named `chat`; the secret key of the widget `plugreply-chat-prod`. The third line makes its own value, and nobody sees it.
+They ask for: a new Supabase key named `chat`; the secret key of the widget `bellreply-chat-prod`. The third line makes its own value, and nobody sees it.
 
 The dashboard:
 
 ```sh
-pnpm --filter @plugreply/dashboard exec wrangler secret put SUPABASE_SECRET_KEY --env prod --profile plugreply
+pnpm --filter @bellreply/dashboard exec wrangler secret put SUPABASE_SECRET_KEY --env prod --profile bellreply
 ```
 
 It asks for a new Supabase key named `dashboard`. **Nothing from Dodo:** so nobody can buy a plan on production.
@@ -124,16 +124,16 @@ It asks for a new Supabase key named `dashboard`. **Nothing from Dodo:** so nobo
 
 - [x] An address is set for now, 25 Dec 2026. Whether a test email to it arrived isn’t written down
 
-**A must before the first business.** Our pages tell people to write to us: for an invitation, about their data (`/privacy`, `/terms`), and about our page reader (`/bot`). Without a setting they name `hello@plugreply.bkads.in`, and **nobody receives those emails.**
+**A must before the first business.** Our pages tell people to write to us: for an invitation, about their data (`/privacy`, `/terms`), and about our page reader (`/bot`). Without a setting they name `hello@bellreply.in`, and **nobody receives those emails.**
 
 Choose an address that you read, and that everybody may see. It goes into step 9 as the variable `CONTACT_EMAIL`. Then write to it from another account: does it arrive?
 
 - **Simple:** an address at `bkads.in` that you have already.
-- Or `hello@plugreply.bkads.in` itself, sent on to you by your mail provider or by Cloudflare. **Never change the MX records of `bkads.in` itself:** your own email would stop. Look at this together with the agent.
+- Or `hello@bellreply.in` itself, sent on to you by your mail provider or by Cloudflare. **Never change the MX records of `bkads.in` itself:** your own email would stop. Look at this together with the agent.
 
 The privacy page says that this mailbox is at Google. With another company, change that sentence too.
 
-This changes only what people read. PlugReply goes on sending from `hello@plugreply.bkads.in`. When an owner presses “Reply” on such an email, it still reaches nobody.
+This changes only what people read. BellReply goes on sending from `hello@bellreply.in`. When an owner presses “Reply” on such an email, it still reaches nobody.
 
 ## 8. What stays off
 
@@ -151,8 +151,8 @@ Settings → Secrets and variables → Actions.
 | `SUPABASE_DB_PASSWORD_PROD` | The database password from step 2 |
 | `SUPABASE_URL_PROD` | `https://<the short name>.supabase.co` |
 | `SUPABASE_PUBLISHABLE_KEY_PROD` | Settings → API Keys, starts with `sb_publishable_` |
-| `TURNSTILE_SITE_KEY_PROD` | Site key of `plugreply-prod` |
-| `TURNSTILE_CHAT_SITE_KEY_PROD` | Site key of `plugreply-chat-prod` |
+| `TURNSTILE_SITE_KEY_PROD` | Site key of `bellreply-prod` |
+| `TURNSTILE_CHAT_SITE_KEY_PROD` | Site key of `bellreply-chat-prod` |
 
 **Variables** (the other tab):
 
@@ -193,7 +193,7 @@ Then try all of this. A tick means: seen on production on 25 Dec 2026, or on the
 - [ ] Sign in by email with your invited address
 - [x] Sign in with email and password. 26 Dec 2026: Balaji did it with the accounts of business 1 and business 2
 - [x] Sign in with Google with your invited address
-- [x] With Google, with an address you didn’t invite. You read “PlugReply is by invitation for now, and this email isn’t invited.”
+- [x] With Google, with an address you didn’t invite. You read “BellReply is by invitation for now, and this email isn’t invited.”
 - [ ] The same by email
 - [x] Set up a bot for our own website. Whether on a phone isn’t written down
 - [x] Ask it something on the website, and leave an enquiry. It is in Enquiries
@@ -213,8 +213,8 @@ Then try all of this. A tick means: seen on production on 25 Dec 2026, or on the
 
 [UptimeRobot](https://uptimerobot.com), free account, two monitors of the kind HTTP(s), every 5 minutes, with an email to you:
 
-- `https://plugreply.bkads.in`
-- `https://chat.plugreply.bkads.in/api/v1/health?deep=1`
+- `https://bellreply.in`
+- `https://chat.bellreply.in/api/v1/health?deep=1`, and the same at the old address of the chat while websites have it ([bellreply.md](bellreply.md))
 
 The second one also keeps the database awake.
 
@@ -229,9 +229,9 @@ The second one also keeps the database awake.
 | 1 | Authentication → Sign In / Providers | **Allow manual linking: off. Allow anonymous sign-ins: off** | [ ] | [ ] |
 | 2 | The same page → Email | **Confirm email: on.** Secure email change: on. **Secure password change: on.** Require current password: off. Minimum password length: **10**. Email OTP length: **10** (a code that we never show, but a stranger could guess a short one). Email OTP expiration: 3600. Leave “Prevent use of leaked passwords” off: it needs the Pro plan, and we check ourselves | [ ] | [ ] |
 | 3 | Authentication → Multi-Factor | App Authenticator (TOTP): **Disabled**. We have no screen for it, and somebody with an owner’s open phone could lock the owner out of changing the password | [ ] | [ ] |
-| 4 | Authentication → Emails → Templates → **Reset password** | Subject `Choose your PlugReply password`, body everything in `packages/db/supabase/templates/password.html` | [ ] | [ ] |
-| 5 | The same place → **Change email address** | Subject `The email of a PlugReply account can't be changed`, body `email-change.html` from the same folder | [ ] | [ ] |
-| 6 | The same place, the security emails → **Password changed** | Switch it **on**. Subject `Your PlugReply password was changed`, body `password-changed.html`. If Supabase wants money for it, leave it off and tell the agent: everything else works, but owners get no warning | [ ] | [ ] |
+| 4 | Authentication → Emails → Templates → **Reset password** | Subject `Choose your BellReply password`, body everything in `packages/db/supabase/templates/password.html` | [ ] | [ ] |
+| 5 | The same place → **Change email address** | Subject `The email of a BellReply account can't be changed`, body `email-change.html` from the same folder | [ ] | [ ] |
+| 6 | The same place, the security emails → **Password changed** | Switch it **on**. Subject `Your BellReply password was changed`, body `password-changed.html`. If Supabase wants money for it, leave it off and tell the agent: everything else works, but owners get no warning | [ ] | [ ] |
 | 7 | Authentication → Rate Limits | Emails: **20 an hour**. Leave the others | [ ] | [ ] |
 
 An agent can check 1 and “Confirm email” without a secret, with the publishable key: `/auth/v1/settings` must say `"mailer_autoconfirm": false`, `"phone_autoconfirm": false` (else a direct sign-up tells who has an account; the switch is “Enable phone confirmations”, on, under Phone) and, under `external`, `"anonymous_users": false`.
@@ -240,7 +240,7 @@ An agent can check 1 and “Confirm email” without a secret, with the publisha
 
 - [ ] `e2e/takeover.spec.ts` was green on GitHub for this version. **Don’t go on without it**
 - [ ] On a phone, `/signup` with the second address: link, password, welcome page
-- [ ] “Not now”, then Settings → “Set a password”. The email comes, and so does “Your PlugReply password was changed”
+- [ ] “Not now”, then Settings → “Set a password”. The email comes, and so does “Your BellReply password was changed”
 - [ ] “Forgot password?” with an address that has no account: the same words, and no email
 - [ ] **Google and a stranger’s password.** Delete the second address under Authentication → Users. An agent signs it up directly at Supabase with a password of its own, and you don’t open that link. Then you press “Continue with Google” with the address. Now the agent’s password must be refused
 
@@ -248,11 +248,11 @@ An agent can check 1 and “Confirm email” without a secret, with the publisha
 
 1. [ ] Part A is done there, the new version is deployed, and B is all ticked.
 2. [ ] Supabase → Authentication → Sign In / Providers → **Allow new users to sign up: on**.
-3. [ ] In `deploy-prod.yml`, `NEXT_PUBLIC_BY_INVITATION` becomes `"no"` (an agent’s pull request), then Deploy to production. Until then `/signup` says “by invitation”, although Supabase already lets new ones in. Whoever comes that way waits like everybody. **The front page changes with it:** to “Create your free account now” and “Start free”. So this step belongs together with the page that sells PlugReply, or with other words there first.
+3. [ ] In `deploy-prod.yml`, `NEXT_PUBLIC_BY_INVITATION` becomes `"no"` (an agent’s pull request), then Deploy to production. Until then `/signup` says “by invitation”, although Supabase already lets new ones in. Whoever comes that way waits like everybody. **The front page changes with it:** to “Create your free account now” and “Start free”. So this step belongs together with the page that sells BellReply, or with other words there first.
 4. [ ] Sign up with an address that was never used. In the morning email it stands under “New accounts”.
 
 Close it again: only step 2, off. It counts at once.
 
 ## Later
 
-A week after production works, so from 1 Jan 2027: take the old addresses out of dev’s settings (step 7 of “Dev moves to its new address”).
+The change from our old name to BellReply, on dev and production: [bellreply.md](bellreply.md). It also says which addresses go at the end.

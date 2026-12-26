@@ -21,7 +21,7 @@ export function resend(options: { apiKey: string; from: string; fetch: typeof fe
           Authorization: `Bearer ${options.apiKey}`,
           "Content-Type": "application/json",
           "Idempotency-Key": key,
-          "User-Agent": "PlugReply", // without one Resend says 403
+          "User-Agent": "BellReply", // without one Resend says 403
         },
         body: JSON.stringify({ from: options.from, to, subject, html, text }),
         signal: AbortSignal.timeout(10_000), // well under the 5 minutes of claim_alert

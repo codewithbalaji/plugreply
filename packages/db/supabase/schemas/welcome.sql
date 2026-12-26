@@ -1,6 +1,6 @@
 -- The welcome page: who may start, the owner's answers, and what the owner said yes to (plans/sign-up-and-welcome.md).
 
--- One row for the whole of PlugReply, so without an account, like plans. On: a new account waits until let_in. Only by
+-- One row for the whole of BellReply, so without an account, like plans. On: a new account waits until let_in. Only by
 -- hand, and off on your computer and in tests (seed.sql).
 create table public.sign_up_rules (
   id boolean primary key default true check (id), -- there is no second row

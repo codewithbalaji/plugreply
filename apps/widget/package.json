@@ -1,5 +1,5 @@
 {
-  "name": "@plugreply/widget",
+  "name": "@bellreply/widget",
   "private": true,
   "type": "module",
   "scripts": {
@@ -8,7 +8,7 @@
     "typecheck": "tsc"
   },
   "dependencies": {
-    "@plugreply/shared": "workspace:*",
+    "@bellreply/shared": "workspace:*",
     "preact": "^11.3.0"
   },
   "devDependencies": {

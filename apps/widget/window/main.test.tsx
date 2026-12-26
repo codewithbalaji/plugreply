@@ -161,7 +161,7 @@ test("says hello, then shows the welcome, the questions and our own lines", asyn
   screen.getByRole("heading", { name: "Kaveri Help" });
   screen.getByText(welcome);
   screen.getByText(/^AI answers\. Check important details with us\./);
-  screen.getByText("Powered by PlugReply");
+  screen.getByText("Powered by BellReply");
   await waitFor(() => expect(document.activeElement).toBe(box()));
   expect(document.documentElement.style.getPropertyValue("--on-bot")).toBe("#000000");
 });
@@ -837,6 +837,25 @@ test("the phone's Back button closes the chat, once for each time it is open", a
   expect(watchers).toHaveLength(2);
 });
 
+test("a chat from before our new name goes on, and its old place counts only once", async () => {
+  const old = { visitorId: "33333333-3333-4333-8333-333333333333", conversationId: chatId };
+  localStorage.setItem(`plugreply:${key}`, JSON.stringify({ ...old, at: Date.now() }));
+  session.mockImplementation(resumed);
+  await open();
+  await screen.findByText("Old answer");
+  expect(session.mock.calls[0]?.[0]).toMatchObject(old);
+
+  const place = `bellreply:${key}`;
+  await waitFor(() => expect(JSON.parse(localStorage.getItem(place) ?? "")).toMatchObject(old));
+  const visitorId = "44444444-4444-4444-8444-444444444444";
+  localStorage.setItem(place, JSON.stringify({ visitorId }));
+  await open();
+  await waitFor(() => expect(session).toHaveBeenCalledTimes(2));
+  const [again] = session.mock.calls[1] ?? [];
+  expect(again?.visitorId).toBe(visitorId);
+  expect(again).not.toHaveProperty("conversationId");
+});
+
 test("the same chat goes on for 24 hours, not longer", async () => {
   await open();
   await waitFor(() => expect(localStorage.length).toBe(1));
@@ -909,7 +928,7 @@ test("a config with bad values can't do harm", async () => {
   expect(screen.getAllByRole("button", { name: /^q+$/ })[0]?.textContent).toHaveLength(60);
   expect(screen.queryByText("four")).toBeNull();
   expect(document.documentElement.style.getPropertyValue("--bot")).toBe("#0F766E");
-  screen.getByText("Powered by PlugReply");
+  screen.getByText("Powered by BellReply");
   await waitFor(() => expect(session).toHaveBeenCalled());
   expect(session.mock.calls[0]?.[0].pageUrl).toBe(`${site}/`);
   expect(human.mock.calls[0]?.[0].sitekey).toBe("site-key");

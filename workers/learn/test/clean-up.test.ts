@@ -118,7 +118,7 @@ beforeEach(() => {
 function wantMorning() {
   env.MORNING_EMAIL_TO = "me@operator.example";
   vi.mocked(createSender).mockImplementation((_env, fetch) =>
-    resend({ apiKey: "re_test", from: "PlugReply <hello@app.example>", fetch }),
+    resend({ apiKey: "re_test", from: "BellReply <hello@app.example>", fetch }),
   );
 }
 afterEach(() => {
@@ -321,9 +321,9 @@ test("the morning email: only numbers, to the address in the secret", async () =
   ]);
   expect(onlyMorning(world)).toMatchObject({
     to: "me@operator.example",
-    subject: "PlugReply local: all is well",
+    subject: "BellReply local: all is well",
     html: expect.stringContaining("New chats: 12<br>Answers: 1,040<br>"),
-    text: `PlugReply local: all is well
+    text: `BellReply local: all is well
 
 The last 24 hours
 New chats: 12
@@ -337,7 +337,7 @@ Size of the database: 31 of 500 MB
 New accounts: 2. Waiting for you: 3
 Parts of the clean-up that failed: 0
 
-Open PlugReply: http://localhost:3000/app
+Open BellReply: http://localhost:3000/app
 
 This email comes each morning. When it doesn't, the work of the night didn't run.
 `,
@@ -352,7 +352,7 @@ test.each([{ failed_emails: 1 }, { ai_answers: 288 }, { database_mb: 400 }])(
     const world = supabase({});
     Object.assign(world.numbers, numbers);
     await world.run();
-    expect(onlyMorning(world)?.subject).toBe("PlugReply local: please look");
+    expect(onlyMorning(world)?.subject).toBe("BellReply local: please look");
   },
 );
 
@@ -376,7 +376,7 @@ test("the morning email goes also when every other part of the night failed, and
   );
   await world.run();
   const email = onlyMorning(world);
-  expect(email?.subject).toBe("PlugReply local: please look");
+  expect(email?.subject).toBe("BellReply local: please look");
   expect(email?.text).toContain(`The numbers of the last 24 hours couldn't be read.
 Parts of the clean-up that failed: 3`);
   expect(morningLines).toEqual([

@@ -1,5 +1,5 @@
-import { textOn } from "@plugreply/shared/color";
-import { limits } from "@plugreply/shared/limits";
+import { textOn } from "@bellreply/shared/color";
+import { limits } from "@bellreply/shared/limits";
 import { render } from "preact";
 import type { FromWindow } from "../messages";
 import { App, composing } from "./app";

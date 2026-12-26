@@ -1,9 +1,9 @@
 "use client";
 
-import { readablePhone } from "@plugreply/shared/phone";
-import { Button, buttonClass } from "@plugreply/ui/button";
-import { Card } from "@plugreply/ui/card";
-import { EmptyState } from "@plugreply/ui/empty-state";
+import { readablePhone } from "@bellreply/shared/phone";
+import { Button, buttonClass } from "@bellreply/ui/button";
+import { Card } from "@bellreply/ui/card";
+import { EmptyState } from "@bellreply/ui/empty-state";
 import { Mail, MessageCircle, MessagesSquare, Phone, Trash2, Users } from "lucide-react";
 import Link from "next/link";
 import { type ReactNode, useEffect, useRef, useState } from "react";

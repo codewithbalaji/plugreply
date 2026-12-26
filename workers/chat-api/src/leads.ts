@@ -1,9 +1,9 @@
-import type { Db } from "@plugreply/db/client";
-import { DbError, saveLead } from "@plugreply/db/functions";
-import { AppError } from "@plugreply/shared/errors";
-import type { BotRules } from "@plugreply/shared/schemas/bot-settings";
-import type { LeadForm } from "@plugreply/shared/schemas/chat";
-import { consentText, type LeadResponse, type leadRequest } from "@plugreply/shared/schemas/leads";
+import type { Db } from "@bellreply/db/client";
+import { DbError, saveLead } from "@bellreply/db/functions";
+import { AppError } from "@bellreply/shared/errors";
+import type { BotRules } from "@bellreply/shared/schemas/bot-settings";
+import type { LeadForm } from "@bellreply/shared/schemas/chat";
+import { consentText, type LeadResponse, type leadRequest } from "@bellreply/shared/schemas/leads";
 import type { Pass } from "./session-pass";
 
 /** What the visitor reads when the database is down. The log has the reason. */

@@ -1,17 +1,18 @@
 "use client";
 
-import type { KeepAccountResponse } from "@plugreply/shared/schemas/deleting";
+import type { KeepAccountResponse } from "@bellreply/shared/schemas/deleting";
 import {
   type OwnerWelcome,
   ownerWelcome,
   ownerWelcomeColumns,
-} from "@plugreply/shared/schemas/welcome";
-import { Button } from "@plugreply/ui/button";
+} from "@bellreply/shared/schemas/welcome";
+import { Button } from "@bellreply/ui/button";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, type ReactNode, useContext, useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
 import { DeletedAccount, KeptAccount } from "./DeletedAccount";
 import { Waiting } from "./Waiting";
+import { WayToHelp } from "./WaysOut";
 
 type Bot = {
   id: string;
@@ -138,6 +139,7 @@ export function OwnerGate({ children }: { children: ReactNode }) {
       <main className="flex min-h-dvh flex-col items-center justify-center gap-4 p-4 text-center">
         <p role="alert">We couldn't load your account. Check your internet and try again.</p>
         <Button onClick={reload}>Try again</Button>
+        <WayToHelp />
       </main>
     );
   }

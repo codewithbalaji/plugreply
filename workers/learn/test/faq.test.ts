@@ -1,4 +1,4 @@
-import { DailyLimitError } from "@plugreply/ai/index";
+import { DailyLimitError } from "@bellreply/ai/index";
 import { afterEach, expect, test, vi } from "vitest";
 import { setUp } from "./fakes";
 

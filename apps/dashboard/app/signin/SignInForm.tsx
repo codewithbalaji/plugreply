@@ -1,7 +1,7 @@
 "use client";
 
-import { Button } from "@plugreply/ui/button";
-import { TextInput } from "@plugreply/ui/text-input";
+import { Button } from "@bellreply/ui/button";
+import { TextInput } from "@bellreply/ui/text-input";
 import { Mail } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useRef, useState } from "react";

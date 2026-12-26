@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
-import { restAi } from "@plugreply/ai/index";
-import { fakeAi } from "@plugreply/ai/testing";
+import { restAi } from "@bellreply/ai/index";
+import { fakeAi } from "@bellreply/ai/testing";
 import { expect, test } from "vitest";
 import {
   guessUnits,

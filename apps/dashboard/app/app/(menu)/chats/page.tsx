@@ -1,11 +1,11 @@
 "use client";
 
-import { type ChatCursor, type ChatFilter, listChats } from "@plugreply/db/functions";
-import { Badge } from "@plugreply/ui/badge";
-import { Button, buttonClass } from "@plugreply/ui/button";
-import { Card } from "@plugreply/ui/card";
-import { EmptyState } from "@plugreply/ui/empty-state";
-import { TextInput } from "@plugreply/ui/text-input";
+import { type ChatCursor, type ChatFilter, listChats } from "@bellreply/db/functions";
+import { Badge } from "@bellreply/ui/badge";
+import { Button, buttonClass } from "@bellreply/ui/button";
+import { Card } from "@bellreply/ui/card";
+import { EmptyState } from "@bellreply/ui/empty-state";
+import { TextInput } from "@bellreply/ui/text-input";
 import { MessageCircle, Search } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";

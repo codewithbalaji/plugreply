@@ -1,6 +1,6 @@
-import type { BotConfig } from "@plugreply/shared/schemas/chat";
-import { Button } from "@plugreply/ui/button";
-import { Card } from "@plugreply/ui/card";
+import type { BotConfig } from "@bellreply/shared/schemas/chat";
+import { Button } from "@bellreply/ui/button";
+import { Card } from "@bellreply/ui/card";
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { env } from "../../../../../env";
 import { supabase } from "../../../../../lib/supabase";

@@ -1,8 +1,8 @@
-import { DailyLimitError, embedModel } from "@plugreply/ai/index";
-import { chunkText, chunkVersion, textToEmbed } from "@plugreply/shared/chunks";
-import { contactText, nameContact, pageText } from "@plugreply/shared/page-text";
-import type { LearnMessage, SourceReason } from "@plugreply/shared/schemas/learning";
-import { websiteHost } from "@plugreply/shared/website";
+import { DailyLimitError, embedModel } from "@bellreply/ai/index";
+import { chunkText, chunkVersion, textToEmbed } from "@bellreply/shared/chunks";
+import { contactText, nameContact, pageText } from "@bellreply/shared/page-text";
+import type { LearnMessage, SourceReason } from "@bellreply/shared/schemas/learning";
+import { websiteHost } from "@bellreply/shared/website";
 import { pageKey } from "./addresses";
 import { type Deps, TryAgain } from "./deps";
 import { createVisitor, tryLater } from "./fetch-page";

@@ -1,16 +1,16 @@
-# PlugReply deployment and operations
+# BellReply deployment and operations
 
 Dec 22, 2026 · @Balaji D
 
-How PlugReply is set up, configured, deployed, watched and recovered, on free tiers until there are paying customers. Accounts are created by Balaji, not by the coding agent: the agent writes config and workflows and lists what it needs.
+How BellReply is set up, configured, deployed, watched and recovered, on free tiers until there are paying customers. Accounts are created by Balaji, not by the coding agent: the agent writes config and workflows and lists what it needs.
 
 ## Environments
 
 | Environment | Purpose | Supabase | Cloudflare | Address |
 | --- | --- | --- | --- | --- |
 | Local | Building and tests | `supabase start` (Docker) | `wrangler dev` with Miniflare | `localhost:3000` dashboard, `localhost:8787` chat API, `localhost:8788` learning worker |
-| Dev | Shared testing | Project `plugreply-dev` (free) | Workers named `*-dev` | `dev.plugreply.bkads.in` and `chat-dev.plugreply.bkads.in`; next to them `dev.bellreply.in` and `chat-dev.bellreply.in` ([Dev moves to its new address](#dev-moves-to-its-new-address)) |
-| Prod | Real businesses, the free beta included | Project `plugreply-prod` (free until the first spend) | Workers named without suffix | `plugreply.bkads.in`, `chat.plugreply.bkads.in`; next to them `bellreply.in`, `www.bellreply.in` and `chat.bellreply.in`. The line on websites stays as it is ([docs/02](02-architecture.md#web-addresses)) |
+| Dev | Shared testing | Project `bellreply-dev` (free) | Workers named `*-dev` | `dev.bellreply.in` and `chat-dev.bellreply.in` ([all addresses](02-architecture.md#web-addresses)) |
+| Prod | Real businesses, the free beta included | Project `bellreply-prod` (free until the first spend) | Workers named without suffix | `bellreply.in` and `chat.bellreply.in` ([all addresses](02-architecture.md#web-addresses)) |
 
 Each environment has a name under `env` in the three `wrangler.jsonc`. Their addresses are written only there: the workflows read them with `scripts/addresses.mjs`. The names at the top end in `-local`, so a deploy that forgets `--env` never touches production. Setting up production by hand: [production-setup.md](production-setup.md).
 
@@ -18,7 +18,7 @@ The free Supabase plan allows two active projects, which is exactly dev and prod
 
 ## Accounts to create (Balaji)
 
-All free. Each signs up with the PlugReply business email, kept separate from any work account.
+All free. Each signs up with the BellReply business email, kept separate from any work account.
 
 | Service | Used for | When |
 | --- | --- | --- |
@@ -30,7 +30,7 @@ All free. Each signs up with the PlugReply business email, kept separate from an
 | Google Cloud | Google sign-in OAuth client | Phase 1 |
 | UptimeRobot | Looks every 5 minutes if we are up | Phase 6 |
 | Shopify Partners | A free development store for tests | Phase 6 |
-| Domain registrar | `plugreply.com` (costs money: open) | Not now. Until then `bkads.in`, which also sends our emails |
+| Domain registrar | `bellreply.in`, Balaji’s since 26 Dec 2026 | Now. `bkads.in` too, while a website has our old address in its line. Automatic renewal on for both |
 
 PDFs and logos go in Supabase Storage (1 GB free), because R2 needs a checkout to switch on. The code reaches files only through `packages/shared/src/files.ts`, so switching is that file and `apps/dashboard/lib/upload.ts`, which sends one from the browser.
 
@@ -58,8 +58,9 @@ Every value is read through a zod-checked `env` object in each app; a missing va
 | `NEXT_PUBLIC_DELETING` (`on`: owners can delete their bot and their account. Anything else, or nothing: no buttons, and the server refuses) | ✓ (at build time) |  |  | No |
 | `APP_ENV` (`local`, `dev` or `prod`) | ✓ | ✓ | ✓ | No |
 | `MORNING_EMAIL_TO` (who gets the morning email. Missing: no email, and the log line `morning_email` says `no_address`) |  |  | ✓ | Yes |
-| `NEXT_PUBLIC_FEEDBACK_WHATSAPP` (the number behind “Tell us what you think”, from the GitHub variable `FEEDBACK_WHATSAPP`; empty: no button) | ✓ |  |  | No |
-| `NEXT_PUBLIC_CONTACT_EMAIL` (where our pages tell people to write, from the GitHub variable `CONTACT_EMAIL`; empty: `hello@plugreply.bkads.in`) | ✓ |  |  | No |
+| `NEXT_PUBLIC_CAN_BUY` (`no` in `deploy-prod.yml`, else `yes`. `no`: no screen offers a plan to buy. It never opens buying: the server refuses without Dodo’s settings) | ✓ |  |  | No |
+| `NEXT_PUBLIC_FEEDBACK_WHATSAPP` (the number behind “Tell us what you think” and “Write on WhatsApp” in Help, from the GitHub variable `FEEDBACK_WHATSAPP`; empty: no button) | ✓ |  |  | No |
+| `NEXT_PUBLIC_CONTACT_EMAIL` (where our pages tell people to write, from the GitHub variable `CONTACT_EMAIL`; empty: `hello@bellreply.in`) | ✓ |  |  | No |
 | `NEXT_PUBLIC_BY_INVITATION` (`yes` in `deploy-prod.yml`, else `no`: `yes`: `/signup` has no form, and the front page and sign-in say “by invitation”. Supabase’s own switch is what really refuses: production-setup, step 14) | ✓ |  |  | No |
 | `VERSION` (the commit, set by the deploy) |  | ✓ |  | No |
 | `AI_ANSWER_MODEL`, `AI_EMBED_MODEL` |  | ✓ | ✓ | No |
@@ -81,18 +82,18 @@ Google sign-in and custom SMTP are set in each Supabase project’s Auth setting
 The deploy fails until these exist, once per environment:
 
 1. Two queues: `learn-pages-dev` and `learn-dlq-dev`. The deploy token needs Account → Queues → Edit.
-2. The secret `SUPABASE_SECRET_KEY` on the Worker `plugreply-learn-dev` (its own Supabase secret key, named `workers`). The Worker refuses to start without it.
+2. The secret `SUPABASE_SECRET_KEY` on the Worker `bellreply-learn-dev` (its own Supabase secret key, named `workers`). The Worker refuses to start without it.
 
 It also needs `SUPABASE_URL`, which the deploy workflow passes in. `TEST_SITE_ORIGIN`, `AI_EMBED_MODEL=fake` and the chat Worker’s `AI_ANSWER_MODEL=fake` are for your computer and CI only.
 
-For the emails “Your bot is ready” and “Your bot is live”, once per environment: a Resend key of its own (API Keys, Create. Name `learn-dev`, permission Sending access, domain `plugreply.bkads.in`), saved on the Worker `plugreply-learn-dev` as the secret `RESEND_API_KEY`. The deploy works without it: then emails wait in `alerts`, for a week at most, and learning goes on. `EMAIL_FROM` is in `wrangler.jsonc`. Resend’s free plan sends 100 emails a day and 3,000 a month, sign-in emails included, so at most 50 of these go in 24 hours (`waiting_alerts`).
+For the emails “Your bot is ready” and “Your bot is live”, once per environment: a Resend key of its own (API Keys, Create. Name `learn-dev`, permission Sending access, domain `bellreply.in`), saved on the Worker `bellreply-learn-dev` as the secret `RESEND_API_KEY`. The deploy works without it: then emails wait in `alerts`, for a week at most, and learning goes on. `EMAIL_FROM` is in `wrangler.jsonc`. Resend’s free plan sends 100 emails a day and 3,000 a month, sign-in emails included, so at most 50 of these go in 24 hours (`waiting_alerts`).
 
 ### The timer of the nightly clean-up
 
 The learning worker’s deploy also sets its timer (docs/02, “Scheduled jobs”). A free Cloudflare account has 5 Cron Triggers for all websites together, and each environment needs one.
 
 - **Before the first deploy with it,** count them: in Cloudflare, Workers & Pages, open each Worker, Settings, Trigger Events. If 5 are in use, `wrangler` puts the new learning worker online, can’t set the timer and ends with an error. The database is changed by then, but the chat Worker and the dashboard stay on their old version.
-- **Did it run?** Workers & Pages, `plugreply-learn-dev`, Settings, Trigger Events, View events. A new timer can take 15 minutes to start working. “Success” there only means that the run ended. What it did is in the Worker’s logs: look for `clean_up`. It looks like `{"event":"clean_up","chats":12,"files":0,"ms":840}`. 4,000 chats or 700 files mean that the next night goes on.
+- **Did it run?** Workers & Pages, `bellreply-learn-dev`, Settings, Trigger Events, View events. A new timer can take 15 minutes to start working. “Success” there only means that the run ended. What it did is in the Worker’s logs: look for `clean_up`. It looks like `{"event":"clean_up","chats":12,"files":0,"ms":840}`. 4,000 chats or 700 files mean that the next night goes on.
 - **Something failed:** there is also a line `clean_up_failed` with the step (`delete_chats`, `list_files`, `delete_files` or `forget_files`) and a code. Never a file’s name. `TooSlow` means no answer within 10 seconds.
 - **The morning email** goes out in the same run. `morning_email` says what became of it: `sent`, `no_address` (the secret `MORNING_EMAIL_TO` is missing), `no_key` (`RESEND_API_KEY` is missing), or an `error`. `morning_numbers_failed` means that the database didn’t give the numbers.
 - **Dev and prod** each have a `triggers` line under their `env`, at the same time. Never put one at the top of `wrangler.jsonc`: every environment, and a computer too, would take that one over.
@@ -102,7 +103,7 @@ The learning worker’s deploy also sets its timer (docs/02, “Scheduled jobs�
 
 The deploy fails until these exist, once per environment, and the old version stays online:
 
-1. Three secrets on the Worker `plugreply-chat-dev`: `SUPABASE_SECRET_KEY` (its own Supabase secret key, named `chat`), `SESSION_SIGNING_KEY` (`openssl rand -base64 32`) and `TURNSTILE_SECRET_KEY`.
+1. Three secrets on the Worker `bellreply-chat-dev`: `SUPABASE_SECRET_KEY` (its own Supabase secret key, named `chat`), `SESSION_SIGNING_KEY` (`openssl rand -base64 32`) and `TURNSTILE_SECRET_KEY`.
 2. A Turnstile widget for the chat’s hostname. Its site key is the GitHub secret `TURNSTILE_CHAT_SITE_KEY_DEV`.
 3. No DNS record for the chat’s address: the deploy makes it, as for the dashboard. Cloudflare also makes a certificate for it, which can take minutes. The last step waits up to 10. If the first run is red only there, open the address yourself and then run the job again.
 
@@ -126,7 +127,7 @@ While `logos` isn’t there, visitors see the first letters, and an owner who ch
 Once per environment:
 
 1. The queue `learn-pages-dev`, which the learning worker already needs. The dashboard sends to it through the binding `LEARN_QUEUE`.
-2. The secret `SUPABASE_SECRET_KEY` on the Worker `plugreply-dashboard-dev` (its own Supabase secret key, named `dashboard`, so it can be changed without touching the Workers’ one). Without it the deploy still works and bots are saved, but nothing is learned and no page can be removed.
+2. The secret `SUPABASE_SECRET_KEY` on the Worker `bellreply-dashboard-dev` (its own Supabase secret key, named `dashboard`, so it can be changed without touching the Workers’ one). Without it the deploy still works and bots are saved, but nothing is learned and no page can be removed.
 
 ### The dashboard before owners can pay
 
@@ -139,18 +140,18 @@ Once per environment. Test mode and live mode at Dodo share nothing: each has it
 5. Three secrets on the dashboard’s Worker. Each command asks for the value, so it is never in the history of the terminal:
 
 ```sh
-pnpm --filter @plugreply/dashboard exec wrangler secret put DODO_API_KEY --env dev --profile plugreply
-pnpm --filter @plugreply/dashboard exec wrangler secret put DODO_WEBHOOK_SECRET --env dev --profile plugreply
-pnpm --filter @plugreply/dashboard exec wrangler secret put BILLING_ACCOUNTS --env dev --profile plugreply
+pnpm --filter @bellreply/dashboard exec wrangler secret put DODO_API_KEY --env dev --profile bellreply
+pnpm --filter @bellreply/dashboard exec wrangler secret put DODO_WEBHOOK_SECRET --env dev --profile bellreply
+pnpm --filter @bellreply/dashboard exec wrangler secret put BILLING_ACCOUNTS --env dev --profile bellreply
 ```
 
-Without them the deploy still works, and owners read “You can’t buy a plan yet.” **Production has none of them until phase 8.** Its webhook then answers 500 and changes nothing.
+Without them the deploy still works, and owners read “You can’t buy a plan yet.” **Production has none of them until phase 8.** Its webhook then answers 500 and changes nothing. No screen there offers a plan (`NEXT_PUBLIC_CAN_BUY`): it becomes `yes` together with Dodo’s settings.
 
 On a computer and on GitHub, `e2e/dodo.mjs` stands in for Dodo. Its first lines say how to start it and what a test can ask of it.
 
 ### Workers
 
-Worker names: `plugreply-dashboard`, `plugreply-chat`, `plugreply-learn`, each with `-dev` on dev. Their settings are in the three `wrangler.jsonc`. `wrangler` builds the button and the chat window itself before every `dev` and `deploy` of the chat API, and gives them the headers of `workers/chat-api/_headers`.
+Worker names: `bellreply-dashboard`, `bellreply-chat`, `bellreply-learn`, each with `-dev` on dev. Their settings are in the three `wrangler.jsonc`. `wrangler` builds the button and the chat window itself before every `dev` and `deploy` of the chat API, and gives them the headers of `workers/chat-api/_headers`.
 
 This Cloudflare account also runs Balaji’s other websites, which share its free limits: 100,000 visits a day, the free AI, and 5 Cron Triggers. Dev uses one of those, and prod one.
 
@@ -202,7 +203,7 @@ What it does:
 1. Backup (`backup.yml`).
 2. Builds the dashboard, and writes down which versions of the Workers are live.
 3. Database migrations. Migrations only add: new tables, new nullable columns, new functions. A column is removed only in a later release after no code reads it (expand, then contract), so old Workers keep working during the deploy.
-   Before real owners use PlugReply, a change that starts to refuse something goes out in two releases: first the new columns and the screen that fills them, then the refusal.
+   Before real owners use BellReply, a change that starts to refuse something goes out in two releases: first the new columns and the screen that fills them, then the refusal.
    With both in one release, as for the tick box on dev, owners can’t start learning until the new dashboard is live, or at all if its deploy fails.
 4. Learning worker, then chat API, then dashboard. The button and the chat window are files of the chat API’s Worker, so they go out together with it.
 5. Check: all addresses answer with this commit, and the chat reaches its database. An address of the dashboard that leads to the main one counts when the main one has this commit.
@@ -212,61 +213,25 @@ What it does:
 
 **To go back by hand,** for example an hour later: Cloudflare → Workers & Pages → the Worker → Deployments → the version before → Rollback. All three, the dashboard first.
 
-### The new addresses, next to the old
+### The new name
 
-**Before `feat/two-addresses` is merged,** this must exist at Cloudflare, in the account with `bkads.in`. The merge puts it on dev at once, and without 1 to 3 that deploy is red:
+Which clicks turn the old name into BellReply at Cloudflare, Supabase and the others, in which order, for dev and then for production: [bellreply.md](bellreply.md).
 
-1. The domain `bellreply.in`, **Active**.
-2. No old entries in its DNS for `bellreply.in` itself and `www` (types A, AAAA and CNAME, from the shop where it was bought).
-3. The API token of GitHub may change `bellreply.in` too: Zone Resources. The token itself stays the same.
-4. Turnstile, the chat’s two widgets: the hostname `chat.bellreply.in` for production, `chat-dev.bellreply.in` for dev. **No deploy notices when this is missing:** the button shows, but no new chat starts at the new address.
+### An address belongs to one Worker
 
-Supabase, Google, Resend and the sign-in widgets aren’t needed yet: pages at the new address lead to the old one. They come before the new addresses are the main ones ([the plan](../plans/new-name.md#what-you-do-by-hand)).
+On GitHub `wrangler deploy` never asks: **it takes an address away from another Worker**, and it takes away from a Worker each address that is no longer in its `wrangler.jsonc` (read in the code of wrangler 4.176, `publishCustomDomains`; [Cloudflare’s page](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/) describes only the first). So:
 
-If a deploy to dev is red because of 1 to 3, repair that and run it again. Dev may then have a new chat and an old dashboard for a while. On production the Workers go back to the version before by themselves. The addresses don’t go back, and that does no harm.
+- **An address stands under dev or under prod, never under both.** Production can’t be deployed while dev has one of its addresses: `scripts/addresses.mjs` refuses.
+- **A Worker that isn’t there under its name would be made new,** empty, and take the addresses of the real one. Both deploys look first (`scripts/versions.sh save`).
 
-**Look at by hand,** first on dev: `https://dev.bellreply.in/signin` opens the page at the old address; a new chat with the line of each of the two addresses passes the human check; `www.bellreply.in` (production only).
+**An old deploy to dev, started again,** has the settings of its day: production’s addresses (before 25 Dec 2026), or the old names of the Workers. Two things stop that:
 
-### Dev moves to its new address
-
-**Done on 25 Dec 2026,** steps 1 to 6 (#50 was step 4). From step 6 two checks weren’t tried yet: sign-in by email on dev, and a test payment. The old runs are deleted. **Step 7 is open:** from 1 Jan 2027, when production has worked for a week. The steps stay here because they explain why the order matters.
-
-`plugreply.bkads.in` and `chat.plugreply.bkads.in` were dev’s and go to production. An address belongs to one Worker at a time. On GitHub `wrangler deploy` never asks: **it takes an address away from another Worker**, and it takes away from a Worker each address that is no longer in its `wrangler.jsonc` (read in the code of wrangler 4.176, `publishCustomDomains`; [Cloudflare’s page](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/) describes only the first). So the steps have an order, and production can’t be deployed before step 5: `scripts/addresses.mjs` refuses.
-
-| # | Who | What | Then |
-| --- | --- | --- | --- |
-| 1 | Agent, on Balaji’s word | Merge the pull request that made production. Dev now answers at the old **and** the new addresses. Its main ones are still the old | Everything works as before. At the new address you can look and sign in, but saving something says “This request didn’t come from PlugReply” |
-| 2 | **Balaji** | Add the new addresses outside, **next to** the old ones: the list below | Nothing changes yet |
-| 3 | Agent | Check: `https://chat-dev.plugreply.bkads.in/api/v1/health` answers, and at `https://dev.plugreply.bkads.in/signin` Google works and the email form says that a link was sent | If not, repair step 2. Dev still works |
-| 4 | Agent, on Balaji’s word | A small pull request with the five lines below. Its merge moves dev | The old addresses answer nobody until production takes them |
-| 5 | **Balaji**, when that deploy is green | Supabase (dev) → Authentication → URL Configuration → **Site URL:** `https://dev.plugreply.bkads.in`. The links in the emails use it. Then the line on the hidden test page: `chat.` becomes `chat-dev.` | Some minutes without sign-in emails that work, and without the chat on the test page |
-| 6 | Agent | Check on dev: sign in by email and with Google, save something, “Try your bot”, one chat on the test page, a test payment. Then, on Balaji’s word, delete the old runs at GitHub (below) | Now production may be deployed ([production-setup.md](production-setup.md)) |
-| 7 | **Balaji**, when production has worked for a week | Take the old addresses out of dev’s settings from step 2 | |
-
-**Step 2, the outside settings of dev:**
-
-- Supabase (dev) → Authentication → URL Configuration → Redirect URLs: add `https://dev.plugreply.bkads.in/auth/callback`
-- Google → Clients → the client of dev → Authorized JavaScript origins: add `https://dev.plugreply.bkads.in`. The redirect address is Supabase’s and stays
-- Cloudflare → Turnstile → the widget for sign-in: add the hostname `dev.plugreply.bkads.in`. The widget for the chat: add `chat-dev.plugreply.bkads.in`. A widget may have 10
-- Dodo (test mode) → Developer → Webhooks → our address: change it to `https://dev.plugreply.bkads.in/api/webhooks/dodo`. Both addresses reach the same Worker, so this can change at once. Change this webhook, don’t make a new one: a new one has another secret
-- Resend: nothing. Dev goes on sending from `hello@plugreply.bkads.in`, with its own key and the name “PlugReply dev”
-
-**Step 4, the lines:** under `env.dev` in `apps/dashboard/wrangler.jsonc`, take the old address out of `routes` and set `APP_URL` to the new one. In `workers/chat-api/wrangler.jsonc` the same, with `APP_URL` and `CHAT_URL`. In `workers/learn/wrangler.jsonc`, `APP_URL`. Also the two addresses at the top of `workers/chat-api/scripts/measure.mjs`, and those in `docs/sign-in-setup.md`.
-
-**To go back:**
-
-- After step 1, 2 or 3: nothing to do. Dev never left its old address.
-- After step 4 or 5, while production isn’t there: undo the pull request of step 4 and merge that. Put the Site URL and the test page’s line back. The other settings still have both addresses.
-- After production has the addresses: don’t. Dev’s deploy would take them away from real businesses, so it refuses. Repair dev at its new address instead.
-
-**An old deploy to dev, started again,** would bring the old addresses back to dev, away from production. Two things stop that:
-
-- From production’s first green deploy on, `deploy-dev.yml` stops when dev’s settings have one of production’s addresses. That counts for each run made since step 1.
-- Older runs don’t have this check. GitHub lets you start a run again for 30 days, so in step 6 we delete them. A deleted run can’t be started. Its log is gone too. First look at the list, then delete:
+- From production’s first green deploy on, `deploy-dev.yml` stops when dev’s settings have one of production’s addresses. That counts for each run made since 25 Dec 2026.
+- Runs before that don’t have this check, and runs before the new name don’t look if the Workers are there. GitHub lets you start a run again for 30 days, so we delete them, each time such a change is merged. A deleted run can’t be started. Its log is gone too. First look at the list, then delete:
 
 ```sh
 old() { gh run list --workflow deploy-dev.yml --limit 500 --json databaseId,createdAt,displayTitle \
-  --jq '.[] | select(.createdAt < "<when step 1 was merged, like 2026-12-26T10:00:00Z>") | "\(.databaseId) \(.createdAt) \(.displayTitle)"'; }
+  --jq '.[] | select(.createdAt < "<when the change was merged, like 2026-12-26T10:00:00Z>") | "\(.databaseId) \(.createdAt) \(.displayTitle)"'; }
 old
 old | cut -d' ' -f1 | xargs -n1 gh run delete
 ```
@@ -278,7 +243,7 @@ Commands in the root `package.json`. The ones for tests in a browser, the widget
 | Command | Does |
 | --- | --- |
 | `pnpm dev` | Dashboard on port 3000, chat API on 8787 and learning worker on 8788 (the widget joins when it is built). They don’t share a queue, so learning a website needs the next command |
-| `pnpm --filter @plugreply/dashboard preview` | Builds the dashboard, then starts it on port 3000 together with the learning worker. `preview:start` skips the build |
+| `pnpm --filter @bellreply/dashboard preview` | Builds the dashboard, then starts it on port 3000 together with the learning worker. `preview:start` skips the build |
 | `pnpm lint`, `pnpm format` | Check or fix style and common mistakes |
 | `pnpm typecheck`, `pnpm build` | Check types; build everything as the deploy does |
 | `pnpm db:start`, `pnpm db:stop` | Local database in Docker, ports 54620 to 54629 |
@@ -340,12 +305,12 @@ Supabase’s free plan has none, so `backup.yml` makes one each night.
 
 On your computer, with Docker running. The opened backup is never written to your disk.
 
-1. GitHub → Actions → Backup → the newest green run → **Artifacts** → download. Unzip it into an empty folder, for example `~/plugreply-backup`. It has one file, `plugreply.age`.
+1. GitHub → Actions → Backup → the newest green run → **Artifacts** → download. Unzip it into an empty folder, for example `~/bellreply-backup`. It has one file, `bellreply.age`.
 2. Copy your key into the same folder as `key.txt`.
 3. In the repo:
 
 ```sh
-sh packages/db/scripts/in-postgres.sh ~/plugreply-backup sh /scripts/open-backup.sh plugreply.age key.txt /tmp/open
+sh packages/db/scripts/in-postgres.sh ~/bellreply-backup sh /scripts/open-backup.sh bellreply.age key.txt /tmp/open
 ```
 
 “The backup opens, and all … tables are complete.” Then delete the folder.
@@ -356,7 +321,7 @@ For the day the database is lost. An agent helps, but only you have the key and 
 
 1. Make a new Supabase project as in docs/production-setup.md, step 2 (settings, buckets, sign-in). On the free plan the old one must be paused or deleted first.
 2. Put production’s commit in your folder: `git switch --detach <commit>`. The last green Deploy to production has it.
-3. Put our tables into the new project. First an access token of the Supabase account that has PlugReply (Account → Access Tokens; delete it afterwards), because this computer is signed in with the account from work. Then it asks for the new database’s password:
+3. Put our tables into the new project. First an access token of the Supabase account that has BellReply (Account → Access Tokens; delete it afterwards), because this computer is signed in with the account from work. Then it asks for the new database’s password:
 
 ```sh
 read -rs SUPABASE_ACCESS_TOKEN && export SUPABASE_ACCESS_TOKEN   # paste the token, then Enter
@@ -368,8 +333,8 @@ read -rs SUPABASE_ACCESS_TOKEN && export SUPABASE_ACCESS_TOKEN   # paste the tok
 ```sh
 read -rs PGPASSWORD && export PGPASSWORD   # type the password, then Enter
 export PGHOST=<the host> PGPORT=5432 PGUSER=postgres.<the new ref> PGDATABASE=postgres PGSSLMODE=require
-sh packages/db/scripts/in-postgres.sh ~/plugreply-backup sh -c \
-  'sh /scripts/open-backup.sh plugreply.age key.txt /tmp/open && sh /scripts/restore.sh /tmp/open'
+sh packages/db/scripts/in-postgres.sh ~/bellreply-backup sh -c \
+  'sh /scripts/open-backup.sh bellreply.age key.txt /tmp/open && sh /scripts/restore.sh /tmp/open'
 ```
 
 It stops when the database isn’t empty or has other migrations, and it is all or nothing. At the end it counts everything again. Then close this terminal: it still knows the password.
@@ -437,14 +402,14 @@ On dev the same rule holds. To let everybody in there: `update public.sign_up_ru
 | Money paid back, or a payment disputed | Nothing happens here by itself. To end the plan, cancel the subscription at Dodo at once |
 | `PLAN_CHANGE_PAYMENT_LINK_DISABLED` in the logs | Owners can’t move up: the switch for payment links is off at Dodo (“The dashboard before owners can pay”, step 2) |
 | Abuse on one bot | Set `bots.status = 'paused'` and email the owner. The button is gone from new page views within a minute |
-| Something is badly wrong | In Cloudflare, Workers & Pages, the chat Worker, Settings, Domains & Routes: switch off its addresses. No website shows the button then. After that, follow incident response in PlugReply security |
+| Something is badly wrong | In Cloudflare, Workers & Pages, the chat Worker, Settings, Domains & Routes: switch off its addresses. No website shows the button then. After that, follow incident response in BellReply security |
 | The database is lost | [Bring a backup back](#bring-a-backup-back). At most a day is missing |
 | The nightly backup is red | Read its last step. Often Supabase was away: run it again by hand. If “Is it really locked?” is red, tell an agent before anything else |
 | Production shows dev’s dashboard, or the button is gone from all websites, after a deploy to dev | Run Deploy to production. It takes the addresses back |
 
 ## Free tiers and the first spends
 
-Nothing here costs money until one of these happens. The numbers are in PlugReply architecture, Free-tier budget.
+Nothing here costs money until one of these happens. The numbers are in BellReply architecture, Free-tier budget.
 
 | Trigger | Spend | About |
 | --- | --- | --- |
@@ -457,6 +422,5 @@ The rule from Balaji stands: no spending until there are paying customers. Each 
 
 ## Open and assumed
 
-- Domain not bought. Resend sends only from a domain you own: today `plugreply.bkads.in`.
-- **Nobody receives emails to `hello@plugreply.bkads.in`** (looked up on 25 Dec 2026: the address has no mail server). Production’s pages name another address since 25 Dec 2026, from the GitHub variable `CONTACT_EMAIL` (docs/production-setup.md, step 7). Emails are sent from it, so a “Reply” to one of them reaches nobody.
+- **Nobody receives emails to `hello@bellreply.in`** (looked up on 25 Dec 2026: the address has no mail server). Production’s pages name another address since 25 Dec 2026, from the GitHub variable `CONTACT_EMAIL` (docs/production-setup.md, step 7). Emails are sent from it, so a “Reply” to one of them reaches nobody.
 - Production’s Supabase project is in Mumbai. The privacy page says so: change both together.

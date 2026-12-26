@@ -1,5 +1,5 @@
-import type { MyPlan } from "@plugreply/shared/schemas/plan";
-import { Progress } from "@plugreply/ui/progress";
+import type { MyPlan } from "@bellreply/shared/schemas/plan";
+import { Progress } from "@bellreply/ui/progress";
 import { amount, day } from "../../../../components/PlanNotice";
 
 /** On Home and on the plan's own screen. */

@@ -1,5 +1,5 @@
 {
-  "name": "@plugreply/chat-api",
+  "name": "@bellreply/chat-api",
   "private": true,
   "type": "module",
   "scripts": {
@@ -8,9 +8,9 @@
     "typecheck": "tsc"
   },
   "dependencies": {
-    "@plugreply/ai": "workspace:*",
-    "@plugreply/db": "workspace:*",
-    "@plugreply/shared": "workspace:*",
+    "@bellreply/ai": "workspace:*",
+    "@bellreply/db": "workspace:*",
+    "@bellreply/shared": "workspace:*",
     "hono": "^5.0.3",
     "zod": "^4.6.7"
   },

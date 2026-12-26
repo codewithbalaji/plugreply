@@ -1,11 +1,11 @@
-import type { Db } from "@plugreply/db/client";
+import type { Db } from "@bellreply/db/client";
 import {
   endExpiredPlans,
   forgetExpiredFiles,
   listExpiredFiles,
   purgeExpiredHistory,
-} from "@plugreply/db/functions";
-import type { Files } from "@plugreply/shared/files";
+} from "@bellreply/db/functions";
+import type { Files } from "@bellreply/shared/files";
 
 // On the free plan one run may ask other servers 50 times. 1 for the plans, 20 for chats, 7 x 3 for files,
 // 3 for the morning email and 2 for the owners' emails (both in index.ts): 47 at most.

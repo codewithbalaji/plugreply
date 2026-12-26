@@ -1,9 +1,9 @@
 "use client";
 
-import type { DeleteAccountResponse } from "@plugreply/shared/schemas/deleting";
-import type { MyPlan } from "@plugreply/shared/schemas/plan";
-import { Button, buttonClass } from "@plugreply/ui/button";
-import { Card } from "@plugreply/ui/card";
+import type { DeleteAccountResponse } from "@bellreply/shared/schemas/deleting";
+import type { MyPlan } from "@bellreply/shared/schemas/plan";
+import { Button, buttonClass } from "@bellreply/ui/button";
+import { Card } from "@bellreply/ui/card";
 import Link from "next/link";
 import { useState } from "react";
 import { DeleteBox, KeepEnquiries } from "../../../../components/DeleteBox";
@@ -47,7 +47,16 @@ export default function Settings() {
       <Password />
       <News />
       <Card className="flex flex-col items-start gap-4">
-        <h2 className="font-heading text-h3">About PlugReply</h2>
+        <div>
+          <h2 className="font-heading text-h3">Help</h2>
+          <p>Short answers, and how to write to us.</p>
+        </div>
+        <Link href="/help" className={buttonClass({ variant: "secondary" })}>
+          Open Help
+        </Link>
+      </Card>
+      <Card className="flex flex-col items-start gap-4">
+        <h2 className="font-heading text-h3">About BellReply</h2>
         {feedback && (
           <>
             <p>Is something hard to use, or missing? Write to us on WhatsApp.</p>

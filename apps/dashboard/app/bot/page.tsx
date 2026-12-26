@@ -1,16 +1,16 @@
-import { Card } from "@plugreply/ui/card";
+import { Card } from "@bellreply/ui/card";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ContactLink } from "../../components/ContactLink";
 import { Logo } from "../../components/Logo";
 
-export const metadata: Metadata = { title: "PlugReplyBot · PlugReply" };
+export const metadata: Metadata = { title: "BellReplyBot · BellReply" };
 
 const example = "overflow-x-auto rounded-md border border-border bg-surface-sunken p-4 text-small";
 const heading = "font-heading text-h2";
 
 /** For website owners who find our visits in their logs. Every visit links here. */
-export default function AboutPlugReplyBot() {
+export default function AboutBellReplyBot() {
   return (
     <main className="mx-auto flex max-w-2xl flex-col gap-6 p-4 py-8">
       <Link
@@ -19,11 +19,11 @@ export default function AboutPlugReplyBot() {
       >
         <Logo />
       </Link>
-      <h1 className="font-heading text-h1">PlugReplyBot, our page reader</h1>
+      <h1 className="font-heading text-h1">BellReplyBot, our page reader</h1>
       <Card className="flex flex-col gap-4">
         <h2 className={heading}>What it is</h2>
         <p>
-          PlugReply makes chatbots for business websites. PlugReplyBot reads the pages of a website,
+          BellReply makes chatbots for business websites. BellReplyBot reads the pages of a website,
           so that its chatbot can answer visitors' questions.
         </p>
         <h2 className={heading}>What it reads</h2>
@@ -43,9 +43,9 @@ export default function AboutPlugReplyBot() {
           Your website can have a small file called robots.txt. It tells page readers where they may
           go. We follow it. To close your whole website to us, add these two lines:
         </p>
-        <pre className={example}>{"User-agent: PlugReplyBot\nDisallow: /"}</pre>
+        <pre className={example}>{"User-agent: BellReplyBot\nDisallow: /"}</pre>
         <p>To close only one part, write that part of the address:</p>
-        <pre className={example}>{"User-agent: PlugReplyBot\nDisallow: /private/"}</pre>
+        <pre className={example}>{"User-agent: BellReplyBot\nDisallow: /private/"}</pre>
         <p>
           We look at this file each time we start to read your website. If someone made a chatbot
           for your website without asking you, please write to us.

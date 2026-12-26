@@ -86,7 +86,7 @@ for (const [path, title] of [
   });
 }
 
-test("the page about PlugReplyBot, for website owners", async ({ page }, { project }) => {
+test("the page about BellReplyBot, for website owners", async ({ page }, { project }) => {
   const nothingBlocked = watchForBlocked(page);
   await page.goto("/bot");
   await checkScreen(page, "about-bot", project.name);

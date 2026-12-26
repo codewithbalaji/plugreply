@@ -294,7 +294,7 @@ test("while Supabase lets nobody in, signing up says so and how to ask", async (
   fireEvent.change(screen.getByLabelText("Your email"), { target: { value: "a@example.com" } });
   fireEvent.click(button("Send me the link"));
   expect((await screen.findByRole("alert")).textContent).toMatch(/by invitation for now/);
-  expect(screen.getByRole("link", { name: "hello@plugreply.bkads.in" })).toBeDefined();
+  expect(screen.getByRole("link", { name: "hello@bellreply.in" })).toBeDefined();
 });
 
 test("Forgot password? sends the link, and never says whether there is an account", async () => {
@@ -374,7 +374,7 @@ describe("choosing a password", () => {
     expect((await screen.findByRole("status")).textContent).toBe(
       "Your password is saved. All your other devices are signed out within an hour.",
     );
-    expect(screen.getByRole("link", { name: "Go to PlugReply" }).getAttribute("href")).toBe("/app");
+    expect(screen.getByRole("link", { name: "Go to BellReply" }).getAttribute("href")).toBe("/app");
   });
 
   test("too short, or on the list of stolen ones: nothing is saved", async () => {
@@ -473,7 +473,7 @@ test("a Google account that isn't invited reads why, and how to ask for an invit
   });
   render(<FinishGoogle />);
   expect((await screen.findByRole("alert")).textContent).toMatch(/this email isn't invited/);
-  expect(screen.getByRole("link", { name: "hello@plugreply.bkads.in" })).toBeDefined();
+  expect(screen.getByRole("link", { name: "hello@bellreply.in" })).toBeDefined();
   expect(screen.getByRole("link", { name: "Back to sign in" })).toBeDefined();
   expect(router.replace).not.toHaveBeenCalled();
 });
@@ -523,7 +523,7 @@ describe("by invitation", () => {
     render(<Page />);
     expect(screen.getByRole("heading", { name: "Sign in" })).toBeDefined();
     expect(screen.getByText(/Use the email that we invited/)).toBeDefined();
-    expect(screen.getByRole("link", { name: "hello@plugreply.bkads.in" })).toBeDefined();
+    expect(screen.getByRole("link", { name: "hello@bellreply.in" })).toBeDefined();
     expect(screen.queryByText(/free|make an account/i)).toBeNull();
   });
 
@@ -533,7 +533,7 @@ describe("by invitation", () => {
     expect(screen.getByRole("heading", { name: "By invitation for now" })).toBeDefined();
     expect(screen.queryByRole("button")).toBeNull();
     expect(screen.queryByRole("textbox")).toBeNull();
-    expect(screen.getByRole("link", { name: "hello@plugreply.bkads.in" })).toBeDefined();
+    expect(screen.getByRole("link", { name: "hello@bellreply.in" })).toBeDefined();
     expect(screen.getByRole("link", { name: "Have an account? Sign in" })).toBeDefined();
   });
 
@@ -542,7 +542,7 @@ describe("by invitation", () => {
     render(<Home />);
     expect(screen.getByText(/By invitation for now\./)).toBeDefined();
     expect(screen.getByRole("link", { name: "Sign in" })).toBeDefined();
-    expect(screen.getByRole("link", { name: "hello@plugreply.bkads.in" })).toBeDefined();
+    expect(screen.getByRole("link", { name: "hello@bellreply.in" })).toBeDefined();
     expect(screen.queryByText(/free/i)).toBeNull();
   });
 });

@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { DbError } from "@plugreply/db/functions";
+import { DbError } from "@bellreply/db/functions";
 import { beforeEach, expect, test, vi } from "vitest";
 import { answers as rows } from "../../../test/fake-db";
 import {
@@ -35,7 +35,7 @@ vi.mock(
   async () => (await import("../../../test/fake-server")).cloudflare,
 );
 vi.mock("@supabase/ssr", async () => (await import("../../../test/fake-server")).ssr);
-vi.mock("@plugreply/db/functions", async (original) => ({
+vi.mock("@bellreply/db/functions", async (original) => ({
   ...(await original<object>()),
   ...(await import("../../../test/fake-dodo")).db,
 }));
@@ -342,7 +342,7 @@ test("a deleted account can't buy, see bills, make a bot, or change one", async 
   const params = Promise.resolve({ sourceId: botId });
   const refused = {
     code: "ACCOUNT_DELETED",
-    message: "This account will be deleted. To keep it, open PlugReply again.",
+    message: "This account will be deleted. To keep it, open BellReply again.",
   };
   for (const answer of [
     checkout(ask("POST", { planId: "starter" })),

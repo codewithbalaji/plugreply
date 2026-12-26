@@ -1,5 +1,5 @@
 import { env as raw } from "cloudflare:workers";
-import { parseEnv } from "@plugreply/shared/env";
+import { parseEnv } from "@bellreply/shared/env";
 import { z } from "zod";
 import openNext from "../.open-next/worker.js";
 import { forward } from "./forward";

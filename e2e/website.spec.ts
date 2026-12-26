@@ -150,7 +150,7 @@ test("a new owner tries the bot, makes it theirs and adds it to a website, a vis
     );
     await stranger.goto(`http://127.0.0.2:${port}/`);
     await warned;
-    await expect(stranger.locator("plugreply-chat")).toHaveCount(0);
+    await expect(stranger.locator("bellreply-chat")).toHaveCount(0);
     expect((await direct(page, "bots?select=last_seen_at")).body).toEqual([{ last_seen_at: null }]);
 
     const guest = await visitor(browser);
@@ -159,7 +159,7 @@ test("a new owner tries the bot, makes it theirs and adds it to a website, a vis
     await askBot(chatWindow, question, answer);
     if (project.name === "phone") {
       const whole = { x: 0, y: 0, width: guest.viewportSize()?.width };
-      expect(await guest.locator("plugreply-chat iframe").boundingBox()).toMatchObject(whole);
+      expect(await guest.locator("bellreply-chat iframe").boundingBox()).toMatchObject(whole);
     }
     await guest.screenshot({ path: `e2e/screens/${project.name}-visitor.png` });
     expect((await direct(page, "usage?select=messages_used")).body).toEqual([{ messages_used: 1 }]);

@@ -1,5 +1,5 @@
-import { Button } from "@plugreply/ui/button";
-import { Card } from "@plugreply/ui/card";
+import { Button } from "@bellreply/ui/button";
+import { Card } from "@bellreply/ui/card";
 import type { Learning } from "../../../../../components/Learning";
 import { useOwner } from "../../../../../components/Owner";
 import { useUntil } from "../../../../../lib/until";

@@ -1,4 +1,4 @@
-import type { Bot } from "@plugreply/db/functions";
+import type { Bot } from "@bellreply/db/functions";
 import type { Settings } from "./env";
 
 /** The owner's websites as a browser names them, each with its www form. The database keeps bare hosts. */

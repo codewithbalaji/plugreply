@@ -1,4 +1,4 @@
-import type { RunMessage } from "@plugreply/shared/schemas/learning";
+import type { RunMessage } from "@bellreply/shared/schemas/learning";
 import type { Deps } from "./deps";
 
 // A run waits as a whole. Every wait starts a new round, and a message belongs to one round. Messages

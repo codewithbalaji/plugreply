@@ -1,4 +1,4 @@
-import { botLook, botNames, readLook } from "@plugreply/shared/schemas/bot-settings";
+import { botLook, botNames, readLook } from "@bellreply/shared/schemas/bot-settings";
 import { botNameFor, startNames } from "../../../../../lib/names";
 import { supabase } from "../../../../../lib/supabase";
 import type { Contact } from "../rules/Contact";

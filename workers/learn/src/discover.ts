@@ -1,5 +1,5 @@
-import type { JobError, LearnMessage } from "@plugreply/shared/schemas/learning";
-import { noButtonPlace, websiteHost } from "@plugreply/shared/website";
+import type { JobError, LearnMessage } from "@bellreply/shared/schemas/learning";
+import { noButtonPlace, websiteHost } from "@bellreply/shared/website";
 import {
   group,
   listRank,

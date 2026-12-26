@@ -1,5 +1,5 @@
-import { type BotRules, defaultRules } from "@plugreply/shared/schemas/bot-settings";
-import type { ContactLinks, FallbackReason } from "@plugreply/shared/schemas/chat";
+import { type BotRules, defaultRules } from "@bellreply/shared/schemas/bot-settings";
+import type { ContactLinks, FallbackReason } from "@bellreply/shared/schemas/chat";
 
 /** What the buttons open. Null when the owner didn't fill it in. We never show the sign-in email instead. */
 export function contactLinks({ whatsappNumber, contactEmail }: BotRules): ContactLinks {

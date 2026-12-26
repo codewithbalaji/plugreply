@@ -1,7 +1,7 @@
-import type { Db } from "@plugreply/db/client";
-import { billingOf } from "@plugreply/db/functions";
-import type { Database } from "@plugreply/db/types";
-import { AppError } from "@plugreply/shared/errors";
+import type { Db } from "@bellreply/db/client";
+import { billingOf } from "@bellreply/db/functions";
+import type { Database } from "@bellreply/db/types";
+import { AppError } from "@bellreply/shared/errors";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   type Dodo,

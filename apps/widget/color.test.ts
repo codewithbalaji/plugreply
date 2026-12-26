@@ -7,8 +7,8 @@ import {
   safeDesign,
   safeTheme,
   textOn,
-} from "@plugreply/shared/color";
-import { defaultLook, lookColors } from "@plugreply/shared/schemas/bot-settings";
+} from "@bellreply/shared/color";
+import { defaultLook, lookColors } from "@bellreply/shared/schemas/bot-settings";
 import { describe, expect, test } from "vitest";
 import { style } from "./loader/style";
 

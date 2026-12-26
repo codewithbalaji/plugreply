@@ -1,7 +1,7 @@
 "use client";
 
-import type { ChangeResponse } from "@plugreply/shared/schemas/billing";
-import { Button } from "@plugreply/ui/button";
+import type { ChangeResponse } from "@bellreply/shared/schemas/billing";
+import { Button } from "@bellreply/ui/button";
 import { type ReactNode, useEffect, useState } from "react";
 import { leave } from "../lib/leave";
 import { ask } from "../lib/send";

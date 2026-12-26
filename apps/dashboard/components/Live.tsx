@@ -1,6 +1,6 @@
-import { Badge } from "@plugreply/ui/badge";
-import { Button, buttonClass } from "@plugreply/ui/button";
-import { Card } from "@plugreply/ui/card";
+import { Badge } from "@bellreply/ui/badge";
+import { Button, buttonClass } from "@bellreply/ui/button";
+import { Card } from "@bellreply/ui/card";
 import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
 import { useUntil } from "../lib/until";

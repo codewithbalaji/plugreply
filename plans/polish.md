@@ -1,6 +1,6 @@
 # The polish phase: an owner gets through alone
 
-Status: **Balaji said to build it on 26 Dec 2026. Parts 1, 2 and 3 are built and joined on `feat/polish`, but no browser test has run on them yet. Part 4 isn't in it** · Written 26 Dec 2026 · Comes after the welcome page, side by side with [sign-up](sign-up-and-welcome.md) and the new name (`plans/new-name.md`, on the branch `docs/close-phase-6`). Phases 7, 8 and 9 wait
+Status: **Balaji said to build it on 26 Dec 2026. Parts 1, 2 and 3 are built and joined on `feat/polish`, part 4 is built on `feat/way-out`. No browser test has run on part 4 yet.** The decisions below follow the suggestions until Balaji says otherwise · Written 26 Dec 2026 · Comes after the welcome page, side by side with [sign-up](sign-up-and-welcome.md) and the new name (`plans/new-name.md`, on the branch `docs/close-phase-6`). Phases 7, 8 and 9 wait
 
 **Goal:** the owner of a printing shop sets up the bot alone on a phone, sees each day what it brings, and never stands in front of a dead end.
 
@@ -46,7 +46,7 @@ Names in brackets are today's pictures or files. S = small, M = medium. Nothing 
 | **1** | **Setup asks for the WhatsApp number and the email for visitors.** In "How your bot answers" they move to the top | Setup never asks. They stand below "Topics to avoid" (`phone-rules`). On our own website 11 of 20 questions ended in "I'm not sure", with no way to reach us (beta-log) | M |
 | **2** | **"Ask these 5 questions" on Try your bot, and "Correct this answer" there and in Chats** | One answer of business 1 was wrong, one of business 2 sounded like a promise that no accident will happen. In Chats, "Add an answer" shows only when the bot didn't know, **never under a wrong answer** (`chats/one/page.tsx`) | M |
 | **3** | **Home: first steps until the bot is live, then the last 7 days** | A live Home shows no chat and no enquiry, only "Messages left" (`phone-home-live`). A new one shows two green buttons, and "Add to your website" stands above "Start learning" (`phone-home-question`). docs/01 describes this Home; it was never built | M |
-| **4** | **A page that doesn't load repairs itself, or says what to do** | `/app/setup/look` came back empty once. The app has no error page at all. "Page not found" leads a signed-in owner to our front page ([more](#the-empty-page)) | M |
+| **4** | **A page that breaks says what to do.** Repairing itself is taken off | `/app/setup/look` came back empty once. The app has no error page at all. "Page not found" leads a signed-in owner to our front page ([more](#the-empty-page)) | M |
 | **5** | **"Who takes care of your website?" comes first** when adding the bot | Now: a line of code, then Shopify steps for everybody. "Send on WhatsApp" comes one and a half screens later (`phone-setup-install`). For many owners it's the only button they need (my guess) | S |
 | **6** | **Setup asks for the business name, and we guess it better** | A bot was called "Crane Rental Chennai Help": no part of the page title was like the address, so we took the first part (`read-html.ts`). Setup shows only "Bot name". But **visitors read the business name** when they leave their number, and the AI uses it | S |
 | **7** | **A Help page with our contact** | In the app nobody can find our email. "Tell us what you think" shows only when a WhatsApp number is set (`phone-settings`) | S |
@@ -116,16 +116,16 @@ Names in brackets are today's pictures or files. S = small, M = medium. Nothing 
 | Home, nothing in 7 days | "No chats in the last 7 days." |
 | Home, the AI failed | "Our AI wasn't available, so your bot couldn't answer 4 questions in the last 24 hours. Visitors saw your contact buttons." Without a contact: "Add your WhatsApp number, so they can reach you." |
 | Error page | "This page didn't load. It's our mistake, not yours." [Try again] [Go to Home] [Help] |
-| Page not found | "This page doesn't exist." [Open my account] [First page] |
+| Page not found | "This page doesn't exist." Signed in: [Go to Home] [Help]. Not signed in: [Go to the first page] [Sign in] [Help] |
 | Your bot, the list | Try it: ask what visitors ask · What it knows: pages, PDFs, answers · How it answers: contact, topics, enquiries · Look: colour, logo, first words · Add to your website |
 
 ## Which pages exist, and which don't
 
 | People expect | Today | We do |
 | --- | --- | --- |
-| Help and contact | Missing | 7 |
-| Error page | Missing | 4 |
-| Page not found | There, wrong way out | 4 |
+| Help and contact | Was missing | 7, built |
+| Error page | Was missing | 4, built |
+| Page not found | Had the wrong way out | 4, built |
 | Loading | There: "One moment…" everywhere | Nothing |
 | Account | Email, sign out, news. Password comes with sign-up. Deleting is on dev only and waits for the lawyer. Business name is in Look | 6. Another email: write to us |
 | Refunds | Only sentences in the Terms | With real payments: Dodo needs it |
@@ -137,8 +137,8 @@ Names in brackets are today's pictures or files. S = small, M = medium. Nothing 
 
 **Likely cause, not proven:** the connection between the phone or computer and Cloudflare broke off while the page was on its way. The tool that runs our pages sends “200, all fine” first and the page after it, so a break in between leaves a good number and no page. The numbers can’t say who broke it off: a weak network, or a browser that loaded again because the page stayed empty. In the second case the break came after the empty page and explains nothing.
 
-1. **As planned:** our Worker reads the page to its end before it sends anything. Is it empty, it asks once more. Still empty: a small page "This page didn't load" that loads again by itself, once, with a button. It writes one line in the log, without anything about the owner.
-2. **What that can't do:** it helps when the page breaks off on our side. When the connection to the phone breaks off, as I now suspect, nothing of ours arrives any more. The owner has to load the page again.
+1. **Not built:** a Worker that reads each page to its end first, and a page that loads again by itself. The numbers of 26 Dec show that the browser had left, not that our run was stopped, so that repair wouldn't help.
+2. **What we have instead:** the error page, for a screen that breaks in the browser. It can't help when nothing of ours arrives: then the owner has to load the page again.
 3. **Paying wouldn't have helped:** Workers Paid ($5 a month) buys computing time, and that wasn't short. Seen again: write down the minute, the network and the browser, and look at the same numbers.
 
 ## Not now
@@ -164,7 +164,7 @@ Names in brackets are today's pictures or files. S = small, M = medium. Nothing 
 | **1** `feat/setup-polish` | 1, 5, 6, 11 | `app/app/setup/**`, `bot/look/LookForm.tsx` and `saved.ts`, `bot/rules/RulesForm.tsx`, `components/Install.tsx`, `workers/learn/src/read-html.ts` and `discover.ts` | Vitest: number and email are saved with the look, half a failure keeps what was typed; the name comes from the website's own name tag, else a title like the address, else the address. Playwright: setup on a phone, with "Somebody else" and with "I do it myself" |
 | **2** `feat/check-answers` | 2, 8 (visitor) | `bot/try/**`, `chats/one/**`, `apps/widget/window/main.tsx`, `apps/widget/messages.ts`, `workers/chat-api/src/fallback.ts` | Vitest: a tapped question is asked only in a try-out, **never on a real website**; right words for each reason, the owner's own words stay. Playwright: ask, correct, ask again. By hand on dev: does a typed answer win over a page that says something else? |
 | **3** `feat/home-polish` | 3, 8 (owner), 10, 12 | `(menu)/page.tsx`, `components/Live.tsx`, `bot/page.tsx`, a new `bot/layout.tsx` for the way back, `bot/knows/Pages.tsx` | Vitest: each first step, no chats, no internet, AI failed. The numbers leave out the owner's own try-outs. Playwright: numbers are the same as in Chats and Enquiries |
-| **4** `feat/way-out` | 4, 7, 9 | `error.tsx`, `global-error.tsx`, `not-found.tsx`, `/help`, `worker/index.ts`, Settings, `plan/page.tsx`, `env.ts` and the deploy file for one new setting | Vitest: empty once, empty twice, a whole page, never a loop. Playwright: a screen that breaks shows the way out; Help without signing in |
+| **4** `feat/way-out` | 4, 7, 9 | `error.tsx`, `global-error.tsx`, `not-found.tsx`, `/help`, Settings, `plan/page.tsx`, `PlanNotice.tsx`, `env.ts` and the deploy file for one new setting | Vitest: each way out, signed in and not; no buy button while nobody can buy. Playwright: a screen that breaks and an unknown address show the way out; Help without signing in |
 
 - **For all:** docs/06 "Done means": phone, dark mode, 48 px, plain words, docs 01 and 04 and `screens.md` in the same pull request. No migration: the numbers come from tables that owners may read already. A fresh agent tries to break each one.
 - **One test changes on purpose:** `answer.test.ts` holds today's "I'm not sure" for a used-up AI. With your yes to decision 5 it holds the new words.
@@ -182,7 +182,6 @@ Names in brackets are today's pictures or files. S = small, M = medium. Nothing 
 **₹0.** No new service, no new dependency. The 5 questions use the owner's own daily limit and our free AI: about 5 of 360 answers a day for each new owner.
 
 - **A number on the website by mistake.** The field says that visitors see it, and it's never filled in from the welcome page.
-- **Reading the page to its end costs computing time,** and the free plan has only 10 ms. We measure on dev before and after; if it's clearly more, only the error page stays.
 - **Fewer choices in setup:** somebody misses the designs. "You can change more in Look" stands there.
 
 ## What I don't know

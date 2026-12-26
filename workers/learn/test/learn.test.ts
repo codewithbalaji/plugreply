@@ -1,5 +1,5 @@
-import { DailyLimitError, embedModel } from "@plugreply/ai/index";
-import { chunkVersion } from "@plugreply/shared/chunks";
+import { DailyLimitError, embedModel } from "@bellreply/ai/index";
+import { chunkVersion } from "@bellreply/shared/chunks";
 import { afterEach, expect, test, vi } from "vitest";
 import { hasEnoughWords } from "../src/page";
 import { discoverMessage, jobId, type Site, setUp, text } from "./fakes";
@@ -179,7 +179,7 @@ test("a website that can't have our chat button says so", async () => {
 
 test("a website closed by robots.txt is not opened at all", async () => {
   const world = setUp({
-    [`${host}/robots.txt`]: robots("User-agent: PlugReplyBot\nDisallow: /"),
+    [`${host}/robots.txt`]: robots("User-agent: BellReplyBot\nDisallow: /"),
     [`${host}/`]: text("hi"),
   });
   await world.deliver(discoverMessage);

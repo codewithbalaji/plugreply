@@ -62,6 +62,7 @@ function leave() {
   for (const args of listeners.splice(0)) window.removeEventListener(...args);
   for (const host of hosts()) host.remove();
   document.head.innerHTML = document.body.innerHTML = "";
+  delete window.BellReply;
   delete window.PlugReply;
 }
 
@@ -76,7 +77,7 @@ afterEach(() => {
   sessionStorage.clear();
 });
 
-const hosts = () => [...document.querySelectorAll("plugreply-chat")];
+const hosts = () => [...document.querySelectorAll("bellreply-chat")];
 const button = () => root?.querySelector("button") as HTMLButtonElement;
 const panel = () => root?.querySelector("div") as HTMLDivElement;
 const frame = () => root?.querySelector("iframe") as HTMLIFrameElement;
@@ -109,7 +110,7 @@ test("one button, with a label and colours that can be read, and nothing else un
   expect(hosts()[0]?.getAttribute("style")).toContain("--back: #FFE600; --text: #000000");
   expect(button().querySelector("span")).toBeNull(); // only the icon, in the middle
   expect(frame()).toBeNull();
-  expect(window.PlugReply).toEqual({ version: "test" });
+  expect(window.BellReply).toEqual({ version: "test" });
 });
 
 test("the button's own words are part of its label", async () => {
@@ -154,6 +155,20 @@ test.each([
   );
   await load();
   expect((hosts()[0] as HTMLElement).dataset.chatDesign).toBe(seen);
+});
+
+test("next to a button from before the new name there is no second one, whichever comes first", async () => {
+  // That one's whole check was: if (!window.PlugReply) { window.PlugReply = ...; start() }
+  window.PlugReply = { version: "old" };
+  await load();
+  expect(get).not.toHaveBeenCalled();
+  expect(hosts()).toHaveLength(0);
+  expect(window.PlugReply).toEqual({ version: "old" });
+
+  leave();
+  await load();
+  expect(hosts()).toHaveLength(1);
+  expect(window.PlugReply).toBeDefined(); // so that one stays away
 });
 
 test("loaded twice, there is one button", async () => {
@@ -479,6 +494,12 @@ test("data-open never covers a phone, and doesn't come again after the visitor c
   expect(frame()).toBeNull();
   open();
   expect(isOpen()).toBe(true);
+});
+
+test("closed before our name changed, in the same visit: data-open doesn't open it again", async () => {
+  sessionStorage.setItem("plugreply-closed", "1");
+  await load('data-open="true"');
+  expect(frame()).toBeNull();
 });
 
 test("data-open opens it without taking the cursor", async () => {

@@ -1,7 +1,7 @@
 "use client";
 
-import { limits } from "@plugreply/shared/limits";
-import type { PdfResponse } from "@plugreply/shared/schemas/pdfs";
+import { limits } from "@bellreply/shared/limits";
+import type { PdfResponse } from "@bellreply/shared/schemas/pdfs";
 import { createContext, type ReactNode, useContext, useRef, useState } from "react";
 import { ask, send } from "../lib/send";
 import { supabase } from "../lib/supabase";

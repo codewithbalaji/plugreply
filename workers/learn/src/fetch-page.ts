@@ -1,5 +1,5 @@
-import type { SourceReason } from "@plugreply/shared/schemas/learning";
-import { websiteHost } from "@plugreply/shared/website";
+import type { SourceReason } from "@bellreply/shared/schemas/learning";
+import { websiteHost } from "@bellreply/shared/website";
 
 const maxBytes = 2 * 1024 * 1024;
 const maxRedirects = 3;
@@ -127,7 +127,7 @@ export function createVisitor({
       const target = isTest ? new URL(url.pathname + url.search, testOrigin) : url;
       const response = await send(target.href, {
         headers: {
-          "user-agent": `PlugReplyBot/1.0 (+${new URL("/bot", appUrl)})`,
+          "user-agent": `BellReplyBot/1.0 (+${new URL("/bot", appUrl)})`,
           accept: allowedTypes[kind].join(", "),
         },
         signal,

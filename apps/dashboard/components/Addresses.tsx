@@ -1,8 +1,8 @@
-import { limits } from "@plugreply/shared/limits";
-import { websiteAddress, websiteCount } from "@plugreply/shared/schemas/bots";
-import { Button } from "@plugreply/ui/button";
-import { Card } from "@plugreply/ui/card";
-import { TextInput } from "@plugreply/ui/text-input";
+import { limits } from "@bellreply/shared/limits";
+import { websiteAddress, websiteCount } from "@bellreply/shared/schemas/bots";
+import { Button } from "@bellreply/ui/button";
+import { Card } from "@bellreply/ui/card";
+import { TextInput } from "@bellreply/ui/text-input";
 import { Trash2 } from "lucide-react";
 import { type FormEvent, useRef, useState } from "react";
 import { supabase } from "../lib/supabase";

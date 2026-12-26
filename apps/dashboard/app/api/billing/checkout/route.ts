@@ -1,6 +1,6 @@
-import { saveCheckout, saveCustomer } from "@plugreply/db/functions";
-import { AppError } from "@plugreply/shared/errors";
-import { choosePlanRequest, type PageResponse } from "@plugreply/shared/schemas/billing";
+import { saveCheckout, saveCustomer } from "@bellreply/db/functions";
+import { AppError } from "@bellreply/shared/errors";
+import { choosePlanRequest, type PageResponse } from "@bellreply/shared/schemas/billing";
 import { DodoError } from "../../../../lib/dodo";
 import { backUrl, door, paidUrl } from "../door";
 import { refuseSecond } from "../payments";

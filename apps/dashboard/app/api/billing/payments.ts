@@ -1,5 +1,5 @@
-import { AppError } from "@plugreply/shared/errors";
-import type { SubscriptionStatus } from "@plugreply/shared/schemas/billing";
+import { AppError } from "@bellreply/shared/errors";
+import type { SubscriptionStatus } from "@bellreply/shared/schemas/billing";
 import { type Dodo, DodoError, isBegun } from "../../../lib/dodo";
 import { outOfStep } from "./door";
 

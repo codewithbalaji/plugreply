@@ -18,10 +18,18 @@ export function newId(): string {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20)}`;
 }
 
+/**
+ * Where it was until our new name, in December 2026. Read only until the first `remember` at the new place. We don't
+ * delete it: a deploy that goes back needs it. Goes with the last step in docs/bellreply.md.
+ */
+const oldPlace = (place: string) => place.replace(/^bellreply:/, "plugreply:");
+
 /** A private window can refuse to remember. Then every visit is a new chat. */
 export function recall(place: string): Memory {
   try {
-    const saved: Partial<Memory> | null = JSON.parse(localStorage.getItem(place) ?? "null");
+    const saved: Partial<Memory> | null = JSON.parse(
+      localStorage.getItem(place) ?? localStorage.getItem(oldPlace(place)) ?? "null",
+    );
     if (saved && uuid.test(String(saved.visitorId))) {
       const fresh = uuid.test(String(saved.conversationId)) && Date.now() - (saved.at ?? 0) < day;
       return fresh ? (saved as Memory) : { visitorId: String(saved.visitorId) };

@@ -19,13 +19,13 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: "pnpm --filter @plugreply/dashboard preview:start", // with the learning worker
+      command: "pnpm --filter @bellreply/dashboard preview:start", // with the learning worker
       url: "http://localhost:3000/theme.js",
       reuseExistingServer: !process.env.CI,
       timeout: 60_000,
     },
     {
-      command: "pnpm --filter @plugreply/chat-api dev",
+      command: "pnpm --filter @bellreply/chat-api dev",
       url: "http://localhost:8787/api/v1/health",
       reuseExistingServer: !process.env.CI,
       timeout: 60_000,

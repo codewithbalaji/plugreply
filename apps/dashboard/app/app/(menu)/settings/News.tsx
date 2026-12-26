@@ -1,14 +1,14 @@
-import { indianMobile, readablePhone } from "@plugreply/shared/phone";
+import { indianMobile, readablePhone } from "@bellreply/shared/phone";
 import {
   type OwnerWelcome,
   type YesRequest,
   type YesResponse,
   yesRequest,
-} from "@plugreply/shared/schemas/welcome";
-import { yesWords } from "@plugreply/shared/yes-words";
-import { Button } from "@plugreply/ui/button";
-import { Card } from "@plugreply/ui/card";
-import { Checkbox } from "@plugreply/ui/checkbox";
+} from "@bellreply/shared/schemas/welcome";
+import { yesWords } from "@bellreply/shared/yes-words";
+import { Button } from "@bellreply/ui/button";
+import { Card } from "@bellreply/ui/card";
+import { Checkbox } from "@bellreply/ui/checkbox";
 import { type FormEvent, useRef, useState } from "react";
 import { useOwner } from "../../../../components/Owner";
 import { Problem } from "../../../../components/PaymentPage";

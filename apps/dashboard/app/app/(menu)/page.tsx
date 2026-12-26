@@ -1,8 +1,8 @@
 "use client";
 
-import { Badge } from "@plugreply/ui/badge";
-import { Button } from "@plugreply/ui/button";
-import { Card } from "@plugreply/ui/card";
+import { Badge } from "@bellreply/ui/badge";
+import { Button } from "@bellreply/ui/button";
+import { Card } from "@bellreply/ui/card";
 import { Circle, CircleCheck } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useEffectEvent, useRef, useState } from "react";

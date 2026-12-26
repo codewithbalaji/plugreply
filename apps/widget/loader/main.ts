@@ -1,13 +1,15 @@
-import { cut, safeColor, safeDesign, safeTheme, textOn } from "@plugreply/shared/color";
-import { words } from "@plugreply/shared/i18n/en";
-import { limits } from "@plugreply/shared/limits";
-import type { BotConfig } from "@plugreply/shared/schemas/chat";
+import { cut, safeColor, safeDesign, safeTheme, textOn } from "@bellreply/shared/color";
+import { words } from "@bellreply/shared/i18n/en";
+import { limits } from "@bellreply/shared/limits";
+import type { BotConfig } from "@bellreply/shared/schemas/chat";
 import type { FromWindow, Init, ToWindow } from "../messages";
 import { style } from "./style";
 
 declare const VERSION: string;
 declare global {
   interface Window {
+    BellReply?: { version: string };
+    /** Our name until December 2026. Goes with the last step in docs/bellreply.md, like everything about it here. */
     PlugReply?: { version: string };
   }
 }
@@ -23,11 +25,12 @@ const slowPage = 10_000;
 /** The most that data-bottom may lift the button, in pixels. */
 const highest = 200;
 /** In the website's own storage, for data-open: the visitor closed the chat during this visit. */
-const closedMark = "plugreply-closed";
+const closedMark = "bellreply-closed";
+const oldClosedMark = "plugreply-closed";
 
 let warned = false;
 function warn(why: unknown) {
-  if (!warned) console.warn("PlugReply: the chat can't open on this page.", why);
+  if (!warned) console.warn("BellReply: the chat can't open on this page.", why);
   warned = true;
 }
 
@@ -40,7 +43,7 @@ function addButton(chat: string, key: string, tag: DOMStringMap, config: BotConf
   const label = text ? `${words.openChat}: ${text}` : words.openChat;
 
   // Its own kind of element, so a website's rules for div or button don't reach it. "important" beats the rest.
-  const host = document.createElement("plugreply-chat");
+  const host = document.createElement("bellreply-chat");
   const own = { all: "initial", position: "fixed", "z-index": "2147483647" };
   for (const [name, value] of Object.entries(own)) host.style.setProperty(name, value, "important");
   host.style.setProperty("--back", color);
@@ -257,7 +260,7 @@ function remember() {
 }
 function wasClosed() {
   try {
-    return sessionStorage.getItem(closedMark) !== null;
+    return [closedMark, oldClosedMark].some((mark) => sessionStorage.getItem(mark) !== null);
   } catch {
     return false;
   }
@@ -288,7 +291,9 @@ async function start() {
   addButton(chat, key, script.dataset, config);
 }
 
-if (!window.PlugReply) {
-  window.PlugReply = { version: VERSION };
+// One button, also on a page with the old and the new line. A browser may still have the button from before the new name
+// for 5 minutes (workers/chat-api/_headers), and that one looks only for the old name. So we look for both and set both.
+if (!window.BellReply && !window.PlugReply) {
+  window.BellReply = window.PlugReply = { version: VERSION };
   start().catch(warn);
 }

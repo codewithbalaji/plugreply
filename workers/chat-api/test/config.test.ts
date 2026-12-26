@@ -1,4 +1,4 @@
-import { learnMessage } from "@plugreply/shared/schemas/learning";
+import { learnMessage } from "@bellreply/shared/schemas/learning";
 import { afterEach, expect, test, vi } from "vitest";
 import learnConfig from "../../learn/wrangler.jsonc?raw";
 import { env as local } from "../src/env";

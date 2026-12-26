@@ -108,6 +108,6 @@ test("the terms say what owners must do, what we answer for, and which law and c
   ]) {
     expect(text).toContain(part);
   }
-  expect(text).not.toContain("When you use PlugReply with an account"); // agreeing is a tick now
+  expect(text).not.toContain("When you use BellReply with an account"); // agreeing is a tick now
   expect(text).not.toMatch(/₹|we pay at most/); // no amount: docs/decisions, 26 Dec 2026
 });

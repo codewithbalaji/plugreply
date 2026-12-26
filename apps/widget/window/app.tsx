@@ -1,6 +1,6 @@
-import { words } from "@plugreply/shared/i18n/en";
-import { limits } from "@plugreply/shared/limits";
-import type { AnswerSource, ContactLinks } from "@plugreply/shared/schemas/chat";
+import { words } from "@bellreply/shared/i18n/en";
+import { limits } from "@bellreply/shared/limits";
+import type { AnswerSource, ContactLinks } from "@bellreply/shared/schemas/chat";
 import type { Ref } from "preact";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import type { Chat, Message } from "./chat";

@@ -1,5 +1,5 @@
-import type { Database } from "@plugreply/db/types";
-import { readablePhone } from "@plugreply/shared/phone";
+import type { Database } from "@bellreply/db/types";
+import { readablePhone } from "@bellreply/shared/phone";
 
 type Row = Database["public"]["Tables"]["leads"]["Row"];
 export type Enquiry = Pick<

@@ -1,5 +1,5 @@
-import type { JobError, SourceReason } from "@plugreply/shared/schemas/learning";
-import { noButton } from "@plugreply/shared/website";
+import type { JobError, SourceReason } from "@bellreply/shared/schemas/learning";
+import { noButton } from "@bellreply/shared/website";
 
 type Words = { title: string; help: string };
 
@@ -19,7 +19,7 @@ const runs: Record<JobError, Words> = {
   },
   blocked: {
     title: "Your website doesn't let us read it",
-    help: "Ask the person who made your website to allow PlugReplyBot. Then try again.",
+    help: "Ask the person who made your website to allow BellReplyBot. Then try again.",
   },
   other_site: {
     title: "Your address opens another website",

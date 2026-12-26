@@ -1,8 +1,8 @@
-# PlugReply database design
+# BellReply database design
 
 Dec 22, 2026 · @Balaji D
 
-PlugReply keeps all its data in one Supabase Postgres database with pgvector, and every row that belongs to a business carries `account_id` so row-level security (RLS) can keep businesses apart. This doc is the schema to build from: tables, indexes, RLS policies, database functions, retention and migration order. It extends the data model in Planning docs for the website chatbot SaaS (section 4) and wins where the two differ.
+BellReply keeps all its data in one Supabase Postgres database with pgvector, and every row that belongs to a business carries `account_id` so row-level security (RLS) can keep businesses apart. This doc is the schema to build from: tables, indexes, RLS policies, database functions, retention and migration order. It extends the data model in Planning docs for the website chatbot SaaS (section 4) and wins where the two differ.
 
 ## Rules for every table
 
@@ -35,7 +35,7 @@ PlugReply keeps all its data in one Supabase Postgres database with pgvector, an
 | `product_events` | A product milestone for your own metrics, without any text, email or phone | Database functions | Nothing |
 | `welcome_answers` | The welcome page of one owner: website, kind of business, how they heard of us, and a WhatsApp number while they want news there. No row: not done yet | `save_welcome()`, `set_yes()` | Read |
 | `owner_yeses` | One yes, or taking it back: what for (Terms, news by email, news on WhatsApp), the words, the time, and for the Terms their version. Rows are only added | `save_welcome()`, `set_yes()` | Read |
-| `sign_up_rules` | The one row that says if new owners wait. No `account_id`: it is about all of PlugReply, like `plans` | You, by SQL | Nothing |
+| `sign_up_rules` | The one row that says if new owners wait. No `account_id`: it is about all of BellReply, like `plans` | You, by SQL | Nothing |
 
 `handovers`, `alerts` and `product_events` are new compared with the planning doc. `usage` has no `pages_used`: pages are a running total, so they are counted from `sources`.
 
@@ -392,7 +392,7 @@ create index handovers_bot_created on public.handovers (bot_id, created_at desc)
 
 | To | Call |
 | --- | --- |
-| List, filter and search chats | `listChats(supabase(), { botId, filter, search, after }, signal)` from `@plugreply/db/functions`. It gives `{ chats, older }`: up to 30, and where the next 30 begin (`after`), or null. Give `older` back unchanged: a `Date` would cut the time short and skip chats. Raises `DbError` with `NOT_FOUND` for a bot that isn’t theirs, `NO_ANSWER` without internet |
+| List, filter and search chats | `listChats(supabase(), { botId, filter, search, after }, signal)` from `@bellreply/db/functions`. It gives `{ chats, older }`: up to 30, and where the next 30 begin (`after`), or null. Give `older` back unchanged: a `Date` would cut the time short and skip chats. Raises `DbError` with `NOT_FOUND` for a bot that isn’t theirs, `NO_ANSWER` without internet |
 | Ask “is there anything new?” | `from("conversations").select("last_message_at").eq("bot_id", botId).eq("is_preview", false).order("last_message_at", { ascending: false }).limit(1)`. When it changed, load the first 30 again. An enquiry changes it too |
 | Read one chat | `conversations` by `id` (with `is_preview` false), `messages` by `conversation_id` in the order of `id`, `leads` by `conversation_id`, and `sources` by the `source_ids` of the answers. A removed page has `status_reason` `removed`: no “From:” |
 | Delete a chat | `from("conversations").delete().eq("id", id).select("id")`. An empty list means that nothing was deleted: it isn’t there any more, or it was used less than 24 hours ago. Compare `last_message_at` to say which |
@@ -496,7 +496,7 @@ The unique `dedupe_key` is what makes “no alert is sent twice” true: inserti
 - **Emails about the account, not a bot** (phase 5): `usage_80`, `usage_100`, `payment_failed`, `plan_smaller`. They have no `bot_id`, and go out also while a bot learns or is paused. The key of the two about messages names the month’s first day **and** the moment the account got its plan: a new plan can start a new month on the same day. The key of `payment_failed` names the subscription and the last day of that failed payment, so each failed payment has one.
 - **`account_deleted`** (deleting an account): the only email of a deleted account. Its key names the moment, so deleting, keeping and deleting again writes a second one. At most 3 in 24 hours, because all businesses share the 50 of a day.
 - **`let_in`** (the welcome page): “You can start”, once for each account. It says that the website is filled in only when the owner gave us one.
-- **`product_events.name`:** the rest of the list in PlugReply product spec, “What we measure”. An event that may happen many times, like `lead_captured`, doesn’t fit the unique rule: limit the rule to the six names of now.
+- **`product_events.name`:** the rest of the list in BellReply product spec, “What we measure”. An event that may happen many times, like `lead_captured`, doesn’t fit the unique rule: limit the rule to the six names of now.
 
 ### Changing the plan
 

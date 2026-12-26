@@ -1,4 +1,4 @@
-import type { ErrorCode } from "@plugreply/shared/errors";
+import type { ErrorCode } from "@bellreply/shared/errors";
 
 /** Our server said no, and why. Anything else that is thrown means: the connection broke. */
 export class Failure extends Error {

@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { termsVersion, yesWords } from "@plugreply/shared/yes-words";
+import { termsVersion, yesWords } from "@bellreply/shared/yes-words";
 import { beforeEach, expect, test, vi } from "vitest";
 import { answers as rows } from "../../../test/fake-db";
 import { called, functions, getUser, problem, startServer } from "../../../test/fake-server";

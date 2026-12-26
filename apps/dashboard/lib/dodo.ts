@@ -1,4 +1,4 @@
-import { type PaidPlanId, paidPlanId, subscriptionStatus } from "@plugreply/shared/schemas/billing";
+import { type PaidPlanId, paidPlanId, subscriptionStatus } from "@bellreply/shared/schemas/billing";
 import { z } from "zod";
 
 /** One or more, with commas between them. */

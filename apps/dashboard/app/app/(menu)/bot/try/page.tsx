@@ -1,7 +1,7 @@
 "use client";
 
-import { Button } from "@plugreply/ui/button";
-import { Card } from "@plugreply/ui/card";
+import { Button } from "@bellreply/ui/button";
+import { Card } from "@bellreply/ui/card";
 import { useState } from "react";
 import { LearningCard, SeePages, useLearning } from "../../../../../components/Learning";
 import { useOwner } from "../../../../../components/Owner";

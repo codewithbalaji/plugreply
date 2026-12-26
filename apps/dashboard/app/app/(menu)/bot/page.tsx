@@ -1,6 +1,6 @@
 "use client";
 
-import { Button } from "@plugreply/ui/button";
+import { Button } from "@bellreply/ui/button";
 import { useState } from "react";
 import { DeleteBox, KeepEnquiries } from "../../../../components/DeleteBox";
 import { LinkRow, rowsClass } from "../../../../components/LinkRow";

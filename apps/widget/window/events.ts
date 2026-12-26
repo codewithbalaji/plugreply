@@ -1,4 +1,4 @@
-import type { ChatEvent } from "@plugreply/shared/schemas/chat";
+import type { ChatEvent } from "@bellreply/shared/schemas/chat";
 
 /** Server-sent events, one by one, wherever the network cut them. One that isn't whole is dropped. */
 export async function* readEvents(body: ReadableStream<Uint8Array>): AsyncGenerator<ChatEvent> {

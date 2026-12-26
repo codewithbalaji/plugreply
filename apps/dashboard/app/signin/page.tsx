@@ -1,4 +1,4 @@
-import { buttonClass } from "@plugreply/ui/button";
+import { buttonClass } from "@bellreply/ui/button";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AskForInvitation, byInvitation } from "../../components/ByInvitation";
@@ -6,14 +6,14 @@ import { LegalLinks } from "../../components/LegalLinks";
 import { SignInCard } from "../../components/SignInCard";
 import { SignInForm } from "./SignInForm";
 
-export const metadata: Metadata = { title: "Sign in · PlugReply" };
+export const metadata: Metadata = { title: "Sign in · BellReply" };
 
 export default function SignIn() {
   return (
     <SignInCard title="Sign in">
       {byInvitation && (
         <p className="text-ink-muted">
-          PlugReply is by invitation for now. Use the email that we invited.
+          BellReply is by invitation for now. Use the email that we invited.
         </p>
       )}
       <SignInForm />

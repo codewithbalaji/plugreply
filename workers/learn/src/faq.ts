@@ -1,6 +1,6 @@
-import { DailyLimitError, embedModel } from "@plugreply/ai/index";
-import { countTokens, textToEmbed } from "@plugreply/shared/chunks";
-import type { SourceReason } from "@plugreply/shared/schemas/learning";
+import { DailyLimitError, embedModel } from "@bellreply/ai/index";
+import { countTokens, textToEmbed } from "@bellreply/shared/chunks";
+import type { SourceReason } from "@bellreply/shared/schemas/learning";
 import type { Deps } from "./deps";
 
 /** Learns one answer the owner typed, as one piece. Safe to run twice. */

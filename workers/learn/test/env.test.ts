@@ -1,4 +1,4 @@
-import { parseEnv } from "@plugreply/shared/env";
+import { parseEnv } from "@bellreply/shared/env";
 import { expect, test, vi } from "vitest";
 import { settings } from "../src/env";
 import worker from "../src/index";
@@ -10,7 +10,7 @@ const dev = {
   SUPABASE_URL: "https://db.example",
   SUPABASE_SECRET_KEY: "fake",
   AI_EMBED_MODEL: "@cf/baai/bge-m3",
-  EMAIL_FROM: "PlugReply <hello@app.example>",
+  EMAIL_FROM: "BellReply <hello@app.example>",
 };
 
 test("the fake AI and the made-up shop are impossible outside a computer or CI", () => {

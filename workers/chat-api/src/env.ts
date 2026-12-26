@@ -1,6 +1,6 @@
 import { env as raw } from "cloudflare:workers";
-import { type AnswerModel, answerModels } from "@plugreply/ai/index";
-import { parseEnv } from "@plugreply/shared/env";
+import { type AnswerModel, answerModels } from "@bellreply/ai/index";
+import { parseEnv } from "@bellreply/shared/env";
 import * as z from "zod"; // this way the build leaves out zod's translations, half of the chat worker
 
 /** Only https://name, however it was typed. We compare these with what a browser sends. */
