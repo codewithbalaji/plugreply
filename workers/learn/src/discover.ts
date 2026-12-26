@@ -230,7 +230,7 @@ export async function discover(
   const open = ranked.filter((page) => !page.blocked);
   if (open.length === 0) return fail("blocked");
 
-  const name = businessName(homePage?.title ?? "", site);
+  const name = businessName(homePage?.title ?? "", site, homePage?.siteName);
   if (name) await store.nameBusiness({ botId: job.botId, name });
 
   const blocked = ranked.filter((page) => page.blocked).slice(0, maxBlocked);

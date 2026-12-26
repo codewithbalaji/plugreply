@@ -155,7 +155,7 @@ create table public.bots (
   id uuid primary key default gen_random_uuid(),
   account_id uuid not null references public.accounts(id) on delete cascade,
   name text not null check (char_length(name) between 2 and 40), -- the bot's name in the chat window
-  store_name text not null check (char_length(store_name) between 1 and 60), -- from the website's title, else its address, the business’s name
+  store_name text not null check (char_length(store_name) between 1 and 60), -- the business’s name: from the website (docs/01, Look), else its address
   website_url text not null                    -- https://store.example, no path
     check (website_url ~ '^https://[a-z0-9-]+(\.[a-z0-9-]+)+$' and char_length(website_url) <= 261),
   public_key text not null unique
