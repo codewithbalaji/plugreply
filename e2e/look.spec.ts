@@ -170,7 +170,7 @@ test("an owner changes the design, the colour and the name, and a visitor sees a
   await expect(page.getByLabel("Bot name")).toHaveValue("Asha");
 
   // The other screens have the new name without loading the page again.
-  await page.getByRole("link", { name: "Your bot", exact: true }).click();
+  await page.getByRole("main").getByRole("link", { name: "Your bot", exact: true }).click();
   await expect(page.getByRole("definition").filter({ hasText: /^Asha$/ })).toBeVisible();
 
   // Another owner, calling the Supabase API directly with their own sign-in
