@@ -8,10 +8,10 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Route: /
 - Phase: 1 · Build plan phase 8
 - Features: #1 Sign up and create a bot, #15 Polish for production
-- Shows: What BellReply does next to an example chat, three steps, the form for a number, what it doesn’t do, the planned prices, five questions, and whom we can’t take yet.
-- Main action: Ask for a place, to `/signup`. While sign-up is closed (`NEXT_PUBLIC_BY_INVITATION`) “Ask for an invitation”, to the same page, which then says how.
+- Shows: What owners gain, next to an example chat that plays once; four gains; three steps; examples for four kinds of business; why choose BellReply; the step from Free to Starter; what BellReply is, with the questions; the button again, with who must wait. There is no section about what it doesn’t do: limits stand in the questions.
+- Main action: Get a free account, to `/signup`, and next to it “We email you when you can start. It can take some days.” While sign-up is closed (`NEXT_PUBLIC_BY_INVITATION`) “Ask for an invitation”, to the same page, which then says how.
 - Data: Static page, without the database. Plans and prices come from `packages/shared/src/plans.ts`; a test compares them with the rows of the plans table.
-- Rules: No made-up numbers or customer quotes. The example chat (`components/ExampleChat.tsx`) copies our real window in Classic, says that the business is made up, and nothing in it can be pressed. A change of the window’s look changes it too. Indian price format. Works at 360px wide.
+- Rules: No made-up numbers or customer quotes. The example chat (`components/ExampleChat.tsx`) copies our real window in Classic, says that the business is made up, and nothing in it can be pressed. A change of the window’s look changes it too. Motion is only opacity and transform, in `globals.css`: the headline never moves, and with “reduce motion” or without scripts everything shows at once. Indian price format. Works at 320px wide. On top a button changes between light and dark (`ThemeSwitch.tsx`, `public/theme.js`): one tap, kept on the device, and every page of the dashboard follows. The other public pages, sign-in, sign-up and Settings have the same button. Nothing chosen: like the device.
 
 ### Pricing
 - Route: /pricing
@@ -449,7 +449,7 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Route: /app/settings
 - Phase: 1 · Build plan phase 4
 - Features: #14 Alerts, #9 Billing
-- Shows: On top Plan and billing, with the plan’s name; then account, email alerts, appearance, Reports, sign out, delete account. Today: Plan and billing, the email, sign out, Password, News and offers, Help with "Open Help", About BellReply with "Tell us what you think", Privacy and Terms, and at the bottom "Delete my account" (dev only). Opens without a bot and while waiting too.
+- Shows: On top Plan and billing, with the plan’s name; then account, email alerts, appearance, Reports, sign out, delete account. Today: Plan and billing, the email, sign out, Password, News and offers, “Light or dark” with a button that changes it, Help with "Open Help", About BellReply with "Tell us what you think", Privacy and Terms, and at the bottom "Delete my account" (dev only). Opens without a bot and while waiting too.
 - Main action: Save
 - Data: accounts (name, alert_settings); owner_yeses and welcome_answers.whatsapp, changed with `POST /api/account/yes`; email from the sign-in; light or dark is kept on the device.
 - Rules: Password has “Set a password” or “Change password”, with the human check: it emails a link to the screen “Choose a password”. News and offers has the two boxes of the welcome page. A tap saves at once and shows “You said yes on 3 January 2027.” A yes to WhatsApp needs a number first; a no deletes it. "Tell us what you think" opens the owner’s own WhatsApp with a short text to our number (`NEXT_PUBLIC_FEEDBACK_WHATSAPP`), and we save nothing. Without a number, or with one that isn’t only digits or starts with 0, it isn’t there. Alerts are phase 2. On a phone this page is where Reports and Plan and billing live in the menu.

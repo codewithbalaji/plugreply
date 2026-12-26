@@ -1,8 +1,8 @@
 # The page that sells BellReply, and being found on Google
 
-Status: **the front page is approved (Balaji, 26 Dec 2026) and built on `feat/sales-page`, not merged. The price page, the parts for Google and our own bot in the corner wait until he likes the look** · Written 26 Dec 2026 · Comes after [phase 6](phase-6-free-beta.md)
+Status: **approved (Balaji, 26 Dec 2026). The front page, the price page and the parts for Google are built on `feat/sales-page`, not merged. Our own bot in the corner comes later** · Written 26 Dec 2026 · Comes after [phase 6](phase-6-free-beta.md)
 
-**Goal:** an owner who searches on Google, or gets our link on WhatsApp, understands BellReply within a minute, tries it, and asks for a place.
+**Goal:** an owner who searches on Google, or gets our link on WhatsApp, understands BellReply within a minute, tries it, and makes an account.
 
 **The honest part first:** nobody can promise a place on Google. [Google says so itself](https://developers.google.com/search/docs/fundamentals/do-i-need-seo): no one can guarantee first place, and a change shows after hours or after [several months](https://developers.google.com/search/docs/fundamentals/seo-starter-guide). We can make a good page, let Google read it, and measure. **The first customers will come from links you send yourself.**
 
@@ -21,13 +21,13 @@ Status: **the front page is approved (Balaji, 26 Dec 2026) and built on `feat/sa
 flowchart TD
     A["Owner searches on Google,<br/>like: chatbot for website price"] --> C["Opens our page<br/>on the phone"]
     B["Balaji sends the link<br/>on WhatsApp"] --> C
-    C --> D["Reads what it does,<br/>what it doesn't, the price"]
+    C --> D["Reads what they gain,<br/>why us, the price"]
     D --> E{"Wants to<br/>see it work?"}
     E -- "Yes" --> F["Asks our own bot<br/>in the corner"]
     E -- "No need" --> G{"Interested?"}
     F --> G
     G -- "No" --> H["Leaves.<br/>We keep no name"]
-    G -- "Yes" --> I["Taps Ask for a place"]
+    G -- "Yes" --> I["Taps Get a free account"]
     I --> J["Makes an account and<br/>answers three questions"]
     J --> K{"Can we take this<br/>business now?"}
     K -- "Yes" --> L["Balaji lets them in"]
@@ -45,7 +45,7 @@ Green: what the owner does. Yellow: what you do by hand.
 | # | Question | My suggestion | Why |
 | --- | --- | --- | --- |
 | 1 | Which address? | **Answered on 26 Dec 2026: `bellreply.in`,** with our new name ([the plan](new-name.md)). Balaji owns it | Strangers had registered the .com and the .in of the name before |
-| 2 | What does the button do? | **Answered on 26 Dec 2026, with [the sign-up plan](sign-up-and-welcome.md): "Ask for a place", to `/signup`.** While sign-up is closed: "Ask for an invitation", to the same page, which says how. The first idea was: **"Ask for an invitation": WhatsApp, with email as second way.** No form. **I need a number that everybody may see.** Until then, email only | It needs no new screen and we save nothing. Open sign-up isn't ready: seven full Free accounts would use all the free AI of a day (7 × 50 of about 360), and deleting accounts at night still waits for the lawyer |
+| 2 | What does the button do? | **Answered on 26 Dec 2026, with [the sign-up plan](sign-up-and-welcome.md): "Get a free account", to `/signup`, with the wait next to it** (first "Ask for a place"). While sign-up is closed: "Ask for an invitation", to the same page, which says how. The first idea was: **"Ask for an invitation": WhatsApp, with email as second way.** No form. **I need a number that everybody may see.** Until then, email only | It needs no new screen and we save nothing. Open sign-up isn't ready: seven full Free accounts would use all the free AI of a day (7 × 50 of about 360), and deleting accounts at night still waits for the lawyer |
 | 3 | Do we show prices? | **Yes, as "planned prices":** ₹0, ₹999, ₹2,499. Above them: "Paid plans aren't open yet. Everybody starts on Free." | People search for the price, and others show theirs. You called these prices "for now", and Dodo hasn't confirmed exactly ₹999, so the page says "planned" |
 | 4 | Which languages? | **English first.** A Hindi page later, when someone who reads Hindi well checks it. Then Tamil | Google's suggestions in India were mostly English words, or Hindi in English letters ("chatbot kya hota hai"). A badly translated page costs trust |
 | 5 | Whom do we show as an example? | **Only our own `bkads.in`.** The two clients later, each with a written yes | A client's name on the page would also stand in our public repo, and you decided against that. So a yes from the client isn't enough: you must change that rule too |
@@ -84,8 +84,8 @@ Looked up on 26 Dec 2026 in Google's suggestions and first result pages, set to 
 | For whom | An owner with a website who answers the same questions all day | An owner who asks "what does it cost?" first |
 | The search it answers | "website chatbot for small business", and "bellreply" | "chatbot for website price in India" |
 | Title | Website chatbot for small businesses in India – BellReply | Website chatbot price in India, per month – BellReply |
-| Description | BellReply answers your website visitors' questions from your own pages, day and night, and collects enquiries. In English, Hindi and Tamil. By invitation now. | What a chatbot for your website costs with BellReply: planned prices of ₹0, ₹999 and ₹2,499 a month, GST included. What you get, and what happens at the limit. |
-| Parts, in order | First screen · example chat · three steps · what it does · what it doesn't do · price in short · worries · questions · button again · Privacy, Terms, Sign in | Free for invited businesses · three planned plans · what counts as a message · what happens at the limit · what isn't in the price (your website, changes to it) · questions · button |
+| Description | BellReply answers visitors' questions from your own website, says so when it isn't sure, and brings you enquiries. Start on the Free plan. | What a chatbot for your website costs with BellReply: planned prices of ₹0, ₹999 and ₹2,499 a month, GST included. What you get, and what happens at the limit. |
+| Parts, in order | First screen with the example chat · what owners gain · three steps · four kinds of business · why choose us · from Free to Starter · what BellReply is and questions · button again | Three planned plans · what Starter adds · all plans line by line · what counts as a message · what happens at the limit · what isn't in the price (your website, changes to it) · questions · button |
 
 **Later, one at a time, when we have something of our own to say:**
 1. "How to add a chatbot to your website": WordPress, Wix, own code, with our own pictures.
@@ -97,17 +97,20 @@ Looked up on 26 Dec 2026 in Google's suggestions and first result pages, set to 
 
 ## The words of the front page
 
-They stand in `apps/dashboard/app/page.tsx`, shorter than the first draft (about 450 words without the example chats). Its parts, in order: first screen with the example chat · three steps · the form for a number · four things it doesn't do · planned prices · five questions · the button again, with whom we can't take yet.
+They stand in `apps/dashboard/app/page.tsx`, in the order of the table above. "How it works" is a part of the front page: it gets a page of its own when we have real pictures of the screens.
+
+**Changed on 26 Dec 2026, after looking at 20 other websites:** the first version had "four things it doesn't do". None of the 11 chatbot companies we read has such a part, and Balaji wants the page to sell. So it says what owners gain and why to choose us, and the limits stand in the questions.
 
 **Left out of the first draft, because it isn't true for everybody or not there yet:**
 - "Free for 3 months": since the sign-up plan everybody starts on Free, and Starter is given by hand
-- "Tap the chat button in the corner" and links to `/pricing`: both don't exist yet
+- "Tap the chat button in the corner": it isn't there yet
+- "Day and night": the free AI of a day can be used up, and then visitors see the contact buttons
 - "22 pages in about a minute": one measurement, on one website
 - The email about a new enquiry: only Starter and Growth, at most 5 a day
 
 ## The look
 
-Our own look, not a new one: `packages/ui` colours, Nunito, the mint page, white cards, one filled teal button on each screen. No moving pictures, no stock photos, no gradients. The example chat is drawn with our own chat's shapes, so it is text and not a picture. Dark mode follows the phone, as today.
+Our own look, not a new one: `packages/ui` colours, Nunito, the mint page, white cards, one filled teal button on each screen. Little motion: the example chat plays once, parts ease in, questions open softly, buttons press in. No stock photos, no gradients. The example chat is drawn with our own chat's shapes, so it is text and not a picture. Dark mode follows the phone, until someone taps the switch on top.
 
 The front page follows the pictures in the pull request. Its first screen: the headline, one sentence and the button on the left, the example chat on the right; on a phone one below the other.
 

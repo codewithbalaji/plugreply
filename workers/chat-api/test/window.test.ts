@@ -24,6 +24,14 @@ test("opening the window, on a website or as a try-out, doesn't make the bot liv
   expect(edge.to("mark_bot_seen")).toHaveLength(0);
 });
 
+test("Google never shows a chat window", async () => {
+  fakeEdge();
+  for (const query of ["", "?preview=1"]) {
+    const response = await send(`/w/${newKey()}${query}`);
+    expect(response.headers.get("X-Robots-Tag")).toBe("noindex");
+  }
+});
+
 test("a try-out shows only in our dashboard", async () => {
   fakeEdge();
   const response = await send(`/w/${newKey()}?preview=1`);

@@ -69,21 +69,21 @@ pnpm db:reset | pnpm db:types | pnpm build:widget | pnpm evals
 - Never write secrets, or data about a person or a business.
 
 ### Working with Balaji
-
 - Every plan has one Mermaid diagram of the feature's flow near the top, in plain words. Draw it and look at it before you hand over the plan.
 - Explain in short, simple words. Say what is not done or not tested.
+- Pages that sell say what owners gain and why to choose us, never a section of what we don't do. Limits go to the questions near the end. Balaji on 26 Dec 2026.
 - Ask before every push, pull request and merge: a merge to `main` puts the change on dev.
 - Agents always do the work. The main session only plans, hands out tasks, checks and reports, because Balaji asked for that on 23 Dec 2026. They work side by side, and nobody waits for CI: when it fails, a new agent fixes it. They share one scratchpad, so each uses its own folder there, or one overwrites another's files.
 
 ### This computer, CI and dev
 
-- The laptop runs out of memory. Run heavy things (dashboard build, local Supabase, all pgTAP tests, Playwright) in CI. If one must run here, ask first and run one at a time.
+- Run no tests on this laptop, also no type checks and no browser: it runs out of memory, and Balaji said so on 26 Dec 2026. CI runs them. Ask before any other heavy thing (dashboard build, local Supabase).
 - Try SQL only in BellReply's own local database, port 54622: another project's database runs on this laptop too. When ours already runs, test new SQL lightly: one `psql` session with `begin; <new migration>; <test file>; rollback;`. It changes nothing and needs no reset. When it doesn't run: a plain `postgres:17-alpine` container of your own, with stand-ins for the roles, `auth` and `halfvec`, runs all migrations and pgTAP files but 5 vector checks. That found a lost `grant` that would have closed Chats for every owner.
 - Before you push a new pgTAP file, check its own setup rows against the tables' checks and the test plan's limits: one refused row stops the whole file. Count and change only rows the test made: seed.sql has two bots of its own. Together this cost us three CI rounds.
 - The default Cloudflare and Supabase sign-ins here are work accounts without BellReply. Use the wrangler profile `bellreply` (`--profile bellreply`), and never change anything in the default ones.
 - Before you check Cloudflare settings from a worktree, bring its branch to the newest `main`. An old `wrangler.jsonc` doesn't know `prod`, and the empty answer looks like "nothing there".
 - In a git worktree the commit hook's secret scan checks nothing ("0 commits scanned"). Before a push, run gitleaks on the main checkout's `.git` for `origin/main..<branch>`.
-- Run vitest from the root only. In a worktree call tools with `node node_modules/...`, because `pnpm` there changes `core.hooksPath` for every checkout. The commit hook runs `pnpm` too: look at that setting after a commit, and put it back. `ls` is an alias (`eza`) that can hang in the background: use `command ls`.
+- Vitest works from the root only. In a worktree call tools with `node node_modules/...`, because `pnpm` there changes `core.hooksPath` for every checkout. The commit hook runs `pnpm` too: look at that setting after a commit, and put it back. `ls` is an alias (`eza`) that can hang in the background: use `command ls`.
 - The docs use curly apostrophes (’) and the code uses straight ones ('). Search for both.
 - To test something from Cloudflare without deploying, run a tiny Worker with `wrangler dev --remote --profile bellreply` and stop it after. It ran from Chennai; the real worker may run elsewhere.
 - Don't run a full AI round on the day a new business is set up: dev, production and learning share one day's free AI, and on 26 Dec 2026 it ran out at 14:40, so every live chat showed only the contact buttons.

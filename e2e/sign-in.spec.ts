@@ -60,11 +60,51 @@ test("an invited owner signs in with a password, after a wrong one", async ({ pa
 
 test("the first page", async ({ page }, { project }) => {
   const nothingBlocked = watchForBlocked(page);
+  // Parts that nobody scrolled to yet would be missing in the picture and in the check of the colours.
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
   await checkScreen(page, "first", project.name);
-  await page.getByRole("link", { name: "Ask for a place" }).first().click();
+  await page.getByRole("link", { name: "Get a free account" }).first().click();
   await expect(page).toHaveURL(/\/signup$/);
   nothingBlocked();
+});
+
+test("the first page moves, and everything on it still shows", async ({ page }) => {
+  const seen = (of: string) =>
+    page.locator(of).evaluateAll((all) => all.map((one) => Number(getComputedStyle(one).opacity)));
+  await page.goto("/");
+  expect(await seen("h1")).toEqual([1]);
+  // It does move: without this the rest would also pass on a page that stands still.
+  await expect(page.locator(".chat-in").first()).toHaveCSS("animation-name", "chat-in");
+  if (await page.evaluate(() => CSS.supports("animation-timeline: view()"))) {
+    expect(await seen(".reveal")).toContain(0);
+  }
+  await expect.poll(async () => Math.min(...(await seen(".chat-in"))), { timeout: 10_000 }).toBe(1);
+  await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
+  await expect.poll(async () => Math.min(...(await seen(".reveal")))).toBe(1);
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.reload();
+  expect(Math.min(...(await seen(".chat-in, .reveal")))).toBe(1);
+});
+
+test("the prices", async ({ page }, { project }) => {
+  const nothingBlocked = watchForBlocked(page);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/pricing");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("What a website chatbot costs");
+  await checkScreen(page, "pricing", project.name);
+  nothingBlocked();
+});
+
+test.describe("without scripts", () => {
+  test.use({ javaScriptEnabled: false });
+  test("everything on the first page shows at once", async ({ page }) => {
+    await page.goto("/");
+    for (const part of await page.locator(".chat-in, .reveal").all()) {
+      await expect(part).toHaveCSS("opacity", "1");
+    }
+  });
 });
 
 for (const [path, title] of [

@@ -1,7 +1,11 @@
-import type { Metadata } from "next";
 import { Heading, LegalPage, List, Part } from "../../components/LegalPage";
+import { pageMetadata } from "../../lib/site-pages";
 
-export const metadata: Metadata = { title: "Privacy · BellReply" };
+export const metadata = pageMetadata(
+  "/privacy",
+  "Privacy · BellReply",
+  "What BellReply keeps about visitors and businesses, why, and for how long.",
+);
 
 /**
  * What we keep, why and for how long, for visitors and for owners. Each line says what the code does: change them

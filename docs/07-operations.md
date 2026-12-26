@@ -259,6 +259,23 @@ Commands in the root `package.json`. The ones for tests in a browser, the widget
 | `EVAL_MODEL=… EVAL_ROUND=short pnpm evals answers.eval` | The answer score of one AI (docs/06). Run `pnpm db:reset` between two scores |
 | `pnpm build:widget` | Build loader and window, check size |
 
+## Being found on Google
+
+**Today it is closed.** Every page asks Google to leave it out, until Balaji says yes. Nobody can promise a place on Google, and a new address can take months. The first goal: we come up for “bellreply”.
+
+In this order. Steps 1, 2, 4 and 5 are by hand in the browser, and nothing here costs money.
+
+1. **Open `https://bellreply.in` on a phone.** Read the front page, the prices, Help, Privacy and Terms. Is every sentence true? Write to the email that stands there: did it arrive?
+2. **Look at Cloudflare’s own rules for `bellreply.in`.** It is a zone of its own, so what counts for `bkads.in` doesn’t count here. In the zone, look for the settings about AI crawlers and `robots.txt`. AI **training** may be told “Disallow” in `robots.txt`. Don’t choose “Block”: that can also stop programs that search. AI **search** stays allowed. Then open `https://bellreply.in/robots.txt`: nothing there may close the whole website to everybody (`User-agent: *` with `Disallow: /`), and the last line names our sitemap.
+3. **Open the switch.** In `apps/dashboard/wrangler.jsonc`, under `prod`, change `"OPEN_TO_GOOGLE": "no"` to `"yes"`, as a pull request, and deploy to production. Then check, on a computer: `curl -sI https://bellreply.in/ | grep -i robots` shows nothing, and the same for `/signin` shows `noindex`. On dev both show `noindex`, always. **To close it again,** put `"no"` back and deploy.
+4. **[Google Search Console](https://search.google.com/search-console).** Add `bellreply.in` as a “Domain”: Google gives one line of text, which goes into the zone’s DNS at Cloudflare. Then Sitemaps → `https://bellreply.in/sitemap.xml`. Then “URL inspection” for the front page and the prices → “Request indexing”.
+5. **[Bing Webmaster Tools](https://www.bing.com/webmasters).** It can take everything over from Search Console. Some AI answers use Bing.
+6. **Links from real websites:** our own first, then customers who are happy to. Never buy links or reviews.
+
+**After that:** once a week, Search Console shows which words we come up for, and how many people tapped. After 4 weeks: does Google have the pages? After 3 months: which words bring people? When the words of a page change, change its date in `apps/dashboard/lib/site-pages.ts` too.
+
+**The old address leads to the new one “for now” (302)** (`apps/dashboard/worker/forward.ts`). Google takes only “for ever” (308) as a sign that we moved. Change it when `bellreply.in` has worked on production for two quiet weeks and nobody wants to go back: browsers remember a “for ever”.
+
 ## Watching it
 
 | What | Where | Alert when |

@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { ContactLink } from "./ContactLink";
 import { Logo } from "./Logo";
+import { ThemeSwitch } from "./ThemeSwitch";
 
 /** Change it with every change of the words on these pages. */
 const changed = "27 December 2026";
@@ -29,12 +30,15 @@ export function LegalPage({
 }) {
   return (
     <main className="mx-auto flex max-w-2xl flex-col gap-6 p-4 py-8">
-      <Link
-        href="/"
-        className="flex min-h-12 items-center self-start rounded-md outline-none focus-visible:shadow-focus"
-      >
-        <Logo />
-      </Link>
+      <div className="flex items-center justify-between gap-4">
+        <Link
+          href="/"
+          className="flex min-h-12 items-center rounded-md outline-none focus-visible:shadow-focus"
+        >
+          <Logo />
+        </Link>
+        <ThemeSwitch />
+      </div>
       <nav aria-label="Privacy and terms" className="flex gap-6">
         {pages.map(({ href, name }) => (
           <Link

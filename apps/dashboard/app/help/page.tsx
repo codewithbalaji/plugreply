@@ -1,29 +1,37 @@
 import { buttonClass } from "@bellreply/ui/button";
 import { Card } from "@bellreply/ui/card";
-import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ContactLink } from "../../components/ContactLink";
 import { rowsClass } from "../../components/LinkRow";
 import { Logo } from "../../components/Logo";
 import { Question } from "../../components/Question";
+import { ThemeSwitch } from "../../components/ThemeSwitch";
 import { WayHome } from "../../components/WaysOut";
 import { env } from "../../env";
 import { feedbackLink, helpWords } from "../../lib/feedback";
+import { pageMetadata } from "../../lib/site-pages";
 
-export const metadata: Metadata = { title: "Help · BellReply" };
+export const metadata = pageMetadata(
+  "/help",
+  "Help · BellReply",
+  "How to add the chat to your website, correct an answer, and what to do when something doesn't work.",
+);
 
 /** Open to everybody, and it loads nothing. Change an answer together with the screen that it describes. */
 export default function Help() {
   const whatsapp = feedbackLink(env.NEXT_PUBLIC_FEEDBACK_WHATSAPP, helpWords);
   return (
     <main className="mx-auto flex max-w-2xl flex-col gap-6 p-4 py-8">
-      <Link
-        href="/"
-        className="flex min-h-12 items-center self-start rounded-md outline-none focus-visible:shadow-focus"
-      >
-        <Logo />
-      </Link>
+      <div className="flex items-center justify-between gap-4">
+        <Link
+          href="/"
+          className="flex min-h-12 items-center rounded-md outline-none focus-visible:shadow-focus"
+        >
+          <Logo />
+        </Link>
+        <ThemeSwitch />
+      </div>
       <h1 className="font-heading text-h1">Help</h1>
       <ul className={rowsClass}>
         <Question title="How do I add the chat to my website?">

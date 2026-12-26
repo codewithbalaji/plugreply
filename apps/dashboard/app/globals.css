@@ -11,3 +11,78 @@
     @apply bg-bg font-body text-body text-ink;
   }
 }
+
+/* Motion on the pages for people without an account: only opacity and transform, and only for those who want motion.
+   theme.js sets data-play, so without scripts everything shows at once. */
+.chat-typing {
+  display: none;
+}
+
+/* Not only on screen: else the chat would play again after printing. */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-play] .chat-in {
+    animation: chat-in 280ms cubic-bezier(0.2, 0.8, 0.2, 1) var(--at) backwards;
+  }
+  html[data-play] .chat-typing {
+    display: flex;
+    animation: chat-typing 900ms linear var(--at) both;
+  }
+  html[data-play] .chat-typing i {
+    animation: chat-dot 300ms ease-in-out var(--at) 4 alternate;
+  }
+  html[data-play] .chat-typing i:nth-child(2) {
+    animation-delay: calc(var(--at) + 100ms);
+  }
+  html[data-play] .chat-typing i:nth-child(3) {
+    animation-delay: calc(var(--at) + 200ms);
+  }
+
+  details[open] > .answer {
+    animation: answer-in 200ms ease-out;
+  }
+}
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  /* Never inside another .reveal, and never on what the first screen shows. */
+  @supports (animation-timeline: view()) {
+    html[data-play] .reveal {
+      animation: reveal linear both;
+      animation-timeline: view(); /* after the line above, which sets it back */
+      animation-range: entry 0px entry 160px;
+    }
+  }
+}
+
+@keyframes chat-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+}
+@keyframes chat-typing {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  12%,
+  88% {
+    opacity: 1;
+  }
+}
+@keyframes chat-dot {
+  from {
+    opacity: 0.35;
+  }
+}
+@keyframes answer-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}

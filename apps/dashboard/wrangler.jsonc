@@ -55,7 +55,8 @@
       "workers_dev": false,
       "preview_urls": false,
       // One secret: SUPABASE_SECRET_KEY. None of Dodo's settings is here on purpose, so nobody can buy a plan.
-      "vars": { "APP_ENV": "prod", "APP_URL": "https://bellreply.in" },
+      // OPEN_TO_GOOGLE: only "yes" lets Google show our public pages (lib/site-pages.ts). docs/07, "Being found on Google".
+      "vars": { "APP_ENV": "prod", "APP_URL": "https://bellreply.in", "OPEN_TO_GOOGLE": "no" },
       "queues": { "producers": [{ "binding": "LEARN_QUEUE", "queue": "learn-pages" }] }
     }
   }

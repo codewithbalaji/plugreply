@@ -71,3 +71,8 @@ Who it is for, what it does, and the words we use.
 | 26 Dec 2026 | The front page of the sales page is built first, alone. The price page and the parts for Google come when Balaji likes its look | Balaji, 26 Dec |
 | 26 Dec 2026 | The picture on its first screen is an example of our own chat with a made-up business: one answer, and one “I’m not sure” with WhatsApp and email. No photo | Balaji, 26 Dec |
 | 26 Dec 2026 | The front page feels warm and plain: large letters, short sentences, our own colours | Balaji, 26 Dec |
+| 26 Dec 2026 | The front page sells: what owners gain and why to choose us. No section about what we don’t do; the limits stand in the questions, and who must wait also stands next to the last button. This replaces “four things it doesn’t do” | Balaji, 26 Dec |
+| 26 Dec 2026 | The front page has some motion: the example chat plays once, parts ease in, questions open softly, buttons press in. People who asked their phone for less motion see none | Balaji, 26 Dec |
+| 26 Dec 2026 | The goal of the public pages: visitors make an account, use their bot, and later pay. Being found on Google and in AI answers counts too, so the price page and the parts for Google are built now | Balaji, 26 Dec |
+| 26 Dec 2026 | The button on the public pages says “Get a free account”, with “We email you when you can start. It can take some days.” next to it. This replaces “Ask for a place”. While sign-up is closed it stays “Ask for an invitation” | Balaji, 26 Dec |
+| 26 Dec 2026 | The public pages have a switch for light and dark, and so does Settings. Until someone taps it, they follow the device | Balaji, 26 Dec |

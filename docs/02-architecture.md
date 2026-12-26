@@ -27,6 +27,8 @@ The old addresses, from before our new name, stay until the last website has the
 | `chat.bellreply.in` | The widget loader (`/v1/loader.js`), the chat window page (`/w/:publicKey`), the chat API (`/api/v1/...`), the bots’ logos (`/logo/...`) | `workers/chat-api` + `apps/widget` build output |
 | (none) | Queue consumer and scheduled jobs | `workers/learn` |
 
+**What Google may show** is one list, `apps/dashboard/lib/site-pages.ts`: the front page, `/pricing`, `/help`, `/privacy`, `/terms` and `/bot`, each with the day its words last changed. The sitemap (`app/sitemap.ts`), each page’s one true address, what a shared link shows, and “noindex” (`worker/security.ts`) follow from it. A page that isn’t in the list is closed. The list opens only on production, with the setting `OPEN_TO_GOOGLE` ([docs/07](07-operations.md#being-found-on-google)). The picture for shared links (`public/share.png`) and the icon for Google (`public/icon.png`) are ready-made files, because drawing them on the server would make the Worker much bigger.
+
 Visitor traffic lives on a different host from the owner dashboard on purpose: a bug in the chat window can’t read owner sign-in cookies, and a business can block or allow one host cleanly.
 
 ## Parts

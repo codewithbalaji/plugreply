@@ -63,7 +63,7 @@ test("somebody who isn't signed in gets from an unknown address to the first pag
   await isBig(page);
   await checkScreen(page, "not-found", project.name);
   await page.getByRole("link", { name: "Go to the first page" }).click();
-  await title(page, "A chatbot that answers from your website");
+  await title(page, "A website chatbot that answers while you're busy");
   nothingBlocked();
 });
 

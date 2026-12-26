@@ -99,5 +99,5 @@ test("dev and production share no queue, and nobody can buy on production", () =
   const prod = queues("prod").filter(Boolean);
   expect(new Set(prod)).toEqual(new Set(["learn-pages", "learn-dlq"]));
   expect(queues("dev").filter((queue) => prod.includes(queue))).toEqual([]);
-  expect(Object.keys(dashboard.env.prod.vars)).toEqual(["APP_ENV", "APP_URL"]);
+  expect(Object.keys(dashboard.env.prod.vars)).toEqual(["APP_ENV", "APP_URL", "OPEN_TO_GOOGLE"]);
 });

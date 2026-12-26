@@ -12,10 +12,10 @@ export function Question(props: { title: string; under?: "h1" | "h2"; children: 
           <ChevronDown
             size={20}
             aria-hidden
-            className="shrink-0 text-ink-muted group-open:rotate-180"
+            className="shrink-0 text-ink-muted group-open:rotate-180 motion-safe:transition-transform motion-safe:duration-200"
           />
         </summary>
-        <div className="flex flex-col gap-3 px-4 pt-1 pb-4">{props.children}</div>
+        <div className="answer flex flex-col gap-3 px-4 pt-1 pb-4">{props.children}</div>
       </details>
     </li>
   );

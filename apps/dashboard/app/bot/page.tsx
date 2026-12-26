@@ -1,10 +1,15 @@
 import { Card } from "@bellreply/ui/card";
-import type { Metadata } from "next";
 import Link from "next/link";
 import { ContactLink } from "../../components/ContactLink";
 import { Logo } from "../../components/Logo";
+import { ThemeSwitch } from "../../components/ThemeSwitch";
+import { pageMetadata } from "../../lib/site-pages";
 
-export const metadata: Metadata = { title: "BellReplyBot · BellReply" };
+export const metadata = pageMetadata(
+  "/bot",
+  "BellReplyBot · BellReply",
+  "BellReplyBot reads the pages of a website for its chatbot. What it reads, how often it visits, and how to keep it out.",
+);
 
 const example = "overflow-x-auto rounded-md border border-border bg-surface-sunken p-4 text-small";
 const heading = "font-heading text-h2";
@@ -13,12 +18,15 @@ const heading = "font-heading text-h2";
 export default function AboutBellReplyBot() {
   return (
     <main className="mx-auto flex max-w-2xl flex-col gap-6 p-4 py-8">
-      <Link
-        href="/"
-        className="flex min-h-12 items-center self-start rounded-md outline-none focus-visible:shadow-focus"
-      >
-        <Logo />
-      </Link>
+      <div className="flex items-center justify-between gap-4">
+        <Link
+          href="/"
+          className="flex min-h-12 items-center rounded-md outline-none focus-visible:shadow-focus"
+        >
+          <Logo />
+        </Link>
+        <ThemeSwitch />
+      </div>
       <h1 className="font-heading text-h1">BellReplyBot, our page reader</h1>
       <Card className="flex flex-col gap-4">
         <h2 className={heading}>What it is</h2>

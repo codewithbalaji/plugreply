@@ -32,5 +32,6 @@ export function windowHeaders(env: Settings, bot: Bot, isPreview: boolean) {
     ].join("; "),
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "strict-origin",
+    "X-Robots-Tag": "noindex", // Google shows our pages and the owner's, never a chat window
   };
 }

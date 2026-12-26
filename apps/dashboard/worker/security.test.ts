@@ -1,7 +1,8 @@
 import { expect, test } from "vitest";
-import { askForFullPage, secure as secureFor } from "./security";
+import { askForFullPage, isOpenToGoogle, secure as secureFor } from "./security";
 
-const secure = (response: Response) => secureFor(response, "https://db.test/", "https://chat.test");
+const secure = (response: Response) =>
+  secureFor(response, "https://db.test/", "https://chat.test", false);
 
 const page = (body: string) =>
   new Response(body, {
@@ -71,4 +72,39 @@ test("the browser may talk to our own site, Supabase and the list of stolen pass
   expect(secure(page("")).headers.get("Content-Security-Policy")).toContain(
     "connect-src 'self' https://db.test https://api.pwnedpasswords.com;",
   );
+});
+
+test("a closed page tells Google to leave it out, an open one doesn't", () => {
+  const tag = (open: boolean) =>
+    secureFor(page(""), "https://db.test", "https://chat.test", open).headers.get("X-Robots-Tag");
+  expect(tag(false)).toBe("noindex");
+  expect(tag(true)).toBeNull();
+});
+
+test("Google may show only the pages in our list, only on production, and only after a yes", () => {
+  const open = { APP_ENV: "prod", OPEN_TO_GOOGLE: "yes" };
+  const at = (path: string, env: Parameters<typeof isOpenToGoogle>[1] = open) =>
+    isOpenToGoogle(`https://app.test${path}`, env);
+
+  for (const path of ["/", "/pricing", "/help", "/privacy", "/terms", "/bot", "/?from=whatsapp"]) {
+    expect(at(path), path).toBe(true);
+    expect(at(path, { APP_ENV: "prod" }), path).toBe(false);
+    expect(at(path, { APP_ENV: "prod", OPEN_TO_GOOGLE: "no" }), path).toBe(false);
+    expect(at(path, { APP_ENV: "dev", OPEN_TO_GOOGLE: "yes" }), path).toBe(false);
+    expect(at(path, { OPEN_TO_GOOGLE: "yes" }), path).toBe(false);
+  }
+  for (const path of [
+    "/app",
+    "/app/chats",
+    "/signin",
+    "/signup",
+    "/auth/callback",
+    "/api/bots",
+    "/no-such-page",
+    "/help/x",
+    "/constructor",
+    "/pricing?_rsc=1a2b3",
+  ]) {
+    expect(at(path), path).toBe(false);
+  }
 });
