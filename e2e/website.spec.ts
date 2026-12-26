@@ -97,8 +97,8 @@ test("a new owner tries the bot, makes it theirs and adds it to a website, a vis
   ).toBeVisible();
   await checkScreen(page, "setup-install-myself", project.name);
   await page.getByRole("link", { name: "I'll do it later" }).click();
-  await expect(page.getByRole("heading", { name: "Add your bot to your website" })).toBeVisible();
-  await page.getByRole("link", { name: "Add to your website" }).click();
+  await expect(page.getByRole("heading", { name: "First steps" })).toBeVisible();
+  await page.getByRole("link", { name: "Add it to your website" }).click();
   await myself.check();
   for (const kind of ["WordPress", "Other", "Shopify"]) {
     await page.getByRole("tab", { name: kind }).click();
@@ -174,7 +174,9 @@ test("a new owner tries the bot, makes it theirs and adds it to a website, a vis
   });
   await checkScreen(page, "install-live", project.name);
   await page.goto("/app");
-  await expect(page.getByRole("heading", { name: "Your bot is live" })).toBeVisible();
+  await expect(page.getByText("Live", { exact: true })).toBeVisible();
+  // The visitor's chat. The owner's own from the start of this test isn't in it.
+  await expect(page.getByRole("link", { name: "1 chat", exact: true })).toBeVisible();
   await checkScreen(page, "home-live", project.name);
   nothingBlocked();
 });

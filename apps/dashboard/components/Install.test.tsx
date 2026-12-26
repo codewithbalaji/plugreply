@@ -1,7 +1,6 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import AddToWebsite from "../app/app/(menu)/bot/install/page";
-import Home from "../app/app/(menu)/page";
 import SetupInstall from "../app/app/setup/install/page";
 import { answers, getSession, type Query, step } from "../test/fake-db";
 import { OwnerGate } from "./Owner";
@@ -375,25 +374,4 @@ test("in setup the owner can do it later, and once it is live they go on to Home
   await pass(5000);
   expect(link("Go to Home")).toBe("/app");
   expect(screen.queryByText("I'll do it later")).toBeNull();
-});
-
-test("Home asks to add the bot, and says so when it is live", async () => {
-  path = "/app";
-  await open(<Home />);
-  expect(heading("Add your bot to your website")).not.toBeNull();
-  expect(link("Add to your website")).toBe("/app/bot/install");
-  row.last_seen_at = "2026-12-24T11:00:03Z";
-  await pass(5000);
-  expect(heading("Your bot is live")).not.toBeNull();
-  expect(screen.getByText("Visitors can chat with it on a.in.")).toBeDefined();
-  expect(screen.queryByText("Add to your website")).toBeNull();
-});
-
-test("Home doesn't ask for a button where it can't work", async () => {
-  path = "/app";
-  const job = { status: "failed", error: "google_site", updated_at: "2026-12-24T10:00:00Z" };
-  jobs.mockReturnValue({ data: [job] });
-  await open(<Home />);
-  expect(screen.getByText(/doesn't work on websites made with Google Sites/)).toBeDefined();
-  expect(heading("Add your bot to your website")).toBeNull();
 });

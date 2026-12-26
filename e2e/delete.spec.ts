@@ -131,7 +131,7 @@ test("an owner with a paid plan deletes the account, and keeps it after all", as
   await expect(page.getByText("You're on the Free plan now.")).toBeVisible();
   await checkScreen(page, "account-kept", project.name);
   await press(page, "Open PlugReply");
-  await expect(page.getByRole("heading", { name: "Home" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Asha" })).toBeVisible();
   expect(answers(bot.public_key)).toBe("1");
   await expect(async () => {
     const [plan] = (await direct(page, "rpc/my_plan", { method: "POST", body: {} })).body;

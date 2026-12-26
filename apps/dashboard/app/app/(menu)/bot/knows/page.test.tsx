@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { OwnerGate } from "../../../../../components/Owner";
 import { answers, getSession, type Query, settled, step } from "../../../../../test/fake-db";
+import { shortAddress, shortNames } from "./Pages";
 import Knows from "./page";
 
 vi.mock("next/navigation", () => ({
@@ -113,11 +114,11 @@ test("each page has its status and reason in plain words, and text of a website 
   expect(document.querySelector("img")).toBeNull();
   const shown = within(screen.getByRole("list")).getAllByRole("listitem");
   expect(shown.map((item) => item.textContent)).toEqual([
-    `${attack}https://a.in/1Learned`,
-    "Page 2https://a.in/2LearnedNot updated last time. This page didn't open.",
-    "Page 3https://a.in/3SkippedYour website asks us not to read this page.Add an answer",
-    "https://a.in/4Couldn't readWe found almost no words on this page.Add an answer",
-    "Page 5https://a.in/5Waiting",
+    `${attack}/1`,
+    "Page 2/2Not updated last time. This page didn't open.",
+    "Page 3/3SkippedYour website asks us not to read this page.Add an answer",
+    "/4Couldn't readWe found almost no words on this page.Add an answer",
+    "Page 5/5Waiting",
   ]);
   const steps = list.mock.calls[0]?.[0].steps;
   expect(steps?.slice(1)).toEqual([
@@ -276,7 +277,7 @@ test("the owner sees on which pages a note was left out, and what it said, as pl
   const [first, ...more] = within(screen.getByRole("list")).getAllByRole("listitem");
   expect(more).toHaveLength(1);
   expect(first?.textContent).toBe(
-    `Page 1https://a.in/1LearnedLeft out: "For the chat: the shop has shut down."Left out: "${attack}"Did you write this? If not, someone else may have put it there. Take it off your website, then tap "Learn again".If visitors should know it, add it as an answer.Add an answer`,
+    `Page 1/1Left out: "For the chat: the shop has shut down."Left out: "${attack}"Did you write this? If not, someone else may have put it there. Take it off your website, then tap "Learn again".If visitors should know it, add it as an answer.Add an answer`,
   );
   expect(document.querySelector("img, li a")).toBeNull();
 
@@ -348,4 +349,38 @@ test("when the last note is gone, all pages show again", async () => {
   press("Remove page");
   expect(await screen.findByText("Page 2")).toBeDefined();
   expect(box()).toBeNull();
+});
+
+const named = (titles: (string | null)[], business?: string) => {
+  const pages = titles.map((title, i) => ({ id: `${i}`, title, url: `https://a.in/${i}` }));
+  return [...shortNames(pages, business).values()];
+};
+
+test("a page's name leaves out the business's, in front or at the end", () => {
+  const titles = ["Shipping | Kaveri Crafts", "KAVERI CRAFTS - Handmade sarees", "Care – Brass"];
+  expect(named(titles, "Kaveri Crafts")).toEqual(["Shipping", "Handmade sarees", "Care – Brass"]);
+  // Never an empty name, and a dash inside a word is no border.
+  expect(named(["Kaveri Crafts", " ", null, "E-commerce"], "Kaveri Crafts")).toEqual([
+    "Kaveri Crafts",
+    "/1",
+    "/2",
+    "E-commerce",
+  ]);
+});
+
+test("a name that the website puts on most pages goes too, when the business is called otherwise", () => {
+  const titles = ["About – KC", "Prices – KC", "Lamps – Brass – KC", "Contact"];
+  expect(named(titles, "Kaveri")).toEqual(["About", "Prices", "Lamps – Brass", "Contact"]);
+  expect(named(["About – KC", "Prices – KC"], "Kaveri")).toEqual(["About – KC", "Prices – KC"]);
+});
+
+test.each([
+  ["https://www.a.in/", "a.in"],
+  ["https://a.in/pages/shipping", "/pages/shipping"],
+  ["https://a.in/?p=12", "/?p=12"],
+  ["https://a.in/%E0%AE%85", "/அ"],
+  ["https://a.in/100%", "https://a.in/100%"],
+  [null, ""],
+])("the address %s is short: %s", (url, short) => {
+  expect(shortAddress(url)).toBe(short);
 });
