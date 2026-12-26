@@ -8,6 +8,8 @@ The front page of PlugReply’s docs: what we’re building in one paragraph, wh
 
 PlugReply is a chatbot that businesses of every kind in India, from shops and clinics to coaching centres and companies, add to their website with one script tag (or a WordPress plugin). It learns the business’s pages, PDFs and FAQs, answers visitors in English, Hindi and Tamil, collects leads, and hands visitors to the owner on WhatsApp when it can’t help. Owners aren’t technical, so setup takes three guided steps on a phone. It runs on Next.js, Supabase (Postgres + pgvector), Cloudflare Workers, Workers AI, R2 and Dodo Payments, all on free tiers until there are paying customers. Launch is phases 1 and 2 polished; taking actions for visitors (bookings, order status) comes after launch.
 
+**Where we are, 26 Dec 2026:** phase 6, the free beta, is closed, with [open points](build-plan.md#how-phase-6-ended). Next: [sign-up and the sales page](build-plan.md#next-sign-up-and-the-sales-page), then phase 7.
+
 ## The docs
 
 | # | Doc | Answers | Link |
@@ -99,9 +101,9 @@ They are in [decisions/](decisions/README.md), one file per topic.
 | Final prices and limits. Those of now are decided for the beta; yearly prices don’t exist yet | Phase 8 | Balaji |
 | When to buy `plugreply.com` (costs money). The beta runs on `plugreply.bkads.in`, for emails too (decided 25 Dec 2026). Buying it later means changing the line on every website that has our button | Phase 8 | Balaji |
 | Should a visitor’s left message reach Free owners by email? Planning feature 13 says yes, the product spec says no | Phase 7 | Balaji |
-| Answer model: Gemma 4 won the short round and stays on dev. Final after the full round, when people have read the Hindi and Tamil answers | Before the first real shop | Balaji, after the full round |
-| What phases 3 and 4 left open: all in one list, [Before the first real shop](build-plan.md#before-the-first-real-shop) | Phase 6 | Balaji |
-| Stay on the free 10 ms CPU limit, or spend $5 a month on Workers Paid. The learning worker goes over it in most runs (23 Dec 2026: pages 11 to 14 ms in the middle, a big PDF 200), and the dashboard’s slowest 1% took 172 ms (22 Dec). No errors yet, but Cloudflare promises that only for now and then | Before real owners use it | Balaji, after a measurement of where the time goes |
+| Answer model: Gemma 4 won the short round and runs on dev and production. The full round of 26 Dec 2026 missed one mark, and nobody has read its Hindi and Tamil answers: Balaji skipped that for now | Phase 7, which needs those readers | Balaji |
+| What phases 3, 4 and 6 left open: [How phase 6 ended](build-plan.md#how-phase-6-ended), and the empty boxes of [Before the first real shop](build-plan.md#before-the-first-real-shop) | Each says what it waits for | Balaji |
+| Stay on the free 10 ms CPU limit, or spend $5 a month on Workers Paid. The learning worker goes over it in most runs (23 Dec 2026: pages 11 to 14 ms in the middle, a big PDF 200), and the dashboard’s slowest 1% took 172 ms (22 Dec). No errors yet, but Cloudflare promises that only for now and then | No longer the start: a real business is live since 26 Dec 2026. It comes back when answers get slow or are cut off, or when the free AI runs out twice in a week (first time: 26 Dec) | Balaji |
 | What phase 2 left open: Shopify, shared space, old Tamil fonts, and a bot that moves to a new address. All in [the phase 2 plan](../plans/phase-2-teach-the-bot.md), “What stays open after phase 2” | Each has its own date there | Balaji |
 
 ## Assumptions in these docs

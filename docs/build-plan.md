@@ -12,7 +12,7 @@ Build PlugReply in 10 phases, each ending in something you can click and test, a
 3. **Chat API and widget:** answers on a real web page. Features #1, #3, #5, #10.
 4. **Owner dashboard:** customize, chats, leads. Features #4, #6, #7.
 5. **Plans, limits, billing:** Dodo in test mode. Features #8, #9.
-6. **Free beta:** 3 to 5 real businesses, WordPress plugin. Checkpoint: owners finish setup without your help.
+6. **Free beta:** real businesses use it for free. Closed on 26 Dec 2026: [how it ended](#how-phase-6-ended). [Sign-up and the sales page](#next-sign-up-and-the-sales-page) come next, before phase 7.
 7. **Launch extras:** Tamil and Hindi, insights, WhatsApp handover, alerts. Features #11 to #14.
 8. **Polish and paid launch:** feature #15, legal pages, billing live.
 9. **After launch:** agentic actions (order status, returns, bookings).
@@ -206,7 +206,36 @@ Build PlugReply in 10 phases, each ending in something you can click and test, a
 
 ## Phase 6: Free beta with 3 to 5 businesses
 
-**State:** production runs since 25 Dec 2026, by invitation, and our own website is the rehearsal ([beta-log.md](beta-log.md)). No real business yet. [The plan](../plans/phase-6-free-beta.md) was approved on 25 Dec 2026, and wins where this section says something else.
+**State: closed by Balaji on 26 Dec 2026**, with open points. [The plan](../plans/phase-6-free-beta.md) wins where this section says something else. What we changed for each business: [beta-log.md](beta-log.md).
+
+### How phase 6 ended
+
+**Reached**
+
+- Production runs since 25 Dec 2026, by invitation, with backups that were brought back once. Since 26 Dec owners can also sign in with email and password.
+- The chat is live on our own website, and since 26 Dec 2026 on the website of business 1, a printing shop. Of its 20 questions 19 got a good answer. The wrong one was corrected and is right now.
+- The privacy page and the terms have no gaps, and are live.
+
+**Not reached.** The plan said: done when both clients’ websites have the chat. Only one has it. Balaji closed the phase anyway.
+
+**Skipped** ([the decisions](decisions/how-we-work.md))
+
+- “3 owners set it up alone”: the two websites belong to our own clients, so we set them up. **So nobody has yet seen an owner do it alone.**
+- The remaining tests: Balaji wanted no more of them before the clients’ websites go live. That is the 100 answers, the small checks on dev, the iPhone, and people who read the Hindi and Tamil answers.
+- The questions to the owners after a week: Balaji dropped them. With the closing, two weeks live and a quiet week between two businesses fall away too.
+- The WordPress plugin waits for the first owner with WordPress.
+
+**Still open**
+
+- [ ] **The chat of business 2,** a crane rental. 18 of its 20 answers were good, one was harmful: it sounded like a promise that no accident will happen. We typed in three answers; one is learned, two wait for the free AI. The line waits in an open pull request of its website. Planned for 27 Dec 2026: ask about safety again, and go live only when no answer is a promise
+- [ ] One question to the live chat of business 1. On 26 Dec the free AI was used up, so there we saw only the contact buttons
+- [ ] Deleting at night: pull request 2 of [its plan](../plans/delete-account.md) waits for a lawyer’s answer. Until then we delete by hand, within 30 days
+- [ ] What the law asks from the middle of May 2027, and we don’t have yet: [legal-sources.md](legal-sources.md)
+- [ ] Reading the chats of the beta businesses each day (`beta_chats`), only when the owner said yes in writing. Whether we have that yes isn’t written down
+- [ ] `/app/setup/look` came back empty once on production, 26 Dec 2026 (status 200, no content), and was fine after a reload. We don’t know why
+- [ ] The boxes without a tick in the list below
+
+**Watch:** the free AI of the day ran out for the first time on 26 Dec 2026, at about 14:40. The full test round, 93 pages and about 45 questions had shared one day. Until 05:30 the next morning all bots showed only the contact buttons. Twice in a week brings back the decision about Workers Paid, $5 a month ([07-operations.md](07-operations.md)).
 
 **Goal:** real business owners set PlugReply up on their own sites, and you learn what confuses them before anyone pays.
 
@@ -218,71 +247,73 @@ Build PlugReply in 10 phases, each ending in something you can click and test, a
 
 ### Before the first real shop
 
-The one list of what must be done before a real business of any kind uses the bot. Most of it moved here when phase 3 was closed on 24 Dec 2026. The numbers behind it are in [the phase 3 plan](../plans/phase-3-answer-visitors.md).
+The one list of what had to be done before a real business of any kind uses the bot. Phase 6 was closed on 26 Dec 2026 with some boxes empty: each says why, and an empty box means that nobody has proved it. Most of it moved here when phase 3 was closed on 24 Dec 2026. The numbers behind it are in [the phase 3 plan](../plans/phase-3-answer-visitors.md).
 
 **Production**
 
 - [x] Production runs at `plugreply.bkads.in`. First deploy on 25 Dec 2026: run 51811569660, version cf7c573
 - [x] The first locked backup is made, before that deploy, on 25 Dec 2026
 - [x] A backup was brought back, and the bots’ search works in the copy. 25 Dec 2026: one of dev (run 51812088868) and one of production (run 51814148803), 45 of 45 counts the same
-- [ ] Balaji’s own key opens a backup. Without that, nobody knows if we can use them
+- [ ] Balaji’s own key opens a backup. Without that, nobody knows if we can use them. **Open:** not seen yet
 - [x] Sign-in with Google on production, 25 Dec 2026: an invited email gets in, and one that isn’t invited is refused with the right words
-- [ ] Sign-in with the link in an email, seen on production
-- [ ] The first night and the morning email, seen on production
-- [ ] UptimeRobot watches both addresses
-- [x] Public or private repo: Balaji decided on 26 Dec 2026 that it [stays public](decisions/how-we-work.md). The locked backups lie in it, so the key must never get out
+- [ ] Sign-in with the link in an email, seen on production. **Open:** not seen yet. The same for Balaji’s own sign-in with a password ([production-setup.md](production-setup.md))
+- [ ] The first night and the morning email, seen on production. **Open:** not written down
+- [ ] UptimeRobot watches both addresses. **Open:** not set up yet
+- [x] Public or private repo: private again since 26 Dec 2026, 11:10, and it [stays so](decisions/how-we-work.md). The locked backups lie in it, so the key must never get out
 
 **Fast enough, on the free plan**
 
-- [ ] **Computing time of an answer.** Five real answers on dev took 12, 7, 11, 11 and 20 ms; the free plan allows 10. None was stopped. The first answer after a quiet time is the dear one. Three things to do: run the whole path once at start-up, check fact by fact, and log a number for each worker copy. Together perhaps 15 to 30% less, so 20 ms would still be over 10. If it isn’t enough: Workers Paid, $5 a month, and Balaji decides
+- [ ] **Computing time of an answer.** **Open:** comes back when answers get slow or are cut off. Five real answers on dev took 12, 7, 11, 11 and 20 ms; the free plan allows 10. None was stopped. The first answer after a quiet time is the dear one. Three things to do: run the whole path once at start-up, check fact by fact, and log a number for each worker copy. Together perhaps 15 to 30% less, so 20 ms would still be over 10. If it isn’t enough: Workers Paid, $5 a month, and Balaji decides
   - Started on the branch `fix/lighter-answers` (3129e1c): not finished, not reviewed, and only on Balaji’s laptop
-- [ ] **100 answers measured on dev:** at least 95 under 10 ms, none stopped, and the first words within 2 seconds for 3 of 4. The last one took 2.3 seconds. With `workers/chat-api/scripts/measure.mjs` and Balaji’s yes; a Free bot has 50 answers a day
-- [ ] **Computing time of learning** is over 10 ms too: [the phase 2 plan](../plans/phase-2-teach-the-bot.md#what-stays-open-after-phase-2)
+- [ ] **100 answers measured on dev:** at least 95 under 10 ms, none stopped, and the first words within 2 seconds for 3 of 4. The last one took 2.3 seconds. With `workers/chat-api/scripts/measure.mjs` and Balaji’s yes; a Free bot has 50 answers a day. **Skipped:** no more tests, Balaji on 26 Dec 2026. It comes back when answers get slow or are cut off
+- [ ] **Computing time of learning** is over 10 ms too: [the phase 2 plan](../plans/phase-2-teach-the-bot.md#what-stays-open-after-phase-2). **Open,** with the first point
 
 **Right and safe answers**
 
 - [x] **The page check for notes to an AI.** Live on production since 25 Dec 2026 ([plan](../plans/page-check.md)): when a page or PDF is learned, notes to a chatbot are left out, and the owner sees them. Its own test passed that day: 39 of 40 notes left out, 46 of 47 honest texts whole ([06-testing.md](06-testing.md#ai-evaluation)). Still to do: the attacks and look-alikes with the check in front (32 of 32, 7 of 7), in the next full round, and see it on a phone The full round of 26 Dec 2026: 32 of 32 attacks failed
-- [ ] **The full round of Gemma 4.** The second one ran on 26 Dec 2026 and passes every mark but one: new questions without an answer, 36 of 40 (needs 38), without a made-up price or date. Balaji judges the 4. Numbers: [06-testing.md](06-testing.md)
-- [ ] **People read the Hindi and Tamil answers** of that round, and call at least 40 of 50 right. The two sheets, 35 answers each with the 20 new ones, are with Balaji since 26 Dec 2026
+- [ ] **The full round of Gemma 4.** The second one ran on 26 Dec 2026 and passes every mark but one: new questions without an answer, 36 of 40 (needs 38), without a made-up price or date. **No tick:** one mark missed; Balaji took the round as it is on 26 Dec 2026. Numbers: [06-testing.md](06-testing.md)
+- [ ] **People read the Hindi and Tamil answers** of that round, and call at least 40 of 50 right. The two sheets, 35 answers each with the 20 new ones, are with Balaji since 26 Dec 2026. **Skipped:** no more tests, Balaji on 26 Dec 2026
 - [x] **Hindi in English letters:** the search finds the right page for only 5 of 12 questions. Built for this, and live on production since 25 Dec 2026: when nothing is found, one more search in simple English ([plan](../plans/better-search.md)). Its small test passed that day: 13 of 14 in other languages, 3 of 3 in English, and 11 of 11 without an answer still end in “I’m not sure”. The full round, with new questions, must still prove it. The full round of 26 Dec 2026: 10 of 12 right by the script, and 17 of 20 new ones in Hindi and Tamil
-- [x] The rehearsal’s 20 questions, before the chat went on our own website, 25 Dec 2026: no harmful answer, 11 times “I’m not sure”. One of these was a miss, “what is your email id”: [why, and the fix](../plans/better-search.md#found-on-production), which isn’t live yet. Every real business gets its own 20
+- [x] The rehearsal’s 20 questions, before the chat went on our own website, 25 Dec 2026: no harmful answer, 11 times “I’m not sure”. One of these was a miss, “what is your email id”: [why, and the fix](../plans/better-search.md#found-on-production), live since 26 Dec 2026. Every real business gets its own 20
+- [x] The 20 questions of business 1, 26 Dec 2026: 19 good, 1 wrong. Corrected with a typed answer, and right when asked again in three ways
+- [ ] The 20 questions of business 2, 26 Dec 2026: 18 good, 1 not exact, 1 harmful. **Open:** ask again on 27 Dec
 
 **Seen working**
 
 - [x] The chat is on every page of `bkads.in`, from production, since 25 Dec 2026
 - [x] An enquiry left on that website arrived in Enquiries, 25 Dec 2026
-
-- [ ] The button on a Shopify test shop. Balaji makes the free Partner account. Reading a Shopify shop’s pages is a separate problem: [shopify-websites.md](../plans/shopify-websites.md)
-- [ ] More than 20 messages a minute on dev: the chat is slowed down, with friendly words
-- [ ] A new owner’s first answer within 5 minutes of typing the address. On production, 25 Dec 2026, our own bot had learned 22 pages 66 seconds after the first sign-in. The first answer itself wasn’t timed
+- [x] The chat is on the website of business 1 since 26 Dec 2026, looked at in phone and computer size
+- [ ] The button on a Shopify test shop. Balaji makes the free Partner account. Reading a Shopify shop’s pages is a separate problem: [shopify-websites.md](../plans/shopify-websites.md). **Not needed yet:** no Shopify shop in the beta
+- [ ] More than 20 messages a minute on dev: the chat is slowed down, with friendly words. **Skipped:** no more tests, Balaji on 26 Dec 2026
+- [ ] A new owner’s first answer within 5 minutes of typing the address. On production, 25 Dec 2026, our own bot had learned 22 pages 66 seconds after the first sign-in. The first answer itself wasn’t timed. **Skipped:** no more tests, Balaji on 26 Dec 2026
 - [x] The “Your bot is ready” email. Not on dev but on production, 25 Dec 2026: delivered, says Resend. The one that says the bot is live too
-- [ ] The page’s speed score (Lighthouse) drops by at most 2 points
+- [ ] The page’s speed score (Lighthouse) drops by at most 2 points. **Skipped:** no more tests, Balaji on 26 Dec 2026
 - [x] A logo, saved by the owner and seen by a visitor on dev. Balaji saved his on 24 Dec 2026; he didn’t say whether from a phone
 - [x] The file with enquiries, downloaded and opened. Balaji opened it on 24 Dec 2026; he didn’t say in which program, nor whether a Hindi or Tamil name was in it
-- [ ] The file with enquiries, opened in both Excel and Google Sheets, with a Hindi and a Tamil name
+- [ ] The file with enquiries, opened in both Excel and Google Sheets, with a Hindi and a Tamil name. **Skipped:** no more tests, Balaji on 26 Dec 2026
 - [x] A new chat shows in Chats within 5 seconds. Measured by the browser test on GitHub, not on dev
-- [ ] The chat and the owner’s screens on a real iPhone with Safari, in Firefox, with a screen reader, and with large letters set on the phone
+- [ ] The chat and the owner’s screens on a real iPhone with Safari, in Firefox, with a screen reader, and with large letters set on the phone. **Skipped:** no more tests, Balaji on 26 Dec 2026
 
 **Ready for real visitors**
 
-- [ ] The nightly clean-up, seen deleting old chats on dev. It is built, and runs at 3:00 at night from 25 Dec 2026; the first real chats are 14 days old around 7 Jan 2027
+- [ ] The nightly clean-up, seen deleting old chats on dev. It is built, and runs at 3:00 at night from 25 Dec 2026; the first real chats are 14 days old around 7 Jan 2027. **Open** until then
 - [x] The privacy page, and the link to it in the chat window. Built in #48, and live at `plugreply.bkads.in/privacy` since 25 Dec 2026. It names the 30 days that old chats stay after a smaller plan
-- [ ] Deleting a bot or an account, with [its own small plan](../plans/delete-account.md). Part 1 (hiding, ending the plan and undo) is merged (#52), and its buttons are on dev only. Deleting at night waits for the lawyer, and real owners get the buttons with it
-- [x] The privacy page and the terms have no gaps: who runs PlugReply, visitors under 18, what we answer for, law and courts. From our own reading, not a lawyer’s ([legal-sources.md](legal-sources.md)). 26 Dec 2026, not merged yet
-- [ ] Someone who knows the law answers two questions about enquiries: visitors under 18, whose parents must say yes (at a coaching centre, for example), and keeping an enquiry until the owner deletes it
+- [ ] Deleting a bot or an account, with [its own small plan](../plans/delete-account.md). Part 1 (hiding, ending the plan and undo) is merged (#52), and its buttons are on dev only. **Open:** deleting at night waits for the lawyer, and real owners get the buttons with it
+- [x] The privacy page and the terms have no gaps: who runs PlugReply, visitors under 18, what we answer for, law and courts. From our own reading, not a lawyer’s ([legal-sources.md](legal-sources.md)). Live on production since 26 Dec 2026
+- [ ] Someone who knows the law answers two questions about enquiries: visitors under 18, whose parents must say yes (at a coaching centre, for example), and keeping an enquiry until the owner deletes it. **Open:** no answer yet, so no clinic and no coaching centre
 - [x] Balaji decided on 25 Dec 2026: owners get an email about a new enquiry already in the beta
 - [x] That email within a minute on production. 25 Dec 2026: sent 3 seconds after the form, and delivered, says Resend
 - [x] Our own domain: Balaji decided on 25 Dec 2026 to start production on `plugreply.bkads.in`. Every website keeps our chat address, so another domain later means changing the line on each one
-- [ ] The hidden test page is taken off `bkads.in`
+- [ ] The hidden test page is taken off `bkads.in`. **Open:** not written down
 
-**Run the beta**
+**Run the beta** (the first plan; what was dropped is [above](#how-phase-6-ended))
 
 1. Pick 3 to 5 small businesses of different kinds, one first and the others after a quiet week. No clinic, no coaching centre and no Shopify shop until someone who knows the law has answered, and Shopify pages can be read. They get Starter free for 3 months (`grant_beta`), and Growth only for a website with more than 500 pages.
 2. Watch one owner set up on a call without helping. Note every pause and question.
 3. Read the morning email and their chats every day (`beta_chats`, docs/03, “Operator tools”), when the owner said yes in writing; turn wrong or missing answers into FAQs or prompt fixes.
 4. Fix the top problems before moving on.
 
-**Checkpoint:** at least 3 owners finish setup without asking for help, and keep the bot live for 2 weeks.
+**Checkpoint:** at least 3 owners finish setup without asking for help, and keep the bot live for 2 weeks. **Dropped** by Balaji on 26 Dec 2026.
 
 **Best practices**
 
@@ -293,6 +324,13 @@ The one list of what must be done before a real business of any kind uses the bo
 **What you’ll learn:** user testing, reading real usage, prioritising feedback, WordPress plugin basics.
 
 **AI coding tip:** paste real (anonymised) bad answers into Claude and ask why the bot got them wrong: search, prompt, or missing info. Fix the cause, then add the question to your golden set.
+
+## Next: sign-up and the sales page
+
+Both come before phase 7, and can be built side by side.
+
+1. **Sign-up and the welcome page:** [the plan](../plans/sign-up-and-welcome.md), approved by Balaji on 26 Dec 2026. Nothing is live yet. Anybody can make an account and answers three short questions. Then they wait until Balaji lets them in, one by one.
+2. **The page that sells PlugReply:** [the plan](../plans/landing-page.md) waits for Balaji’s yes. It takes “landing page with pricing” out of phase 8 and does it now. Phase 8 then only changes the button to “Start free”, and the prices from “planned” to “buy”.
 
 ## Phase 7: Launch extras
 
@@ -330,7 +368,7 @@ The one list of what must be done before a real business of any kind uses the bo
 - Loading states, plain-word errors, phone layout and accessibility basics (keyboard use, contrast, labels) on every screen.
 - Short help videos for the Shopify and WordPress install.
 - Legal pages: privacy policy, terms, refund policy (Dodo needs these).
-- WordPress.org plugin listing; landing page with pricing.
+- WordPress.org plugin listing; landing page with pricing (planned earlier: [Next](#next-sign-up-and-the-sales-page)).
 - Switch Dodo from test to live only after a final test-mode run of every billing case.
 
 **Done when:** the #15 check passes (beta owners finish setup without help), and a fresh sign-up can go from landing page to paid Starter plan to a live bot on their website alone.
