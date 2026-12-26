@@ -1,6 +1,6 @@
 # Better search: ask once more in simple English
 
-Status: **approved by Balaji on 25 Dec 2026**. The small test passed, and steps 1 to 3 are built. A fresh agent has tried to break them. Merged (#51), and on production since 25 Dec 2026. The full round ran on 26 Dec 2026 and missed one mark: new questions without an answer, 36 of 40 ([docs/06](../docs/06-testing.md)). One miss from production, and its fix, built but not live: [at the end](#found-on-production) · Written 25 Dec 2026 · After the full round of Gemma 4 ([docs/06](../docs/06-testing.md#ai-evaluation))
+Status: **approved by Balaji on 25 Dec 2026**. The small test passed, and steps 1 to 3 are built. A fresh agent has tried to break them. Merged (#51), and on production since 25 Dec 2026. The full round ran on 26 Dec 2026 and missed one mark: new questions without an answer, 36 of 40 ([docs/06](../docs/06-testing.md)). One miss from production, and its fix, live since 26 Dec 2026: [at the end](#found-on-production) · Written 25 Dec 2026 · After the full round of Gemma 4 ([docs/06](../docs/06-testing.md#ai-evaluation))
 
 **Goal:** a visitor who writes “urli me kitna paani aata hai” gets the answer that is on the page, not “I’m not sure”.
 
@@ -141,7 +141,7 @@ Changing the bot’s instructions, the pieces or the 0.5; other AIs; a limit for
 
 ## Found on production
 
-Status: **option A approved by Balaji on 25 Dec 2026, and built.** Not on dev and not live. Option B isn’t approved.
+Status: **option A approved by Balaji on 25 Dec 2026, and built.** Live on production since 26 Dec 2026. Option B isn’t approved.
 
 **What happened:** 25 Dec 2026, the bot of our own website, 20 questions in one try-out chat. “what is your email id”, right after “who is the owner”, got “I’m not sure”. The address is on the contact page. Later, on the live website: the same question **alone in a new chat** missed too, and right after it “what is your email” got the address, from the contact page.
 

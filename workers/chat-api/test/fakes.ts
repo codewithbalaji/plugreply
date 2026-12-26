@@ -10,7 +10,6 @@ export const dev: Settings = {
   ...local,
   APP_ENV: "dev",
   APP_URL: "https://app.example",
-  CHAT_URL: "https://chat.example",
   SUPABASE_URL: "https://db.example",
   TURNSTILE_SITE_KEY: "0xSITEKEY",
   AI_ANSWER_MODEL: "@cf/google/gemma-4-26b-a4b-it",
@@ -192,14 +191,15 @@ export function fakeEdge(
   return { calls, to: (name: string) => calls.filter((call) => call.name === name) };
 }
 
-type Init = { headers?: Record<string, string>; body?: unknown; ip?: string };
+/** `host`: which of our addresses is asked. */
+type Init = { headers?: Record<string, string>; body?: unknown; ip?: string; host?: string };
 type Place = { settings?: Settings; limits?: SpeedLimits; AI?: Ai; LEARN_QUEUE?: unknown };
 
 /** Sends one request. `finished` waits for what runs after the headers are sent. */
 export async function open(path: string, init: Init = {}, place: Place = {}) {
   const { settings = dev, limits = bindings as SpeedLimits, ...more } = place;
   const context = createExecutionContext();
-  const request = new Request(`https://chat.example${path}`, {
+  const request = new Request(`https://${init.host ?? "chat.example"}${path}`, {
     method: init.body === undefined ? "GET" : "POST",
     headers: { "cf-connecting-ip": init.ip ?? newIp(), ...init.headers },
     body:

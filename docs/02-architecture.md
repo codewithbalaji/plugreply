@@ -6,14 +6,18 @@ PlugReply is one Next.js app for owners, two Cloudflare Workers (chat and learni
 
 ## Web addresses
 
-The domain isn’t bought yet, so the second table assumes `plugreply.com`. Until it is, everything runs on Balaji’s own domain:
+PlugReply becomes BellReply ([the plan](../plans/new-name.md)). First the new addresses are added next to the old ones; the **main** ones are still the old. The second table says `plugreply.com` for the main address.
 
-| | Dashboard | Chat |
+| | Main today | Also ours |
 | --- | --- | --- |
-| Production | `plugreply.bkads.in` | `chat.plugreply.bkads.in` |
-| Dev | `dev.plugreply.bkads.in` | `chat-dev.plugreply.bkads.in` |
+| Production, dashboard | `plugreply.bkads.in` | `bellreply.in`, `www.bellreply.in` |
+| Production, chat | `chat.plugreply.bkads.in` | `chat.bellreply.in` |
+| Dev, dashboard | `dev.plugreply.bkads.in` | `dev.bellreply.in` |
+| Dev, chat | `chat-dev.plugreply.bkads.in` | `chat-dev.bellreply.in` |
 
-Dev still answers at production’s addresses until it has moved: docs/07, “Dev moves to its new address”. Every website that has our button keeps the chat’s address in its page, so with `plugreply.com` each owner has to change that line.
+- **The dashboard has one main address** (`APP_URL`). A page opened at another one leads to the same page at the main one (`apps/dashboard/worker/forward.ts`): for now (302), so we can go back. What comes after `#`, like the code in a sign-in link, stays: the browser keeps it. Not led on: everything under `/api/`, and everything but opening a page. Dodo doesn’t follow, and the browser wouldn’t let a page that is still open at the other address do it. So Dodo’s messages count at each address, and a change by an owner only from the main one.
+- **The chat has two that are equal.** Neither leads to the other. The button takes our address from its own line, and the window asks the address it came from. So a website with the old line gets everything from the old address, one with the new line from the new. The human check must name the address that was asked, and each address keeps its own short memory for answers.
+- **No website has to change its line for the new name.** That is why `chat.plugreply.bkads.in` must stay in the settings for as long as one website has it: a deploy takes away every address that is missing there. `scripts/addresses.mjs` refuses settings without it.
 
 | Address | Serves | Code |
 | --- | --- | --- |

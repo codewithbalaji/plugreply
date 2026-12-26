@@ -1,6 +1,8 @@
 # Phase 6: free beta with 3 to 5 real businesses
 
-Status: **approved by Balaji on 25 Dec 2026**, with four changes ([below](#what-balaji-changed)). Not built yet · Written 25 Dec 2026 · Comes after [plans and billing](phase-5-plans-and-billing.md)
+Status: **closed by Balaji on 26 Dec 2026**, with open points · Approved on 25 Dec 2026, with four changes ([below](#what-balaji-changed)) · Written 25 Dec 2026 · Comes after [plans and billing](phase-5-plans-and-billing.md)
+
+**How it ended:** production runs, and one of the two clients' websites has the chat. The other one waits for a second look at a safety question, planned for 27 Dec 2026. No owner set it up alone, and the remaining tests were skipped. What was reached, skipped and is still open: [the build plan](../docs/build-plan.md#how-phase-6-ended). The text below is the plan as it was, so its empty boxes aren't up to date.
 
 **Goal:** real owners put PlugReply on their own websites without our help, and we learn what confuses them, before anybody pays.
 

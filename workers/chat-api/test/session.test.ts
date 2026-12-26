@@ -187,6 +187,18 @@ test.each([
   },
 );
 
+test("the human check counts at the address of ours that the visitor is on, and at no other", async () => {
+  const hosts = ["chat.example", "chat.new.example"];
+  for (const host of hosts) {
+    for (const hostname of [...hosts, "evil.com", `${host}.evil.com`, `www.${host}`, undefined]) {
+      const edge = fakeEdge({ siteverify: () => Response.json({ success: true, hostname }) });
+      const response = await send("/api/v1/session", { body: visit, host });
+      expect(response.status).toBe(hostname === host ? 200 : 403);
+      expect(edge.to("start_conversation")).toHaveLength(hostname === host ? 1 : 0);
+    }
+  }
+});
+
 test("Cloudflare's test keys, which name another address, work only on a computer", async () => {
   fakeEdge({ siteverify: () => Response.json({ success: true, hostname: "example.com" }) });
   expect((await start(visit)).status).toBe(403);
