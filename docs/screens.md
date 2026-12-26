@@ -64,10 +64,10 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Route: /signin (one page for new and returning owners)
 - Phase: 1 · Build plan phase 1
 - Features: #1 Sign up and create a bot
-- Shows: Google button, or email with a sign-in link. No password, no card.
+- Shows: Google button; under “or” email, password and “Sign in”; under that “No password, or forgot it? We’ll email you a link.” with “Send me a sign-in link”. No card.
 - Main action: Continue with Google
-- Data: Supabase Auth (Google OAuth + email magic link). Creates accounts row on first sign-in.
-- Rules: Turnstile human check on the email form. Error if the email looks wrong: "Enter an email like name@business.in".
+- Data: Supabase Auth (Google OAuth, email magic link, email and password). Creates accounts row on first sign-in.
+- Rules: Turnstile human check for the password and for the link. Error if the email looks wrong: "Enter an email like name@business.in". The link needs no password. Enter signs in with the password. Signing up with a password, and setting or changing one, isn’t built.
 
 ### Sign in
 - Route: /signin (the same page as Sign up)
@@ -76,7 +76,7 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Shows: Same page as Sign up. Its words fit both new and returning owners.
 - Main action: Continue with Google
 - Data: Supabase Auth.
-- Rules: A new email here still works: it creates the account and goes to setup.
+- Rules: A new email still works with Google and with the link: it creates the account and goes to setup. Not with a password. Wrong email or password: "The email or password is wrong. Try again, or get a sign-in link below." It never says which one.
 
 ### Check your email
 - Route: /signin/check-email

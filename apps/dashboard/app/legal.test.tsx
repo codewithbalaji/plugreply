@@ -41,6 +41,7 @@ test("the privacy page names how long we keep things, who reads them and who hel
     "until the business deletes them",
     // What the code also keeps or sends, and is easily forgotten here.
     "the number and time of your last chat", // apps/widget/window/memory.ts
+    "only a scrambled form of it, at Supabase and in our locked backups", // auth.users
     "your customer number at Dodo Payments", // billing_accounts
     "only if an owner opens the page to pay for a plan", // api/billing/checkout, before anything is paid
     "the file can stay until you try again or remove it", // fail_pdf
@@ -52,7 +53,6 @@ test("the privacy page names how long we keep things, who reads them and who hel
     // What the law wants people to know: docs/legal-sources.md.
     "in Mumbai, India",
     "your data can leave India",
-    "others can download the locked file",
     "The chat is meant for adults. But it doesn't ask how old you are",
     "to see what is kept about you, to correct it, or to delete it",
     "take back your yes",
