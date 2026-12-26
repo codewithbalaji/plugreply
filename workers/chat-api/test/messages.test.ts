@@ -103,6 +103,7 @@ const said = (events: ChatEvent[]) =>
 
 const contact = { whatsapp: "https://wa.me/919876543210", email: "mailto:owner@yourshop.in" };
 const unknown = "I'm not sure about that. You can ask us directly.";
+const cannot = "I can't answer right now. You can ask us directly.";
 /** After `meta`: the owner's words with the buttons, and nothing counted. */
 const notSure = [
   { event: "fallback", data: { reason: "not_found", text: unknown, contact } },
@@ -530,13 +531,13 @@ test.each(["month_limit", "day_limit"])("%s: the buttons, saved, and no AI", asy
   const binding = fakeBinding();
   const { events } = await ask({ binding });
   expect(events.slice(1)).toEqual([
-    { event: "fallback", data: { reason: "limit_reached", text: unknown, contact } },
+    { event: "fallback", data: { reason: "limit_reached", text: cannot, contact } },
     { event: "done", data: { counted: false } },
   ]);
   expect(binding.asked).toEqual([]);
   expect(edge.calls.map(({ name }) => name)).toEqual(["begin_message", "save_answer"]);
   const saved = edge.to("save_answer")[0]?.body;
-  expect(saved).toMatchObject({ p_outcome: "limit_reached", p_text: unknown });
+  expect(saved).toMatchObject({ p_outcome: "limit_reached", p_text: cannot });
   expect(saved).not.toHaveProperty("p_model"); // or it would count for the day
   expect(lines[0]).toMatchObject({ outcome: "limit_reached", reason: state });
 });
@@ -997,7 +998,7 @@ test.each<[string, () => unknown, string]>([
   const edge = fakeEdge();
   const { events } = await ask({ binding: fakeBinding(answer) });
   expect(events.slice(1)).toEqual([
-    { event: "fallback", data: { reason: "ai_unavailable", text: unknown, contact } },
+    { event: "fallback", data: { reason: "ai_unavailable", text: cannot, contact } },
     { event: "done", data: { counted: false } },
   ]);
   expect(edge.to("save_answer")[0]?.body).toMatchObject({
