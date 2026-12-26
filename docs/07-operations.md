@@ -60,7 +60,7 @@ Every value is read through a zod-checked `env` object in each app; a missing va
 | `MORNING_EMAIL_TO` (who gets the morning email. Missing: no email, and the log line `morning_email` says `no_address`) |  |  | ✓ | Yes |
 | `NEXT_PUBLIC_FEEDBACK_WHATSAPP` (the number behind “Tell us what you think”, from the GitHub variable `FEEDBACK_WHATSAPP`; empty: no button) | ✓ |  |  | No |
 | `NEXT_PUBLIC_CONTACT_EMAIL` (where our pages tell people to write, from the GitHub variable `CONTACT_EMAIL`; empty: `hello@plugreply.bkads.in`) | ✓ |  |  | No |
-| `NEXT_PUBLIC_BY_INVITATION` (`yes` in `deploy-prod.yml`, else `no`: the words on the front page and at sign-in) | ✓ |  |  | No |
+| `NEXT_PUBLIC_BY_INVITATION` (`yes` in `deploy-prod.yml`, else `no`: `yes`: `/signup` has no form, and the front page and sign-in say “by invitation”. Supabase’s own switch is what really refuses: production-setup, step 14) | ✓ |  |  | No |
 | `VERSION` (the commit, set by the deploy) |  | ✓ |  | No |
 | `AI_ANSWER_MODEL`, `AI_EMBED_MODEL` |  | ✓ | ✓ | No |
 
@@ -378,7 +378,8 @@ select public.let_in('owner@example.com');    -- they can start at once, and get
 - “(welcome page not done)”: they opened our link, but didn’t answer yet. The morning email doesn’t count them.
 - They start on Free. Starter is a second line, `grant_beta`, only after they said in writing that we may read their chats (docs/03, “Operator tools”).
 - **`days_waiting` over 90: delete them by hand,** as our privacy page says: Supabase → Authentication → Users → the email → Delete user. Everything goes with it. Check that `let_in_at` is empty first: the list shows only those.
-- **Inviting somebody yourself,** until there is a page for signing up: add them in Supabase (docs/production-setup.md, step 11), then `let_in`. Without it they wait like everybody.
+- **Inviting somebody yourself:** when sign-up is open, send them the link to `/signup`, and then `let_in`. While it is closed, add them in Supabase (docs/production-setup.md, step 11), then `let_in`. Without it they wait like everybody.
+- **A bad day,** too many strangers: Supabase → Authentication → Sign In / Providers → “Allow new users to sign up” off. It counts at once, and `/signup` says “by invitation” after the button is pressed. Everybody who is in stays in.
 - A sign-in whose link nobody opened for 7 days goes by itself at night.
 
 Once a month, which businesses come, and from where:

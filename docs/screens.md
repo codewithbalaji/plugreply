@@ -1,4 +1,4 @@
-# PlugReply screens (62)
+# PlugReply screens (64)
 
 Build notes for each screen in the prototype. Routes follow [01-product.md](01-product.md) and column names follow [03-database.md](03-database.md); the route labels inside the prototype are older.
 
@@ -61,31 +61,40 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 ## Sign up and sign in
 
 ### Sign up
-- Route: /signin (one page for new and returning owners)
-- Phase: 1 · Build plan phase 1
+- Route: /signup
+- Phase: 1 · plans/sign-up-and-welcome.md
 - Features: #1 Sign up and create a bot
-- Shows: Google button; under “or” email, password and “Sign in”; under that “No password, or forgot it? We’ll email you a link.” with “Send me a sign-in link”. No card.
+- Shows: “Make your account”, “Free. We let businesses in one after the other.” Google button; under “or” the email and “Send me the link”. “Have an account? Sign in”.
 - Main action: Continue with Google
-- Data: Supabase Auth (Google OAuth, email magic link, email and password). Creates accounts row on first sign-in.
-- Rules: Turnstile human check for the password and for the link. Error if the email looks wrong: "Enter an email like name@business.in". The link needs no password. Enter signs in with the password. Signing up with a password, and setting or changing one, isn’t built.
+- Data: Supabase Auth (Google, or an emailed link). The account row is made with the sign-in.
+- Rules: No password here, on purpose (docs/05, “Owner sign-in”). Turnstile human check. The same words when the email has an account already: then the link signs in. While we only invite (`NEXT_PUBLIC_BY_INVITATION`): “By invitation for now”, how to ask, and no form. When only Supabase is closed, the button answers the same as at sign-in.
 
 ### Sign in
-- Route: /signin (the same page as Sign up)
+- Route: /signin
 - Phase: 1 · Build plan phase 1
 - Features: #1 Sign up and create a bot
-- Shows: Same page as Sign up. Its words fit both new and returning owners.
+- Shows: Google button; under “or” email, password, “Sign in” and “Forgot password?”; under that “No password? We’ll email you a link.” with “Send me a sign-in link”, and “New here? Make an account”. While we only invite, instead of the last: how to ask.
 - Main action: Continue with Google
 - Data: Supabase Auth.
-- Rules: A new email still works with Google and with the link: it creates the account and goes to the welcome page. Not with a password. Wrong email or password: "The email or password is wrong. Try again, or get a sign-in link below." It never says which one.
+- Rules: Turnstile human check for the password and for both links. Error if the email looks wrong: "Enter an email like name@business.in". Enter signs in with the password. A new email still works with Google and with the sign-in link: it makes an account. Wrong email or password: "The email or password is wrong. Try again, or get a sign-in link below." It never says which one. “Forgot password?” takes the email from the field.
 
 ### Check your email
 - Route: /signin/check-email
 - Phase: 1 · Build plan phase 1
 - Features: #1 Sign up and create a bot
-- Shows: Tells the owner a link was sent, with resend and change email.
+- Shows: Tells the owner a link was sent, with resend and change email. After signing up: “We’ve sent a link to (email). Tap it to go on.” After “Forgot password?”: “If there is an account for (email), we’ve sent a link there. Tap it to choose a password.”
 - Main action: Open Gmail, for Gmail addresses. A web page can’t open other email apps
 - Data: Supabase Auth OTP email.
-- Rules: Resend is disabled for 60 seconds. Used or expired link page: "This link didn’t work. Please get a new one." with the button "Get a new link".
+- Rules: Resend is disabled for 60 seconds. Used or expired link page: "This link didn’t work. Please get a new one." with the button "Get a new link". The link opens a page with one button: “Sign in”, or “Choose a password”.
+
+### Choose a password
+- Route: /signin/password
+- Phase: 1 · plans/sign-up-and-welcome.md
+- Features: #1 Sign up and create a bot
+- Shows: The email it is for, one field with “Show”, and “At least 10 letters or numbers. Three words are easy to remember.”
+- Main action: Save password
+- Data: Supabase Auth, and the public list of stolen passwords (5 letters of a scrambled form).
+- Rules: Opens after the first link of a new owner without a password, and after every link for a password. Not after Google. “Not now, I’ll use a link” goes on. Stolen: “Many people use this password, and it was stolen from another website. Please choose another one.” When the list doesn’t answer, it saves. A new owner goes on to the welcome page; everybody else reads that the other devices are signed out within an hour. Signed out: goes to Sign in. More than a day after signing in: “This took too long”, and get a new link.
 
 ### Welcome
 - Route: /app/welcome
@@ -422,10 +431,10 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Route: /app/settings
 - Phase: 1 · Build plan phase 4
 - Features: #14 Alerts, #9 Billing
-- Shows: On top Plan and billing, with the plan’s name; then account, email alerts, appearance, Reports, sign out, delete account. Today: Plan and billing, the email, sign out, News and offers, About PlugReply with "Tell us what you think", Privacy and Terms, and at the bottom "Delete my account" (dev only). Opens without a bot and while waiting too.
+- Shows: On top Plan and billing, with the plan’s name; then account, email alerts, appearance, Reports, sign out, delete account. Today: Plan and billing, the email, sign out, Password, News and offers, About PlugReply with "Tell us what you think", Privacy and Terms, and at the bottom "Delete my account" (dev only). Opens without a bot and while waiting too.
 - Main action: Save
 - Data: accounts (name, alert_settings); owner_yeses and welcome_answers.whatsapp, changed with `POST /api/account/yes`; email from the sign-in; light or dark is kept on the device.
-- Rules: News and offers has the two boxes of the welcome page. A tap saves at once and shows “You said yes on 3 January 2027.” A yes to WhatsApp needs a number first; a no deletes it. "Tell us what you think" opens the owner’s own WhatsApp with a short text to our number (`NEXT_PUBLIC_FEEDBACK_WHATSAPP`), and we save nothing. Without a number, or with one that isn’t only digits or starts with 0, it isn’t there. Alerts are phase 2. On a phone this page is where Reports and Plan and billing live in the menu.
+- Rules: Password has “Set a password” or “Change password”, with the human check: it emails a link to the screen “Choose a password”. News and offers has the two boxes of the welcome page. A tap saves at once and shows “You said yes on 3 January 2027.” A yes to WhatsApp needs a number first; a no deletes it. "Tell us what you think" opens the owner’s own WhatsApp with a short text to our number (`NEXT_PUBLIC_FEEDBACK_WHATSAPP`), and we save nothing. Without a number, or with one that isn’t only digits or starts with 0, it isn’t there. Alerts are phase 2. On a phone this page is where Reports and Plan and billing live in the menu.
 
 ### Delete a bot, delete the account
 - Route: /app/bot and /app/settings (one box for both, `components/DeleteBox.tsx`)
@@ -556,6 +565,15 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Main action: Sign in to PlugReply
 - Data: Supabase Auth.
 - Rules: The link works once, for 1 hour.
+
+### Email: choose a password
+- Route: Supabase Auth email template “Reset password”
+- Phase: 1 · plans/sign-up-and-welcome.md
+- Features: #1 Sign up and create a bot
+- Shows: One button. Two more emails belong to it: “Password changed”, and “Change email address”, which only says that nothing was changed.
+- Main action: Choose a password
+- Data: Supabase Auth.
+- Rules: The link works once, for 1 hour. All texts are in packages/db/supabase/templates.
 
 ### Email: your bot is ready
 - Route: transactional email

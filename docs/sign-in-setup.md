@@ -55,6 +55,8 @@ Supabase → **Authentication → Emails → Templates**. Do this twice, once fo
 2. Body: everything in `packages/db/supabase/templates/sign-in.html`
 3. Save.
 
+Then the texts and settings for passwords, before “Forgot password?” is used: [production-setup.md](production-setup.md), step 14, part A.
+
 ## 5. The human check
 
 1. Cloudflare → **Turnstile** → add a widget. Name `plugreply-dev`, hostname `dev.plugreply.bkads.in`, mode **Managed**.
@@ -68,3 +70,4 @@ Supabase → **Authentication → Emails → Templates**. Do this twice, once fo
 2. Settings → **Sign out everywhere**, then sign in with the email link.
 3. Ask for a link on your computer and open the email on your phone.
 4. Ask for a link with someone else's address. Is it in the inbox, not in spam?
+5. Sign-up and passwords: [production-setup.md](production-setup.md), step 14, part B.

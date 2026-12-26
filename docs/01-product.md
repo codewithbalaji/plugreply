@@ -45,7 +45,7 @@ Short, simple, common words everywhere: screens, errors, emails and the chat win
 
 | Rule | Before | After |
 | --- | --- | --- |
-| 1. Use short, common words | “New here? The same button makes your account. No card needed.” | “New here? Just sign in. It’s free.” |
+| 1. Use short, common words | “New here? The same button makes your account. No card needed.” | “New here? Make an account” |
 | 2. Say what to do next | “This link has expired.” | “This link didn’t work. Please get a new one.” |
 | 3. Promise only what works today | “Ask me anything” | “How can I help you?” |
 | 4. Be respectful, never blame | “We couldn’t check that you’re a person.” | “The safety check didn’t work.” |
@@ -62,8 +62,10 @@ Every owner screen sits under `/app`. Names match the features list and the prot
 | Privacy, Terms, Refunds, Data addendum | `/privacy`, `/terms`, `/refunds`, `/dpa` | Security (#10) | Required by Dodo and the DPDP Act |
 | Help | `/help`, `/help/shopify` | Add to website (#3), Polish (#15) | Short guides, install first |
 | About our page reader | `/bot` | Teach (#2) | For website owners: what PlugReplyBot is and how to block it |
-| Sign in | `/signin` | Sign up (#1) | Google button, email and password, or an email link; the same page for new and returning owners |
+| Make your account | `/signup` | Sign up (#1) | Google button, or an email link. While we only invite, it says so and how to ask |
+| Sign in | `/signin` | Sign up (#1) | Google button, email and password, or an email link; “Forgot password?” |
 | Check your email | `/signin/check-email` | Sign up (#1) | After an email link is sent |
+| Choose a password | `/signin/password` | Sign up (#1) | After the first link of a new owner, and after the link for a password |
 | Welcome | `/app/welcome` | Sign up (#1) | Once for every owner: three short questions, the Terms, and news if they like |
 | Waiting | every address under `/app`, but not Settings | Sign up (#1) | After the welcome page, until Balaji lets the business in |
 | Setup, 3 steps | `/app/setup` | Sign up (#1), Teach (#2), Add to website (#3) | First bot, guided |
@@ -93,7 +95,7 @@ A chat window preview (the real widget in an iframe with `?preview=1`) sits besi
 ### First visit to a live bot (sign-up)
 
 1. Landing, Start free.
-2. Sign in: Google, or email link. A new email gets an account on the free plan (no separate sign-up page).
+2. Make your account: Google, or an email link. After the link, a screen to choose a password, with “Not now, I’ll use a link”. The account is on the free plan. While we only invite, there is no sign-up, and invited owners go to Sign in.
 3. The welcome page, once and before everything else, also for owners from before it. Three questions: website (or “I don’t have one yet”), kind of business, how they heard of us; only the first needs an answer. An owner with a bot isn’t asked for the website. One box must be ticked: “I’m 18 or older and I accept the Terms.” Two more are free, for news by email and on WhatsApp. No box is ticked at the start, and the WhatsApp number is asked only after its tick.
 4. Waiting: “Your account is ready. Now it’s our turn.” Balaji lets businesses in one after the other, and an email says when they can start. Until then only Settings opens, and the answers can be changed. Clinics, schools and owners without a website read their own words. Whoever is in already skips this.
 5. Setup step 1, “Your website”: the website address, filled in from the welcome page, and a box, always empty, to tick: “This is my website, or I’m allowed to use it for my bot.” Next starts learning in the background and takes the business’s name from the website.
@@ -288,6 +290,9 @@ All emails are plain, short, from “PlugReply <hello@plugreply.com>” (address
 | Email | When | Subject | Body (short) |
 | --- | --- | --- | --- |
 | Sign-in link | Email sign-in | Your PlugReply sign-in link | “Tap the button to sign in. It works once, for 1 hour.” |
+| Link for a password | “Forgot password?”, or “Set a password” or “Change password” in Settings | Choose your PlugReply password | “Tap the button to choose a password. It works once, for 1 hour.” |
+| Password changed | Each time a password is set or changed | Your PlugReply password was changed | “Your account has a new password. Was it you? Then you’re done.” Else: “Forgot password?”, which signs out everybody else |
+| Another email | Somebody asks Supabase directly to change an account’s email. We have no screen for it | The email of a PlugReply account can’t be changed | “Nothing was changed.” No button |
 | Bot ready | The first time a bot has learned something (a page, a PDF or an answer) and no run is going | Your bot is ready | “The bot of {business} has read {n} pages of your website. Try asking it a question.” Without pages: “has learned what you added”. The button is “Try your bot” |
 | Bot live | The button is first seen on the website. If the bot has learned nothing yet, the email waits until it has | Your bot is live | “The chat button is on your website. Visitors can now chat with the bot of {business}.” After another website address no second one comes |
 | New enquiry | A new enquiry is saved. At most 5 a day (India time) for each bot. Starter and Growth only | You have a new enquiry | “A visitor left their details in the chat on your website.” The fifth adds: “We send at most 5 of these emails a day, so more enquiries may be waiting.” No name, phone, email or question of the visitor. The button is “Open Enquiries” |

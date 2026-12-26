@@ -148,6 +148,8 @@ An owner’s last row in `owner_yeses` for one kind is what counts. The words co
 
 **A second trigger on `auth.users`,** `on_auth_user_confirmed`: when a link that we sent confirms an email, a password set before is thrown away (docs/05, “Owner sign-in”). A user made by hand with “Auto Confirm User” keeps the password, because no link went out (`confirmation_sent_at`, `recovery_sent_at` and `invited_at` are empty).
 
+**A third one,** `on_auth_user_email_change`: the email of an account never changes (docs/05, “Owner sign-in”). It refuses the wish for another email, and also a change that was asked for before the rule was there (`EMAIL_STAYS`). By hand, `update auth.users set email = …` still works; then change `email` in `auth.identities` too.
+
 ## Bots
 
 ```sql
@@ -634,9 +636,9 @@ All functions below are `security definer` with a fixed `search_path` (not `chat
 | `morning_numbers()` | Learning worker, at night | The numbers of the last 24 hours for the morning email, of all accounts together. No text and no names. Also `new_accounts`, counted when the email is confirmed, and `waiting`: all who did the welcome page and aren’t let in yet |
 | `save_welcome(p_account_id, p_website, p_kind, p_heard_from, p_terms_words, p_terms_version, p_email_words, p_whatsapp_words, p_whatsapp)` | Server route | The welcome page in one step: the answers, and a yes for each box that was ticked. Without words: only the answers, changed later. `NOT_FOUND` when the page isn’t done yet, or for a deleted account. Again: no second yes. `TOO_SOON` after 20 changes in 24 hours, together with `set_yes` |
 | `set_yes(p_account_id, p_what, p_is_yes, p_words, p_whatsapp)` | Server route, and inside `save_welcome` | News by `email` or `whatsapp`, on or off. Gives the moment of the yes, or null. The same again adds no row, another number is a new yes. A no always counts, also after 20 changes |
-| `has_password()` | **The owner’s browser** | Whether the signed-in owner has a password. For “Set” or “Change” in Settings, which isn’t built yet. An owner who came by our link before this function was there can read yes: Supabase had made up a password that nobody knows |
+| `has_password()` | **The owner’s browser** | Whether the signed-in owner has a password. For “Set” or “Change” in Settings, and whether a new owner sees the password screen. An owner who came by our link before this function was there can read yes: Supabase had made up a password that nobody knows |
 | `waiting_list()`, `let_in(p_email)` | You, by SQL. Not even our server may call them | See “Operator tools” |
-| `forget_early_password()` | Trigger on `auth.users` | See “Waiting, and the welcome page” |
+| `forget_early_password()`, `refuse_email_change()` | Triggers on `auth.users` | See “Waiting, and the welcome page” |
 | `beta_chats(p_day)` | You, by SQL. Not even our server may call it | See “Operator tools” |
 | `purge_expired_history(p_limit)` | Nightly clean-up | Deletes up to 200 chats, messages included, and gives their number. A chat goes when it was started and last used before the plan’s `history_days`, or after 2 days when it has no question and no enquiry. Skips a chat that is in use at that moment. An account without a readable plan loses nothing. Until `chats_kept_until` only the empty ones go |
 | `move_plan(p_account_id, p_plan_id, p_source, p_expires_at)` | Only inside `grant_beta`, `end_expired_plans` and `settle_plan` | Changes the plan, see “Changing the plan”. `NOT_FOUND` for an unknown account |
@@ -666,7 +668,7 @@ The rule that server code touches data only through functions means each phase a
 | Deleting | `delete_bot`, `delete_account`, `keep_account`. The ones for the night come with the second part of [the plan](../plans/delete-account.md), and replace `purge_deleted_accounts` here |
 | 5 | `move_plan`, `loses_chats`, `grant_beta`, `end_expired_plans`, `my_plan`, `next_period_start`, `write_usage_alerts`, `usage_alert_key`, `drop_alerts`. With buying: `apply_billing_event` (one transaction per message), `settle_plan`, `current_subscription`, `billing_of`, `save_customer`, `save_checkout` |
 | 6 | `morning_numbers`, `beta_chats`. `db_ping` for the deep health check |
-| After 6 | `save_welcome`, `set_yes`, `has_password`, `waiting_list`, `let_in`, `forget_early_password` |
+| After 6 | `save_welcome`, `set_yes`, `has_password`, `waiting_list`, `let_in`, `forget_early_password`, `refuse_email_change` |
 | 7 | `save_handover` |
 
 Every phase 2 function that writes locks the account’s row first and only then reads what it decides on, so two at the same moment take turns. Later functions that touch bots, sources, jobs or chats must do the same, `delete_bot` too. The nightly clean-up is the exception: it locks only the chats it deletes, and skips those that are locked.
@@ -870,6 +872,7 @@ Each migration is written in the phase that first needs it:
 | 13 | `page_check` | `sources.left_out`, and the functions that save and clear it | 6 |
 | 14 | `delete_account` | `bots.deleted_at`, `delete_bot`, `delete_account`, `keep_account`, and all that must look at a deleted bot | 6 |
 | 15 | `welcome` | `accounts.let_in_at`, the three tables of the welcome page and their functions, `waiting_list`, `let_in`, the rule for early passwords, and two more numbers in `morning_numbers` | After 6 |
+| 16 | `sign_up` | `refuse_email_change`: nobody changes the email of an account | After 6 |
 
 After each migration, run `supabase gen types typescript --local > packages/db/src/database.types.ts` and commit the result. The RLS tests in the Testing doc run against these migrations in CI.
 
