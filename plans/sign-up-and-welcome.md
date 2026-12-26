@@ -14,6 +14,8 @@ Status: **written, waits for Balaji's yes. Nothing is built** · Written 26 Dec 
 
 ## Decisions for Balaji
 
+**Answered on 26 Dec 2026:** 1: anybody can make an account, and Balaji lets them in. The others and the plan as a whole still wait for a yes.
+
 | # | Question | My suggestion | Why |
 | --- | --- | --- | --- |
 | **1** | **Does sign-up open to everybody?** | **Anybody can make an account and answer the questions. Then they wait until you let them in.** Today: only emails that you add by hand. Fully open: not yet | A waiting account costs no AI. Open to all, 8 busy Free bots (50 answers a day each) would use up the 360 free answers a day, and your two clients' bots would stop too. **Open it fully when all three are true:** Cloudflare's $5 plan is paid, deleting at night is built (it waits for the lawyer), and the first 5 to 10 owners ran for a month without your help |
