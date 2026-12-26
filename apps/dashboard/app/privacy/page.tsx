@@ -136,6 +136,10 @@ export default function Privacy() {
             Your email. If you sign in with Google, also the name and picture that Google gives us.
           </li>
           <li>
+            If your account has a password: only a scrambled form of it, at Supabase and in our
+            locked backups. Nobody can read your password from that, not even we.
+          </li>
+          <li>
             Each sign-in: the time, your internet address, and the kind of browser. Your browser
             keeps what it needs so that you stay signed in, and small notes for our screens, like a
             hint that you closed. Nothing for adverts.

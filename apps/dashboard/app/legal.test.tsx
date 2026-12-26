@@ -41,6 +41,7 @@ test("the privacy page names how long we keep things, who reads them and who hel
     "until the business deletes them",
     // What the code also keeps or sends, and is easily forgotten here.
     "the number and time of your last chat", // apps/widget/window/memory.ts
+    "only a scrambled form of it, at Supabase and in our locked backups", // auth.users
     "your customer number at Dodo Payments", // billing_accounts
     "only if an owner opens the page to pay for a plan", // api/billing/checkout, before anything is paid
     "the file can stay until you try again or remove it", // fail_pdf

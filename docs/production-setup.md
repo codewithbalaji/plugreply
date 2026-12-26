@@ -41,6 +41,7 @@ Then in the new project:
 | Where | What |
 | --- | --- |
 | Authentication → Sign In / Providers | **Allow new users to sign up: off.** This is what makes it “by invitation” |
+| The same page → Email | **On**, for the link and for the password. Minimum password length: 8 or more |
 | Authentication → URL Configuration | Site URL `https://plugreply.bkads.in`. Redirect URLs: add `https://plugreply.bkads.in/auth/callback` |
 | Storage | Two buckets, both **not public**: `private-files` (at most 10 MB, only `application/pdf`) and `logos` (at most 100 KB, only `image/png`) |
 
@@ -173,7 +174,7 @@ Red at “Check that this version is live”? Cloudflare may still be making the
 
 For each owner, you too:
 
-1. Supabase (prod) → Authentication → Users → **Add user → Create new user**. Their email, a long made-up password that you don’t keep, and **Auto Confirm User: on**. Not “Send invitation”: with that, the sign-in link is refused.
+1. Supabase (prod) → Authentication → Users → **Add user → Create new user**. Their email, a password, and **Auto Confirm User: on**. The password is either one that the owner keeps (you too, for yourself): long, used nowhere else, kept in a password manager. Or a long made-up one that nobody keeps: then they sign in with Google or the link. Nobody can change it in PlugReply yet. Not “Send invitation”: with that, the sign-in link is refused.
 2. For the free offer: Supabase → SQL Editor, with their email and the end date:
 
 ```sql
@@ -189,6 +190,7 @@ Balaji’s own account has Starter this way, until 25 March 2027.
 Then try all of this. A tick means: seen on production on 25 Dec 2026.
 
 - [ ] Sign in by email with your invited address
+- [ ] Sign in with your email and password
 - [x] Sign in with Google with your invited address
 - [x] With Google, with an address you didn’t invite. You read “PlugReply is by invitation for now, and this email isn’t invited.”
 - [ ] The same by email
