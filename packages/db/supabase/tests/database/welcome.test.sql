@@ -1,7 +1,7 @@
 -- Waiting to be let in, the welcome page, every yes and no, and the rules for sign-ins that nobody has confirmed. Many
 -- at the same moment are in scripts/at-once.mjs.
 begin;
-select plan(75);
+select plan(76);
 
 -- Runs one statement and gives its first value, or the error.
 create function pg_temp.try(statement text) returns text language plpgsql as $$
@@ -206,6 +206,8 @@ select is(pg_temp.try('update auth.users set email_change = '''' where email = '
 select is((select count(*)::integer from auth.users where email = 'customer@example.com'), 0, 'and nobody has the email of the customer');
 select is(pg_temp.try('update auth.users set email = ''right@example.com'' where email = ''stranger@example.com'' returning 1'), '1',
   'by hand an email can be corrected');
+select is(pg_temp.try('update auth.users set email = ''scrambled'', email_change = ''scrambled too'', deleted_at = now() where email = ''right@example.com'' returning 1'), '1',
+  'Supabase can delete a user and keep the row');
 
 -- When Supabase doesn't let us delete a sign-in. Last, because only Supabase could take this trigger away again
 create function pg_temp.refuse() returns trigger language plpgsql as $$ begin raise exception 'REFUSED'; end $$;
