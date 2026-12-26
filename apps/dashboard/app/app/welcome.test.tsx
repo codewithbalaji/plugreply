@@ -69,7 +69,7 @@ test("the welcome page asks what the plan says, with no box ticked", async () =>
   open("/app/welcome", <Welcome />);
   const title = await screen.findByRole("heading", { level: 1 });
   expect(title.textContent).toBe("Welcome! Three quick questions");
-  expect(document.activeElement).toBe(title);
+  await waitFor(() => expect(document.activeElement).toBe(title));
   const boxes = screen.getAllByRole<HTMLInputElement>("checkbox");
   expect(boxes.map(({ checked }) => checked)).toEqual([false, false, false, false]);
   for (const words of ["I don't have one yet", ...Object.values(yesWords)]) box(words);
@@ -144,7 +144,7 @@ test("the answers are sent, and then the owner waits", async () => {
   press("Go on");
   expect(screen.getByRole<HTMLButtonElement>("button", { name: "Saving…" }).disabled).toBe(true);
   const title = await screen.findByText("Your account is ready. Now it's our turn.");
-  expect(document.activeElement).toBe(title);
+  await waitFor(() => expect(document.activeElement).toBe(title));
   expect(sent()).toEqual([
     "POST",
     "/api/welcome",
@@ -200,7 +200,9 @@ test("what the server refuses stands next to its field, and nothing typed is los
   await waitFor(() =>
     expect(alerts()).toEqual(["That didn't work. Check your internet and try again."]),
   );
-  expect(document.activeElement).toBe(screen.getByRole("button", { name: "Go on" }));
+  await waitFor(() =>
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Go on" })),
+  );
 
   const message = "Please try again tomorrow.";
   server.mockResolvedValueOnce(refuse({ code: "TOO_SOON", message }, 429));
