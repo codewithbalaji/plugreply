@@ -158,7 +158,7 @@ The dashboard serves pages made at build time from its static files (OpenNext’
 
 ## Repo and branches
 
-- One repo, public since 25 Dec 2026, `main` always deployable. Work on short branches named `feat/...`, `fix/...`; squash-merge pull requests with Conventional Commit titles (`feat(chat): stream answers`).
+- One repo, private (public only from 25 to 26 Dec 2026), `main` always deployable. Work on short branches named `feat/...`, `fix/...`; squash-merge pull requests with Conventional Commit titles (`feat(chat): stream answers`).
 - Turborepo runs tasks only for changed packages.
 - Node 26 LTS (`.nvmrc`), pnpm 12 (pinned in `package.json` `packageManager`). Use the latest stable version of every tool; Dependabot suggests updates weekly.
 

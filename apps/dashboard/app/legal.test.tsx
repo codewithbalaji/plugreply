@@ -53,7 +53,6 @@ test("the privacy page names how long we keep things, who reads them and who hel
     // What the law wants people to know: docs/legal-sources.md.
     "in Mumbai, India",
     "your data can leave India",
-    "others can download the locked file",
     "The chat is meant for adults. But it doesn't ask how old you are",
     "to see what is kept about you, to correct it, or to delete it",
     "take back your yes",

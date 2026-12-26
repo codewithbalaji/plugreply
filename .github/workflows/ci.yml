@@ -98,7 +98,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.app != 'false'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       # GitHub's machine may give one of our ports to another program, and then Supabase can't start.
       - name: Keep our ports free

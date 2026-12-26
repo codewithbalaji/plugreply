@@ -101,7 +101,6 @@ export default function Privacy() {
           </li>
           <li>
             <b>Backups:</b> what is deleted can stay in our locked backups for up to 14 more days.
-            Under "Companies that help us" you read who can copy them.
           </li>
         </List>
 
@@ -220,8 +219,7 @@ export default function Privacy() {
           </li>
           <li>
             <b>GitHub</b> makes a backup for us each night and keeps it for 14 days. It is locked,
-            and only we have the key. Our project at GitHub is open to everybody, so others can
-            download the locked file and keep it. Without the key they can't read it.
+            and only we have the key.
           </li>
           <li>
             <b>Google</b>, if an owner signs in with Google, and when you send us an email: our
