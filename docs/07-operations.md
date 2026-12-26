@@ -9,8 +9,8 @@ How PlugReply is set up, configured, deployed, watched and recovered, on free ti
 | Environment | Purpose | Supabase | Cloudflare | Address |
 | --- | --- | --- | --- | --- |
 | Local | Building and tests | `supabase start` (Docker) | `wrangler dev` with Miniflare | `localhost:3000` dashboard, `localhost:8787` chat API, `localhost:8788` learning worker |
-| Dev | Shared testing | Project `plugreply-dev` (free) | Workers named `*-dev` | `dev.plugreply.bkads.in` and `chat-dev.plugreply.bkads.in` ([Dev moves to its new address](#dev-moves-to-its-new-address)) |
-| Prod | Real businesses, the free beta included | Project `plugreply-prod` (free until the first spend) | Workers named without suffix | `plugreply.bkads.in`, `chat.plugreply.bkads.in`. With `plugreply.com` later, the line on every website changes |
+| Dev | Shared testing | Project `plugreply-dev` (free) | Workers named `*-dev` | `dev.plugreply.bkads.in` and `chat-dev.plugreply.bkads.in`; next to them `dev.bellreply.in` and `chat-dev.bellreply.in` ([Dev moves to its new address](#dev-moves-to-its-new-address)) |
+| Prod | Real businesses, the free beta included | Project `plugreply-prod` (free until the first spend) | Workers named without suffix | `plugreply.bkads.in`, `chat.plugreply.bkads.in`; next to them `bellreply.in`, `www.bellreply.in` and `chat.bellreply.in`. The line on websites stays as it is ([docs/02](02-architecture.md#web-addresses)) |
 
 Each environment has a name under `env` in the three `wrangler.jsonc`. Their addresses are written only there: the workflows read them with `scripts/addresses.mjs`. The names at the top end in `-local`, so a deploy that forgets `--env` never touches production. Setting up production by hand: [production-setup.md](production-setup.md).
 
@@ -54,7 +54,7 @@ Every value is read through a zod-checked `env` object in each app; a missing va
 | `RESEND_API_KEY` |  |  | ✓ | Yes |
 | `EMAIL_FROM` |  |  | ✓ | No |
 | `APP_URL` | ✓ | ✓ | ✓ | No |
-| `NEXT_PUBLIC_CHAT_URL` (dashboard pages), `CHAT_URL` (chat API, and the dashboard’s for its security header) | ✓ | ✓ |  | No |
+| `NEXT_PUBLIC_CHAT_URL` (dashboard pages), `CHAT_URL` (the chat’s main address, for the line of new bots and the dashboard’s security header. The chat API answers at whichever address of ours was asked) | ✓ |  |  | No |
 | `NEXT_PUBLIC_DELETING` (`on`: owners can delete their bot and their account. Anything else, or nothing: no buttons, and the server refuses) | ✓ (at build time) |  |  | No |
 | `APP_ENV` (`local`, `dev` or `prod`) | ✓ | ✓ | ✓ | No |
 | `MORNING_EMAIL_TO` (who gets the morning email. Missing: no email, and the log line `morning_email` says `no_address`) |  |  | ✓ | Yes |
@@ -205,12 +205,27 @@ What it does:
    Before real owners use PlugReply, a change that starts to refuse something goes out in two releases: first the new columns and the screen that fills them, then the refusal.
    With both in one release, as for the tick box on dev, owners can’t start learning until the new dashboard is live, or at all if its deploy fails.
 4. Learning worker, then chat API, then dashboard. The button and the chat window are files of the chat API’s Worker, so they go out together with it.
-5. Check: both addresses answer with this commit, and the chat reaches its database.
+5. Check: all addresses answer with this commit, and the chat reaches its database. An address of the dashboard that leads to the main one counts when the main one has this commit.
 6. When 4 or 5 fails: `wrangler rollback` for each Worker, to the versions from step 2 (`scripts/versions.sh`). A version keeps its settings, its button and its chat window. The database, the queues, the timer and the addresses stay as they are; the expand-only rule makes that safe.
 
 **The very first deploy has nothing to go back to.** Its “version before” is the empty Worker that `wrangler secret put` made. When it is red only at the check, Cloudflare is often still making the certificate for the address: run it again.
 
 **To go back by hand,** for example an hour later: Cloudflare → Workers & Pages → the Worker → Deployments → the version before → Rollback. All three, the dashboard first.
+
+### The new addresses, next to the old
+
+**Before `feat/two-addresses` is merged,** this must exist at Cloudflare, in the account with `bkads.in`. The merge puts it on dev at once, and without 1 to 3 that deploy is red:
+
+1. The domain `bellreply.in`, **Active**.
+2. No old entries in its DNS for `bellreply.in` itself and `www` (types A, AAAA and CNAME, from the shop where it was bought).
+3. The API token of GitHub may change `bellreply.in` too: Zone Resources. The token itself stays the same.
+4. Turnstile, the chat’s two widgets: the hostname `chat.bellreply.in` for production, `chat-dev.bellreply.in` for dev. **No deploy notices when this is missing:** the button shows, but no new chat starts at the new address.
+
+Supabase, Google, Resend and the sign-in widgets aren’t needed yet: pages at the new address lead to the old one. They come before the new addresses are the main ones ([the plan](../plans/new-name.md#what-you-do-by-hand)).
+
+If a deploy to dev is red because of 1 to 3, repair that and run it again. Dev may then have a new chat and an old dashboard for a while. On production the Workers go back to the version before by themselves. The addresses don’t go back, and that does no harm.
+
+**Look at by hand,** first on dev: `https://dev.bellreply.in/signin` opens the page at the old address; a new chat with the line of each of the two addresses passes the human check; `www.bellreply.in` (production only).
 
 ### Dev moves to its new address
 
