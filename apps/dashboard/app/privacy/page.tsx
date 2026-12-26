@@ -260,6 +260,11 @@ export default function Privacy() {
             straight to Dodo, never to us.
           </li>
           <li>
+            <b>Have I Been Pwned</b> keeps a list of stolen passwords. When you choose a password
+            for PlugReply, your browser asks it if yours is on the list. It gets your internet
+            address and 5 letters of a scrambled form, never the password or your email.
+          </li>
+          <li>
             <b>WhatsApp</b>, only if you press a WhatsApp button. Then WhatsApp's own rules count.
           </li>
         </List>

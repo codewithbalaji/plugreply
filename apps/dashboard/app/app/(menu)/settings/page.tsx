@@ -15,6 +15,7 @@ import { canDelete } from "../../../../lib/deleting";
 import { feedbackLink } from "../../../../lib/feedback";
 import { planWords } from "../plan/words";
 import { News } from "./News";
+import { Password } from "./Password";
 
 export default function Settings() {
   const { email, bot, isWaiting, accountDeleted } = useOwner();
@@ -43,6 +44,7 @@ export default function Settings() {
         </div>
         <SignOut />
       </Card>
+      <Password />
       <News />
       <Card className="flex flex-col items-start gap-4">
         <h2 className="font-heading text-h3">About PlugReply</h2>

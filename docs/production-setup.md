@@ -41,7 +41,7 @@ Then in the new project:
 | Where | What |
 | --- | --- |
 | Authentication → Sign In / Providers | **Allow new users to sign up: off.** This is what makes it “by invitation” |
-| The same page → Email | **On**, for the link and for the password. Minimum password length: 8 or more |
+| The same page → Email, manual linking, anonymous sign-ins | As in step 14, part A |
 | Authentication → URL Configuration | Site URL `https://plugreply.bkads.in`. Redirect URLs: add `https://plugreply.bkads.in/auth/callback` |
 | Storage | Two buckets, both **not public**: `private-files` (at most 10 MB, only `application/pdf`) and `logos` (at most 100 KB, only `image/png`) |
 
@@ -58,7 +58,7 @@ In the [Google Auth Platform](https://console.cloud.google.com/auth/overview), t
 
 1. An API key named `supabase-prod`, permission **Sending access**, domain `plugreply.bkads.in`.
 2. Paste it in the new Supabase project → Authentication → Emails → SMTP Settings, with the same values as in [sign-in-setup.md](sign-in-setup.md), part 3.
-3. Then, in the same place → Templates, for **Magic link** and for **Confirm sign up**: subject `Your PlugReply sign-in link`, body everything in `packages/db/supabase/templates/sign-in.html`.
+3. Then, in the same place → Templates, for **Magic link** and for **Confirm sign up**: subject `Your PlugReply sign-in link`, body everything in `packages/db/supabase/templates/sign-in.html`. And the three other texts of step 14, part A.
 
 Dev and production share Resend’s 100 emails a day.
 
@@ -137,7 +137,7 @@ This changes only what people read. PlugReply goes on sending from `hello@plugre
 
 ## 8. What stays off
 
-Nothing to click. Production has no sign-up, no Dodo, and no address at `workers.dev`.
+Nothing to click. Production has no sign-up before step 14, no Dodo, and no address at `workers.dev`.
 
 ## 9. GitHub
 
@@ -172,9 +172,9 @@ Red at “Check that this version is live”? Cloudflare may still be making the
 
 ## 11. Invite yourself, then try it
 
-For each owner, you too:
+For each owner, you too (when sign-up is open, step 14, they use `/signup` instead, and you only do 2 and 3):
 
-1. Supabase (prod) → Authentication → Users → **Add user → Create new user**. Their email, a password, and **Auto Confirm User: on**. The password is either one that the owner keeps (you too, for yourself): long, used nowhere else, kept in a password manager. Or a long made-up one that nobody keeps: then they sign in with Google or the link. Nobody can change it in PlugReply yet. Not “Send invitation”: with that, the sign-in link is refused.
+1. Supabase (prod) → Authentication → Users → **Add user → Create new user**. Their email, a password, and **Auto Confirm User: on**. The password is either one that the owner keeps (you too, for yourself): long, used nowhere else, kept in a password manager. Or a long made-up one that nobody keeps: then they sign in with Google or the link, or choose their own with “Forgot password?”. Not “Send invitation”: with that, the sign-in link is refused.
 2. Let them in, or they only see that they have to wait: Supabase → SQL Editor, `select public.let_in('owner@example.com');`. They get an email that they can start.
 3. For the free offer: Supabase → SQL Editor, with their email and the end date:
 
@@ -217,6 +217,41 @@ Then try all of this. A tick means: seen on production on 25 Dec 2026, or on the
 - `https://chat.plugreply.bkads.in/api/v1/health?deep=1`
 
 The second one also keeps the database awake.
+
+## 14. Passwords, and opening sign-up
+
+**The order matters.** Part A comes before the version with sign-up is on that project: without the new texts, “Forgot password?” sends Supabase’s own email, not in our words, and its link works only in the browser that asked for it. On another device the page says so and offers a sign-in link. First dev (before the merge), then production (before “Deploy to production”). The settings do no harm to the version before.
+
+**A. The settings** (Supabase, about 10 minutes for each project)
+
+| | Where | What | Dev | Prod |
+| --- | --- | --- | --- | --- |
+| 1 | Authentication → Sign In / Providers | **Allow manual linking: off. Allow anonymous sign-ins: off** | [ ] | [ ] |
+| 2 | The same page → Email | **Confirm email: on.** Secure email change: on. **Secure password change: on.** Require current password: off. Minimum password length: **10**. Email OTP length: **10** (a code that we never show, but a stranger could guess a short one). Email OTP expiration: 3600. Leave “Prevent use of leaked passwords” off: it needs the Pro plan, and we check ourselves | [ ] | [ ] |
+| 3 | Authentication → Multi-Factor | App Authenticator (TOTP): **Disabled**. We have no screen for it, and somebody with an owner’s open phone could lock the owner out of changing the password | [ ] | [ ] |
+| 4 | Authentication → Emails → Templates → **Reset password** | Subject `Choose your PlugReply password`, body everything in `packages/db/supabase/templates/password.html` | [ ] | [ ] |
+| 5 | The same place → **Change email address** | Subject `The email of a PlugReply account can't be changed`, body `email-change.html` from the same folder | [ ] | [ ] |
+| 6 | The same place, the security emails → **Password changed** | Switch it **on**. Subject `Your PlugReply password was changed`, body `password-changed.html`. If Supabase wants money for it, leave it off and tell the agent: everything else works, but owners get no warning | [ ] | [ ] |
+| 7 | Authentication → Rate Limits | Emails: **20 an hour**. Leave the others | [ ] | [ ] |
+
+An agent can check 1 and “Confirm email” without a secret, with the publishable key: `/auth/v1/settings` must say `"mailer_autoconfirm": false`, `"phone_autoconfirm": false` (else a direct sign-up tells who has an account; the switch is “Enable phone confirmations”, on, under Phone) and, under `external`, `"anonymous_users": false`.
+
+**B. Try it, on dev** (sign-up is open there already). You need a second email address of your own, one at Google
+
+- [ ] `e2e/takeover.spec.ts` was green on GitHub for this version. **Don’t go on without it**
+- [ ] On a phone, `/signup` with the second address: link, password, welcome page
+- [ ] “Not now”, then Settings → “Set a password”. The email comes, and so does “Your PlugReply password was changed”
+- [ ] “Forgot password?” with an address that has no account: the same words, and no email
+- [ ] **Google and a stranger’s password.** Delete the second address under Authentication → Users. An agent signs it up directly at Supabase with a password of its own, and you don’t open that link. Then you press “Continue with Google” with the address. Now the agent’s password must be refused
+
+**C. Open it, on production**
+
+1. [ ] Part A is done there, the new version is deployed, and B is all ticked.
+2. [ ] Supabase → Authentication → Sign In / Providers → **Allow new users to sign up: on**.
+3. [ ] In `deploy-prod.yml`, `NEXT_PUBLIC_BY_INVITATION` becomes `"no"` (an agent’s pull request), then Deploy to production. Until then `/signup` says “by invitation”, although Supabase already lets new ones in. Whoever comes that way waits like everybody. **The front page changes with it:** to “Create your free account now” and “Start free”. So this step belongs together with the page that sells PlugReply, or with other words there first.
+4. [ ] Sign up with an address that was never used. In the morning email it stands under “New accounts”.
+
+Close it again: only step 2, off. It counts at once.
 
 ## Later
 

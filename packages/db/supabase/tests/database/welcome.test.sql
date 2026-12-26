@@ -1,7 +1,7 @@
 -- Waiting to be let in, the welcome page, every yes and no, and the rules for sign-ins that nobody has confirmed. Many
 -- at the same moment are in scripts/at-once.mjs.
 begin;
-select plan(69);
+select plan(76);
 
 -- Runs one statement and gives its first value, or the error.
 create function pg_temp.try(statement text) returns text language plpgsql as $$
@@ -190,6 +190,24 @@ insert into auth.users (id, email, invited_at, confirmation_sent_at) values (gen
 update auth.users set encrypted_password = 'made up', confirmation_sent_at = null where email = 'invited@example.com';
 update auth.users set email_confirmed_at = now() where email = 'invited@example.com';
 select is((select encrypted_password::text from auth.users where email = 'invited@example.com'), null, 'nor is one kept that Supabase made up for an invitation');
+
+-- Changing the email, as Supabase does it: first the wish, then the change when both links are opened
+insert into auth.users (id, email, email_confirmed_at, encrypted_password) values
+  (gen_random_uuid(), 'stranger@example.com', now(), 'of a stranger');
+select is(pg_temp.try('update auth.users set email_change = ''customer@example.com'', email_change_sent_at = now() where email = ''stranger@example.com'' returning 1'),
+  'EMAIL_STAYS', 'nobody can ask for another email');
+select is(pg_temp.try('update auth.users set email_change = '''', last_sign_in_at = now() where email = ''stranger@example.com'' returning 1'), '1',
+  'everything else at Supabase goes on');
+insert into auth.users (id, email, email_change, email_confirmed_at) values
+  (gen_random_uuid(), 'asked-before@example.com', 'customer@example.com', now());
+select is(pg_temp.try('update auth.users set email = ''customer@example.com'', email_change = '''' where email = ''asked-before@example.com'' returning 1'),
+  'EMAIL_STAYS', 'a change that was asked for before this rule is refused too');
+select is(pg_temp.try('update auth.users set email_change = '''' where email = ''asked-before@example.com'' returning 1'), '1', 'the old wish can be taken back');
+select is((select count(*)::integer from auth.users where email = 'customer@example.com'), 0, 'and nobody has the email of the customer');
+select is(pg_temp.try('update auth.users set email = ''right@example.com'' where email = ''stranger@example.com'' returning 1'), '1',
+  'by hand an email can be corrected');
+select is(pg_temp.try('update auth.users set email = ''scrambled'', email_change = ''scrambled too'', deleted_at = now() where email = ''right@example.com'' returning 1'), '1',
+  'Supabase can delete a user and keep the row');
 
 -- When Supabase doesn't let us delete a sign-in. Last, because only Supabase could take this trigger away again
 create function pg_temp.refuse() returns trigger language plpgsql as $$ begin raise exception 'REFUSED'; end $$;

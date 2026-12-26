@@ -1,10 +1,13 @@
-import { AuthImplicitGrantRedirectError } from "@supabase/supabase-js";
+import { createHash } from "node:crypto";
+import { AuthImplicitGrantRedirectError, AuthSessionMissingError } from "@supabase/supabase-js";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { FinishGoogle } from "../auth/callback/FinishGoogle";
+import SignUp from "../signup/page";
 import CheckEmail from "./check-email/page";
 import Confirm from "./confirm/page";
 import SignIn from "./page";
+import ChoosePassword from "./password/page";
 
 const router = { push: vi.fn(), replace: vi.fn() };
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
@@ -15,8 +18,18 @@ const auth = {
   verifyOtp: vi.fn(),
   initialize: vi.fn(),
   getSession: vi.fn(),
+  resetPasswordForEmail: vi.fn(),
+  updateUser: vi.fn(),
 };
-vi.mock("../../lib/supabase", () => ({ supabase: () => ({ auth }) }));
+const welcomeAnswers = vi.fn();
+const hasPassword = vi.fn();
+vi.mock("../../lib/supabase", () => ({
+  supabase: () => ({
+    auth,
+    from: () => ({ select: () => ({ maybeSingle: welcomeAnswers }) }),
+    rpc: hasPassword,
+  }),
+}));
 let human: string | undefined; // what the next human check gives
 vi.mock("../../components/HumanCheck", async () => {
   const { useEffect } = await import("react");
@@ -33,6 +46,8 @@ beforeEach(() => {
   sessionStorage.clear();
   location.hash = "";
   vi.clearAllMocks();
+  welcomeAnswers.mockResolvedValue({ data: { account_id: "a" }, error: null });
+  hasPassword.mockResolvedValue({ data: true, error: null });
 });
 afterEach(() => vi.useRealTimers());
 
@@ -204,6 +219,40 @@ test("the link in the email signs in only after the tap", async () => {
   expect(auth.verifyOtp).toHaveBeenCalledWith({ token_hash: "abc", type: "email" });
 });
 
+test.each([
+  ["a new owner without a password", null, false, "/signin/password"],
+  ["a new owner who has one", null, true, "/app"],
+  ["an owner who said Not now before", { account_id: "a" }, false, "/app"],
+])("after the link, %s goes on to the right screen", async (_, answers, has, screenAfter) => {
+  auth.verifyOtp.mockResolvedValue({ error: null });
+  welcomeAnswers.mockResolvedValue({ data: answers, error: null });
+  hasPassword.mockResolvedValue({ data: has, error: null });
+  location.hash = "token_hash=abc";
+  render(<Confirm />);
+  fireEvent.click(button("Sign in"));
+  await waitFor(() => expect(router.replace).toHaveBeenCalledExactlyOnceWith(screenAfter));
+});
+
+test("when we can't find out who it is, the link still signs in", async () => {
+  auth.verifyOtp.mockResolvedValue({ error: null });
+  welcomeAnswers.mockResolvedValue({ data: null, error: { code: "500" } });
+  hasPassword.mockResolvedValue({ data: null, error: { code: "500" } });
+  location.hash = "token_hash=abc";
+  render(<Confirm />);
+  fireEvent.click(button("Sign in"));
+  await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/app"));
+});
+
+test("the link for a password goes to that screen, also for an owner who has one", async () => {
+  auth.verifyOtp.mockResolvedValue({ error: null });
+  location.hash = "token_hash=abc&to=password";
+  render(<Confirm />);
+  expect(auth.verifyOtp).not.toHaveBeenCalled();
+  fireEvent.click(button("Choose a password"));
+  await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/signin/password"));
+  expect(auth.verifyOtp).toHaveBeenCalledWith({ token_hash: "abc", type: "email" });
+});
+
 test.each(["token_hash=old", ""])("a used or broken link (%s) offers a new one", async (hash) => {
   auth.verifyOtp.mockResolvedValue({ error: { status: 403 } });
   location.hash = hash;
@@ -213,6 +262,179 @@ test.each(["token_hash=old", ""])("a used or broken link (%s) offers a new one",
     "This link didn't work. Please get a new one.",
   );
   expect(screen.getByRole("link", { name: "Get a new link" })).toBeDefined();
+});
+
+const words = () => (document.body.textContent ?? "").replace(/\s+/g, " ");
+
+test("signing up asks for an email and nothing else, and says the same for every email", async () => {
+  auth.signInWithOtp.mockResolvedValue({ error: null });
+  const { unmount } = render(<SignUp />);
+  expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Make your account");
+  expect(screen.getByText("Free. We let businesses in one after the other.")).toBeDefined();
+  expect(screen.queryByLabelText(/password/i)).toBeNull();
+  expect(screen.getByRole("link", { name: "Have an account? Sign in" })).toBeDefined();
+  fireEvent.change(screen.getByLabelText("Your email"), { target: { value: "a@example.com" } });
+  fireEvent.click(button("Send me the link"));
+  await waitFor(() => expect(router.push).toHaveBeenCalledWith("/signin/check-email"));
+  expect(auth.signInWithOtp).toHaveBeenCalledExactlyOnceWith({
+    email: "a@example.com",
+    options: { captchaToken: "human" }, // no password, and nothing about who it is
+  });
+  unmount();
+  render(<CheckEmail />);
+  expect(words()).toContain("We've sent a link to a@example.com. Tap it to go on.");
+  expect(screen.getByRole("link", { name: "Use a different email" }).getAttribute("href")).toBe(
+    "/signup",
+  );
+});
+
+test("while Supabase lets nobody in, signing up says so and how to ask", async () => {
+  auth.signInWithOtp.mockResolvedValue({ error: { status: 422, code: "signup_disabled" } });
+  render(<SignUp />);
+  fireEvent.change(screen.getByLabelText("Your email"), { target: { value: "a@example.com" } });
+  fireEvent.click(button("Send me the link"));
+  expect((await screen.findByRole("alert")).textContent).toMatch(/by invitation for now/);
+  expect(screen.getByRole("link", { name: "hello@plugreply.bkads.in" })).toBeDefined();
+});
+
+test("Forgot password? sends the link, and never says whether there is an account", async () => {
+  // Without an account Supabase says that all is well. With one, a second try too soon is refused.
+  const seen: string[] = [];
+  for (const answer of [
+    { error: null },
+    { error: { status: 429, code: "over_email_send_rate_limit" } },
+  ]) {
+    auth.resetPasswordForEmail.mockResolvedValue(answer);
+    router.push.mockClear();
+    const page = render(<SignIn />);
+    fireEvent.change(screen.getByLabelText("Your email"), { target: { value: "a@example.com" } });
+    fireEvent.click(button("Forgot password?"));
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/signin/check-email"));
+    expect(auth.resetPasswordForEmail).toHaveBeenLastCalledWith("a@example.com", {
+      captchaToken: "human",
+      redirectTo: `${location.origin}/auth/callback?to=password`, // for Supabase's standard text
+    });
+    page.unmount();
+    const next = render(<CheckEmail />);
+    seen.push(words());
+    next.unmount();
+  }
+  expect(seen[0]).toContain("If there is an account for a@example.com, we've sent a link there.");
+  expect(seen[1]).toBe(seen[0]);
+});
+
+test("Forgot password? needs the email, and Send again sends the same kind of link", async () => {
+  const page = render(<SignIn />);
+  fireEvent.click(button("Forgot password?"));
+  expect(await screen.findByText("Enter an email like name@business.in")).toBeDefined();
+  expect(auth.resetPasswordForEmail).not.toHaveBeenCalled();
+  page.unmount();
+  vi.useFakeTimers();
+  auth.resetPasswordForEmail.mockResolvedValue({ error: null });
+  sessionStorage.setItem("signin-email", "a@example.com");
+  sessionStorage.setItem("signin-link", "password");
+  render(<CheckEmail />);
+  for (let second = 0; second < 60; second++) act(() => vi.advanceTimersByTime(1000));
+  await act(async () => fireEvent.click(button("Send again")));
+  expect(auth.resetPasswordForEmail).toHaveBeenCalledOnce();
+  expect(auth.signInWithOtp).not.toHaveBeenCalled();
+});
+
+describe("choosing a password", () => {
+  const list = vi.fn();
+  const good = "blue mango train";
+  const scrambled = createHash("sha1").update(good).digest("hex").toUpperCase();
+  const choose = async (password: string) => {
+    fireEvent.change(await screen.findByLabelText("New password"), { target: { value: password } });
+    fireEvent.click(button("Save password"));
+  };
+  beforeEach(() => {
+    auth.getSession.mockResolvedValue({ data: { session: { user: { email: "a@example.com" } } } });
+    auth.updateUser.mockResolvedValue({ error: null });
+    list.mockReset().mockImplementation(async () => new Response(`${"0".repeat(35)}:3\r\n`));
+    vi.stubGlobal("fetch", list);
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  test("a new owner goes on to the welcome page, and only 5 letters leave the browser", async () => {
+    welcomeAnswers.mockResolvedValue({ data: null, error: null });
+    render(<ChoosePassword />);
+    await choose(good);
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/app"));
+    expect(auth.updateUser).toHaveBeenCalledExactlyOnceWith({ password: good });
+    const [url, init] = list.mock.calls[0] ?? [];
+    expect(url).toBe(`https://api.pwnedpasswords.com/range/${scrambled.slice(0, 5)}`);
+    expect(JSON.stringify([list.mock.calls, init])).not.toContain(scrambled.slice(5));
+    expect(init).toMatchObject({ headers: { "Add-Padding": "true" }, credentials: "omit" });
+  });
+
+  test("everybody else reads that it worked and that the other devices are signed out", async () => {
+    render(<ChoosePassword />);
+    await choose(good);
+    expect((await screen.findByRole("status")).textContent).toBe(
+      "Your password is saved. All your other devices are signed out within an hour.",
+    );
+    expect(screen.getByRole("link", { name: "Go to PlugReply" }).getAttribute("href")).toBe("/app");
+  });
+
+  test("too short, or on the list of stolen ones: nothing is saved", async () => {
+    render(<ChoosePassword />);
+    await choose("short");
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "Use at least 10 letters or numbers.",
+    );
+    expect(list).not.toHaveBeenCalled();
+    list.mockImplementation(async () => new Response(`0:1\r\n${scrambled.slice(5)}:42\r\n1:9`));
+    await choose(good);
+    await waitFor(() =>
+      expect(screen.getByRole("alert").textContent).toMatch(/stolen from another website/),
+    );
+    expect(auth.updateUser).not.toHaveBeenCalled();
+    expect(button("Save password").disabled).toBe(false);
+  });
+
+  test.each([
+    ["is switched off", async () => new Response("", { status: 503 })],
+    ["can't be reached", async () => Promise.reject(new TypeError("Failed to fetch"))],
+    ["has it only to fill up", async () => new Response(`${scrambled.slice(5)}:0`)],
+  ])("when the list %s, the password is saved", async (_, answer) => {
+    list.mockImplementation(answer);
+    render(<ChoosePassword />);
+    await choose(good);
+    expect(await screen.findByText(/Your password is saved/)).toBeDefined();
+  });
+
+  test.each([
+    [{ status: 422, code: "same_password" }, /have this password already/],
+    [{ status: 422, code: "weak_password" }, /too easy/],
+    [{ status: 400, code: "reauthentication_needed" }, /Get a new link/],
+    [new AuthSessionMissingError(), /Get a new link/],
+    [{ status: 0 }, /couldn't save/],
+  ])("when saving fails with %o the owner is told what to do", async (error, told) => {
+    auth.updateUser.mockResolvedValue({ error });
+    render(<ChoosePassword />);
+    await choose(good);
+    expect((await screen.findByRole("alert")).textContent).toMatch(told);
+  });
+
+  test("it can be shown, the browser never puts it in the web address, and Not now goes on", async () => {
+    const { container } = render(<ChoosePassword />);
+    const field = await screen.findByLabelText<HTMLInputElement>("New password");
+    expect(field.type).toBe("password");
+    fireEvent.click(button("Show password"));
+    expect(field.type).toBe("text");
+    fireEvent.change(field, { target: { value: good } });
+    expect([...new FormData(container.querySelector("form") as HTMLFormElement)]).toEqual([]);
+    const later = screen.getByRole("link", { name: "Not now, I'll use a link" });
+    expect(later.getAttribute("href")).toBe("/app");
+  });
+
+  test("somebody who isn't signed in goes to the sign-in page", async () => {
+    auth.getSession.mockResolvedValue({ data: { session: null } });
+    render(<ChoosePassword />);
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/signin"));
+    expect(screen.queryByLabelText("New password")).toBeNull();
+  });
 });
 
 test("coming back from Google goes on to Home, or says it didn't finish", async () => {
@@ -225,6 +447,20 @@ test("coming back from Google goes on to Home, or says it didn't finish", async 
   auth.getSession.mockResolvedValue({ data: { session: null } });
   render(<FinishGoogle />);
   expect((await screen.findByRole("alert")).textContent).toMatch(/didn't finish/);
+});
+
+test("Supabase's standard link for a password goes on to that screen, or says how to go on", async () => {
+  history.replaceState(null, "", "/auth/callback?to=password&code=abc");
+  auth.initialize.mockResolvedValue({ error: null });
+  auth.getSession.mockResolvedValue({ data: { session: {} } });
+  const { unmount } = render(<FinishGoogle />);
+  await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/signin/password"));
+  unmount();
+  auth.getSession.mockResolvedValue({ data: { session: null } }); // another device than the one that asked
+  render(<FinishGoogle />);
+  expect((await screen.findByRole("alert")).textContent).toMatch(/only on the phone or computer/);
+  expect(screen.getByRole("link", { name: "Back to sign in" })).toBeDefined();
+  history.replaceState(null, "", "/");
 });
 
 test("a Google account that isn't invited reads why, and how to ask for an invitation", async () => {
@@ -261,7 +497,7 @@ test("Supabase's own library reads that refusal from the address where Google's 
 test("without the setting anybody can start, as on dev", async () => {
   const { default: Home } = await import("../page");
   render(<Home />);
-  expect(screen.getByRole("link", { name: "Start free" })).toBeDefined();
+  expect(screen.getByRole("link", { name: "Start free" }).getAttribute("href")).toBe("/signup");
   expect(screen.getByText(/Create your free account now/)).toBeDefined();
   expect(screen.queryByText(/invitation/)).toBeNull();
 });
@@ -288,7 +524,17 @@ describe("by invitation", () => {
     expect(screen.getByRole("heading", { name: "Sign in" })).toBeDefined();
     expect(screen.getByText(/Use the email that we invited/)).toBeDefined();
     expect(screen.getByRole("link", { name: "hello@plugreply.bkads.in" })).toBeDefined();
-    expect(screen.queryByText(/free/i)).toBeNull();
+    expect(screen.queryByText(/free|make an account/i)).toBeNull();
+  });
+
+  test("signing up has no form, and says how to ask", async () => {
+    const { default: Page } = await import("../signup/page");
+    render(<Page />);
+    expect(screen.getByRole("heading", { name: "By invitation for now" })).toBeDefined();
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(screen.getByRole("link", { name: "hello@plugreply.bkads.in" })).toBeDefined();
+    expect(screen.getByRole("link", { name: "Have an account? Sign in" })).toBeDefined();
   });
 
   test("the front page says so, and how to ask", async () => {

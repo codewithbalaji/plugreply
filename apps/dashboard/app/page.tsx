@@ -15,7 +15,7 @@ export default function Home() {
           ? "By invitation for now."
           : "We're still building it. Create your free account now."}
       </p>
-      <Link href="/signin" className={buttonClass({ size: "lg" })}>
+      <Link href={byInvitation ? "/signin" : "/signup"} className={buttonClass({ size: "lg" })}>
         {byInvitation ? "Sign in" : "Start free"}
       </Link>
       {byInvitation && <AskForInvitation />}

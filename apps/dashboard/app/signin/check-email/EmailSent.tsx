@@ -4,16 +4,40 @@ import { Button, buttonClass } from "@plugreply/ui/button";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { HumanCheck } from "../../../components/HumanCheck";
-import { rememberedEmail, sendLink } from "../../../lib/sign-in";
+import {
+  checkMissing,
+  type LinkFor,
+  rememberedEmail,
+  rememberedLink,
+  sendLink,
+  sendPasswordLink,
+} from "../../../lib/sign-in";
+
+/**
+ * The same words whether the email has an account or not. After "Forgot password?" nothing goes out without one, so there
+ * it says "if".
+ */
+const words: Record<LinkFor, [before: string, after: string]> = {
+  signin: ["We sent a sign-in link to ", ". Open the email and tap the button."],
+  signup: ["We've sent a link to ", ". Tap it to go on."],
+  password: [
+    "If there is an account for ",
+    ", we've sent a link there. Tap it to choose a password.",
+  ],
+};
 
 export function EmailSent() {
   const [email, setEmail] = useState<string | null>(null);
+  const [link, setLink] = useState<LinkFor>("signin");
   const [wait, setWait] = useState(60); // Supabase also refuses a second link within 60 seconds
   const [token, setToken] = useState<string>();
   const [check, setCheck] = useState(0);
   const [message, setMessage] = useState<string>();
 
-  useEffect(() => setEmail(rememberedEmail()), []);
+  useEffect(() => {
+    setEmail(rememberedEmail());
+    setLink(rememberedLink());
+  }, []);
   useEffect(() => {
     if (wait === 0) return;
     const timer = setTimeout(() => setWait(wait - 1), 1000);
@@ -23,21 +47,27 @@ export function EmailSent() {
   async function sendAgain() {
     if (!email) return;
     if (!token) {
-      setMessage("Quick safety check. If you see a box, tick it and try again.");
+      setMessage(checkMissing);
       return;
     }
     setWait(60);
-    const problem = await sendLink(email, token);
+    const problem = await (link === "password" ? sendPasswordLink : sendLink)(email, token);
     setToken(undefined);
     setCheck(check + 1);
-    setMessage(problem ?? "New link sent. Use the newest email.");
+    setMessage(
+      problem ??
+        (link === "password"
+          ? "Done. Use the newest email."
+          : "New link sent. Use the newest email."),
+    );
   }
 
   return (
     <>
       <p>
-        We sent a sign-in link to {email ? <b className="break-words">{email}</b> : "your email"}.
-        Open the email and tap the button. It works once, for 1 hour.
+        {words[link][0]}
+        {email ? <b className="break-words">{email}</b> : "your email"}
+        {words[link][1]} It works once, for 1 hour.
       </p>
       <p className="text-small text-ink-muted">Not there? Check Spam or Promotions.</p>
       {email?.endsWith("@gmail.com") && (
@@ -56,7 +86,10 @@ export function EmailSent() {
       <p role="status" className="font-semibold empty:hidden">
         {message}
       </p>
-      <Link href="/signin" className={buttonClass({ variant: "ghost" })}>
+      <Link
+        href={link === "signup" ? "/signup" : "/signin"}
+        className={buttonClass({ variant: "ghost" })}
+      >
         Use a different email
       </Link>
     </>

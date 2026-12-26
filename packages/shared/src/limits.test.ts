@@ -35,6 +35,14 @@ test("the database allows as many enquiries as we say, and texts as long", () =>
   expect(number(/char_length\(consent_text\) <= (\d+)\)/)).toBe(limits.consentText);
 });
 
+test("Supabase asks for passwords as long as we say", () => {
+  const file = new URL("../../db/supabase/config.jsonc", import.meta.url);
+  const number = readFileSync(file, "utf8").match(/"minimum_password_length": (\d+)/)?.[1];
+  expect(Number(number)).toBe(limits.passwordLetters);
+  // The code behind each link: a shorter one can be guessed (config.jsonc says how).
+  expect(readFileSync(file, "utf8")).toContain('"otp_length": 10,');
+});
+
 test("an owner can keep a deleted account for as many days as we say", () => {
   const read = (name: string) =>
     readFileSync(new URL(`../../db/supabase/schemas/${name}.sql`, import.meta.url), "utf8");

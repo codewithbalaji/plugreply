@@ -1,7 +1,14 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
-import { type Browser, expect, type FrameLocator, type Page } from "@playwright/test";
+import {
+  type Browser,
+  type BrowserContext,
+  expect,
+  type FrameLocator,
+  type Page,
+  test,
+} from "@playwright/test";
 
 const mail = "http://127.0.0.1:54624/api/v1";
 const supabase = "http://127.0.0.1:54621";
@@ -14,17 +21,67 @@ const neverShow =
 /** A new address each time, so tests never share an owner. */
 export const newEmail = () => `owner-${crypto.randomUUID()}@example.com`;
 
-/** The sign-in link from the newest email to this address, read from the local test mailbox. */
-export async function linkFor(email: string): Promise<string> {
-  let html = "";
+/** Every email to this address in the local test mailbox, the newest first. */
+export async function mails(email: string): Promise<string[]> {
+  const found = await fetch(`${mail}/search?query=${encodeURIComponent(`to:${email}`)}`);
+  const { messages } = (await found.json()) as { messages: { ID: string }[] };
+  return Promise.all(
+    messages.map(async ({ ID }) => (await (await fetch(`${mail}/message/${ID}`)).json()).HTML),
+  );
+}
+
+/** The newest link that signs in or opens the password screen. After an `old` one: waits for the next. */
+export async function linkFor(email: string, old?: string): Promise<string> {
+  let link: string | undefined;
   await expect(async () => {
-    const found = await fetch(`${mail}/search?query=${encodeURIComponent(`to:${email}`)}`);
-    const id = (await found.json()).messages[0].ID;
-    html = (await (await fetch(`${mail}/message/${id}`)).json()).HTML;
+    const links = (await mails(email)).map(
+      (html) => html.match(/href="([^"]+token_hash[^"]+)"/)?.[1],
+    );
+    link = links.find(Boolean);
+    expect(link).toBeTruthy();
+    expect(link).not.toBe(old);
   }).toPass({ timeout: 15_000 });
-  const link = html.match(/href="([^"]+)"/)?.[1];
-  if (!link) throw new Error("The email has no link");
-  return link;
+  return link ?? "";
+}
+
+/**
+ * Calls Supabase's sign-in server directly, as anybody can, without our screens. Every call has the human check, which
+ * always passes here. `token`: the sign-in of a user.
+ */
+export async function auth(
+  path: string,
+  body: object,
+  { method = "POST", token }: { method?: string; token?: string } = {},
+) {
+  const response = await fetch(`${supabase}/auth/v1/${path}`, {
+    method,
+    headers: {
+      apikey,
+      "Content-Type": "application/json",
+      ...(token && { Authorization: `Bearer ${token}` }),
+    },
+    body:
+      method === "GET"
+        ? undefined
+        : JSON.stringify({
+            ...body,
+            gotrue_meta_security: { captcha_token: "XXXX.DUMMY.TOKEN.XXXX" },
+          }),
+  });
+  return { status: response.status, body: await response.json() };
+}
+
+/** Signs in with a password, without our screens. */
+export const withPassword = (email: string, password: string) =>
+  auth("token?grant_type=password", { email, password });
+
+/** Taps a button again until the page goes on: the human check needs a moment, and until then the screen says so. */
+export async function pressUntil(page: Page, name: string, goesOn: () => Promise<void>) {
+  await expect(async () => {
+    const button = page.getByRole("button", { name, exact: true });
+    await button.click({ timeout: 2000 }).catch(() => {}); // gone: then the page went on after all
+    await goesOn();
+  }).toPass({ timeout: 30_000 });
 }
 
 /** The picture that is being taken of a page right now. */
@@ -113,27 +170,39 @@ export function watchForBlocked(page: Page) {
   return () => expect(problems).toEqual([]);
 }
 
+let windows: { testId: string; open: BrowserContext[] } = { testId: "", open: [] };
+
+/**
+ * A page in a browser of its own. The first one of a test closes those of the test before: Playwright keeps them until
+ * the end of the run, and some 35 owners' screens, all asking for news, filled the memory of CI's small computer.
+ */
+export async function ownBrowser(browser: Browser) {
+  const { testId } = test.info();
+  if (windows.testId !== testId) {
+    const before = windows.open;
+    windows = { testId, open: [] };
+    await Promise.all(before.map((context) => context.close()));
+  }
+  const context = await browser.newContext();
+  windows.open.push(context);
+  return context.newPage();
+}
+
 /** Somebody new, signed in through the email link in their own browser. The human check has its own test. */
 export async function signedUp(browser: Browser, email = newEmail()) {
-  const asked = await fetch(`${supabase}/auth/v1/otp`, {
-    method: "POST",
-    headers: { apikey, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      email,
-      gotrue_meta_security: { captcha_token: "XXXX.DUMMY.TOKEN.XXXX" },
-    }),
-  });
-  expect(asked.status).toBe(200);
-  const page = await (await browser.newContext()).newPage();
+  expect((await auth("otp", { email })).status).toBe(200);
+  const page = await ownBrowser(browser);
   await page.goto(await linkFor(email));
   await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page).toHaveURL(/\/signin\/password$/, { timeout: 15_000 });
+  await page.getByRole("link", { name: "Not now, I'll use a link" }).click();
   await expect(page).toHaveURL(/\/app\/welcome$/, { timeout: 15_000 });
   return page;
 }
 
 /** A new owner who is through the welcome page, without a website yet: the first setup screen is empty. */
-export async function newOwner(browser: Browser) {
-  const page = await signedUp(browser);
+export async function newOwner(browser: Browser, email = newEmail()) {
+  const page = await signedUp(browser, email);
   await page.getByRole("checkbox", { name: "I don't have one yet" }).check();
   await acceptTerms(page).check();
   await page.getByRole("button", { name: "Go on" }).click();
@@ -163,7 +232,7 @@ export async function invite(email: string, password: string) {
 
 /** A visitor in their own browser. Our button hides its inside from the website, so tests ask for it to stay open. */
 export async function visitor(browser: Browser) {
-  const page = await (await browser.newContext()).newPage();
+  const page = await ownBrowser(browser);
   await page.addInitScript(() => {
     const attach = Element.prototype.attachShadow;
     Element.prototype.attachShadow = function (init) {

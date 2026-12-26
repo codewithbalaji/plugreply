@@ -79,6 +79,7 @@ test("the privacy page names how long we keep things, who reads them and who hel
     "Google",
     "Dodo",
     "WhatsApp",
+    "Have I Been Pwned", // lib/password.ts
   ])
     expect(screen.getAllByText(new RegExp(company)).length).toBeGreaterThan(0);
 });

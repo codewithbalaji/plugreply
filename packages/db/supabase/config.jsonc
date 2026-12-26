@@ -11,16 +11,28 @@
     "site_url": "http://localhost:3000",
     "additional_redirect_urls": ["http://localhost:3000/auth/callback"],
     "rate_limit": { "email_sent": 100 },
+    "minimum_password_length": 10, // limits.passwordLetters has the same number, and a test compares them
+    // Both let somebody get into an account that isn't theirs, or make one without an email. Never switch them on.
+    "enable_anonymous_sign_ins": false,
+    "enable_manual_linking": false,
     // Cloudflare's public test secret: the human check always passes.
     "captcha": {
       "enabled": true,
       "provider": "turnstile",
       "secret": "1x0000000000000000000000000000000AA"
     },
+    // We have no sign-in by phone. But the CLI switches its confirmation off by itself, and then Supabase also tells
+    // anybody who signs up directly that an email has an account (422 instead of 200).
+    "sms": { "enable_confirmations": true },
     "email": {
-      "enable_confirmations": true,
+      "enable_confirmations": true, // never off: then anybody signs up with your customer's email
+      "secure_password_change": true, // a day after signing in, a new password needs a new link
       "max_frequency": "60s",
       "otp_expiry": 3600,
+      // Each link also has a code of digits that opens the account. Nobody ever sees it, because our emails only have the
+      // link. But a stranger can ask for a link for a customer and then guess the code, without a human check. So the
+      // longest one that Supabase has: 6 digits can be guessed from many computers.
+      "otp_length": 10,
       "template": {
         "confirmation": {
           "subject": "Your PlugReply sign-in link",
@@ -29,6 +41,21 @@
         "magic_link": {
           "subject": "Your PlugReply sign-in link",
           "content_path": "./supabase/templates/sign-in.html"
+        },
+        "recovery": {
+          "subject": "Choose your PlugReply password",
+          "content_path": "./supabase/templates/password.html"
+        },
+        "email_change": {
+          "subject": "The email of a PlugReply account can't be changed",
+          "content_path": "./supabase/templates/email-change.html"
+        }
+      },
+      "notification": {
+        "password_changed": {
+          "enabled": true,
+          "subject": "Your PlugReply password was changed",
+          "content_path": "./supabase/templates/password-changed.html"
         }
       }
     }
