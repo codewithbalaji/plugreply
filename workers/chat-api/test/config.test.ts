@@ -226,6 +226,16 @@ test("a change in the look is there after a minute, the visitor's browser includ
   expect(await changed.json()).toMatchObject({ name: "Meena" });
 });
 
+test("the old and the new address of the chat both answer, and each saves its answer for itself", async () => {
+  const [key, headers] = [newKey(), { Origin: "https://yourshop.in" }];
+  const edge = fakeEdge();
+  for (const host of ["chat.example", "chat.new.example", "chat.example", "chat.new.example"]) {
+    const response = await send(`/api/v1/config/${key}`, { headers, host });
+    expect(await response.json()).toMatchObject({ name: "Asha" });
+  }
+  expect(edge.to("resolve_bot")).toHaveLength(2);
+});
+
 test("a saved answer that can't be read counts as none", async () => {
   const match = vi.spyOn(caches.default, "match");
   for (const broken of [

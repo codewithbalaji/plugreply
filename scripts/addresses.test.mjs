@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
-import { addresses, parse } from "./addresses.mjs";
+import { addresses, keepsOldLines, parse } from "./addresses.mjs";
 
 const config = (name, dev, prod, main = dev[0]) => {
   const env = (hosts, first) => ({
@@ -46,6 +46,22 @@ const workers = {
   chat: read("workers/chat-api"),
   learn: read("workers/learn"),
 };
+
+test.each([
+  ["prod", "chat.plugreply.bkads.in", "Businesses have it in the line on their websites."],
+  ["dev", "chat-dev.plugreply.bkads.in", "Our test page may still have it in its line."],
+])(
+  "%s keeps the old address of the chat, because websites have it in their line",
+  (env, host, why) => {
+    const { chat } = workers;
+    expect(() => keepsOldLines(chat, env)).not.toThrow(); // red here? Put the address back into its routes
+    const without = structuredClone(chat);
+    without.env[env].routes = chat.env[env].routes.filter(({ pattern }) => pattern !== host);
+    expect(() => keepsOldLines(without, env)).toThrow(
+      `${host} is missing in workers/chat-api/wrangler.jsonc. ${why} Without it their chat is gone.`,
+    );
+  },
+);
 
 test("the three Workers agree on the addresses, and each has its own name", () => {
   const { dashboard, chat, learn } = workers;
