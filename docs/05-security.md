@@ -69,6 +69,7 @@ How PlugReply keeps each business’s data apart, keeps visitors and owners safe
 - The loader is small, makes no `eval` or `document.write`, adds no global names except `window.PlugReply` (version only), and draws only inside a shadow DOM.
 - The chat window runs in an iframe on our own host, so the website page can’t read chats and the window can’t read the website page.
 - `postMessage` messages have a fixed shape and both sides check `event.origin` (API spec).
+- No page can put a question into a visitor’s chat. Only our dashboard can do that, by its exact address, and only in the owner’s own try-out.
 - If our API is down, the button simply doesn’t appear. The loader never blocks the page: `async`, no synchronous network calls.
 
 ### Rendering text

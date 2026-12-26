@@ -286,10 +286,10 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Route: /app/chats/one?id=<id>, so that the page is ready-made like all others
 - Phase: 1 · Build plan phase 4
 - Features: #6 Chats, #7 Leads, #13 Talk to a person
-- Shows: The enquiry on top, then every question and answer with its time, “From: Shipping policy” under an answer (up to 3), and “Couldn’t answer” with Add an answer where the bot didn’t know.
+- Shows: The enquiry on top, then every question and answer with its time, “From: Shipping policy” under an answer (up to 3), and “Couldn’t answer” with Add an answer where the bot didn’t know. Under every other answer “Correct this answer”, but not under a greeting, nor where our AI couldn’t answer.
 - Main action: Reply on WhatsApp, or Send an email
 - Data: conversations (last_message_at), messages (role, content, outcome, question_id, source_ids), sources (title), leads, plans (history_days, max_faqs).
-- Rules: Owner can’t type into the chat window at launch (no live chat). All text is shown as text: bold words are bold, links can’t be tapped. New questions appear by themselves. A page or PDF that was removed has no “From:”. “Add an answer” opens the box with the question filled in, in one line and without phone numbers and emails, because its answer shows the question to others (“From: …”). A name can still be in it, so the box says: “Other visitors can see this question. Take out names and numbers.” Closed without saving, the text is there again until the owner leaves the chat. On a full plan the reason stands in its place, with See plans. “Delete this chat” asks first, and the enquiry stays. Then the list shows from its top, with “The chat is deleted.” Before 24 hours have passed: “You can delete this chat 24 hours after its last message.” Not there, or somebody else’s: “We couldn’t find this chat. Old chats are deleted after 14 days.”, with the plan’s number.
+- Rules: Owner can’t type into the chat window at launch (no live chat). All text is shown as text: bold words are bold, links can’t be tapped. New questions appear by themselves. A page or PDF that was removed has no “From:”. “Add an answer” opens the box with the question filled in, in one line and without phone numbers and emails, because its answer shows the question to others (“From: …”). A name can still be in it, so the box says: “Other visitors can see this question. Take out names and numbers.” “Correct this answer” opens the same box, or the owner’s own answer to exactly this question. It says: “Your new answer isn’t sent to the visitor in this chat. It is for the next visitors, and they can see this question. Take out names and numbers.” After saving: “Saved for the next visitors. Your bot learns it within a minute. It isn’t sent to the visitor in this chat.” Closed without saving, the text is there again until the owner leaves the chat. On a full plan the reason stands in its place, with See plans. “Delete this chat” asks first, and the enquiry stays. Then the list shows from its top, with “The chat is deleted.” Before 24 hours have passed: “You can delete this chat 24 hours after its last message.” Not there, or somebody else’s: “We couldn’t find this chat. Old chats are deleted after 14 days.”, with the plan’s number.
 
 ### Enquiries
 - Route: /app/leads
@@ -369,10 +369,10 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Route: /app/bot/try
 - Phase: 1 · Build plan phase 3
 - Features: #2 Teach the bot, #5 Bot rules
-- Shows: The same chat window that visitors get, in a frame.
+- Shows: "Ask these 5. Is every answer right?" with five buttons: What do you offer? What are your prices? How can I contact you? Are you open on Sunday? Do you give a guarantee? Then the same chat window that visitors get, in a frame. Under it, once there is an answer: "Is the last answer wrong, or a promise you don’t make?" with Correct this answer.
 - Main action: Ask a question
-- Data: sources (is anything learned), bots (name, store_name, look), plans.show_powered_by. The chat itself goes to the chat API as a try-out with the owner’s own sign-in.
-- Rules: Works as soon as one page, PDF or answer is learned, also while the rest is still being read. Not counted for the month; it does count for the 24 hours, and the screen says so with the plan’s number (plans.max_ai_a_day). Nothing learned yet: it says so, shows the card about learning with its next step, and opens by itself later. If the chat isn’t there after 15 seconds: "The chat didn’t open. Check your internet and try again." with Try again.
+- Data: sources (is anything learned; the owner’s answer to this question; how many answers), bots (name, store_name, look), plans (show_powered_by, max_ai_a_day, max_faqs). The chat itself goes to the chat API as a try-out with the owner’s own sign-in.
+- Rules: Works as soon as one page, PDF or answer is learned, also while the rest is still being read. Not counted for the month; it does count for the 24 hours, and the screen says so with the plan’s number (plans.max_ai_a_day). A tapped question goes into the chat, and the chat moves into view. The buttons wait while an answer is on its way. "Correct this answer" opens the box "Add an answer" with the last question filled in, or the owner’s own answer to exactly this question. After saving: "Saved. Your bot learns it within a minute. Then ask again and check the answer. If your website says something else, change it there too.", with Ask again, which begins a new chat. On a full plan the reason stands there, with See plans. Nothing learned yet: it says so, shows the card about learning with its next step, and opens by itself later. If the chat isn’t there after 15 seconds: "The chat didn’t open. Check your internet and try again." with Try again.
 
 ## Reports, plan and settings
 
@@ -521,7 +521,7 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Route: widget iframe
 - Phase: 1 · Build plan phase 5
 - Features: #8 Plans and usage limits
-- Shows: Only the welcome and contact options. Never an error.
+- Shows: "I can’t answer right now. You can ask us directly." and the contact buttons, or "Please try again later." without them. Never an error. Words that the owner wrote for "doesn’t know" stay.
 - Main action: Talk to us
 - Data: Chat API returns limit_reached before calling the AI.
 - Rules: Same view when the AI service is down or slow.

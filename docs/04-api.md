@@ -171,7 +171,7 @@ Response: `text/event-stream`. Events, in order:
 | `meta` | `{ messageId, conversationId }` | Always first. `messageId` is the question’s, as in `history` |
 | `delta` | `{ text }` | Zero or more pieces of the answer, one or more whole sentences each. The window puts them together as they are, so spaces and line ends belong in `text` |
 | `sources` | `{ items: { title, url }[] }` | Up to 3, only when the answer used them. After the last `delta`, and after a `fallback` that follows it |
-| `fallback` | `{ reason: 'not_found' \| 'limit_reached' \| 'ai_unavailable', text, contact }` | Instead of `delta`, or after it when the AI broke off or a later sentence wasn’t true. Trouble with the second search is `not_found`, not `ai_unavailable`. `text` is the owner’s “doesn’t know” words, also for the other reasons. The ready-made ones say “ask us directly”: without WhatsApp and email they become “I’m not sure about that. Please try asking in other words.” or “I can’t answer right now. Please try again later.” `contact` is `{ whatsapp, email }`: a ready link for each button, or null for none |
+| `fallback` | `{ reason: 'not_found' \| 'limit_reached' \| 'ai_unavailable', text, contact }` | Instead of `delta`, or after it when the AI broke off or a later sentence wasn’t true. Trouble with the second search is `not_found`, not `ai_unavailable`. `text`: words that the owner wrote for “doesn’t know” stay, for each reason. The ready-made ones say what happened: `not_found` is “I’m not sure about that. You can ask us directly.”, the other two are “I can’t answer right now. You can ask us directly.” Without WhatsApp and email they end in “Please try asking in other words.” and “Please try again later.” (`fallback.ts`). English only, until phase 7 `contact` is `{ whatsapp, email }`: a ready link for each button, or null for none |
 | `done` | `{ counted: boolean }` | Always last on success |
 | `error` | `ApiError` | Ends the stream without `done`: the database failed after `meta` |
 
@@ -445,9 +445,12 @@ Both doors take `{ confirm: "delete" }`, in big or small letters, and nothing el
 type FromWindow =
   | { type: 'pr:hello'; v: 1 }                      // on load
   | { type: 'pr:ready'; v: 1 }                      // the chat is drawn, after each pr:init; also the answer to pr:ping
-  | { type: 'pr:resize'; v: 1; state: 'closed' };   // the visitor closed the chat
+  | { type: 'pr:resize'; v: 1; state: 'closed' }    // the visitor closed the chat
+  | { type: 'pr:chat'; v: 1; busy: boolean; question: string | null }; // try-out only, see below
 
-type ToWindow = Init | { type: 'pr:ping'; v: 1 };   // while the chat is open: are you there?
+type ToWindow = Init
+  | { type: 'pr:ping'; v: 1 }                       // while the chat is open: are you there?
+  | { type: 'pr:ask'; v: 1; text: string; fresh: boolean }; // try-out only, see below
 
 type Init = {            // after pr:hello, each time the chat opens again, and in the preview at each change
   type: 'pr:init'; v: 1;
@@ -460,6 +463,8 @@ type Init = {            // after pr:hello, each time the chat opens again, and 
 ```
 
 The loader shows the window, and holds the page behind it still, only after `pr:ready`. It gives up, takes the window away and says “The chat is busy. Please try again in a minute.” next to the button when the window isn’t ready 15 seconds after the tap, when its page has loaded but says nothing for 3 seconds (our server answered with a line of text), or when an open window doesn’t answer three `pr:ping` in a row (one every 5 seconds). The next tap starts a new window. The dashboard’s try-out (`apps/dashboard/app/app/(menu)/bot/try/TryChat.tsx`) follows the same rules: it listens only to its own frame at our chat address, sends the sign-in only there, and gives up when `pr:ready` isn’t there after 15 seconds. It sends no `pr:ping`.
+
+**A question from outside the window** (`pr:ask`, the five buttons and “Ask again” in Try your bot) is asked only in a try-out, and only when the page around the window has exactly our dashboard’s address. The window knows that address from `data-privacy`, which our own server writes from `APP_URL`, so it is the same at each address of the chat. On a website the window never asks it, whoever sends it: nobody can make a visitor say something. It is 1 to 500 letters, plain text, and is left out while an answer is on its way. `fresh` begins a new chat first, as the next visitor would, so the old answer isn’t in what the AI reads. A full chat gives way to a new one too. To the same address, and nowhere else, the window tells with `pr:chat` if it is busy, and the last question once its answer is there: for “Correct this answer”.
 
 **A look that isn’t saved yet** comes only in a try-out. The preview in Look is the same frame, and sends `pr:init` again with each change; the chat, the cursor and what is typed stay. A real chat keeps the look of its first `pr:init`, whatever the page sends later. Only our dashboard can show a try-out: `/w/:publicKey?preview=1` has `frame-ancestors` with our dashboard’s address alone, the window hears only the page around it, and never another address later. Each value is checked as below. In a try-out, scrolling goes on to the page around the window; a real chat keeps it to itself.
 

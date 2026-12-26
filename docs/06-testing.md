@@ -106,6 +106,7 @@ Against the local stack (`pnpm stack:start:files`, which also starts Supabase St
 | Welcome and waiting | `e2e/welcome.spec.ts`: no box ticked at the start, everything missing at once, the three waiting screens, answers changed, no bot while waiting, let in, setup with the website filled in. An owner with a bot from before; news switched on and off in Settings, and the number is gone. Every other test goes through the welcome page in `newOwner` |
 | Sign in with a password | `e2e/sign-in.spec.ts`: a user made with a password, as for an invitation; a wrong password, then the right one |
 | Privacy and Terms | `e2e/sign-in.spec.ts`: both open without signing in, on phone and computer, light and dark |
+| Correct an answer | `e2e/try.spec.ts`: tap a ready question in Try your bot, correct the wrong answer, ask again in a new chat and get the new one, not counted for the month. Then the same button in Chats. The fake AI takes the line with the most words of the question, so this doesn’t show that a typed answer wins over a page: that is looked at by hand on dev |
 | Doesn’t know | Ask something absent, see the doesn’t-know text and contact buttons, see it in Reports |
 | Lead | Answer 2 questions, fill the lead form, see it in Enquiries, download the file |
 | Talk to the business | Tap WhatsApp, check the opened URL; leave a message, see it in Chats |

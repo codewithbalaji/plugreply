@@ -940,6 +940,110 @@ test("a try-out uses the owner's sign-in in place of the human check, and has no
   expect(session.mock.calls[1]?.[1].authorization).toBe("Bearer owner-2");
 });
 
+/** Our dashboard, as the page that our server made names it. */
+const dashboard = "https://app.example";
+const tellAsk = (more = {}, from = dashboard, source: Window | null = window) =>
+  say(
+    { type: "pr:ask", v: 1, text: "Do you give a guarantee?", fresh: false, ...more },
+    from,
+    source,
+  );
+const chatNews = () => told.mock.calls.filter(([{ type }]) => type === "pr:chat");
+async function tryOut(from = dashboard) {
+  await load("true");
+  await say(init({ open: false, accessToken: "owner" }), from);
+  await waitFor(() => expect(session).toHaveBeenCalled());
+}
+
+test("in the owner's try-out our dashboard asks a question, and hears when its answer is there", async () => {
+  await tryOut();
+  expect(chatNews()).toEqual([[{ type: "pr:chat", v: 1, busy: false, question: null }, dashboard]]);
+  await tellAsk({ text: "  Do you give a guarantee?\n" });
+  await screen.findByText("In 3 days.");
+  expect(messages.mock.calls.map(([{ text }]) => text)).toEqual(["Do you give a guarantee?"]);
+  await waitFor(() => expect(chatNews()).toHaveLength(3));
+  expect(chatNews().map(([{ busy, question }]) => [busy, question])).toEqual([
+    [false, null],
+    [true, null],
+    [false, "Do you give a guarantee?"],
+  ]);
+  expect(chatNews().every(([, to]) => to === dashboard)).toBe(true);
+
+  // Also what the owner typed in the chat itself.
+  await ask("Delivery?");
+  await waitFor(() => expect(chatNews().at(-1)?.[0].question).toBe("Delivery?"));
+});
+
+test("on a real website nobody can make the visitor ask something, not even our dashboard's address", async () => {
+  for (const from of [site, dashboard]) {
+    await load("false");
+    await say(init(), from);
+    await tellAsk({}, from);
+    await tellAsk({ fresh: true }, from);
+  }
+  await act(() => vi.advanceTimersByTimeAsync(1000));
+  expect(messages).not.toHaveBeenCalled();
+  expect(document.querySelector(".visitor")).toBeNull();
+  expect(chatNews()).toEqual([]);
+});
+
+test.each([
+  site,
+  "http://app.example",
+  "https://app.example:8443",
+  "https://app.example.evil.example",
+  "https://www.app.example",
+])("a try-out inside %s takes no question and tells nothing", async (from) => {
+  await tryOut(from);
+  await tellAsk({}, from);
+  await tellAsk({}, dashboard); // it hears only the page it began with
+  await act(() => vi.advanceTimersByTimeAsync(1000));
+  expect(messages).not.toHaveBeenCalled();
+  expect(chatNews()).toEqual([]);
+});
+
+test("another frame, a wrong question and a second tap ask nothing", async () => {
+  await load("true");
+  await tellAsk(); // before the chat is there
+  await say(init({ open: false, accessToken: "owner" }), dashboard);
+  const other = document.body.appendChild(document.createElement("iframe")).contentWindow;
+  await tellAsk({}, dashboard, other);
+  for (const text of [undefined, 7, { evil: 1 }, "  ", "a".repeat(501)]) await tellAsk({ text });
+  await tellAsk({ v: 2 });
+  expect(messages).not.toHaveBeenCalled();
+  await tellAsk({ text: "<b>First</b>" });
+  await tellAsk({ text: "Second" });
+  await tellAsk({ text: "Third", fresh: true });
+  await screen.findByText("In 3 days.");
+  expect(document.querySelector(".visitor")?.textContent).toBe("<b>First</b>");
+  expect(messages).toHaveBeenCalledOnce();
+});
+
+test("asked again it is a new chat, so the old answer can't colour the new one", async () => {
+  await tryOut();
+  await tellAsk();
+  await screen.findByText("In 3 days.");
+  await waitFor(() => expect(chatNews().at(-1)?.[0].busy).toBe(false));
+  messages.mockImplementation(() => answer("One year."));
+  await tellAsk({ fresh: true });
+  await screen.findByText("One year.");
+  expect(screen.queryByText("In 3 days.")).toBeNull();
+  expect(session).toHaveBeenCalledTimes(2);
+  expect(session.mock.calls[1]?.[0].conversationId).toBeUndefined();
+});
+
+test("a full try-out begins a new chat for the next question", async () => {
+  await tryOut();
+  messages.mockResolvedValueOnce(refuse(409, "CHAT_TOO_LONG"));
+  await tellAsk({ text: "One too many" });
+  await screen.findByRole("button", { name: "Start a new chat" });
+  expect(chatNews().at(-1)?.[0]).toMatchObject({ busy: false, question: null });
+  await tellAsk();
+  await screen.findByText("In 3 days.");
+  expect(session).toHaveBeenCalledTimes(2);
+  expect(screen.queryByText("One too many")).toBeNull();
+});
+
 const changed = {
   ...config,
   name: "Kaveri Friend",
