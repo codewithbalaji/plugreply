@@ -74,7 +74,8 @@ export async function sendLink(email: string, captchaToken: string): Promise<str
 /**
  * Emails a link for choosing a password, the first one or a new one. Returns nothing when it worked, or what to tell the
  * owner. For an email without an account Supabase sends nothing and says that all is well. Only an email with one can be
- * asked too often: so unless it is the owner's own (`isMine`), that counts as sent. A link did go out a moment ago.
+ * asked too often: so unless it is the owner's own (`isMine`), that counts as sent. Mostly a link did go out a moment ago.
+ * But when all emails of the hour are used up, none did, and the owner has to press "Send again" later.
  */
 export async function sendPasswordLink(
   email: string,
