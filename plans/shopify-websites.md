@@ -49,7 +49,7 @@ First `robots.txt` and the home page of each shop, from two regions. Then about 
 | Shopify doesn't keep Cloudflare out: 64 of 65 visits from there got in, at 7 shops, in 3 rounds over 50 minutes | Tried. Small test: at most 4 visits per shop and round, all from Chennai |
 | The one refusal was Shopify's own limit: 429, "wait 60 seconds". The same address worked 24 minutes later | Tried |
 | Cloudflare's own block, which we feared, was never met | Tried, on one morning only, and from Chennai. **The real worker does meet it** |
-| `thehookproject.in` refused our real worker 4 times out of 4 that morning, from the first visit, and let the test in 77 minutes later | Our logs. **Not explained.** The real worker is started by a queue and may run in another place |
+| Shop 1 refused our real worker 4 times out of 4 that morning, from the first visit, and let the test in 77 minutes later | Our logs. **Not explained.** The real worker is started by a queue and may run in another place |
 | Slow isn't enough: from the laptop, at 10 seconds a page, one shop refused after 12 pages (about 24 visits in all) | Tried once. The refusal's number wasn't saved |
 | Its product pages stayed closed for the next 4 minutes, while its lists of pages still opened | Tried once, and we kept asking, which may have made it longer |
 | We give up too early: all our tries are over in about a minute | Our code |
@@ -57,7 +57,7 @@ First `robots.txt` and the home page of each shop, from two regions. Then about 
 
 **One mistake to learn from:** a wrong setting hid the refusals from that test, so it asked the shop for 19 more pages after it had said no. Our own worker could do the same today: every page tries again by itself, up to 200 tries for 50 pages. Step 2 makes that impossible.
 
-**Whom we test on:** only shops whose owner agreed get a test of many pages. On 23 Dec 2026 Balaji said that the owners of 7 shops agreed; he keeps those messages himself. The test uses three of them, one test account each: `thehookproject.in`, `hobbyindia.store`, then `craftpriyaa.com`.
+**Whom we test on:** only shops whose owner agreed get a test of many pages. On 23 Dec 2026 Balaji said that the owners of 7 shops agreed; he keeps those messages himself. The test uses three of them, one test account each: shop 1, shop 2, then shop 3. Their names aren’t here, because the repo is public.
 
 ## The flow in one picture
 
@@ -170,7 +170,7 @@ Branch `feat/polite-reader`.
 
 **4. Try it on dev, through the real app** (one shop tried, not finished; the others are set aside)
 
-- With the three shops that agreed, one test account each: `thehookproject.in`, `hobbyindia.store`, then `craftpriyaa.com`. Learn each one, then "Learn again" at 2 other times of the day.
+- With the three shops that agreed, one test account each: shop 1, shop 2, then shop 3. Learn each one, then "Learn again" at 2 other times of the day.
 - **Check:** they all finish. The logs also give us the numbers we guess today:
 
 | The logs show | Then |

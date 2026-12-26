@@ -44,10 +44,10 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Route: /privacy (and /terms, /refunds, /dpa)
 - Phase: 1 · `/privacy` and `/terms` in build plan phase 6, the other two in phase 8
 - Features: #10 Security
-- Shows: One layout for the legal pages, with links between them. Today Privacy and Terms, open to everybody. Privacy speaks to visitors first, then to owners: what we keep, for how long (14, 90 or 365 days, 30 more after a smaller plan, 14 in backups), that an AI at Cloudflare answers, that we read chats in the beta, and which companies help us. Both say they are for the beta.
+- Shows: One layout for the legal pages, with links between them. Today Privacy and Terms, open to everybody. Privacy speaks to visitors first, then to owners: what we keep, for how long (14, 90 or 365 days, 30 more after a smaller plan, 14 in backups), that an AI at Cloudflare answers, that we read chats in the beta, and which companies help us. It also says what a visitor under 18 should do, how to see, correct or delete data, and where to complain. Terms have the rules for owners, what we do with their visitors’ data, what we answer for (without an amount), and the law and courts (India, Chennai). Both name who runs PlugReply, and say they are for the beta.
 - Main action: None (reading page)
 - Data: Static pages.
-- Rules: Needed before taking payments (feature doc). The text for the beta is a draft from what the code does, and someone who knows the law must read it before the first real business. What only Balaji or a lawyer can fill in has the word LEGAL-GAP next to it in the code. Change the words and the date in `LegalPage.tsx` together with the code they describe.
+- Rules: Needed before taking payments (feature doc). The text for the beta is complete. It comes from what the code does and from our own reading of the law ([legal-sources.md](legal-sources.md)); no lawyer has read it (decided 26 Dec 2026). Change the words and the date in `LegalPage.tsx` together with the code they describe.
 
 ### Page not found
 - Route: any unknown path

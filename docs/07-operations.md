@@ -158,7 +158,7 @@ The dashboard serves pages made at build time from its static files (OpenNext’
 
 ## Repo and branches
 
-- One private repo, `main` always deployable. Work on short branches named `feat/...`, `fix/...`; squash-merge pull requests with Conventional Commit titles (`feat(chat): stream answers`).
+- One repo, public since 25 Dec 2026, `main` always deployable. Work on short branches named `feat/...`, `fix/...`; squash-merge pull requests with Conventional Commit titles (`feat(chat): stream answers`).
 - Turborepo runs tasks only for changed packages.
 - Node 26 LTS (`.nvmrc`), pnpm 12 (pinned in `package.json` `packageManager`). Use the latest stable version of every tool; Dependabot suggests updates weekly.
 
@@ -403,4 +403,4 @@ The rule from Balaji stands: no spending until there are paying customers. Each 
 
 - Domain not bought. Resend sends only from a domain you own: today `plugreply.bkads.in`.
 - **Nobody receives emails to `hello@plugreply.bkads.in`** (looked up on 25 Dec 2026: the address has no mail server). Production’s pages name another address since 25 Dec 2026, from the GitHub variable `CONTACT_EMAIL` (docs/production-setup.md, step 7). Emails are sent from it, so a “Reply” to one of them reaches nobody.
-- Supabase region for prod: Mumbai if offered on free, else Singapore.
+- Production’s Supabase project is in Mumbai. The privacy page says so: change both together.

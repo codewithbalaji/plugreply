@@ -1,7 +1,10 @@
+import { readFileSync } from "node:fs";
 import { render, screen, within } from "@testing-library/react";
 import { expect, test } from "vitest";
 import Privacy from "./privacy/page";
 import Terms from "./terms/page";
+
+const words = () => (document.body.textContent ?? "").replace(/\s+/g, " ");
 
 test.each([
   ["Privacy", <Privacy key="p" />],
@@ -14,14 +17,20 @@ test.each([
   expect(both.map((link) => link.getAttribute("href"))).toEqual(["/privacy", "/terms"]);
   expect(screen.getByRole("link", { current: "page" }).textContent).toBe(title);
   expect(screen.getByRole("link", { name: /@/ }).getAttribute("href")).toMatch(/^mailto:/);
-  // The notes for us and for a lawyer stay in the code.
-  expect(document.body.textContent).not.toMatch(/LEGAL-GAP|TODO/);
+  expect(words()).toContain("run by Balaji D, one person in Chennai, Tamil Nadu, India");
+  expect(words()).toContain("Write to us. You get an answer within 30 days");
+});
+
+test("nothing on the pages is left open", () => {
+  for (const file of ["./privacy/page.tsx", "./terms/page.tsx", "../components/LegalPage.tsx"]) {
+    expect(readFileSync(`${import.meta.dirname}/${file}`, "utf8")).not.toMatch(/LEGAL-GAP|TODO/);
+  }
 });
 
 test("the privacy page names how long we keep things, who reads them and who helps us", () => {
   render(<Privacy />);
-  const text = (document.body.textContent ?? "").replace(/\s+/g, " ");
-  for (const words of [
+  const text = words();
+  for (const part of [
     "14, 90 or 365 days after the last message",
     "14 days on Free, 90 on Starter, 365 on Growth",
     "30 more days",
@@ -36,8 +45,22 @@ test("the privacy page names how long we keep things, who reads them and who hel
     "only if an owner opens the page to pay for a plan", // api/billing/checkout, before anything is paid
     "the file can stay until you try again or remove it", // fail_pdf
     "What you ask when you try your bot yourself", // conversations.is_preview
+    "If you close a chat that opened by itself", // closedMark in apps/widget/loader/main.ts
+    "our mailbox is at Google", // the GitHub variable CONTACT_EMAIL
+    "small notes for our screens", // LeftOut.tsx and plan/change.tsx keep them in the browser
+    "for up to a year at Cloudflare and in your visitors' browsers", // logoHeaders in the chat worker
+    // What the law wants people to know: docs/legal-sources.md.
+    "in Mumbai, India",
+    "your data can leave India",
+    "others can download the locked file",
+    "The chat is meant for adults. But it doesn't ask how old you are",
+    "to see what is kept about you, to correct it, or to delete it",
+    "take back your yes",
+    "we do it by hand within 30 days",
+    "at the latest 72 hours after we notice",
+    "Data Protection Board",
   ]) {
-    expect(text).toContain(words);
+    expect(text).toContain(part);
   }
   for (const company of [
     "Cloudflare",
@@ -49,4 +72,27 @@ test("the privacy page names how long we keep things, who reads them and who hel
     "WhatsApp",
   ])
     expect(screen.getAllByText(new RegExp(company)).length).toBeGreaterThan(0);
+});
+
+test("the terms say what owners must do, what we answer for, and which law and courts count", () => {
+  render(<Terms />);
+  const text = words();
+  for (const part of [
+    "An AI writes the answers, and it can be wrong",
+    "You need the right to use them",
+    "Tell your visitors about the chat",
+    "only if you said yes in writing",
+    "don't put the chat on a website for people under 18",
+    "at the latest 72 hours after we notice",
+    "a mistake that costs your business money? Tell us.",
+    "We don't pay for sales or profit that you missed",
+    "nowhere where the law doesn't allow it",
+    "picture files aren't in the backup", // backup.sh saves tables only
+    "The law of India counts",
+    "the courts in Chennai decide",
+    "another court or office, you still can",
+  ]) {
+    expect(text).toContain(part);
+  }
+  expect(text).not.toMatch(/₹|we pay at most/); // no amount: docs/decisions, 26 Dec 2026
 });

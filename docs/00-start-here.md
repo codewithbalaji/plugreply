@@ -26,6 +26,7 @@ PlugReply is a chatbot that businesses of every kind in India, from shops and cl
 | 05 | PlugReply security | Business separation, widget, AI, crawler, secrets, DPDP | [05-security.md](05-security.md) |
 | 06 | PlugReply testing | Test kinds, AI evaluation, feature-to-test map, done means | [06-testing.md](06-testing.md) |
 | 07 | PlugReply deployment and operations | Environments, config, workflows, monitoring, runbooks | [07-operations.md](07-operations.md) |
+| – | The law behind the privacy page and the terms | What the law says, sources, what is uncertain | [legal-sources.md](legal-sources.md) |
 | – | Beta log | What we changed for a business in the free beta, and why | [beta-log.md](beta-log.md) |
 
 When two docs disagree, the numbered engineering docs (01 to 07) win over the earlier planning docs on technical detail, and the planning doc wins on features and prices. Write down any disagreement you find in [decisions/](decisions/README.md) and fix the losing doc.
@@ -102,7 +103,6 @@ They are in [decisions/](decisions/README.md), one file per topic.
 | What phases 3 and 4 left open: all in one list, [Before the first real shop](build-plan.md#before-the-first-real-shop) | Phase 6 | Balaji |
 | Stay on the free 10 ms CPU limit, or spend $5 a month on Workers Paid. The learning worker goes over it in most runs (23 Dec 2026: pages 11 to 14 ms in the middle, a big PDF 200), and the dashboard’s slowest 1% took 172 ms (22 Dec). No errors yet, but Cloudflare promises that only for now and then | Before real owners use it | Balaji, after a measurement of where the time goes |
 | What phase 2 left open: Shopify, shared space, old Tamil fonts, and a bot that moves to a new address. All in [the phase 2 plan](../plans/phase-2-teach-the-bot.md), “What stays open after phase 2” | Each has its own date there | Balaji |
-| Supabase region on the free plan (Mumbai or Singapore) | Phase 0 | At setup |
 
 ## Assumptions in these docs
 

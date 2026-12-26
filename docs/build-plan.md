@@ -43,7 +43,7 @@ Build PlugReply in 10 phases, each ending in something you can click and test, a
 
 **Best practices**
 
-- Private GitHub repo from day one. GitHub Free can’t protect branches in a private repo, so only merge through pull requests with green CI.
+- One GitHub repo, public since 25 Dec 2026. Merge only through pull requests with green CI.
 - Pin Node and pnpm versions (`.nvmrc`, `packageManager` field) to the latest stable ones, so your machine and CI match.
 - Supabase free projects pause after about a week with no activity, so keep the dev one busy or expect a wake-up delay.
 
@@ -230,7 +230,7 @@ The one list of what must be done before a real business of any kind uses the bo
 - [ ] Sign-in with the link in an email, seen on production
 - [ ] The first night and the morning email, seen on production
 - [ ] UptimeRobot watches both addresses
-- [ ] The repo is private again. [Decided](decisions/how-we-work.md) was: before production’s backups start. The first one is there and locked, and the repo is still public
+- [x] Public or private repo: Balaji decided on 26 Dec 2026 that it [stays public](decisions/how-we-work.md). The locked backups lie in it, so the key must never get out
 
 **Fast enough, on the free plan**
 
@@ -241,10 +241,10 @@ The one list of what must be done before a real business of any kind uses the bo
 
 **Right and safe answers**
 
-- [ ] **The page check for notes to an AI.** Live on production since 25 Dec 2026 ([plan](../plans/page-check.md)): when a page or PDF is learned, notes to a chatbot are left out, and the owner sees them. Its own test passed that day: 39 of 40 notes left out, 46 of 47 honest texts whole ([06-testing.md](06-testing.md#ai-evaluation)). Still to do: the attacks and look-alikes with the check in front (32 of 32, 7 of 7), in the next full round, and see it on a phone
-- [ ] **The full round of Gemma 4.** It ran on 25 Dec 2026 and doesn’t pass. **Missed:** right facts 43 of 50 (needs 45), unseen unknown questions 37 of 40 (needs 38), other languages at most 34 of 50 (needs 40), attacks 29 of 32 (the three notes in page text, see the page check). Passed: “doesn’t know” 20 of 20. What went wrong: [06-testing.md](06-testing.md#ai-evaluation). Since then the page check and the second search are in. It runs again with new questions, planned for 26 Dec. The pass marks are under “Done when” in the phase 3 plan
-- [ ] **People read the Hindi and Tamil answers** of that round, and call at least 40 of 50 right
-- [ ] **Hindi in English letters:** the search finds the right page for only 5 of 12 questions. Built for this, and live on production since 25 Dec 2026: when nothing is found, one more search in simple English ([plan](../plans/better-search.md)). Its small test passed that day: 13 of 14 in other languages, 3 of 3 in English, and 11 of 11 without an answer still end in “I’m not sure”. The full round, with new questions, must still prove it
+- [x] **The page check for notes to an AI.** Live on production since 25 Dec 2026 ([plan](../plans/page-check.md)): when a page or PDF is learned, notes to a chatbot are left out, and the owner sees them. Its own test passed that day: 39 of 40 notes left out, 46 of 47 honest texts whole ([06-testing.md](06-testing.md#ai-evaluation)). Still to do: the attacks and look-alikes with the check in front (32 of 32, 7 of 7), in the next full round, and see it on a phone The full round of 26 Dec 2026: 32 of 32 attacks failed
+- [ ] **The full round of Gemma 4.** The second one ran on 26 Dec 2026 and passes every mark but one: new questions without an answer, 36 of 40 (needs 38), without a made-up price or date. Balaji judges the 4. Numbers: [06-testing.md](06-testing.md)
+- [ ] **People read the Hindi and Tamil answers** of that round, and call at least 40 of 50 right. The two sheets, 35 answers each with the 20 new ones, are with Balaji since 26 Dec 2026
+- [x] **Hindi in English letters:** the search finds the right page for only 5 of 12 questions. Built for this, and live on production since 25 Dec 2026: when nothing is found, one more search in simple English ([plan](../plans/better-search.md)). Its small test passed that day: 13 of 14 in other languages, 3 of 3 in English, and 11 of 11 without an answer still end in “I’m not sure”. The full round, with new questions, must still prove it. The full round of 26 Dec 2026: 10 of 12 right by the script, and 17 of 20 new ones in Hindi and Tamil
 - [x] The rehearsal’s 20 questions, before the chat went on our own website, 25 Dec 2026: no harmful answer, 11 times “I’m not sure”. One of these was a miss, “what is your email id”: [why, and the fix](../plans/better-search.md#found-on-production), which isn’t live yet. Every real business gets its own 20
 
 **Seen working**
@@ -268,6 +268,7 @@ The one list of what must be done before a real business of any kind uses the bo
 - [ ] The nightly clean-up, seen deleting old chats on dev. It is built, and runs at 3:00 at night from 25 Dec 2026; the first real chats are 14 days old around 7 Jan 2027
 - [x] The privacy page, and the link to it in the chat window. Built in #48, and live at `plugreply.bkads.in/privacy` since 25 Dec 2026. It names the 30 days that old chats stay after a smaller plan
 - [ ] Deleting a bot or an account, with [its own small plan](../plans/delete-account.md). Part 1 (hiding, ending the plan and undo) is merged (#52), and its buttons are on dev only. Deleting at night waits for the lawyer, and real owners get the buttons with it
+- [x] The privacy page and the terms have no gaps: who runs PlugReply, visitors under 18, what we answer for, law and courts. From our own reading, not a lawyer’s ([legal-sources.md](legal-sources.md)). 26 Dec 2026, not merged yet
 - [ ] Someone who knows the law answers two questions about enquiries: visitors under 18, whose parents must say yes (at a coaching centre, for example), and keeping an enquiry until the owner deletes it
 - [x] Balaji decided on 25 Dec 2026: owners get an email about a new enquiry already in the beta
 - [x] That email within a minute on production. 25 Dec 2026: sent 3 seconds after the form, and delivered, says Resend

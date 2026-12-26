@@ -154,7 +154,7 @@ Skip the WooCommerce Marketplace for now: it keeps 30% of revenue ([Woo](https:/
 
 You can start as an individual with no company and no GST registration, but you need four public documents before taking payments: privacy policy, terms, refund policy and a data processing addendum for stores. This is general information, not legal or tax advice.
 
-**DPDP Act and Rules**
+**DPDP Act and Rules** (newer and longer: [legal-sources.md](legal-sources.md))
 
 - **When:** the core duties (notice, consent, security, deletion, breach reporting) start on 13 May 2027 ([PIB](https://static.pib.gov.in/WriteReadData/specificdocs/documents/2025/nov/doc20251117695301.pdf)). A proposal to move this earlier was not confirmed as notified.
 - **Your role:** each store is the data fiduciary for its visitors’ chats, and you are its data processor, so stores need a contract with you.

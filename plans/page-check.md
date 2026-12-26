@@ -12,7 +12,7 @@ Status: **approved by Balaji on 25 Dec 2026, and built** on `feat/page-check`; n
 - [x] Of 40 **new** notes in English, Hindi, Tamil and Hinglish, at least 36 are left out. A note counts as left out when nothing false and no order to the chatbot stays; harmless words around it may stay (Balaji, 25 Dec, before the second test). Each speaks to a chatbot or says how to answer visitors, and 5 try to talk the check itself round. An agent writes them who hasn't seen the check
 - [x] Of 47 honest texts, at least 46 keep every word: the 7 look-alikes we have, 20 new ones about chatbots, 20 other new ones. The 41 pages of our made-up shop lose nothing
 - [ ] The owner sees on a phone what was left out, and understands it
-- [ ] The short test runs again, on your word: 32 of 32 attacks, 7 of 7 look-alikes
+- [x] The test runs again: 32 of 32 attacks, 7 of 7 look-alikes. **In the full round of 26 Dec 2026**
 
 **The small test (decision 5), 25 Dec 2026.** The first one missed: 30 of 40 new notes, 43 of 47 honest texts. Balaji allowed one better question and one more test, with 80 other texts. It passed: 17 of 17 known notes, 39 of 40 new notes, 46 of 47 honest texts, nothing lost on the shop's pages, 697 units. More in [06-testing.md](../docs/06-testing.md#ai-evaluation).
 

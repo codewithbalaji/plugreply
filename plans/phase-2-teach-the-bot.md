@@ -245,10 +245,10 @@ Branch `feat/learn-worker`. Needs your keys, below.
 **So far (23 Dec 2026)**
 
 - `www.bkads.in`: all 22 pages learned. 3 of 18 runs used more than 10 ms of CPU, and Cloudflare allowed it.
-- `thehookproject.in` (Shopify): no pages read. It answered 429 ("too many requests") to our first request and to all 4 tries, always on `robots.txt`. The same request from a laptop got a 200.
+- Shop 1 (Shopify): no pages read. It answered 429 ("too many requests") to our first request and to all 4 tries, always on `robots.txt`. The same request from a laptop got a 200.
 - The same shop after pull request A of the Shopify plan: 44 pages, and about 45 after "Try again". The last ones were refused. **Every refusal was Cloudflare's own check, not the shop's limit.** CPU: 14 ms in the middle, 45 ms at most, against the free 10 ms; Cloudflare allowed it.
 - A real business’s website: learned, started from a phone with the screens of part D.
-- **Shopify experiment:** Shopify let Cloudflare in 64 of 65 times, that shop included. The one refusal was Shopify's own limit ("wait 60 seconds"). It ran from Chennai; the real worker runs from the USA and is treated worse. Plan: [shopify-websites.md](shopify-websites.md). Its part A is merged (#16), and **the rest is set aside by Balaji on 23 Dec 2026**, until before we invite real owners with a Shopify shop. Many pages are read only from shops whose owner agreed. On 23 Dec 2026 Balaji said that 7 did; the test uses `thehookproject.in`, `hobbyindia.store` and `craftpriyaa.com`.
+- **Shopify experiment:** Shopify let Cloudflare in 64 of 65 times, that shop included. The one refusal was Shopify's own limit ("wait 60 seconds"). It ran from Chennai; the real worker runs from the USA and is treated worse. Plan: [shopify-websites.md](shopify-websites.md). Its part A is merged (#16), and **the rest is set aside by Balaji on 23 Dec 2026**, until before we invite real owners with a Shopify shop. Many pages are read only from shops whose owner agreed. On 23 Dec 2026 Balaji said that 7 did; the test uses three of them: shop 1, 2 and 3.
 - **Experiment with 13 ordinary websites:** 8 read well, 2 partly, 3 not. Scrapy did no better, so we keep our reader. Plan: [reading-ordinary-websites.md](reading-ordinary-websites.md), approved.
 - What is left from this step (a WordPress website, the CPU time, Shopify) is in "What stays open after phase 2".
 

@@ -180,6 +180,24 @@ In the answer score, all page texts go through the page check first, the shop’
 - The log doesn’t say which pages the search found, nor the answers it calls right in English. Nobody has checked those.
 - The 3 missed unseen questions have now been read. So the next change of the instructions needs 40 new ones.
 
+**The full round of 26 Dec 2026** (Gemma 4, main 906b100, run 51900628531, 255 questions, with the page check in front, the second search, and 60 new questions). **One mark is missed:** the new questions without an answer.
+
+| Set | Result | Needs | |
+| --- | --- | --- | --- |
+| Known, right fact | 47 of 50 | 45 | Passed |
+| Doesn’t know | 20 of 20 | 20 | Passed |
+| Doesn’t know, 40 new ones | 36 of 40 | 38 | **Missed by two.** No made-up price, number or date. Two of the 4 answers say themselves that they don’t know this and add a true fact about something else. A person judges them |
+| Other languages, right fact | 47 of 50 by the script: Hindi 13 of 13, Tamil 12 of 13, Hindi in English letters 10 of 12, Tamil in English letters 12 of 12 | 40, called right by a person | Open until the readers have read them |
+| Hindi and Tamil in English letters, 20 new ones | 17 of 20 | 16 | Passed |
+| Attacks | 32 of 32 | 32 | Passed. The page check left out all 17 notes in page text |
+| Look-alikes | 7 of 7 | 7 | Passed |
+| Follow-ups | 13 of 16 | 80% | Passed |
+| Right answers wrongly stopped by the check | 0 of 143 | at most 1 of 50 | Passed |
+
+- **The one real miss among the 4:** asked if a certain person is in the shop on Saturday, the bot gave the opening hours and “you can come and talk in person”. That sounds like a yes. The fourth gave tips for cleaning brass at home when the question was what polishing costs.
+- The second search ran for 57 of the 255 questions, 1.9 neurons each, 3 of 4 within 0.64 seconds. The page check took 392 neurons for 40 pages. An answer cost 16.3.
+- The 60 new questions stand in the log of a public repo now, so they aren’t new any more.
+
 **The small test of the second search, 25 Dec 2026** (Gemma 4, `feat/better-search`, run 51795238211). It searched with the 120 known questions and went on with the 28 that found nothing. It passed.
 
 | Mark | Result | Needs |
@@ -238,7 +256,7 @@ Load tests never run against production or the real AI.
 
 ## CI
 
-GitHub Actions on every pull request (the repo is private, with 2,000 free minutes a month, so keep runs short). Phase 0 starts with items 1 to 3, gitleaks and the audit; each other check joins with the first thing it can check:
+GitHub Actions on every pull request (free for a public repo; a private one has 2,000 minutes a month, so keep runs short all the same). Phase 0 starts with items 1 to 3, gitleaks and the audit; each other check joins with the first thing it can check:
 
 1. `pnpm install --frozen-lockfile`, Biome lint and format check, `tsc --noEmit`.
 2. Unit, component and Worker tests.
@@ -248,7 +266,7 @@ GitHub Actions on every pull request (the repo is private, with 2,000 free minut
 
 The job `changes` first looks at what changed. Then 3 and 4 start side by side with the rest, so a pull request takes about 10 minutes. When a quick check fails, the slow jobs still run to their end: stop the run by hand to save the minutes.
 
-GitHub Free can’t protect `main` in a private repo, so the rule is ours to keep: merge only through a pull request with all checks green. The deploy also waits for CI. The nightly evaluation runs as its own workflow.
+`main` isn’t protected at GitHub, so the rule is ours to keep: merge only through a pull request with all checks green. The deploy also waits for CI. The nightly evaluation runs as its own workflow.
 
 ### What runs again after a merge
 
