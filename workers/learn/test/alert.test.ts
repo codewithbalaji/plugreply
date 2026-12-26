@@ -42,6 +42,7 @@ function withEmail(answer: () => Response | Promise<Response> = () => Response.j
   world.deps.sendEmail = resend({
     apiKey: "re_test",
     from: "BellReply <hello@app.example>",
+    replyTo: "help@app.example",
     fetch: fetch as unknown as typeof globalThis.fetch,
   });
   return { ...world, fetch, now: () => world.alerts.get(alertId) };
@@ -79,6 +80,7 @@ test("an email is sent once, also when its message comes twice", async () => {
   expect(headers.get("user-agent")).toBeTruthy();
   expect(JSON.parse(String(init?.body))).toMatchObject({
     from: "BellReply <hello@app.example>",
+    reply_to: "help@app.example",
     to: "priya@owner.example",
     subject: "Your bot is ready",
   });

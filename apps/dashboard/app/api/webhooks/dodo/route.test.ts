@@ -76,6 +76,20 @@ test.each([
   untouched();
 });
 
+test("a body without an end isn't read to its end", async () => {
+  let parts = 0;
+  const body = new ReadableStream({
+    pull(stream) {
+      parts++;
+      stream.enqueue(new Uint8Array(50_000));
+    },
+  });
+  const init = { method: "POST", body, duplex: "half" } as RequestInit;
+  expect((await POST(new Request("https://app.test", init))).status).toBe(401);
+  expect(parts).toBeLessThan(10);
+  untouched();
+});
+
 test("4 minutes old is fine", async () => {
   atDodo("active");
   expect((await POST(message(active, { at: minutes(-4) }))).status).toBe(200);

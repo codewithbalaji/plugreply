@@ -32,7 +32,7 @@ type ApiError = {
 | --- | --- | --- | --- |
 | `BOT_NOT_FOUND` | 404 | Unknown, deleted or paused bot | Nothing: the button doesn’t show |
 | `DOMAIN_NOT_ALLOWED` | 403 | Origin not in the bot’s website addresses | Nothing: the button doesn’t show |
-| `TURNSTILE_FAILED` | 403 | Bot check failed | “We couldn’t start the chat. Please refresh the page.” |
+| `TURNSTILE_FAILED` | 403 | Bot check failed | “We couldn’t start the chat. Please try again.” |
 | `SESSION_EXPIRED` | 401 | Token missing, bad or older than 30 minutes | Nothing: the window gets a new session and resends once |
 | `RATE_LIMITED` | 429 | Over a rate limit | “You’re sending messages quickly. Please wait a moment.” |
 | `MESSAGE_TOO_LONG` | 413 | Over 500 characters | Counter turns red; Send is disabled before this happens |
@@ -59,7 +59,7 @@ The chat window never shows an error for AI trouble or a used-up message limit: 
 
 ## Chat API (chat.bellreply.in)
 
-Served by `workers/chat-api` with Hono. The chat window page and the API share one origin, so the API sends no CORS headers except on the config endpoint, which the loader calls from the business’s page.
+Served by `workers/chat-api` with Hono. The chat window page and the API share one origin, so the API sends no CORS headers except on the config endpoint, which the loader calls from the business’s page. Every answer of the Worker has `X-Content-Type-Options: nosniff` and `Strict-Transport-Security: max-age=31536000`.
 
 | Method and path | Purpose | Auth |
 | --- | --- | --- |
@@ -75,7 +75,7 @@ Served by `workers/chat-api` with Hono. The chat window page and the API share o
 
 ### GET /v1/loader.js
 
-Static file, under 10 KB gzipped, `Cache-Control: public, max-age=300` (`workers/chat-api/_headers`). Cloudflare sends it, and `/window/window.js` and `/window/window.css`, without starting the Worker, so they are free. The files belong to a version of the chat Worker: rolling that back brings the old button back too (docs/07), and browsers have it within 5 minutes. The script reads `data-bot` from its own tag; missing or malformed means it does nothing and logs one console warning.
+Static file, under 10 KB gzipped, `Cache-Control: public, max-age=300` (`workers/chat-api/_headers`). Cloudflare sends it, and `/window/window.js` and `/window/window.css`, without starting the Worker, so they are free. The files belong to a version of the chat Worker: rolling that back brings the old button back too (docs/07), and browsers have it within 5 minutes. The script reads `data-bot` from its own tag; missing or malformed means it does nothing and logs one console warning. When the config doesn’t come (no answer, or a 5xx), it asks once more after 3 seconds. A 403 or 404 it never asks again, but a browser hides our 403 from a website that isn’t in the list (no CORS), so there it looks like no answer.
 
 Optional tag attributes: `data-position='left|right'` (overrides the bot setting), `data-open='true'` (opens on load, for a contact page, without taking the cursor; not on a small screen, where it would cover the page, and not again in the same visit after the visitor closed it), `data-bottom='0'` to `'200'` (how many pixels the button sits above the bottom edge, 20 without it; whole numbers only, anything else counts as not given; docs/screens.md, “Setup step 3”). Nothing else is configurable from the tag, so owners don’t need to edit code after install.
 

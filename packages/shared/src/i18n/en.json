@@ -22,7 +22,7 @@
   "tooFast": "You’re sending messages quickly. Please wait a moment.",
   "chatFull": "This chat is full. Start a new chat to keep going.",
   "newChat": "Start a new chat",
-  "notStarted": "We couldn’t start the chat. Please refresh the page.",
+  "notStarted": "We couldn’t start the chat. Please try again.",
   "notOpen": "This chat isn’t available right now.",
   "failed": "Something went wrong. Please try again.",
   "tryAgain": "Try again",

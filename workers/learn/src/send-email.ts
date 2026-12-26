@@ -11,7 +11,13 @@ export type SendEmail = (email: Email & { to: string; key: string }) => Promise<
 export type Sending = { result: "sent" } | { result: "again" | "later" | "never"; error: string };
 
 /** Sends with Resend's HTTP API (https://resend.com/docs/api-reference/errors). */
-export function resend(options: { apiKey: string; from: string; fetch: typeof fetch }): SendEmail {
+export function resend(options: {
+  apiKey: string;
+  from: string;
+  /** Where "Reply" goes. Missing or empty: to `from`, which nobody reads. */
+  replyTo?: string | undefined;
+  fetch: typeof fetch;
+}): SendEmail {
   return async ({ to, key, subject, html, text }) => {
     let response: Response;
     try {
@@ -23,7 +29,11 @@ export function resend(options: { apiKey: string; from: string; fetch: typeof fe
           "Idempotency-Key": key,
           "User-Agent": "BellReply", // without one Resend says 403
         },
-        body: JSON.stringify({ from: options.from, to, subject, html, text }),
+        body: JSON.stringify({
+          from: options.from,
+          reply_to: options.replyTo || undefined,
+          ...{ to, subject, html, text },
+        }),
         signal: AbortSignal.timeout(10_000), // well under the 5 minutes of claim_alert
       });
     } catch {
@@ -57,6 +67,6 @@ export function createSender(
   send: typeof fetch,
 ): SendEmail | undefined {
   if (env.APP_ENV === "local") return fakeSendEmail;
-  const { RESEND_API_KEY: apiKey, EMAIL_FROM: from } = env;
-  return apiKey ? resend({ apiKey, from, fetch: send }) : undefined;
+  const { RESEND_API_KEY: apiKey, EMAIL_FROM: from, CONTACT_EMAIL: replyTo } = env;
+  return apiKey ? resend({ apiKey, from, replyTo, fetch: send }) : undefined;
 }

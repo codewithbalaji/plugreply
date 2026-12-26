@@ -15,8 +15,20 @@ const message = z.object({
   }),
 });
 
-/** Far more than Dodo sends. Checking the signature of a huge body would cost us computing time. */
-const MAX_LETTERS = 200_000;
+/** Far more than Dodo sends. Reading a huge body and checking its signature would cost us computing time. */
+const MAX_BYTES = 200_000;
+
+/** Exactly as sent: that is what is signed. Undefined when it is too long. Counts what arrives: Content-Length can lie. */
+async function readBody(request: Request): Promise<string | undefined> {
+  const parts: Uint8Array<ArrayBuffer>[] = [];
+  let size = 0;
+  for await (const part of request.body ?? []) {
+    size += part.byteLength;
+    if (size > MAX_BYTES) return;
+    parts.push(part);
+  }
+  return new Response(new Blob(parts)).text();
+}
 
 /**
  * Dodo's messages: the only way a plan is bought, changed or ended (docs/04). They come late, twice and in any order,
@@ -29,9 +41,9 @@ export async function POST(request: Request) {
     const from = dodoSettings();
     if (!from) return new Response(null, { status: 500 });
     const checker = new Webhook(from.DODO_WEBHOOK_SECRET);
-    const body = await request.text(); // exactly as sent: that is what is signed
+    const body = await readBody(request);
     const eventId = request.headers.get("webhook-id") ?? "";
-    if (body.length > MAX_LETTERS || !isFromDodo(checker, body, request.headers)) {
+    if (body === undefined || !isFromDodo(checker, body, request.headers)) {
       console.warn(JSON.stringify({ event: "dodo_message", result: "wrong_signature" }));
       return new Response(null, { status: 401 });
     }

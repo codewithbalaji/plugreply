@@ -13,7 +13,7 @@ button,p{--at:min(var(--pr-bottom),max(20px,100vh - 150px))}
 button{position:fixed;bottom:calc(var(--at) + env(safe-area-inset-bottom,0px));display:flex;align-items:center;justify-content:center;min-width:60px;height:60px;margin:0;padding:0 16px;border:0;border-radius:30px;background:var(--back);color:var(--text);font:600 16px/1 system-ui,sans-serif;cursor:pointer;box-shadow:0 0 0 1px var(--pr-line),var(--pr-shadow);-webkit-tap-highlight-color:transparent}
 button:focus-visible{outline:3px solid currentColor;outline-offset:-7px}
 button[hidden]{display:none}
-button[aria-busy=true] svg{animation:wait .7s infinite alternate}
+@media (prefers-reduced-motion:no-preference){button[aria-busy=true] svg{animation:wait .7s infinite alternate}}
 @keyframes wait{to{opacity:.3}}
 svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
 span{margin-left:8px}

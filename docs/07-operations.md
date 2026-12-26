@@ -53,6 +53,7 @@ Every value is read through a zod-checked `env` object in each app; a missing va
 | `DODO_API_ORIGIN` (the stand-in for Dodo; only on a computer and on GitHub) | ✓ |  |  | No |
 | `RESEND_API_KEY` |  |  | ✓ | Yes |
 | `EMAIL_FROM` |  |  | ✓ | No |
+| `CONTACT_EMAIL` (where “Reply” on our emails goes, from the GitHub variable of the same name; empty: to `EMAIL_FROM`) |  |  | ✓ | No |
 | `APP_URL` | ✓ | ✓ | ✓ | No |
 | `NEXT_PUBLIC_CHAT_URL` (dashboard pages), `CHAT_URL` (the chat’s main address, for the line of new bots and the dashboard’s security header. The chat API answers at whichever address of ours was asked) | ✓ |  |  | No |
 | `NEXT_PUBLIC_DELETING` (`on`: owners can delete their bot and their account. Anything else, or nothing: no buttons, and the server refuses) | ✓ (at build time) |  |  | No |
@@ -435,5 +436,5 @@ The rule from Balaji stands: no spending until there are paying customers. Each 
 
 ## Open and assumed
 
-- **Nobody receives emails to `hello@bellreply.in`** (looked up on 25 Dec 2026: the address has no mail server). Production’s pages name another address since 25 Dec 2026, from the GitHub variable `CONTACT_EMAIL` (docs/production-setup.md, step 7). Emails are sent from it, so a “Reply” to one of them reaches nobody.
+- **Nobody receives emails to `hello@bellreply.in`** (looked up on 25 Dec 2026: the address has no mail server). Production’s pages name another address since 25 Dec 2026, from the GitHub variable `CONTACT_EMAIL` (docs/production-setup.md, step 7). Emails to owners are sent from it, but a “Reply” goes to `CONTACT_EMAIL`. Supabase sends the sign-in emails, and those have no such address: a “Reply” to one still reaches nobody.
 - Production’s Supabase project is in Mumbai. The privacy page says so: change both together.
