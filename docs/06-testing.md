@@ -262,7 +262,7 @@ GitHub Actions on every pull request (our repo is private, so all runs together 
 1. `pnpm install --frozen-lockfile`, Biome lint and format check, `tsc --noEmit`.
 2. Unit, component and Worker tests.
 3. When `packages/db` changed: `supabase db start`, check that `schemas/` and `migrations/` match, then the pgTAP tests, and a backup that is made and brought back (docs/07, “Backups”).
-4. Playwright end-to-end with axe (only when `apps`, `packages`, `workers`, `evals/store`, `e2e`, the lockfile or `.github` changed). It may take 30 minutes at most. One test at a time: a private repo gets a computer half as strong, and two at once were too slow for it (26 Dec 2026). The system packages for the browsers get 2 minutes; after that they come from another server.
+4. Playwright end-to-end with axe (only when `apps`, `packages`, `workers`, `evals/store`, `e2e`, the lockfile or `.github` changed). In three parts side by side (computer, and twice phone), each at most 20 minutes and one test at a time: a private repo gets a computer half as strong, and one run with everything was too much for it (26 Dec 2026). The system packages for the browsers get 2 minutes; after that they come from another server.
 5. Loader size check, bundle secret check, gitleaks, `pnpm audit --prod`.
 
 The job `changes` first looks at what changed. Then 3 and 4 start side by side with the rest, so a pull request takes as long as 4. When a quick check fails, the slow jobs still run to their end: stop the run by hand to save the minutes.

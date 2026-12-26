@@ -94,11 +94,20 @@ jobs:
       - name: Passed with files ${{ needs.changes.outputs.tree }}
         run: "true"
 
-  browser:
+  # In three parts, each on its own computer: the small one of a private repo was stopped by GitHub after 18 minutes of
+  # tests, which got slower and slower.
+  browser-tests:
     needs: changes
     if: needs.changes.outputs.app != 'false'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { part: desktop, tests: --project=desktop }
+          - { part: phone-1, tests: --project=phone --shard=1/2 }
+          - { part: phone-2, tests: --project=phone --shard=2/2 }
     steps:
       # GitHub's machine may give one of our ports to another program, and then Supabase can't start.
       - name: Keep our ports free
@@ -110,16 +119,22 @@ jobs:
       - uses: ./.github/actions/browser-stack
         with:
           browsers: chromium webkit
-      - run: pnpm test:e2e
+      - run: pnpm test:e2e ${{ matrix.tests }}
       - name: Keep pictures of the screens
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: screens
+          name: screens-${{ matrix.part }}
           path: |
             e2e/screens
             e2e/results
           retention-days: 2 # GitHub keeps 500 MB for free, and the backups need some of it
-      # The deploy looks for this name, and must find it only when all steps above passed: keep it last.
+
+  browser:
+    needs: [changes, browser-tests] # all three parts passed
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      # The deploy looks for this name in the job "browser".
       - name: Passed with files ${{ needs.changes.outputs.tree }}
         run: "true"
