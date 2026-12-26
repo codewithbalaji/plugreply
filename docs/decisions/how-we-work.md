@@ -51,3 +51,4 @@ Plans, order of work, GitHub and testing.
 | 26 Dec 2026 | Workers Paid ($5 a month): not yet, as long as new owners wait until they are let in | Balaji, with the plan to go live |
 | 26 Dec 2026 | `hello@bellreply.in` replaces the Gmail address for questions, once its mail arrives | Balaji, with the plan to go live |
 | 26 Dec 2026 | Paying stays its own launch, after sign-up opens | Balaji, with the plan to go live |
+| 26 Dec 2026 | The locked backups go into a private repo of their own, `bellreply-backups`, whether the code’s repo is public or private. Once its token is set, the code’s repo gets no new backup file, except on a night when the private one can’t be reached. The seven old files there are deleted on Balaji’s word, after the first private backup and a green rehearsal. [Plan](../../plans/private-backups.md) | Balaji |

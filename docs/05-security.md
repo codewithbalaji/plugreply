@@ -159,6 +159,7 @@ The crawler fetches addresses an owner typed, so it must not become a way to rea
 | Dodo API key and webhook secret | Dashboard server env | Workers that don’t need them |
 | Email API key | Learning Worker secret, Supabase SMTP settings | Dashboard browser |
 | Key that opens the backups | Only with Balaji, in two places. GitHub has just the public key, which locks | GitHub, any server, repo |
+| Token for the private repo with the locked backups (`BACKUP_REPO_TOKEN`): it writes to that repo and nothing else, and runs out after a year | GitHub Actions secret | Repo, logs, any server |
 
 - `.dev.vars` and `.env*.local` are in `.gitignore`; examples live in `.env.example` with fake values.
 - gitleaks runs in CI and as a pre-commit hook. A leaked key is rotated the same day, whatever the repo’s visibility.
@@ -194,7 +195,7 @@ The Digital Personal Data Protection Act 2023 and its 2025 rules apply; the main
 | Children | Business owners must be 18+ (Terms). Visitor chats don’t ask age, and nothing checks a parent’s yes. The privacy page says so and asks visitors under 18 to let a parent chat. The Terms keep schools, coaching centres and clinics out of the beta. |
 | Data processing terms | In the Terms: “What we do with your visitors’ data”. |
 
-Production’s database and files are at Supabase in Mumbai, and the privacy page says so. Locked backups lie at GitHub, and Cloudflare may work with data elsewhere.
+Production’s database and files are at Supabase in Mumbai, and the privacy page says so. Locked backups lie at GitHub, in a private repo of their own because the code is public (until `BACKUP_REPO_TOKEN` is set, with the public one: docs/07, “Backups”), and Cloudflare may work with data elsewhere.
 
 ## Logs and monitoring
 

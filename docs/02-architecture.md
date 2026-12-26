@@ -40,7 +40,7 @@ Visitor traffic lives on a different host from the owner dashboard on purpose: a
 | Learning worker (`workers/learn`) | Cloudflare Worker: Queue consumer plus Cron Triggers | Business websites (fetch), Supabase Storage, Workers AI, Supabase with the secret key, email provider | Supabase secret key, email API key |
 | Database | Supabase Postgres + pgvector, Auth | Nobody calls out from it | n/a |
 | AI | Workers AI: Gemma 4 26B-A4B (`@cf/google/gemma-4-26b-a4b-it`) for answers (to confirm, see Open), `@cf/baai/bge-m3` for embeddings, `toMarkdown` for pages and PDFs | n/a | n/a |
-| Files | Supabase Storage: `private-files` (PDFs) and `logos`, both closed. Backups of the database: at GitHub, locked, 14 days (docs/07) | n/a | n/a |
+| Files | Supabase Storage: `private-files` (PDFs) and `logos`, both closed. Backups of the database: in a private repo at GitHub, locked, 14 days (docs/07) | n/a | n/a |
 | Email | A free sending tier, Resend suggested (open) | n/a | n/a |
 | Payments | Dodo Payments: checkout, customer portal, webhooks | Dashboard webhook route | n/a |
 
@@ -237,7 +237,7 @@ Limits checked on 21 to 22 December 2026 unless marked.
 | Supabase | 500 MB database, 50,000 monthly users, pauses after a week idle, no backups | About 30 to 50 businesses | Supabase Pro, $25 a month |
 | Supabase email | 2 emails an hour, team addresses only | Not usable for real owners | Custom SMTP from day one |
 | Supabase Storage | 1 GB stored, 50 MB a file | About 100 PDFs of 10 MB that wait or failed. A learned one keeps no file. A logo has at most 100 KB. Supabase also allows 5 GB of downloads a month; Cloudflare’s copies keep logos far below it | Supabase Pro |
-| R2 | 10 GB stored (R&D doc) | Not used: it needs a checkout to switch on. Backups lie at GitHub (500 MB free there, for test pictures too) | Pay per GB |
+| R2 | 10 GB stored (R&D doc) | Not used: it needs a checkout to switch on. Backups lie at GitHub, as releases of a private repo | Pay per GB |
 | Resend | 100 emails a day, 3,000 a month | Sign-in links plus alerts | Paid tier or a second provider |
 | Turnstile | Free (R&D doc) | One check per chat | n/a |
 

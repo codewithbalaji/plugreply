@@ -153,6 +153,15 @@ Settings → Secrets and variables → Actions.
 | `SUPABASE_PUBLISHABLE_KEY_PROD` | Settings → API Keys, starts with `sb_publishable_` |
 | `TURNSTILE_SITE_KEY_PROD` | Site key of `bellreply-prod` |
 | `TURNSTILE_CHAT_SITE_KEY_PROD` | Site key of `bellreply-chat-prod` |
+| `BACKUP_REPO_TOKEN` | The token for the private repo with the backups, see below |
+
+**The token for the backups.** This repo is public, so the locked backups go into a private one, `codewithbalaji/bellreply-backups`. It can stay empty: the first backup writes its first file. GitHub → your picture → Settings → Developer settings → Personal access tokens → **Fine-grained tokens** → Generate new token:
+
+- Name `bellreply-backups`, owner `codewithbalaji`, expiration 1 year (or the longest that is offered)
+- Repository access: **Only select repositories** → `bellreply-backups`, and no other
+- Permissions → Repository permissions → **Contents: Read and write**. “Metadata: Read-only” comes by itself. Nothing else
+
+Copy it straight into the secret. When it runs out, the nightly backup is red: [renew it](07-operations.md#the-token-for-the-private-repo).
 
 **Variables** (the other tab):
 
@@ -202,10 +211,18 @@ Then try all of this. A tick means: seen on production on 25 Dec 2026, or on the
 
 ## 12. The backups
 
-- [x] The first backup is there, a file under Artifacts. Deploy to production made it on 25 Dec 2026. By hand: GitHub → Actions → **Backup** → Run workflow
+- [x] The first backup is there, then still a file under Artifacts. Deploy to production made it on 25 Dec 2026. By hand: GitHub → Actions → **Backup** → Run workflow
 - [x] GitHub → Actions → **Restore rehearsal** → Run workflow → `prod`. Green on 25 Dec 2026: run 51814148803. For dev: run 51812088868. Both times 45 of 45 counts were the same, and the bots’ search worked
 - [x] The first run by itself at night: 26 Dec 2026, run 51871081141
 - [x] Your own key opens a backup: “Look into a backup” in [07-operations.md](07-operations.md). Done, told by the session of 25 and 26 Dec 2026
+
+Then into the private repo ([plan](../plans/private-backups.md)), in this order:
+
+- [ ] `BACKUP_REPO_TOKEN` is set (step 9)
+- [ ] GitHub → Actions → **Backup** → Run workflow. Green without a warning, no file under Artifacts, and a new release in `bellreply-backups`
+- [ ] **Restore rehearsal** → `prod` is green again
+- [ ] Your own key opens the backup from the private repo
+- [ ] The old backups under Artifacts are deleted (seven on 26 Dec 2026), after Balaji’s word
 
 ## 13. The watcher
 
