@@ -193,7 +193,7 @@ test("what the server refuses stands next to its field, and nothing typed is los
   );
   press("Go on");
   await waitFor(() => expect(alerts()).toEqual([newTerms]));
-  expect(document.activeElement).toBe(box(yesWords.terms));
+  await waitFor(() => expect(document.activeElement).toBe(box(yesWords.terms)));
 
   server.mockRejectedValueOnce(new TypeError("offline"));
   press("Go on");
