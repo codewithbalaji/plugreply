@@ -485,6 +485,6 @@ test("Your bot leads here", async () => {
       <YourBot />
     </OwnerGate>,
   );
-  const link = await screen.findByRole("link", { name: "How your bot answers" });
+  const link = await screen.findByRole("link", { name: /^How your bot answers/ });
   expect(link.getAttribute("href")).toBe("/app/bot/rules");
 });

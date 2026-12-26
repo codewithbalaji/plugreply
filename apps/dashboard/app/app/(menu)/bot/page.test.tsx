@@ -24,8 +24,10 @@ test("Your bot is a list. Each row says what is behind it, and no button is fill
     ["Look", "Colour, logo, first words", "/app/bot/look"],
     ["Add to your website", "So that visitors can chat with it", "/app/bot/install"],
   ];
-  for (const [name, description, href] of rows) {
-    expect(screen.getByRole("link", { name, description }).getAttribute("href")).toBe(href);
+  // The name is all that the row says. A browser puts a space between the two lines, jsdom doesn't.
+  for (const [title, text, href] of rows) {
+    const name = new RegExp(`^${title} ?${text}$`);
+    expect(screen.getByRole("link", { name }).getAttribute("href")).toBe(href);
   }
   expect(screen.getAllByRole("link")).toHaveLength(rows.length); // so no way back to itself
   expect(document.querySelector(".bg-action")).toBeNull();
