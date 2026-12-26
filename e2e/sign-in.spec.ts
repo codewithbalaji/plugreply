@@ -27,7 +27,7 @@ test("a new owner signs in with the link in the email, on another device", async
   await phone.goto(link);
   await checkScreen(phone, "confirm", project.name);
   await phone.getByRole("button", { name: "Sign in" }).click();
-  await expect(phone).toHaveURL(/\/app\/welcome$/, { timeout: 15_000 });
+  await expect(phone).toHaveURL(/\/signin\/password$/, { timeout: 15_000 });
 
   // The same link again
   await page.goto(link);
@@ -63,7 +63,7 @@ test("the first page", async ({ page }, { project }) => {
   await page.goto("/");
   await checkScreen(page, "first", project.name);
   await page.getByRole("link", { name: "Start free" }).click();
-  await expect(page).toHaveURL(/signin/);
+  await expect(page).toHaveURL(/\/signup$/);
   nothingBlocked();
 });
 
