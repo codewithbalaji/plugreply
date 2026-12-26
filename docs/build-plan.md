@@ -268,6 +268,7 @@ The one list of what must be done before a real business of any kind uses the bo
 - [ ] The nightly clean-up, seen deleting old chats on dev. It is built, and runs at 3:00 at night from 25 Dec 2026; the first real chats are 14 days old around 7 Jan 2027
 - [x] The privacy page, and the link to it in the chat window. Built in #48, and live at `plugreply.bkads.in/privacy` since 25 Dec 2026. It names the 30 days that old chats stay after a smaller plan
 - [ ] Deleting a bot or an account, with [its own small plan](../plans/delete-account.md). Part 1 (hiding, ending the plan and undo) is merged (#52), and its buttons are on dev only. Deleting at night waits for the lawyer, and real owners get the buttons with it
+- [x] The privacy page and the terms have no gaps: who runs PlugReply, visitors under 18, what we answer for, law and courts. From our own reading, not a lawyer’s ([legal-sources.md](legal-sources.md)). 26 Dec 2026, not merged yet
 - [ ] Someone who knows the law answers two questions about enquiries: visitors under 18, whose parents must say yes (at a coaching centre, for example), and keeping an enquiry until the owner deletes it
 - [x] Balaji decided on 25 Dec 2026: owners get an email about a new enquiry already in the beta
 - [x] That email within a minute on production. 25 Dec 2026: sent 3 seconds after the form, and delivered, says Resend
