@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { OwnerGate } from "../../../../../components/Owner";
-import { answers, getSession, type Query, step } from "../../../../../test/fake-db";
+import { answers, getSession, type Query, settled, step } from "../../../../../test/fake-db";
 import Knows from "./page";
 
 vi.mock("next/navigation", () => ({
@@ -46,7 +46,7 @@ beforeEach(() => {
   const bot = { id: "bot-1", name: "A Help", store_name: "a.in", website_url: "https://a.in" };
   answers.bots = () => ({ data: [bot] });
   answers.jobs = () => ({ data: [] });
-  answers.accounts = () => ({ data: { plans: { max_pages: 50, max_faqs: max } } });
+  answers.accounts = () => ({ data: { ...settled, plans: { max_pages: 50, max_faqs: max } } });
   const isAnswers = (query: Query) =>
     query.steps.some((s) => s[0] === "eq" && s[1] === "type" && s[2] === "faq");
   answers.sources = (query) => {
