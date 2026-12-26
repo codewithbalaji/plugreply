@@ -7,11 +7,11 @@ export const wide = "mx-auto w-full max-w-360 px-4 sm:px-8 lg:px-16";
 export const section = "font-heading text-section text-balance break-words";
 
 /** While sign-up is closed, the same page says how to ask for an invitation. */
-export const AccountButton = () => (
+export const AccountButton = ({ size = "lg" }: { size?: "md" | "lg" }) => (
   <Link
     href="/signup"
     prefetch={false}
-    className={`${buttonClass({ size: "lg" })} whitespace-nowrap motion-safe:transition-transform motion-safe:duration-[120ms] motion-safe:active:scale-[0.98] max-sm:w-full`}
+    className={`${buttonClass({ size })} whitespace-nowrap motion-safe:transition-transform motion-safe:duration-[120ms] motion-safe:active:scale-[0.98] max-sm:w-full`}
   >
     {byInvitation ? "Ask for an invitation" : "Get a free account"}
   </Link>

@@ -78,7 +78,7 @@ test("Help, for somebody who isn't signed in", async ({ page }, { project }) => 
 
   const learnAgain = page.getByText("You can do that once an hour.");
   await expect(learnAgain).toBeHidden();
-  for (const question of await page.locator("summary").all()) await question.click();
+  for (const question of await page.locator("main summary").all()) await question.click();
   await expect(learnAgain).toBeVisible();
   await checkScreen(page, "help-open", project.name);
   await expect(page.getByRole("link", { name: /@/ })).toHaveAttribute("href", /^mailto:/);

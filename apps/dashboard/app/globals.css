@@ -1,5 +1,9 @@
 @import "@bellreply/ui/theme.css";
 
+@theme {
+  --breakpoint-bar: 70rem; /* from here all links fit into the bar of the public pages (SiteHeader.tsx) */
+}
+
 @layer base {
   html {
     color-scheme: light;
@@ -10,6 +14,11 @@
   body {
     @apply bg-bg font-body text-body text-ink;
   }
+}
+
+/* What the Tab key reaches never hides under the bar on top of the public pages. */
+.site-bar ~ * :is(a, button, summary) {
+  scroll-margin-top: 80px;
 }
 
 /* Motion on the pages for people without an account: only opacity and transform, and only for those who want motion.
@@ -43,6 +52,11 @@
 }
 
 @media screen and (prefers-reduced-motion: no-preference) {
+  /* The links to a part of the first page. */
+  html:has(#how) {
+    scroll-behavior: smooth;
+  }
+
   /* Never inside another .reveal, and never on what the first screen shows. */
   @supports (animation-timeline: view()) {
     html[data-play] .reveal {

@@ -73,7 +73,7 @@ export default function Home() {
           </div>
         </section>
 
-        <section className={`${wide} py-12 lg:py-28`}>
+        <section id="how" className={`${wide} scroll-mt-16 py-12 lg:scroll-mt-18 lg:py-28`}>
           <h2 className={`${section} reveal`}>Your bot in three steps</h2>
           <ol className="mt-8 grid gap-7 lg:mt-16 lg:grid-cols-3 lg:gap-8">
             <Step number="1" title="Type your website's address">
@@ -140,7 +140,7 @@ export default function Home() {
           </div>
         </section>
 
-        <section className={`${wide} py-12 lg:py-28`}>
+        <section id="why" className={`${wide} scroll-mt-16 py-12 lg:scroll-mt-18 lg:py-28`}>
           <h2 className={`${section} reveal`}>Why choose BellReply?</h2>
           <dl className="mt-8 divide-y divide-border-strong border-y border-border-strong lg:mt-14">
             <Reason title="You correct it in plain words">

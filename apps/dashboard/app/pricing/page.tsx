@@ -52,7 +52,7 @@ const rows: [name: string, value: (plan: Plan) => string][] = [
 export default function Pricing() {
   return (
     <>
-      <SiteHeader />
+      <SiteHeader here="/pricing" />
       <main>
         <section
           className={`${wide} grid gap-12 pt-8 pb-16 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-20 lg:pt-20 lg:pb-28`}

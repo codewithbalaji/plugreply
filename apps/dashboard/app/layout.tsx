@@ -38,6 +38,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html
       lang="en-IN"
       className={`${nunito.variable} ${nunitoSans.variable}`}
+      data-scroll-behavior="smooth" // Next.js then opens a new page at its top at once, without gliding there
       suppressHydrationWarning
     >
       <head>

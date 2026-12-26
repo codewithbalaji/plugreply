@@ -17,8 +17,8 @@ export function SignInCard({
   return (
     <main className="flex min-h-dvh items-center justify-center p-4">
       <Card className="flex w-full max-w-md flex-col gap-4">
-        <div className="flex items-center justify-between gap-4">
-          <Logo />
+        <div className="flex items-center justify-between gap-2">
+          <Logo height={40} />
           {hasSwitch && <ThemeSwitch />}
         </div>
         <h1 className="font-heading text-h1">{title}</h1>

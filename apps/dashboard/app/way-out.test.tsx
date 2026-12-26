@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { env } from "../env";
@@ -22,11 +22,10 @@ const signedIn = (name = cookie) => {
   // biome-ignore lint/suspicious/noDocumentCookie: as Supabase's library writes it
   document.cookie = `${name}=x`;
 };
-/** Every way on: what it says, and where it leads. The logo is a picture. */
+/** Every way on in the page itself: what it says, and where it leads. The bar on top has a test of its own. */
 const ways = () =>
-  screen
+  within(screen.getByRole("main"))
     .getAllByRole("link")
-    .filter((link) => link.textContent)
     .map((link) => [link.textContent, link.getAttribute("href")]);
 const filled = () => [...document.querySelectorAll(".bg-action")].map((part) => part.textContent);
 

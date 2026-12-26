@@ -13,7 +13,9 @@ test.each([
   render(page);
   expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(title);
   expect(screen.getByText("This page is for our beta.")).toBeDefined();
-  const both = within(screen.getByRole("navigation")).getAllByRole("link");
+  const both = within(screen.getByRole("navigation", { name: "Privacy and terms" })).getAllByRole(
+    "link",
+  );
   expect(both.map((link) => link.getAttribute("href"))).toEqual(["/privacy", "/terms"]);
   expect(screen.getByRole("link", { current: "page" }).textContent).toBe(title);
   expect(screen.getByRole("link", { name: /@/ }).getAttribute("href")).toMatch(/^mailto:/);
