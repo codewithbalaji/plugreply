@@ -94,7 +94,7 @@
     "prod": {
       "name": "bellreply-chat",
       "routes": [
-        { "pattern": "chat.plugreply.bkads.in", "custom_domain": true }, // never take it out
+        { "pattern": "chat.plugreply.bkads.in", "custom_domain": true }, // stays until the last step (docs/bellreply.md)
         { "pattern": "chat.bellreply.in", "custom_domain": true }
       ],
       "workers_dev": false,

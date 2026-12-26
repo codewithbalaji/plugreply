@@ -12,15 +12,22 @@ export const parse = (text) => JSON.parse(text.replace(/(^|[^:])\/\/.*$/gm, "$1"
 
 const hosts = (config, env) => (config.env[env]?.routes ?? []).map(({ pattern }) => pattern);
 
-/** Addresses that stand in the line on websites. A deploy takes away every address that isn't in the settings. */
-const inLines = {
+/**
+ * The chat's addresses from before our new name that still stand in the line on websites. A deploy takes away every
+ * address that isn't in the settings, so while one is written here, it refuses settings without it.
+ *
+ * The last step (docs/bellreply.md): when no website has it any more, take its row out here first. From then on
+ * old-name.test.mjs shows everything else that has to go.
+ */
+export const inLines = {
   dev: ["chat-dev.plugreply.bkads.in", "Our test page may still have it in its line."],
   prod: ["chat.plugreply.bkads.in", "Businesses have it in the line on their websites."],
 };
 
 /** Throws when an address is missing that websites need. */
-export function keepsOldLines(chat, env) {
-  const [host, why] = inLines[env];
+export function keepsOldLines(chat, env, list = inLines) {
+  if (!list[env]) return;
+  const [host, why] = list[env];
   if (!hosts(chat, env).includes(host)) {
     throw new Error(
       `${host} is missing in workers/chat-api/wrangler.jsonc. ${why} Without it their chat is gone.`,
@@ -37,7 +44,7 @@ export function addresses(dashboard, chat, env) {
     // production and dev would steal it from each other at every deploy.
     const both = mine.filter((host) => hosts(config, other).includes(host));
     if (env === "prod" && both.length > 0) {
-      throw new Error(`Dev still has ${both}. First: docs/07, "Dev moves to its new address".`);
+      throw new Error(`Dev still has ${both}. docs/07, "An address belongs to one Worker".`);
     }
   }
   for (const [name, config] of [

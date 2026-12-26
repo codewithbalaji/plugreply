@@ -23,8 +23,8 @@
     // The deploy adds SUPABASE_URL and CHAT_URL to both.
     "dev": {
       "name": "bellreply-dashboard-dev",
-      // Until 25 Dec 2026 dev had production's address: docs/07, "Dev moves to its new address". While an address is
-      // written under dev and prod, production can't be deployed.
+      // While an address is written under dev and prod, production can't be deployed: docs/07, "An address belongs to
+      // one Worker".
       // The main one is APP_URL. The others lead to it (worker/forward.ts).
       "routes": [
         { "pattern": "dev.plugreply.bkads.in", "custom_domain": true },

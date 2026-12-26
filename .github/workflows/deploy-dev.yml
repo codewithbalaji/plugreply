@@ -59,6 +59,13 @@ jobs:
         run: pnpm --filter @bellreply/dashboard build
       - name: Look for secrets in browser files
         run: sh scripts/check-bundle.sh apps/dashboard/.open-next/assets apps/dashboard/.open-next/cache
+      # A Worker with another name than in wrangler.jsonc would be made new: empty, without secrets, and with the
+      # addresses of the old one. deploy-prod.yml asks the same.
+      - name: Are the three Workers there, by their names?
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: sh scripts/versions.sh save dev "$RUNNER_TEMP/versions"
       - name: Update the database
         working-directory: packages/db
         env:
