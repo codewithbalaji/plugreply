@@ -6,18 +6,20 @@ BellReply is one Next.js app for owners, two Cloudflare Workers (chat and learni
 
 ## Web addresses
 
-BellReply becomes BellReply ([the plan](../plans/new-name.md)). First the new addresses are added next to the old ones; the **main** ones are still the old. The second table says `bellreply.in` for the main address.
+The docs say `bellreply.in` for the main address of production.
 
-| | Main today | Also ours |
+| | Main | Leads to it, or answers too |
 | --- | --- | --- |
-| Production, dashboard | `bellreply.in` | `bellreply.in`, `www.bellreply.in` |
-| Production, chat | `chat.bellreply.in` | `chat.bellreply.in` |
-| Dev, dashboard | `dev.bellreply.in` | `dev.bellreply.in` |
-| Dev, chat | `chat-dev.bellreply.in` | `chat-dev.bellreply.in` |
+| Production, dashboard | `bellreply.in` | `www.bellreply.in`, and the old address |
+| Production, chat | `chat.bellreply.in` | The old address |
+| Dev, dashboard | `dev.bellreply.in` | The old address |
+| Dev, chat | `chat-dev.bellreply.in` | The old address |
+
+The old addresses, from before our new name, stay until the last website has the new line: [bellreply.md](bellreply.md) says which they are and when they go.
 
 - **The dashboard has one main address** (`APP_URL`). A page opened at another one leads to the same page at the main one (`apps/dashboard/worker/forward.ts`): for now (302), so we can go back. What comes after `#`, like the code in a sign-in link, stays: the browser keeps it. Not led on: everything under `/api/`, and everything but opening a page. Dodo doesn’t follow, and the browser wouldn’t let a page that is still open at the other address do it. So Dodo’s messages count at each address, and a change by an owner only from the main one.
 - **The chat has two that are equal.** Neither leads to the other. The button takes our address from its own line, and the window asks the address it came from. So a website with the old line gets everything from the old address, one with the new line from the new. The human check must name the address that was asked, and each address keeps its own short memory for answers.
-- **No website has to change its line for the new name.** That is why `chat.bellreply.in` must stay in the settings for as long as one website has it: a deploy takes away every address that is missing there. `scripts/addresses.mjs` refuses settings without it.
+- **An address that stands in the line on a website must stay in the settings:** a deploy takes away every address that is missing there. `scripts/addresses.mjs` has the list and refuses settings without them.
 
 | Address | Serves | Code |
 | --- | --- | --- |
@@ -258,8 +260,7 @@ Not built at launch, but the shapes leave room: `packages/ai` gains tool calling
 ## Open and assumed
 
 - CPU of the learning worker: decide before real owners use it. The numbers and the ways out are in the phase 2 plan, “What stays open after phase 2”.
-- Domain: `bellreply.in` assumed; nothing bought.
 - Answer model: Gemma 4 26B-A4B is the R&D pick, and its model id was confirmed on 22 Dec 2026; test Hindi and Tamil before phase 7.
 - Dashboard rendering: Next.js server rendering on the free plan’s 10 ms CPU may fail under real pages. Keep owner pages client-rendered (data loaded in the browser through Supabase with RLS) and only landing pages static; if that still isn’t enough, the first spend is Workers Paid at $5 a month.
 - Rate limiting: Cloudflare’s rate limiting binding counts per location and roughly, which is fine for abuse control. Cloudflare doesn’t say that the free plan has it. Without it people get through and the log says `no_speed_limit`: look for that line after the first deploy.
-- Email provider: Resend suggested; final choice open. It only sends from a domain you own, so real owners can’t get email until the domain is bought (docs/00, open questions).
+- Email provider: Resend. It only sends from a domain you own: `bellreply.in`.

@@ -251,7 +251,7 @@ The one list of what had to be done before a real business of any kind uses the 
 
 **Production**
 
-- [x] Production runs at `bellreply.in`. First deploy on 25 Dec 2026: run 51811569660, version cf7c573
+- [x] Production runs. First deploy on 25 Dec 2026: run 51811569660, version cf7c573
 - [x] The first locked backup is made, before that deploy, on 25 Dec 2026
 - [x] A backup was brought back, and the bots’ search works in the copy. 25 Dec 2026: one of dev (run 51812088868) and one of production (run 51814148803), 45 of 45 counts the same
 - [x] Balaji’s own key opens a backup. Without that, nobody would know if we can use them. Done, told by the session of 25 and 26 Dec 2026
@@ -298,13 +298,13 @@ The one list of what had to be done before a real business of any kind uses the 
 **Ready for real visitors**
 
 - [ ] The nightly clean-up, seen deleting old chats on dev. It is built, and runs at 3:00 at night from 25 Dec 2026; the first real chats are 14 days old around 7 Jan 2027. **Open** until then
-- [x] The privacy page, and the link to it in the chat window. Built in #48, and live at `bellreply.in/privacy` since 25 Dec 2026. It names the 30 days that old chats stay after a smaller plan
+- [x] The privacy page, and the link to it in the chat window. Built in #48, and live at `/privacy` since 25 Dec 2026. It names the 30 days that old chats stay after a smaller plan
 - [ ] Deleting a bot or an account, with [its own small plan](../plans/delete-account.md). Part 1 (hiding, ending the plan and undo) is merged (#52), and its buttons are on dev only. **Open:** deleting at night waits for the lawyer, and real owners get the buttons with it
 - [x] The privacy page and the terms have no gaps: who runs BellReply, visitors under 18, what we answer for, law and courts. From our own reading, not a lawyer’s ([legal-sources.md](legal-sources.md)). Live on production since 26 Dec 2026
 - [ ] Someone who knows the law answers two questions about enquiries: visitors under 18, whose parents must say yes (at a coaching centre, for example), and keeping an enquiry until the owner deletes it. **Open:** no answer yet, so no clinic and no coaching centre
 - [x] Balaji decided on 25 Dec 2026: owners get an email about a new enquiry already in the beta
 - [x] That email within a minute on production. 25 Dec 2026: sent 3 seconds after the form, and delivered, says Resend
-- [x] Our own domain: Balaji decided on 25 Dec 2026 to start production on `bellreply.in`. Every website keeps our chat address, so it goes on answering next to a new one ([the new name](../plans/new-name.md))
+- [x] Our own domain: production started on 25 Dec 2026 at a part of `bkads.in`, and gets `bellreply.in` with the new name ([the clicks](bellreply.md))
 - [ ] The hidden test page is taken off `bkads.in`. **Open:** not written down
 
 **Run the beta** (the first plan; what was dropped is [above](#how-phase-6-ended))

@@ -9,8 +9,8 @@ How BellReply is set up, configured, deployed, watched and recovered, on free ti
 | Environment | Purpose | Supabase | Cloudflare | Address |
 | --- | --- | --- | --- | --- |
 | Local | Building and tests | `supabase start` (Docker) | `wrangler dev` with Miniflare | `localhost:3000` dashboard, `localhost:8787` chat API, `localhost:8788` learning worker |
-| Dev | Shared testing | Project `bellreply-dev` (free) | Workers named `*-dev` | `dev.bellreply.in` and `chat-dev.bellreply.in`; next to them `dev.bellreply.in` and `chat-dev.bellreply.in` ([Dev moves to its new address](#dev-moves-to-its-new-address)) |
-| Prod | Real businesses, the free beta included | Project `bellreply-prod` (free until the first spend) | Workers named without suffix | `bellreply.in`, `chat.bellreply.in`; next to them `bellreply.in`, `www.bellreply.in` and `chat.bellreply.in`. The line on websites stays as it is ([docs/02](02-architecture.md#web-addresses)) |
+| Dev | Shared testing | Project `bellreply-dev` (free) | Workers named `*-dev` | `dev.bellreply.in` and `chat-dev.bellreply.in` ([all addresses](02-architecture.md#web-addresses)) |
+| Prod | Real businesses, the free beta included | Project `bellreply-prod` (free until the first spend) | Workers named without suffix | `bellreply.in` and `chat.bellreply.in` ([all addresses](02-architecture.md#web-addresses)) |
 
 Each environment has a name under `env` in the three `wrangler.jsonc`. Their addresses are written only there: the workflows read them with `scripts/addresses.mjs`. The names at the top end in `-local`, so a deploy that forgets `--env` never touches production. Setting up production by hand: [production-setup.md](production-setup.md).
 
@@ -30,7 +30,7 @@ All free. Each signs up with the BellReply business email, kept separate from an
 | Google Cloud | Google sign-in OAuth client | Phase 1 |
 | UptimeRobot | Looks every 5 minutes if we are up | Phase 6 |
 | Shopify Partners | A free development store for tests | Phase 6 |
-| Domain registrar | `bellreply.in` (costs money: open) | Not now. Until then `bkads.in`, which also sends our emails |
+| Domain registrar | `bellreply.in`, Balaji’s since 26 Dec 2026 | Now. `bkads.in` too, while a website has our old address in its line. Automatic renewal on for both |
 
 PDFs and logos go in Supabase Storage (1 GB free), because R2 needs a checkout to switch on. The code reaches files only through `packages/shared/src/files.ts`, so switching is that file and `apps/dashboard/lib/upload.ts`, which sends one from the browser.
 
@@ -213,61 +213,25 @@ What it does:
 
 **To go back by hand,** for example an hour later: Cloudflare → Workers & Pages → the Worker → Deployments → the version before → Rollback. All three, the dashboard first.
 
-### The new addresses, next to the old
+### The new name
 
-**Before `feat/two-addresses` is merged,** this must exist at Cloudflare, in the account with `bkads.in`. The merge puts it on dev at once, and without 1 to 3 that deploy is red:
+Which clicks turn the old name into BellReply at Cloudflare, Supabase and the others, in which order, for dev and then for production: [bellreply.md](bellreply.md).
 
-1. The domain `bellreply.in`, **Active**.
-2. No old entries in its DNS for `bellreply.in` itself and `www` (types A, AAAA and CNAME, from the shop where it was bought).
-3. The API token of GitHub may change `bellreply.in` too: Zone Resources. The token itself stays the same.
-4. Turnstile, the chat’s two widgets: the hostname `chat.bellreply.in` for production, `chat-dev.bellreply.in` for dev. **No deploy notices when this is missing:** the button shows, but no new chat starts at the new address.
+### An address belongs to one Worker
 
-Supabase, Google, Resend and the sign-in widgets aren’t needed yet: pages at the new address lead to the old one. They come before the new addresses are the main ones ([the plan](../plans/new-name.md#what-you-do-by-hand)).
+On GitHub `wrangler deploy` never asks: **it takes an address away from another Worker**, and it takes away from a Worker each address that is no longer in its `wrangler.jsonc` (read in the code of wrangler 4.176, `publishCustomDomains`; [Cloudflare’s page](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/) describes only the first). So:
 
-If a deploy to dev is red because of 1 to 3, repair that and run it again. Dev may then have a new chat and an old dashboard for a while. On production the Workers go back to the version before by themselves. The addresses don’t go back, and that does no harm.
+- **An address stands under dev or under prod, never under both.** Production can’t be deployed while dev has one of its addresses: `scripts/addresses.mjs` refuses.
+- **A Worker that isn’t there under its name would be made new,** empty, and take the addresses of the real one. Both deploys look first (`scripts/versions.sh save`).
 
-**Look at by hand,** first on dev: `https://dev.bellreply.in/signin` opens the page at the old address; a new chat with the line of each of the two addresses passes the human check; `www.bellreply.in` (production only).
+**An old deploy to dev, started again,** has the settings of its day: production’s addresses (before 25 Dec 2026), or the old names of the Workers. Two things stop that:
 
-### Dev moves to its new address
-
-**Done on 25 Dec 2026,** steps 1 to 6 (#50 was step 4). From step 6 two checks weren’t tried yet: sign-in by email on dev, and a test payment. The old runs are deleted. **Step 7 is open:** from 1 Jan 2027, when production has worked for a week. The steps stay here because they explain why the order matters.
-
-`bellreply.in` and `chat.bellreply.in` were dev’s and go to production. An address belongs to one Worker at a time. On GitHub `wrangler deploy` never asks: **it takes an address away from another Worker**, and it takes away from a Worker each address that is no longer in its `wrangler.jsonc` (read in the code of wrangler 4.176, `publishCustomDomains`; [Cloudflare’s page](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/) describes only the first). So the steps have an order, and production can’t be deployed before step 5: `scripts/addresses.mjs` refuses.
-
-| # | Who | What | Then |
-| --- | --- | --- | --- |
-| 1 | Agent, on Balaji’s word | Merge the pull request that made production. Dev now answers at the old **and** the new addresses. Its main ones are still the old | Everything works as before. At the new address you can look and sign in, but saving something says “This request didn’t come from BellReply” |
-| 2 | **Balaji** | Add the new addresses outside, **next to** the old ones: the list below | Nothing changes yet |
-| 3 | Agent | Check: `https://chat-dev.bellreply.in/api/v1/health` answers, and at `https://dev.bellreply.in/signin` Google works and the email form says that a link was sent | If not, repair step 2. Dev still works |
-| 4 | Agent, on Balaji’s word | A small pull request with the five lines below. Its merge moves dev | The old addresses answer nobody until production takes them |
-| 5 | **Balaji**, when that deploy is green | Supabase (dev) → Authentication → URL Configuration → **Site URL:** `https://dev.bellreply.in`. The links in the emails use it. Then the line on the hidden test page: `chat.` becomes `chat-dev.` | Some minutes without sign-in emails that work, and without the chat on the test page |
-| 6 | Agent | Check on dev: sign in by email and with Google, save something, “Try your bot”, one chat on the test page, a test payment. Then, on Balaji’s word, delete the old runs at GitHub (below) | Now production may be deployed ([production-setup.md](production-setup.md)) |
-| 7 | **Balaji**, when production has worked for a week | Take the old addresses out of dev’s settings from step 2 | |
-
-**Step 2, the outside settings of dev:**
-
-- Supabase (dev) → Authentication → URL Configuration → Redirect URLs: add `https://dev.bellreply.in/auth/callback`
-- Google → Clients → the client of dev → Authorized JavaScript origins: add `https://dev.bellreply.in`. The redirect address is Supabase’s and stays
-- Cloudflare → Turnstile → the widget for sign-in: add the hostname `dev.bellreply.in`. The widget for the chat: add `chat-dev.bellreply.in`. A widget may have 10
-- Dodo (test mode) → Developer → Webhooks → our address: change it to `https://dev.bellreply.in/api/webhooks/dodo`. Both addresses reach the same Worker, so this can change at once. Change this webhook, don’t make a new one: a new one has another secret
-- Resend: nothing. Dev goes on sending from `hello@bellreply.in`, with its own key and the name “BellReply dev”
-
-**Step 4, the lines:** under `env.dev` in `apps/dashboard/wrangler.jsonc`, take the old address out of `routes` and set `APP_URL` to the new one. In `workers/chat-api/wrangler.jsonc` the same, with `APP_URL` and `CHAT_URL`. In `workers/learn/wrangler.jsonc`, `APP_URL`. Also the two addresses at the top of `workers/chat-api/scripts/measure.mjs`, and those in `docs/sign-in-setup.md`.
-
-**To go back:**
-
-- After step 1, 2 or 3: nothing to do. Dev never left its old address.
-- After step 4 or 5, while production isn’t there: undo the pull request of step 4 and merge that. Put the Site URL and the test page’s line back. The other settings still have both addresses.
-- After production has the addresses: don’t. Dev’s deploy would take them away from real businesses, so it refuses. Repair dev at its new address instead.
-
-**An old deploy to dev, started again,** would bring the old addresses back to dev, away from production. Two things stop that:
-
-- From production’s first green deploy on, `deploy-dev.yml` stops when dev’s settings have one of production’s addresses. That counts for each run made since step 1.
-- Older runs don’t have this check. GitHub lets you start a run again for 30 days, so in step 6 we delete them. A deleted run can’t be started. Its log is gone too. First look at the list, then delete:
+- From production’s first green deploy on, `deploy-dev.yml` stops when dev’s settings have one of production’s addresses. That counts for each run made since 25 Dec 2026.
+- Runs before that don’t have this check, and runs before the new name don’t look if the Workers are there. GitHub lets you start a run again for 30 days, so we delete them, each time such a change is merged. A deleted run can’t be started. Its log is gone too. First look at the list, then delete:
 
 ```sh
 old() { gh run list --workflow deploy-dev.yml --limit 500 --json databaseId,createdAt,displayTitle \
-  --jq '.[] | select(.createdAt < "<when step 1 was merged, like 2026-12-26T10:00:00Z>") | "\(.databaseId) \(.createdAt) \(.displayTitle)"'; }
+  --jq '.[] | select(.createdAt < "<when the change was merged, like 2026-12-26T10:00:00Z>") | "\(.databaseId) \(.createdAt) \(.displayTitle)"'; }
 old
 old | cut -d' ' -f1 | xargs -n1 gh run delete
 ```
@@ -458,6 +422,5 @@ The rule from Balaji stands: no spending until there are paying customers. Each 
 
 ## Open and assumed
 
-- Domain not bought. Resend sends only from a domain you own: today `bellreply.in`.
 - **Nobody receives emails to `hello@bellreply.in`** (looked up on 25 Dec 2026: the address has no mail server). Production’s pages name another address since 25 Dec 2026, from the GitHub variable `CONTACT_EMAIL` (docs/production-setup.md, step 7). Emails are sent from it, so a “Reply” to one of them reaches nobody.
 - Production’s Supabase project is in Mumbai. The privacy page says so: change both together.

@@ -1,6 +1,6 @@
 # Production, step by step
 
-What Balaji did by hand on 25 Dec 2026, in this order. It is kept for the day we need a new project: then every tick starts again. Plan an hour or two; all free. An agent can sit next to you, but only you type secrets.
+What Balaji did by hand on 25 Dec 2026, in this order. It is kept for the day we need a new project: then every tick starts again. The names are the new ones; on that day they were still the old ones, and [bellreply.md](bellreply.md) says how they change. Plan an hour or two; all free. An agent can sit next to you, but only you type secrets.
 
 **Rules for secrets:** copy each one straight from where it is made to where it goes. Never into a chat, a file or an email. (The one exception is the backup key in step 1.) Commands that need one ask for it: paste it there and press Enter, nothing is shown. Production gets its own keys for everything; don’t use one of dev’s.
 
@@ -10,7 +10,7 @@ Menu names are from December 2026. A button may be called slightly differently o
 
 **Before you start**
 
-- [x] The pull request for production is merged, and dev has moved: steps 1 to 6 of “Dev moves to its new address” in [07-operations.md](07-operations.md). Until then the deploy refuses
+- [x] The pull request for production is merged, and dev has none of production’s addresses ([why](07-operations.md#an-address-belongs-to-one-worker)). Until then the deploy refuses
 - [x] On your computer: the newest `main` (`git switch main && git pull && pnpm install`), and Docker runs. The install sets git’s `core.hooksPath` to `.githooks`. In the main folder that is right, so leave it
 - [x] Supabase, signed in as for `bellreply-dev`: GitHub’s key for Supabase must reach both projects. It shows room for one more active project (the free plan has 2 for you as a person)
 - [x] Cloudflare: at most 4 timers in use. Workers & Pages → each Worker → Settings → Trigger Events
@@ -214,7 +214,7 @@ Then try all of this. A tick means: seen on production on 25 Dec 2026, or on the
 [UptimeRobot](https://uptimerobot.com), free account, two monitors of the kind HTTP(s), every 5 minutes, with an email to you:
 
 - `https://bellreply.in`
-- `https://chat.bellreply.in/api/v1/health?deep=1`
+- `https://chat.bellreply.in/api/v1/health?deep=1`, and the same at the old address of the chat while websites have it ([bellreply.md](bellreply.md))
 
 The second one also keeps the database awake.
 
@@ -255,4 +255,4 @@ Close it again: only step 2, off. It counts at once.
 
 ## Later
 
-A week after production works, so from 1 Jan 2027: take the old addresses out of dev’s settings (step 7 of “Dev moves to its new address”).
+The change from our old name to BellReply, on dev and production: [bellreply.md](bellreply.md). It also says which addresses go at the end.

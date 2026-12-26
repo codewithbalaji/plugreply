@@ -291,7 +291,7 @@ Keyboard: Tab reaches every control, and stays in the chat when it fills the scr
 
 ## Emails
 
-All emails are plain, short, from “BellReply <hello@bellreply.in>” (address assumed), with one button and a footer link to Settings to turn alerts off. Sign-in emails can’t be turned off. “Bot ready” and “Bot live” have no such link: each comes once for a bot, so there is nothing to turn off. The emails about enquiries can’t be turned off yet, and those about messages, payments and old chats never; they say “You get this email because you have a BellReply account.”
+All emails are plain, short, from “BellReply <hello@bellreply.in>”, with one button and a footer link to Settings to turn alerts off. Sign-in emails can’t be turned off. “Bot ready” and “Bot live” have no such link: each comes once for a bot, so there is nothing to turn off. The emails about enquiries can’t be turned off yet, and those about messages, payments and old chats never; they say “You get this email because you have a BellReply account.”
 
 | Email | When | Subject | Body (short) |
 | --- | --- | --- | --- |
@@ -379,6 +379,5 @@ The launch goals: half of sign-ups reach `bot_live` within a day, and three in f
 - Prices and message limits: confirmed for now by Balaji on 25 Dec 2026 (`docs/decisions/product.md`).
 - Answer limits and “manual learn again once an hour” are new here.
 - “Powered by BellReply” removal on Starter and Growth follows the plans table in the database doc.
-- Sender address `hello@bellreply.in` assumes the domain is bought.
 - Known gap: a website address in Hindi, Tamil or another Indian script shows as `xn--…` on our screens, as browsers send it. It works. Turning it back into letters needs a decoder or a package.
 - The colour isn’t taken from the business’s logo for now (Balaji, 24 Dec 2026): tapping one takes 2 seconds.
