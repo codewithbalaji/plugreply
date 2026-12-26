@@ -783,6 +783,67 @@ export async function keepAccount(
   return { wasPaid: await call(db, "keep_account", { p_account_id: accountId }) };
 }
 
+/** The sentence that the owner ticked, word for word. It comes from yesWords, never from the browser. */
+type Words = string;
+
+/**
+ * The answers of the welcome page. With `yeses`: the page itself, where the Terms must be ticked. Without: the owner
+ * changes the answers later (NOT_FOUND when that page isn't done yet). A box that wasn't ticked is null, and saves
+ * nothing. Safe to repeat.
+ */
+export async function saveWelcome(
+  db: Db,
+  welcome: {
+    accountId: string;
+    /** A host, without https://. Null: no website yet. */
+    website: string | null;
+    kind: string | null;
+    heardFrom: string | null;
+    yeses?: {
+      terms: { words: Words; version: string };
+      email: Words | null;
+      whatsapp: { words: Words; number: string } | null;
+    };
+  },
+): Promise<void> {
+  const { yeses } = welcome;
+  await call(db, "save_welcome", {
+    p_account_id: welcome.accountId,
+    p_website: welcome.website,
+    p_kind: welcome.kind,
+    p_heard_from: welcome.heardFrom,
+    p_terms_words: yeses?.terms.words ?? null,
+    p_terms_version: yeses?.terms.version ?? null,
+    p_email_words: yeses?.email ?? null,
+    p_whatsapp_words: yeses?.whatsapp?.words ?? null,
+    p_whatsapp: yeses?.whatsapp?.number ?? null,
+  });
+}
+
+/**
+ * A yes to news, or taking it back. Gives the moment of the yes, or null after a no. The same answer again changes
+ * nothing. A no to WhatsApp deletes the number. TOO_SOON after too many in one day, but a no always counts.
+ */
+export function setYes(
+  db: Db,
+  yes: {
+    accountId: string;
+    what: "email" | "whatsapp";
+    on: boolean;
+    words: Words;
+    /** Only with a yes to WhatsApp. */
+    number?: string;
+  },
+): Promise<string | null> {
+  return call(db, "set_yes", {
+    p_account_id: yes.accountId,
+    p_what: yes.what,
+    p_is_yes: yes.on,
+    p_words: yes.words,
+    p_whatsapp: yes.number ?? null,
+  });
+}
+
 /** No error: sent. An error with seconds: it waits so long. An error alone: it is never tried again. */
 export async function finishAlert(
   db: Db,

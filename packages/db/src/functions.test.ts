@@ -40,6 +40,8 @@ import {
   saveCustomer,
   saveFaq,
   saveLead,
+  saveWelcome,
+  setYes,
   startConversation,
   useMessage,
 } from "./functions";
@@ -626,4 +628,48 @@ test("a message from Dodo goes with what Dodo says now, its dates as they came",
   expect(gone.sent()).toEqual({ ...about, p_subscription: null, p_problem: "not_at_dodo" });
   const silent = applyBillingEvent(answering(200, []).db, { ...event, subscription: null });
   await expect(silent).rejects.toMatchObject({ code: "NO_ANSWER" });
+});
+
+test("the welcome page saves only the boxes that were ticked, and a change of the answers saves none", async () => {
+  const { db, sent } = answering(200, null);
+  const answers = { website: "yourbusiness.in", kind: "services", heardFrom: null };
+  const terms = { words: "I accept.", version: "2026-12-26" };
+  const whatsapp = { words: "Send me tips.", number: "+919876543210" };
+  await saveWelcome(db, { accountId: "a1", ...answers, yeses: { terms, email: null, whatsapp } });
+  const saved = {
+    p_account_id: "a1",
+    p_website: "yourbusiness.in",
+    p_kind: "services",
+    p_heard_from: null,
+  };
+  expect(sent()).toEqual({
+    ...saved,
+    p_terms_words: "I accept.",
+    p_terms_version: "2026-12-26",
+    p_email_words: null,
+    p_whatsapp_words: "Send me tips.",
+    p_whatsapp: "+919876543210",
+  });
+  await saveWelcome(db, { accountId: "a1", ...answers });
+  expect(sent()).toEqual({
+    ...saved,
+    p_terms_words: null,
+    p_terms_version: null,
+    p_email_words: null,
+    p_whatsapp_words: null,
+    p_whatsapp: null,
+  });
+});
+
+test("a no to news sends no number", async () => {
+  const { db, sent } = answering(200, null);
+  const no = { accountId: "a1", what: "whatsapp", on: false, words: "Send me tips." } as const;
+  expect(await setYes(db, no)).toBeNull();
+  expect(sent()).toEqual({
+    p_account_id: "a1",
+    p_what: "whatsapp",
+    p_is_yes: false,
+    p_words: "Send me tips.",
+    p_whatsapp: null,
+  });
 });
