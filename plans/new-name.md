@@ -1,6 +1,6 @@
 # The new name: PlugReply becomes BellReply
 
-Status: **written, waits for Balaji's yes. Nothing is built** · Written 26 Dec 2026 · Comes after [phase 6](phase-6-free-beta.md), before sign-up opens and before the sales page
+Status: **approved by Balaji on 26 Dec 2026. Nothing is live yet** · Comes after [phase 6](phase-6-free-beta.md), before sign-up opens and before the sales page
 
 **Goal:** everything that people see says BellReply, at `bellreply.in`. **No website that has our chat needs to change anything, and no visitor loses a chat.**
 
@@ -39,7 +39,7 @@ Yellow: what you do by hand. Green: what keeps working.
 
 ## Decisions for Balaji
 
-**Answered on 26 Dec 2026:** 3: logo **C**, a bell inside the chat bubble. The others wait for a yes.
+**All answered on 26 Dec 2026: yes to every suggestion, but 3:** logo **C**, a bell inside the chat bubble.
 
 | # | Question | My suggestion | Why |
 | --- | --- | --- | --- |
