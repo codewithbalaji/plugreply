@@ -75,12 +75,12 @@ export function ChoosePassword() {
             hint={`At least ${limits.passwordLetters} letters or numbers. Three words are easy to remember.`}
             error={error}
           />
-          {/* In the row of the label, and tall enough for a thumb. */}
+          {/* Its word stands next to the label, and it is tall enough for a thumb without lying over the field. */}
           <button
             type="button"
             aria-label={isShown ? "Hide password" : "Show password"}
             onClick={() => setIsShown(!isShown)}
-            className="absolute -top-5.5 right-0 h-12 rounded-md px-3 text-label text-action-text outline-none focus-visible:shadow-focus"
+            className="absolute -top-5.5 right-0 flex h-12 items-end rounded-md px-3 pb-1.5 text-label text-action-text outline-none focus-visible:shadow-focus"
           >
             {isShown ? "Hide" : "Show"}
           </button>
