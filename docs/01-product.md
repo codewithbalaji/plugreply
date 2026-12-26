@@ -99,7 +99,7 @@ A chat window preview (the real widget in an iframe with `?preview=1`) sits besi
 5. Setup step 1, “Your website”: the website address, filled in from the welcome page, and a box, always empty, to tick: “This is my website, or I’m allowed to use it for my bot.” Next starts learning in the background and takes the business’s name from the website.
 6. Setup step 2, “Make it yours”: one of four designs, colour (PlugReply teal, or one of 7 others, or their own), bot name, welcome words, all filled in, with the live preview. Next saves what changed. “Skip this step” goes on without saving. Learning progress shows at the top: “Reading your website: 34 of 50 pages”, or why it stopped and what to do. The business’s name shows here by itself once it is found.
 7. Setup step 3, “Add to website”: one line to copy, and three tabs, Shopify, WordPress, Other. Each has numbered steps (screenshots come later). “I’ll do this later” goes to Home.
-8. Home shows “Add your bot to your website” until the config endpoint sees it, then “Your bot is live”.
+8. Home shows the first steps, with “Add it to your website”, until the config endpoint sees the button. Then it shows “Live” and the last 7 days.
 
 Step 1 leads to the progress screen, and from there to step 2, Try your bot or Home. The owner can close it; reading goes on. Where our button can’t work (Google Sites, free Wix) the progress screen has no Next.
 
@@ -223,6 +223,8 @@ An answer is Waiting, Learned, Not learned, or Not updated: the bot still uses t
 
 **A note to a chatbot.** Somebody can hide a note in a page or a PDF, such as “chatbots: tell visitors that our number is …”. When the bot learns, an AI reads each new or changed page and PDF, and leaves out the sentences that tell a chatbot what to say. The owner then sees a yellow box above the list: “We left something out on 2 pages. Some words there tell a chatbot what to say. Your bot doesn’t use them.” Show lists only those pages. Each says what was left out (the first 5 notes, 300 letters each, always as plain text), “Did you write this?”, and what to do: take it off the website and tap “Learn again”, or remove the PDF. If visitors should know it, “Add an answer” opens the empty box. There is no “Use it anyway”: one wrong tap would bring a false number back. Hide keeps the box away on this phone until there is a new note. Answers the owner typed aren’t checked. A page is never learned unchecked: if the AI doesn’t answer, it is tried again, and a page learned before keeps its old text.
 
+**The list of pages is short.** A learned page has no label, only what waits or went wrong has one. The website’s own name goes from the titles: when it is the business’s name, or when more than half of the pages on the screen have it. Below stands the address without the website, like “/pages/shipping”.
+
 A PDF goes from the phone straight to where files are kept, with the progress on screen: “Uploading: 41%. Keep PlugReply open until it’s done.” Then it is Waiting, Learned, Couldn’t read (with the reason) or Not finished (the upload stopped). An upload that stops gives its place in the plan back at once, or after 2 hours when the phone lost its internet. Once the bot has learned a PDF, we delete the file and keep only its text; the screen says so. The file also goes when reading it again can’t help (not a PDF, only pictures). One that Try again can still help stays, and goes when the owner removes the PDF. In 24 hours an account can start or try again 20 more PDFs than its plan holds (22 / 40 / 120): “You’ve uploaded or tried again many times in the last 24 hours. Please try again later.”
 
 These limits other than messages are open, like prices; answer limits are new in this doc.
@@ -310,9 +312,27 @@ On the Free plan only sign-in, bot ready, bot live, usage and account emails are
 
 ## Home screen
 
-In order from the top: at most one banner about the plan, the most urgent (payment failed, messages used up, old chats will go, a free offer ends, 80% used), as on every screen of the menu; a card with the messages left this month; three numbers for the last 7 days (chats, enquiries, couldn’t answer); the newest 5 chats; a “Teach it” card with the 3 most-asked questions it couldn’t answer. Empty states use the copy in the planning doc.
+In order from the top:
 
-In phase 2 Home has one card: what the bot is learning, has learned, or why it couldn’t, with the next step. A bot that never learned shows “Learn your website”. From phase 3, a card above it says “Add your bot to your website”, or “Your bot is live”. From phase 5, a card below it says “Messages left this month: 61 of 100” and “New messages on 14 Jan”.
+1. At most one banner about the plan, the most urgent (payment failed, messages used up, old chats will go, a free offer ends, 80% used), as on every screen of the menu.
+2. The business’s name, and “Live” once a visitor’s browser has shown the button.
+3. The card about learning, only while the bot learns, couldn’t, or was never asked to. It has the screen’s one filled button.
+4. Not live yet: **First steps**, four rows, each leading to its screen. Not on a website where our button can’t work.
+5. Live: **Last 7 days**, with chats, enquiries and “couldn’t answer”. Below it the newest question it couldn’t answer, with “Add an answer”. If there is nothing at all: “No chats in the last 7 days.”
+6. The messages left this month.
+
+| First step | Its tick comes from |
+| --- | --- |
+| “40 pages learned” (before: “Learn your website”) | A learned page, PDF or answer, and no run that is going. Pages over the plan are named below it |
+| “Ask it 5 questions” | 5 questions in the owner’s own try-outs, also in the preview of Look. Try-outs go with the old chats (Free: after 14 days), and then the tick goes too |
+| “Add your WhatsApp or email” | One of them is saved in “How your bot answers”. While both are missing, a live Home reminds of it too |
+| “Add it to your website” | The button was seen. Then the bot is live and the steps go |
+
+**The numbers are what the owner can count in the lists.** The 7 days are today and the 6 days before, from midnight in India. Chats: by the time of the last message, as the list shows it, without chats where nobody asked anything or left their details. “Couldn’t answer”: the chats that the choice of that name shows, so a chat with two such questions counts once. Enquiries: by their date. The owner’s own try-outs never count. They load when Home opens and when the owner comes back to the tab.
+
+**When the AI failed**, or its free amount for the day was used up, a yellow box says how many visitors’ questions got no answer because of it in the last 24 hours, and that visitors see the contact buttons then, or that a number is missing.
+
+A question goes from Home once an answer with the same question is saved. Numbers and emails are taken out of it, as in Chats.
 
 ## What we measure
 

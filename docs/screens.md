@@ -190,23 +190,23 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 
 ## Home
 
-### Home: waiting to go live
+### Home: first steps
 - Route: /app
-- Phase: 1 · Build plan phase 3
+- Phase: 1 · Polish phase
 - Features: #1 Sign up and create a bot, #3 Add to your website
-- Shows: A card "Add your bot to your website" first, with Try your bot.
-- Main action: Add to your website
-- Data: bots.last_seen_at decides Live / Waiting. Asked every 5 seconds while somebody looks at the tab, until it is live.
-- Rules: Flips to "Your bot is live" within 1 minute of the first widget load from an allowed website. No card on a Google Sites or free Wix website.
+- Shows: The business’s name, then “First steps”: pages learned, Ask it 5 questions, Add your WhatsApp or email, Add it to your website. Each has a tick or an empty circle. The card about learning stands above while the bot learns or couldn’t. Messages left below.
+- Main action: The next step without a tick. No button is filled but the one in the card about learning
+- Data: One question to bots (last_seen_at, rules) with its sources (is anything learned) and the owner’s try-outs (conversations, is_preview), every 5 seconds while somebody looks at the tab, until it is live. jobs and sources for the card.
+- Rules: Changes to the live Home by itself within 1 minute of the first widget load from an allowed website. No steps on a Google Sites or free Wix website. What each tick means: [01-product.md](01-product.md#home-screen).
 
-### Home
+### Home: live
 - Route: /app
-- Phase: 1 · Build plan phase 4
+- Phase: 1 · Polish phase
 - Features: #1 Sign up and create a bot, #6 Chats, #8 Plans and usage limits
-- Shows: Live status, chats and enquiries of the last 7 days, messages left, to-do list, questions the bot couldn’t answer.
-- Main action: Fix the top item on the to-do card
-- Data: conversations and leads (last 7 days), usage, sources (failed), messages flagged unanswered. In phase 2 only the learning card: jobs and sources.
-- Rules: On a phone the menu sits at the bottom; on desktop on the left.
+- Shows: The business’s name with “Live”, the last 7 days (chats, enquiries, couldn’t answer), the newest question it couldn’t answer, messages left. A yellow box when the AI failed in the last 24 hours. “Add your WhatsApp or email” while visitors can’t reach the owner.
+- Main action: Add an answer. It opens the box with the question filled in
+- Data: Counts of conversations, leads and messages (outcome ai_unavailable), the newest 5 chats with an unanswered question, the newest 100 answers. All with the owner’s own sign-in, each time Home opens or the owner comes back to the tab.
+- Rules: The numbers are the same as in Chats and Enquiries: [01-product.md](01-product.md#home-screen). Nothing in 7 days: “No chats in the last 7 days.” Once the box for an answer was open, that question stays until the owner leaves Home. When it can’t load, no number shows, only Try again. On a phone the menu sits at the bottom; on desktop on the left.
 
 ### Home: 80% of messages used
 - Route: /app
@@ -311,6 +311,15 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 
 ## Your bot
 
+### Your bot
+- Route: /app/bot
+- Phase: 1 · Polish phase
+- Features: #2 Teach the bot, #3 Add to your website, #4 Make it yours, #5 Bot rules
+- Shows: Bot name and website, then a list: Try your bot, What it knows, How your bot answers, Look, Add to your website. Each row has a line that says what is behind it. Delete this bot below, where it is switched on.
+- Main action: Open a row
+- Data: bots (name, website_url).
+- Rules: Each row has its screen’s own title. Every screen behind it starts with “Your bot”, the way back. Each has its own address, so the phone’s own back button works too.
+
 ### Your bot: what it knows
 - Route: /app/bot/knows
 - Phase: 1 · Build plan phase 2
@@ -318,7 +327,7 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Shows: Pages, PDFs and answers with status, and Learn again.
 - Main action: Add an answer
 - Data: sources (type, url, title, status, status_reason, left_out), jobs, plans.
-- Rules: Page statuses: Waiting, Learned, Skipped, Couldn’t read, with the reason. 50 pages at a time. Removing a page asks first, and learning again doesn’t bring it back. Once it is being removed, the box stays until it worked or failed. Learn again only updates changed pages. Tabs: Pages, PDFs and Answers. Page, PDF and answer counts show against plan limits; after a smaller plan: "You have 500 pages, and your plan has room for 50. Your bot keeps what it has learned." A page we couldn’t read, or that the website closes to us, has Add an answer. Answer statuses: Waiting, Learned, Not learned, and Not updated (the old text is still used), with the reason and Try again. Newest answers first. When a note to a chatbot was left out of a page or PDF, a yellow box stands above that list, with Show and Hide. Show lists only those pages or PDFs, and below each what was left out, as plain text, what to do, and Add an answer with an empty box. Hide counts on this phone, until there is a new note.
+- Rules: Pages are short rows in one box: the title without the website’s own name, the address without the website, and a label only for Waiting, Skipped or Couldn’t read, with the reason. A learned page has none. 50 pages at a time. Removing a page asks first, and learning again doesn’t bring it back. Once it is being removed, the box stays until it worked or failed. Learn again only updates changed pages. Tabs: Pages, PDFs and Answers. Page, PDF and answer counts show against plan limits; after a smaller plan: "You have 500 pages, and your plan has room for 50. Your bot keeps what it has learned." A page we couldn’t read, or that the website closes to us, has Add an answer. Answer statuses: Waiting, Learned, Not learned, and Not updated (the old text is still used), with the reason and Try again. Newest answers first. When a note to a chatbot was left out of a page or PDF, a yellow box stands above that list, with Show and Hide. Show lists only those pages or PDFs, and below each what was left out, as plain text, what to do, and Add an answer with an empty box. Hide counts on this phone, until there is a new note.
 
 ### Add an answer
 - Route: /app/bot/knows (dialog)

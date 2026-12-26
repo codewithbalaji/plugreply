@@ -139,9 +139,9 @@ test("an owner with a bot is through in two taps, and gives and takes back a yes
   await checkScreen(page, "welcome-with-bot", project.name);
   await acceptTerms(page).check();
   await press(page, "Go on");
-  await title(page, "Home");
+  await title(page, "Asha");
   await page.goto("/app/welcome"); // only once
-  await title(page, "Home");
+  await title(page, "Asha");
 
   await page.getByRole("link", { name: "Settings" }).click();
   await byEmail(page).click();

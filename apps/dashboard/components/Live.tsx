@@ -1,7 +1,6 @@
 import { Badge } from "@plugreply/ui/badge";
 import { Button, buttonClass } from "@plugreply/ui/button";
 import { Card } from "@plugreply/ui/card";
-import Link from "next/link";
 import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
 import { useUntil } from "../lib/until";
@@ -101,38 +100,6 @@ export function LiveCard({ live, copies }: { live: Live; copies: number }) {
           Open my website
         </a>
       )}
-    </Card>
-  );
-}
-
-/** The same in short, for Home. */
-export function LiveHome() {
-  const { data } = useLive();
-  if (!data) return null; // the card about learning says when we can't load
-  const { websites, seenAt } = data;
-  return (
-    <Card className="flex flex-col items-start gap-4 break-words">
-      <div role="status" className="flex flex-col items-start gap-2">
-        {seenAt && <Badge tone="success">Live</Badge>}
-        <h2 className="font-heading text-h3">
-          {seenAt ? "Your bot is live" : "Add your bot to your website"}
-        </h2>
-        <p>
-          {seenAt
-            ? `Visitors can chat with it ${place(websites)}.`
-            : "It takes one line. Then your visitors can chat with your bot."}
-        </p>
-      </div>
-      <div className="flex flex-wrap gap-3">
-        {!seenAt && (
-          <Link href="/app/bot/install" className={buttonClass()}>
-            Add to your website
-          </Link>
-        )}
-        <Link href="/app/bot/try" className={buttonClass({ variant: "secondary" })}>
-          Try your bot
-        </Link>
-      </div>
     </Card>
   );
 }
