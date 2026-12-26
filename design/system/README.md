@@ -68,7 +68,7 @@ Use **[Lucide](https://lucide.dev)** (free, ISC licence): 24px grid, 2px stroke,
 
 ## Logo
 
-Use the files in Assets › Logos. The plug bubble sits left of the wordmark; "Plug" in Deep teal, "Reply" in Teal, Nunito ExtraBold. Use the light version on white or mint, the dark version on Night. Keep clear space equal to the bubble's height around it, and don't recolour, stretch or add effects.
+Use the files in Assets › Logos. The bubble with the bell sits left of the wordmark; "Bell" in Deep teal, "Reply" in Teal, Nunito ExtraBold. Use the light version on white or mint, the dark version on Night. Keep clear space equal to the bubble's height around it, and don't recolour, stretch or add effects.
 
 ## Chat widget
 
@@ -97,8 +97,7 @@ The widget lives on the shop's site, so it borrows the shop's colour (default `a
   --brand-bright: #5EEAD4;
   --brand-tint: #CCFBF1;
   --brand-tint-ink: #115E59;
-  --logo-prong: #134E4A;
-  --logo-plug: #134E4A;
+  --logo-bell: #134E4A;
   --mint-white: #E6FFFA;
   --night: #0B1F1E;
   --success: #15803D;
@@ -138,8 +137,7 @@ The widget lives on the shop's site, so it borrows the shop's colour (default `a
   --brand-bright: #5EC4B6;
   --brand-tint: #1E3F3E;
   --brand-tint-ink: #99F6E4;
-  --logo-prong: #99F6E4;
-  --logo-plug: #F1F5F9;
+  --logo-bell: #F1F5F9;
   --mint-white: #E6FFFA;
   --night: #0B1F1E;
   --success: #6EE7A0;
@@ -216,8 +214,7 @@ module.exports = {
         'brand-bright': 'var(--brand-bright)',
         'brand-tint': 'var(--brand-tint)',
         'brand-tint-ink': 'var(--brand-tint-ink)',
-        'logo-prong': 'var(--logo-prong)',
-        'logo-plug': 'var(--logo-plug)',
+        'logo-bell': 'var(--logo-bell)',
         'mint-white': 'var(--mint-white)',
         'night': 'var(--night)',
         'success': 'var(--success)',
