@@ -9,11 +9,12 @@ import { Modal } from "@plugreply/ui/modal";
 import { ArrowLeft, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Fragment, Suspense, useEffect, useRef, useState } from "react";
+import { Fragment, Suspense, useEffect, useState } from "react";
 import { useOwner } from "../../../../../components/Owner";
 import { SeePlans } from "../../../../../components/PlanNotice";
 import { supabase } from "../../../../../lib/supabase";
 import { AnswerBox, type AnswerText } from "../../bot/knows/AnswerBox";
+import { Correct, Saved } from "../../bot/try/Correct";
 import { Time, useKept, usePoll } from "../kept";
 import { withoutContact } from "./question";
 
@@ -274,7 +275,11 @@ function Messages(props: Pick<Chat, "messages" | "titles"> & { isFull: boolean }
               {outcome === "not_found" && (
                 <>
                   <Badge tone="error">Couldn't answer</Badge>
-                  {saved.includes(id) && <Saved />}
+                  {saved.includes(id) && (
+                    <Saved>
+                      <p>Saved. Your bot will use this answer within a minute.</p>
+                    </Saved>
+                  )}
                   {!saved.includes(id) && question && !props.isFull && (
                     <Button
                       variant="secondary"
@@ -294,6 +299,19 @@ function Messages(props: Pick<Chat, "messages" | "titles"> & { isFull: boolean }
                   )}
                 </>
               )}
+              {outcome === "answered" && question && (
+                <Correct
+                  asked={question}
+                  quiet
+                  note="Your new answer isn't sent to the visitor in this chat. It is for the next visitors, and they can see this question. Take out names and numbers."
+                  saved={
+                    <p>
+                      Saved for the next visitors. Your bot learns it within a minute. It isn't sent
+                      to the visitor in this chat.
+                    </p>
+                  }
+                />
+              )}
             </li>
           );
         })}
@@ -311,17 +329,6 @@ function Messages(props: Pick<Chat, "messages" | "titles"> & { isFull: boolean }
         />
       )}
     </>
-  );
-}
-
-/** Gets the focus, because it stands where the button was. */
-function Saved() {
-  const words = useRef<HTMLParagraphElement>(null);
-  useEffect(() => words.current?.focus(), []);
-  return (
-    <p ref={words} tabIndex={-1} className="text-small font-semibold outline-none">
-      Saved. Your bot will use this answer within a minute.
-    </p>
   );
 }
 

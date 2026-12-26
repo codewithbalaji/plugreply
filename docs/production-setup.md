@@ -188,28 +188,28 @@ It says `NOT_FOUND`? Then the email is written differently under Users: there it
 
 Balaji’s own account has Starter this way, until 25 March 2027.
 
-Then try all of this. A tick means: seen on production on 25 Dec 2026.
+Then try all of this. A tick means: seen on production on 25 Dec 2026, or on the day it names.
 
 - [ ] Sign in by email with your invited address
-- [ ] Sign in with your email and password
+- [x] Sign in with email and password. 26 Dec 2026: Balaji did it with the accounts of business 1 and business 2
 - [x] Sign in with Google with your invited address
 - [x] With Google, with an address you didn’t invite. You read “PlugReply is by invitation for now, and this email isn’t invited.”
 - [ ] The same by email
 - [x] Set up a bot for our own website. Whether on a phone isn’t written down
 - [x] Ask it something on the website, and leave an enquiry. It is in Enquiries
 - [x] The email about it comes within a minute: sent after 3 seconds, and delivered, says Resend
-- [ ] Next morning: the morning email is there
+- [x] Next morning: the morning email is there, told by the session of 25 and 26 Dec 2026
 
 ## 12. The backups
 
 - [x] The first backup is there, a file under Artifacts. Deploy to production made it on 25 Dec 2026. By hand: GitHub → Actions → **Backup** → Run workflow
 - [x] GitHub → Actions → **Restore rehearsal** → Run workflow → `prod`. Green on 25 Dec 2026: run 51814148803. For dev: run 51812088868. Both times 45 of 45 counts were the same, and the bots’ search worked
 - [ ] The first run by itself at night
-- [ ] Your own key opens a backup: “Look into a backup” in [07-operations.md](07-operations.md)
+- [x] Your own key opens a backup: “Look into a backup” in [07-operations.md](07-operations.md). Done, told by the session of 25 and 26 Dec 2026
 
 ## 13. The watcher
 
-- [ ] Set up. Not done yet
+- [x] Set up, told by the session of 25 and 26 Dec 2026
 
 [UptimeRobot](https://uptimerobot.com), free account, two monitors of the kind HTTP(s), every 5 minutes, with an email to you:
 

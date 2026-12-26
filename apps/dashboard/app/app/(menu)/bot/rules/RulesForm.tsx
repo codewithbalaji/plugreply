@@ -1,5 +1,4 @@
 import { limits } from "@plugreply/shared/limits";
-import { indianMobile } from "@plugreply/shared/phone";
 import type { BotRules } from "@plugreply/shared/schemas/bot-settings";
 import { Button } from "@plugreply/ui/button";
 import { Card } from "@plugreply/ui/card";
@@ -7,8 +6,8 @@ import { Radio } from "@plugreply/ui/radio";
 import { TextArea, TextInput } from "@plugreply/ui/text-input";
 import { Lock, Trash2 } from "lucide-react";
 import { type FormEvent, useEffect, useRef, useState } from "react";
-import { useOwner } from "../../../../../components/Owner";
 import { left } from "../knows/AnswerBox";
+import { ContactBoxes, fillContact, toContact, wordsFor } from "./Contact";
 import { type ShownRules, saveRules, shownRules } from "./saved";
 
 const tones = [
@@ -30,25 +29,13 @@ const fill = (rules: BotRules) => ({
   avoidTopics: rules.avoidTopics,
   topic: "",
   unknownReply: rules.unknownReply,
-  whatsappNumber: rules.whatsappNumber?.replace("+91", "") ?? "",
-  contactEmail: rules.contactEmail ?? "",
+  ...fillContact(rules),
   leadMode: rules.leadMode,
 });
-
-type Issue = NonNullable<ReturnType<typeof shownRules.safeParse>["error"]>["issues"][number];
-/** What is wrong with a box. Two need other words here than the shared ones. */
-function wordsFor(issue: Issue): string {
-  if (issue.path[0] === "whatsappNumber") return "Enter a 10-digit mobile number.";
-  if (issue.path[0] === "contactEmail" && issue.code === "too_big") {
-    return `Use ${issue.maximum} letters or fewer.`;
-  }
-  return issue.message;
-}
 
 const notSaved = <p className="text-small font-semibold">Not saved yet. Press Save.</p>;
 
 export function RulesForm({ botId, start }: { botId: string; start: BotRules }) {
-  const { email } = useOwner();
   const [typed, setTyped] = useState(() => fill(start));
   const [errors, setErrors] = useState<Partial<Record<keyof ShownRules, string>>>({});
   const [state, setState] = useState<"typing" | "saving" | "saved" | "failed">("typing");
@@ -59,7 +46,6 @@ export function RulesForm({ botId, start }: { botId: string; start: BotRules }) 
   const count = useRef<HTMLParagraphElement>(null);
   const topicBox = useRef<HTMLInputElement>(null);
   const saveButton = useRef<HTMLButtonElement>(null);
-  const emailBox = useRef<HTMLInputElement>(null);
   const askChoice = useRef<HTMLFieldSetElement>(null);
 
   // "Enquiry settings" on the Enquiries screen leads here. The browser looked for it before the form was there.
@@ -104,9 +90,7 @@ export function RulesForm({ botId, start }: { botId: string; start: BotRules }) 
       tone: typed.tone,
       avoidTopics: topic ? withTopic : typed.avoidTopics,
       unknownReply: typed.unknownReply,
-      // What isn't a number is refused as it was typed.
-      whatsappNumber: indianMobile(typed.whatsappNumber) ?? (typed.whatsappNumber.trim() || null),
-      contactEmail: typed.contactEmail.trim() || null,
+      ...toContact(typed),
       leadMode: typed.leadMode,
     });
     const issues = checked.error?.issues ?? [];
@@ -137,6 +121,18 @@ export function RulesForm({ botId, start }: { botId: string; start: BotRules }) 
     <Card className="max-w-2xl">
       <form onSubmit={save} noValidate>
         <fieldset disabled={state === "saving"} className="flex min-w-0 flex-col gap-6">
+          <ContactBoxes
+            typed={typed}
+            change={(field, value) => change(field, { [field]: value })}
+            errors={errors}
+          />
+          {!typed.whatsappNumber.trim() && !typed.contactEmail.trim() && (
+            <p className="rounded-md bg-info-tint p-3.5 text-info">
+              Add a WhatsApp number or an email, so visitors can reach you. Without them, visitors
+              see only your words when your bot doesn't know.
+            </p>
+          )}
+
           <fieldset className="min-w-0">
             <legend className="text-label">How it talks</legend>
             {tones.map(({ id, name, about }) => (
@@ -222,53 +218,6 @@ export function RulesForm({ botId, start }: { botId: string; start: BotRules }) 
             }
             error={errors.unknownReply}
           />
-
-          <TextInput
-            label="WhatsApp number"
-            name="whatsappNumber"
-            type="tel"
-            autoComplete="off"
-            placeholder="98765 43210"
-            value={typed.whatsappNumber}
-            onChange={(event) => change("whatsappNumber", { whatsappNumber: event.target.value })}
-            hint="Your 10-digit mobile number. Visitors will see it and can message you."
-            error={errors.whatsappNumber}
-          />
-
-          <div className="flex flex-col items-start gap-3">
-            <div className="w-full">
-              <TextInput
-                ref={emailBox}
-                label="Business email"
-                name="contactEmail"
-                type="email"
-                autoComplete="off"
-                value={typed.contactEmail}
-                onChange={(event) => change("contactEmail", { contactEmail: event.target.value })}
-                hint="Visitors will see this email and can write to you."
-                error={errors.contactEmail}
-              />
-            </div>
-            {email && !typed.contactEmail && (
-              <Button
-                variant="secondary"
-                className="max-w-full"
-                onClick={() => {
-                  change("contactEmail", { contactEmail: email });
-                  emailBox.current?.focus();
-                }}
-              >
-                <span className="truncate">Use {email}</span>
-              </Button>
-            )}
-          </div>
-
-          {!typed.whatsappNumber.trim() && !typed.contactEmail.trim() && (
-            <p className="rounded-md bg-info-tint p-3.5 text-info">
-              Add a WhatsApp number or an email, so visitors can reach you. Without them, visitors
-              see only your words when your bot doesn't know.
-            </p>
-          )}
 
           <fieldset
             ref={askChoice}

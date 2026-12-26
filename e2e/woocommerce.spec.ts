@@ -25,6 +25,7 @@ test("the button works on a WooCommerce website, after the steps on our screen",
   }).toPass({ timeout: 60_000 });
 
   await page.goto("/app/bot/install");
+  await page.getByRole("radio", { name: /^I do it myself/ }).check();
   await page.getByRole("tab", { name: "WordPress" }).click();
   const line = await page.locator("code").innerText();
 

@@ -101,7 +101,7 @@ async function open() {
 test("with no chats yet it says what to do, and the first one comes by itself", async () => {
   await open();
   expect(screen.getByText("No chats yet")).toBeDefined();
-  expect(screen.getByRole("link", { name: "Add to website" }).getAttribute("href")).toBe(
+  expect(screen.getByRole("link", { name: "Add to your website" }).getAttribute("href")).toBe(
     "/app/bot/install",
   );
   expect(screen.queryByRole("searchbox")).toBeNull();

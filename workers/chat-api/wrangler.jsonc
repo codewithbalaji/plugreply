@@ -44,7 +44,13 @@
     // The deploy sets VERSION to the commit, and adds SUPABASE_URL and TURNSTILE_SITE_KEY to both.
     "dev": {
       "name": "plugreply-chat-dev",
-      "routes": [{ "pattern": "chat-dev.plugreply.bkads.in", "custom_domain": true }],
+      // Each answers by itself, with the same chat. An address in the line on a website must stay here: without it the
+      // chat there is gone, so scripts/addresses.mjs refuses. CHAT_URL is the one in the line of new bots: the Worker
+      // doesn't need it, the script gives it to the dashboard.
+      "routes": [
+        { "pattern": "chat-dev.plugreply.bkads.in", "custom_domain": true },
+        { "pattern": "chat-dev.bellreply.in", "custom_domain": true }
+      ],
       "workers_dev": true, // until scripts/check-live.sh has seen the address above
       "preview_urls": false,
       "vars": {
@@ -87,7 +93,10 @@
     },
     "prod": {
       "name": "plugreply-chat",
-      "routes": [{ "pattern": "chat.plugreply.bkads.in", "custom_domain": true }],
+      "routes": [
+        { "pattern": "chat.plugreply.bkads.in", "custom_domain": true }, // never take it out
+        { "pattern": "chat.bellreply.in", "custom_domain": true }
+      ],
       "workers_dev": false,
       "preview_urls": false,
       "vars": {

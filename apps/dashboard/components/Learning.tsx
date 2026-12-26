@@ -131,16 +131,19 @@ export const takesButton = ({ job }: Pick<Learning, "job">) =>
 
 /**
  * What the bot is learning, has learned, or couldn't. `action` is the button once it is done.
- * `addAnswer` opens the box on the screen that has it. The others lead there.
+ * `addAnswer` opens the box on the screen that has it. The others lead there. `quiet`: the screen has a filled button
+ * of its own.
  */
 export function LearningCard({
   learning,
   action,
   addAnswer,
+  quiet,
 }: {
   learning: Learning;
   action?: ReactNode;
   addAnswer?: () => void;
+  quiet?: boolean;
 }) {
   const { bot } = useOwner();
   const inSetup = usePathname().startsWith("/app/setup/");
@@ -227,7 +230,11 @@ export function LearningCard({
     </p>
   );
   const startButton = (words: string) => (
-    <Button onClick={() => (asks && !mayUse ? setPressed(true) : begin())} disabled={busy}>
+    <Button
+      variant={quiet ? "secondary" : "primary"}
+      onClick={() => (asks && !mayUse ? setPressed(true) : begin())}
+      disabled={busy}
+    >
       {busy ? "One moment…" : words}
     </Button>
   );

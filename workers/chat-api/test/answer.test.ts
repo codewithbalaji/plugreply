@@ -57,16 +57,27 @@ test("the buttons open WhatsApp and the visitor's mail program", () => {
   expect(contactLinks(defaultRules)).toEqual({ whatsapp: null, email: null });
 });
 
-test("without a button we don't say that people can ask directly", () => {
-  const email = { ...defaultRules, contactEmail: "a@b.in" };
-  const own = { ...defaultRules, unknownReply: "Please call the shop." };
-  for (const reason of ["not_found", "limit_reached", "ai_unavailable"] as const) {
-    expect(fallbackText(email, reason)).toBe(defaultRules.unknownReply);
-    expect(fallbackText(own, reason)).toBe("Please call the shop."); // the owner's words stay
-    expect(fallbackText(defaultRules, reason)).not.toMatch(/ask us|directly/);
-  }
-  expect(fallbackText(defaultRules, "not_found")).toContain("I'm not sure about that.");
-});
+const cannot = "I can't answer right now.";
+test.each([
+  ["not_found", "I'm not sure about that.", "Please try asking in other words."],
+  ["limit_reached", cannot, "Please try again later."],
+  ["ai_unavailable", cannot, "Please try again later."],
+] as const)(
+  "%s: it says what happened, and names a button only when there is one",
+  (reason, what, alone) => {
+    const email = { ...defaultRules, contactEmail: "a@b.in" };
+    const whatsapp = { ...defaultRules, whatsappNumber: "+919876543210" };
+    for (const rules of [email, whatsapp]) {
+      expect(fallbackText(rules, reason)).toBe(`${what} You can ask us directly.`);
+    }
+    expect(fallbackText(defaultRules, reason)).toBe(`${what} ${alone}`);
+    // The owner's words stay, with and without a button.
+    const own = { unknownReply: "Please call the shop." };
+    for (const rules of [email, defaultRules]) {
+      expect(fallbackText({ ...rules, ...own }, reason)).toBe("Please call the shop.");
+    }
+  },
+);
 
 test("the warm-up runs to its end without what Cloudflare forbids while a Worker starts", async () => {
   const never = () => {

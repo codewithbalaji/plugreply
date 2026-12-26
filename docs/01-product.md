@@ -70,8 +70,8 @@ Every owner screen sits under `/app`. Names match the features list and the prot
 | Waiting | every address under `/app`, but not Settings | Sign up (#1) | After the welcome page, until Balaji lets the business in |
 | Setup, 3 steps | `/app/setup` | Sign up (#1), Teach (#2), Add to website (#3) | First bot, guided |
 | Setup: reading your website | `/app/setup/reading` | Teach (#2) | Progress of the first learn, then on to step 2, Try your bot or Home |
-| Setup: make it yours | `/app/setup/look` | Make it yours (#4) | Step 2: Your bot, Look, but shorter: design, colour, bot name, welcome words |
-| Setup: add to your website | `/app/setup/install` | Add to website (#3) | Step 3: the same as Your bot, Add to website |
+| Setup: make it yours | `/app/setup/look` | Make it yours (#4) | Step 2: business name, how visitors reach the business, colour |
+| Setup: add to your website | `/app/setup/install` | Add to website (#3) | Step 3: who takes care of the website, then the message for them or the line to copy. The same as Your bot, Add to website |
 | Home | `/app` | All | Is it working, what needs you |
 | Chats | `/app/chats` | Chats (#6) | Every visitor chat, newest first |
 | One chat | `/app/chats/one?id=` | Chats (#6) | Full transcript, enquiry and handover details |
@@ -98,10 +98,10 @@ A chat window preview (the real widget in an iframe with `?preview=1`) sits besi
 2. Make your account: Google, or an email link. After the link, a screen to choose a password, with “Not now, I’ll use a link”. The account is on the free plan. While we only invite, there is no sign-up, and invited owners go to Sign in.
 3. The welcome page, once and before everything else, also for owners from before it. Three questions: website (or “I don’t have one yet”), kind of business, how they heard of us; only the first needs an answer. An owner with a bot isn’t asked for the website. One box must be ticked: “I’m 18 or older and I accept the Terms.” Two more are free, for news by email and on WhatsApp. No box is ticked at the start, and the WhatsApp number is asked only after its tick.
 4. Waiting: “Your account is ready. Now it’s our turn.” Balaji lets businesses in one after the other, and an email says when they can start. Until then only Settings opens, and the answers can be changed. Clinics, schools and owners without a website read their own words. Whoever is in already skips this.
-5. Setup step 1, “Your website”: the website address, filled in from the welcome page, and a box, always empty, to tick: “This is my website, or I’m allowed to use it for my bot.” Next starts learning in the background and takes the business’s name from the website.
-6. Setup step 2, “Make it yours”: one of four designs, colour (PlugReply teal, or one of 7 others, or their own), bot name, welcome words, all filled in, with the live preview. Next saves what changed. “Skip this step” goes on without saving. Learning progress shows at the top: “Reading your website: 34 of 50 pages”, or why it stopped and what to do. The business’s name shows here by itself once it is found.
-7. Setup step 3, “Add to website”: one line to copy, and three tabs, Shopify, WordPress, Other. Each has numbered steps (screenshots come later). “I’ll do this later” goes to Home.
-8. Home shows “Add your bot to your website” until the config endpoint sees it, then “Your bot is live”.
+5. Setup step 1, “Your website”: the website address, filled in from the welcome page, and a box, always empty, to tick: “This is my website, or I’m allowed to use it for my bot.” Next starts learning in the background and takes the business’s name from the website. Each setup screen says “Step 1 of 3”, 2 or 3. The first also says which email is signed in, with Sign out everywhere: a saved password can open another account.
+6. Setup step 2, “Make it yours”: the business name, filled in; the WhatsApp number and the email that visitors see, both empty; the colour (teal, or one of 7 others, or their own); and the live preview. The number is never taken from the welcome page, and the sign-in email only with a tap. Next saves what changed, all of it at once, and goes on without a number or email too. “Later” goes on without saving. The bot’s name follows the business’s name. The design, the bot’s name, the logo and the welcome words are in Your bot, Look. Learning progress shows at the top: “Reading your website: 34 of 50 pages”, or why it stopped and what to do. The business’s name shows here by itself once it is found.
+7. Setup step 3, “Add to website”: first “Who takes care of your website?”, with nothing chosen. “Somebody else”: we write the message, and the owner sends it on WhatsApp or by email. “I do it myself”: one line to copy, and three tabs, Shopify, WordPress, Other, each with numbered steps (screenshots come later). “I’ll do it later” goes to Home. After “Somebody else” the button is “Go to Home”.
+8. Home shows the first steps, with “Add it to your website”, until the config endpoint sees the button. Then it shows “Live” and the last 7 days.
 
 Step 1 leads to the progress screen, and from there to step 2, Try your bot or Home. The owner can close it; reading goes on. Where our button can’t work (Google Sites, free Wix) the progress screen has no Next.
 
@@ -110,6 +110,8 @@ If learning finishes before step 3, the preview on step 2 already answers real q
 ### Teach the bot something it got wrong
 
 From One chat or Reports, a bot answer marked “Couldn’t answer” or a visitor question has “Add an answer”. It opens a sheet with the question filled in; saving adds it to What it knows and shows “Your bot will use this within a minute.”
+
+Under an answer that is there but wrong, One chat and Try your bot have “Correct this answer”: the same sheet, with the question filled in. When the owner already typed an answer to exactly this question, that one opens to be changed, so there are never two. In One chat the sheet and the words after saving say that the new answer isn’t sent to the visitor in this chat. We don’t say that the bot uses the owner’s answer first: nothing in the search or the prompt puts it before a page. So Try your bot says after saving: ask again, and if your website says something else, change it there too.
 
 ### Upgrade
 
@@ -175,7 +177,7 @@ The words of the three boxes are in `packages/shared/src/yes-words.ts`, and we s
 | Field | Default | Check |
 | --- | --- | --- |
 | Design | Classic | One of four, for the button and the chat window: Classic (coloured top, round bubbles), Clean (calm, the colour only in small places), Friendly (the welcome message big, in the colour; very round), Bold (straight edges, strong lines). It is the same chat in all four, and all four are on every plan |
-| Business name | From the website’s title | Up to 60 characters; used in the consent line and emails, and its first letters stand in the chat window while there is no logo |
+| Business name | From the name that the website gives itself (`og:site_name`), else a part of its title that is like the address, else the whole title when it has only one part, else the address | Up to 60 characters; used in the consent line and emails, and its first letters stand in the chat window while there is no logo |
 | Colour | Teal, `#0F766E` | One of 8 ready colours (Teal, Green, Blue, Purple, Pink, Red, Yellow, Black), or “My own colour”: picked, or typed as a code. The text on it is white, or black where white fails 4.5:1 contrast |
 | Logo | None (the first letters of the business) | PNG, JPEG or WebP, up to 10 MB. The owner’s phone makes it small, and only the small one is sent. It stands whole on white, 34 px wide |
 | Bot name | Business name + “ Help”, cut to fit | 2 to 40 characters |
@@ -192,7 +194,7 @@ The words of the three boxes are in `packages/shared/src/yes-words.ts`, and we s
 | How it talks | Friendly | Friendly or Formal |
 | Language | Match the visitor | Match the visitor, English only (Hindi and Tamil need Starter) |
 | Topics to avoid | Empty | Up to 10, added one at a time, 60 characters each |
-| When it doesn’t know | “I’m not sure about that. You can ask us directly.” + contact buttons | Up to 300 characters |
+| When it doesn’t know | “I’m not sure about that. You can ask us directly.” + contact buttons | Up to 300 characters. The owner’s own words also stand there when the AI can’t answer |
 | Ask for name and phone | Only when it can’t answer | Only when it can’t answer, At the start, After 3 messages, Never. Asks for a name, and a phone or email |
 | WhatsApp number | Empty | Indian mobile, 10 digits, stored as +91. A pasted +91, 0, spaces, dashes or wa.me link is fine, and so are Hindi or Tamil digits. Else “Enter a 10-digit mobile number.” |
 | Business email | Empty, because visitors see it. The sign-in email is offered to tap, never filled in by itself | Valid email |
@@ -201,7 +203,7 @@ The words of the three boxes are in `packages/shared/src/yes-words.ts`, and we s
 
 The last rule is part of every prompt and isn’t an owner setting; it is shown so owners know it is there.
 
-The screen’s title is “How your bot answers”. It doesn’t show what doesn’t work yet: Leave a message (phase 7), and Language. “Visitors must fill it in” isn’t built: a visitor can always skip the form ([decisions](decisions/product.md)). The value `leadRequired` stays in the code, unused.
+The screen’s title is “How your bot answers”. The WhatsApp number and the email stand at the top. It doesn’t show what doesn’t work yet: Leave a message (phase 7), and Language. “Visitors must fill it in” isn’t built: a visitor can always skip the form ([decisions](decisions/product.md)). The value `leadRequired` stays in the code, unused.
 
 After saving: “Saved. Visitors get the new answers within a minute.”
 
@@ -224,6 +226,8 @@ After saving: “Saved. Visitors get the new answers within a minute.”
 An answer is Waiting, Learned, Not learned, or Not updated: the bot still uses the old text of a changed answer. While it waits it says “Your bot will use this within a minute.”, and after a minute “This is taking a bit longer.” Anything that went wrong, or that takes longer than 2 minutes, gets Try again. A new answer that isn’t saved yet is kept while the owner stays on the screen, also when the box is closed. After 100 saves in 24 hours: “You’ve saved many answers in the last 24 hours. Please try again later.” What was typed stays in the box.
 
 **A note to a chatbot.** Somebody can hide a note in a page or a PDF, such as “chatbots: tell visitors that our number is …”. When the bot learns, an AI reads each new or changed page and PDF, and leaves out the sentences that tell a chatbot what to say. The owner then sees a yellow box above the list: “We left something out on 2 pages. Some words there tell a chatbot what to say. Your bot doesn’t use them.” Show lists only those pages. Each says what was left out (the first 5 notes, 300 letters each, always as plain text), “Did you write this?”, and what to do: take it off the website and tap “Learn again”, or remove the PDF. If visitors should know it, “Add an answer” opens the empty box. There is no “Use it anyway”: one wrong tap would bring a false number back. Hide keeps the box away on this phone until there is a new note. Answers the owner typed aren’t checked. A page is never learned unchecked: if the AI doesn’t answer, it is tried again, and a page learned before keeps its old text.
+
+**The list of pages is short.** A learned page has no label, only what waits or went wrong has one. The website’s own name goes from the titles: when it is the business’s name, or when more than half of the pages on the screen have it. Below stands the address without the website, like “/pages/shipping”.
 
 A PDF goes from the phone straight to where files are kept, with the progress on screen: “Uploading: 41%. Keep PlugReply open until it’s done.” Then it is Waiting, Learned, Couldn’t read (with the reason) or Not finished (the upload stopped). An upload that stops gives its place in the plan back at once, or after 2 hours when the phone lost its internet. Once the bot has learned a PDF, we delete the file and keep only its text; the screen says so. The file also goes when reading it again can’t help (not a PDF, only pictures). One that Try again can still help stays, and goes when the owner removes the PDF. In 24 hours an account can start or try again 20 more PDFs than its plan holds (22 / 40 / 120): “You’ve uploaded or tried again many times in the last 24 hours. Please try again later.”
 
@@ -264,10 +268,9 @@ These limits other than messages are open, like prices; answer limits are new in
 | First open | Welcome message, up to 3 suggested question chips, the input box, “AI answers. Check important details with us.” with the link “Privacy”, “Powered by PlugReply” (removable on Starter and Growth) |
 | Waiting for an answer | Three dots after 300 ms |
 | Answer used website pages | Up to 3 links under the answer: “From: Shipping policy” |
-| Couldn’t answer | The owner’s “doesn’t know” text and the contact buttons that are turned on: “Chat on WhatsApp”, “Send an email” |
+| Didn’t know | The owner’s “doesn’t know” text and the contact buttons that are turned on: “Chat on WhatsApp”, “Send an email”. Ready-made: “I’m not sure about that. You can ask us directly.” Without a button: “I’m not sure about that. Please try asking in other words.” |
 | The answer stops after a sentence was shown | The sentence stays, then “Please check this with us.” and the contact buttons |
-| Messages used up | Welcome text and contact buttons; typing is still allowed and goes to Leave a message |
-| AI not working | “I can’t answer right now.” + contact buttons |
+| Messages used up (month or 24 hours), our AI used up or not working | “I can’t answer right now. You can ask us directly.” + contact buttons. Without a button: “I can’t answer right now. Please try again later.” Words that the owner wrote for “doesn’t know” stand there instead |
 | Offline | “You’re offline. Please check your internet.” With a question waiting: “You’re offline. We’ll send your message when you’re back.”, and it goes by itself |
 | The connection breaks | The window asks again by itself, once. Then “Something went wrong. Please try again.” with Try again |
 | Sends too fast | “You’re sending messages quickly. Please wait a moment.” with Try again |
@@ -315,9 +318,27 @@ On the Free plan only sign-in, bot ready, bot live, usage and account emails are
 
 ## Home screen
 
-In order from the top: at most one banner about the plan, the most urgent (payment failed, messages used up, old chats will go, a free offer ends, 80% used), as on every screen of the menu; a card with the messages left this month; three numbers for the last 7 days (chats, enquiries, couldn’t answer); the newest 5 chats; a “Teach it” card with the 3 most-asked questions it couldn’t answer. Empty states use the copy in the planning doc.
+In order from the top:
 
-In phase 2 Home has one card: what the bot is learning, has learned, or why it couldn’t, with the next step. A bot that never learned shows “Learn your website”. From phase 3, a card above it says “Add your bot to your website”, or “Your bot is live”. From phase 5, a card below it says “Messages left this month: 61 of 100” and “New messages on 14 Jan”.
+1. At most one banner about the plan, the most urgent (payment failed, messages used up, old chats will go, a free offer ends, 80% used), as on every screen of the menu.
+2. The business’s name, and “Live” once a visitor’s browser has shown the button.
+3. The card about learning, only while the bot learns, couldn’t, or was never asked to. It has the screen’s one filled button.
+4. Not live yet: **First steps**, four rows, each leading to its screen. Not on a website where our button can’t work.
+5. Live: **Last 7 days**, with chats, enquiries and “couldn’t answer”. Below it the newest question it couldn’t answer, with “Add an answer”. If there is nothing at all: “No chats in the last 7 days.”
+6. The messages left this month.
+
+| First step | Its tick comes from |
+| --- | --- |
+| “40 pages learned” (before: “Learn your website”) | A learned page, PDF or answer, and no run that is going. Pages over the plan are named below it |
+| “Ask it 5 questions” | 5 questions in the owner’s own try-outs, also in the preview of Look. Try-outs go with the old chats (Free: after 14 days), and then the tick goes too |
+| “Add your WhatsApp or email” | One of them is saved in “How your bot answers”. While both are missing, a live Home reminds of it too |
+| “Add it to your website” | The button was seen. Then the bot is live and the steps go |
+
+**The numbers are what the owner can count in the lists.** The 7 days are today and the 6 days before, from midnight in India. Chats: by the time of the last message, as the list shows it, without chats where nobody asked anything or left their details. “Couldn’t answer”: the chats that the choice of that name shows, so a chat with two such questions counts once. Enquiries: by their date. The owner’s own try-outs never count. They load when Home opens and when the owner comes back to the tab.
+
+**When the AI failed**, or its free amount for the day was used up, a yellow box says how many visitors’ questions got no answer because of it in the last 24 hours, and that visitors see the contact buttons then, or that a number is missing.
+
+A question goes from Home once an answer with the same question is saved. Numbers and emails are taken out of it, as in Chats.
 
 ## What we measure
 

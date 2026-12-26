@@ -83,11 +83,11 @@ pnpm db:reset | pnpm db:types | pnpm build:widget | pnpm evals
 - The default Cloudflare and Supabase sign-ins here are work accounts without PlugReply. Use the wrangler profile `plugreply` (`--profile plugreply`), and never change anything in the default ones.
 - Before you check Cloudflare settings from a worktree, bring its branch to the newest `main`. An old `wrangler.jsonc` doesn't know `prod`, and the empty answer looks like "nothing there".
 - In a git worktree the commit hook's secret scan checks nothing ("0 commits scanned"). Before a push, run gitleaks on the main checkout's `.git` for `origin/main..<branch>`.
-- `ls` is an alias here (`eza`) that can hang in a background command. Use `command ls`.
-- Run vitest from the root only. In a worktree call tools with `node node_modules/...`, because `pnpm` there changes `core.hooksPath` for every checkout. The commit hook runs `pnpm` too: look at that setting after a commit, and put it back.
+- Run vitest from the root only. In a worktree call tools with `node node_modules/...`, because `pnpm` there changes `core.hooksPath` for every checkout. The commit hook runs `pnpm` too: look at that setting after a commit, and put it back. `ls` is an alias (`eza`) that can hang in the background: use `command ls`.
 - The docs use curly apostrophes (’) and the code uses straight ones ('). Search for both.
 - To test something from Cloudflare without deploying, run a tiny Worker with `wrangler dev --remote --profile plugreply` and stop it after. It ran from Chennai; the real worker may run elsewhere.
-- A Free account has one bot, and its address is fixed once it has learned a page. To test another website on dev, sign in with another email. Never change a plan by hand to get around that.
+- Don't run a full AI round on the day a new business is set up: dev, production and learning share one day's free AI, and on 26 Dec 2026 it ran out at 14:40, so every live chat showed only the contact buttons.
+- Before a merge look at `gh pr checks` by itself: behind a pipe (`| cut`) its exit code is lost, and `&& gh pr merge` then merges a red pull request (26 Dec 2026, #57). The deploy's own tests still kept it off dev.
 - After a squash-merge, merge `main` into every branch that was built on the merged one, before new work there. Git doesn't see that its commits are already in. When `git diff <main's commit> <the merged branch>` is empty, `git merge -s ours <main's commit>` joins them without a conflict.
 - GitHub's free minutes (docs/06) go fast: about 1,000 of 2,000 in the first three days. Put parts that belong together into one pull request, and push once.
 - Merge pull requests with migrations in the order of the numbers in their file names: the deploy's `db push` refuses one that is older than the last one on dev.

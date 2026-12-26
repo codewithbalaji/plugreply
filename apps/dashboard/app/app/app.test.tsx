@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, expect, test, vi } from "vitest";
 import { OwnerGate } from "../../components/Owner";
@@ -246,6 +246,21 @@ test("a bot that knows nothing yet isn't offered to try after setup", async () =
   open("/app/setup/reading", <Reading />);
   expect(await screen.findByRole("link", { name: "Next: make it yours" })).toBeDefined();
   expect(screen.queryByRole("link", { name: "Try your bot" })).toBeNull();
+});
+
+test("the progress screen has one filled button: the card's, when learning went wrong", async () => {
+  const filled = () => [...document.querySelectorAll(".bg-action")].map((part) => part.textContent);
+  const job = { status: "running", total: 2, done: 1, skipped: 0, failed: 0, left_out: 0 };
+  const updated_at = new Date().toISOString();
+  answers.jobs = () => ({ data: [{ ...job, updated_at }] });
+  open("/app/setup/reading", <Reading />);
+  await screen.findByRole("heading", { name: "Reading your website: 1 of 2 pages" });
+  expect(filled()).toEqual(["Next: make it yours"]);
+  cleanup();
+  answers.jobs = () => ({ data: [{ ...job, status: "failed", error: "timed_out", updated_at }] });
+  open("/app/setup/reading", <Reading />);
+  await screen.findByRole("button", { name: "Try again" });
+  expect(filled()).toEqual(["Try again"]);
 });
 
 test("a website that can't have our button has no next step in setup", async () => {
