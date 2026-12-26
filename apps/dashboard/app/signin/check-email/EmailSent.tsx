@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { HumanCheck } from "../../../components/HumanCheck";
 import {
+  checkFailed,
   checkMissing,
   type LinkFor,
   rememberedEmail,
@@ -32,6 +33,7 @@ export function EmailSent() {
   const [wait, setWait] = useState(60); // Supabase also refuses a second link within 60 seconds
   const [token, setToken] = useState<string>();
   const [check, setCheck] = useState(0);
+  const [hasFailed, setHasFailed] = useState(false); // the check, not the email
   const [message, setMessage] = useState<string>();
 
   useEffect(() => {
@@ -47,7 +49,9 @@ export function EmailSent() {
   async function sendAgain() {
     if (!email) return;
     if (!token) {
-      setMessage(checkMissing);
+      setMessage(hasFailed ? checkFailed : checkMissing);
+      if (hasFailed) setCheck(check + 1);
+      setHasFailed(false);
       return;
     }
     setWait(60);
@@ -77,7 +81,7 @@ export function EmailSent() {
       )}
       {email && (
         <>
-          <HumanCheck key={check} onToken={setToken} />
+          <HumanCheck key={check} onToken={setToken} onFailed={setHasFailed} />
           <Button variant="secondary" onClick={sendAgain} disabled={wait > 0}>
             {wait > 0 ? `Send again in ${wait} sec` : "Send again"}
           </Button>

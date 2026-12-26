@@ -46,6 +46,14 @@ test("tells before the sign-up who has to wait", () => {
   expect(screen.getByText(/clinics, schools, coaching centres/i)).toBeDefined();
 });
 
+test("says that it works in every country, and in which money the prices are", () => {
+  render(<Home />);
+  const question = screen.getByRole("heading", { name: "Can I use it outside India?" });
+  expect(question.closest("details")?.textContent).toMatch(
+    /Yes, with websites and phone numbers of every country\..*Prices are in rupees for now\./,
+  );
+});
+
 test("the headline never waits for an animation", () => {
   render(<Home />);
   expect(screen.getByRole("heading", { level: 1 }).closest(".reveal, .chat-in")).toBeNull();

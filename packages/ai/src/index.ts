@@ -66,6 +66,7 @@ export type AnswerAi = {
 
 /** The day's free AI is used up. Trying again today won't help. */
 export class DailyLimitError extends Error {}
+export const usedUpToday = "Workers AI: the day's free use is used up";
 
 // Cloudflare takes 100 texts and 60,000 tokens a call. A letter is at most about half a token
 // (packages/shared/src/chunks.ts), so this many letters is 50,000 tokens or less.
@@ -102,7 +103,7 @@ type AiBinding = {
 function cleanError(message: string): Error {
   const code = /^(?:[a-z]+: *)*(\d{3,4})\b/i.exec(message)?.[1];
   if (code === "3036" || /daily free allocation/i.test(message)) {
-    return new DailyLimitError("Workers AI: the day's free use is used up");
+    return new DailyLimitError(usedUpToday);
   }
   return new Error(`Workers AI failed (${code ?? "no code"})`);
 }

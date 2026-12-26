@@ -31,11 +31,21 @@ vi.mock("../../lib/supabase", () => ({
   }),
 }));
 let human: string | undefined; // what the next human check gives
+let isBroken = false; // the check can't load
+const checks = vi.fn();
 vi.mock("../../components/HumanCheck", async () => {
   const { useEffect } = await import("react");
   return {
-    HumanCheck: ({ onToken }: { onToken: (token?: string) => void }) => {
-      useEffect(() => onToken(human), [onToken]);
+    HumanCheck: (props: {
+      onToken: (token?: string) => void;
+      onFailed: (failed: true) => void;
+    }) => {
+      const { onToken, onFailed } = props;
+      useEffect(() => {
+        checks();
+        if (isBroken) onFailed(true);
+        else onToken(human);
+      }, [onToken, onFailed]);
       return null;
     },
   };
@@ -43,6 +53,7 @@ vi.mock("../../components/HumanCheck", async () => {
 
 beforeEach(() => {
   human = "human";
+  isBroken = false;
   sessionStorage.clear();
   location.hash = "";
   vi.clearAllMocks();
@@ -97,6 +108,27 @@ test("nothing is sent before the human check is done", async () => {
   expect((await screen.findByRole("alert")).textContent).toMatch(/tick it/);
   expect(auth.signInWithOtp).not.toHaveBeenCalled();
 });
+
+test.each([
+  ["signing in", SignIn, "Send me a sign-in link"],
+  ["signing up", SignUp, "Send me the link"],
+])(
+  "%s: when the check couldn't load, a tap loads it again and says what to do",
+  async (_, Page, name) => {
+    auth.signInWithOtp.mockResolvedValue({ error: null });
+    isBroken = true;
+    render(<Page />);
+    expect(checks).toHaveBeenCalledTimes(1);
+    isBroken = false;
+    fireEvent.change(screen.getByLabelText("Your email"), { target: { value: "a@example.com" } });
+    await act(async () => fireEvent.click(button(name)));
+    expect(screen.getByRole("alert").textContent).toMatch(/Refresh the page/);
+    expect(checks).toHaveBeenCalledTimes(2);
+    expect(auth.signInWithOtp).not.toHaveBeenCalled();
+    await act(async () => fireEvent.click(button(name)));
+    expect(auth.signInWithOtp).toHaveBeenCalledOnce();
+  },
+);
 
 const signIn = (email: string, password: string) => {
   fireEvent.change(screen.getByLabelText("Your email"), { target: { value: email } });
@@ -206,6 +238,21 @@ test("the link can be sent again after 60 seconds", async () => {
   await act(async () => fireEvent.click(button("Send again")));
   expect(auth.signInWithOtp).toHaveBeenCalledOnce();
   expect(screen.getByRole("status").textContent).toBe("New link sent. Use the newest email.");
+});
+
+test("Send again also loads a check again that couldn't load", async () => {
+  vi.useFakeTimers();
+  auth.signInWithOtp.mockResolvedValue({ error: null });
+  sessionStorage.setItem("signin-email", "a@example.com");
+  isBroken = true;
+  render(<CheckEmail />);
+  for (let second = 0; second < 60; second++) act(() => vi.advanceTimersByTime(1000));
+  isBroken = false;
+  await act(async () => fireEvent.click(button("Send again")));
+  expect(screen.getByRole("status").textContent).toMatch(/Refresh the page/);
+  expect(auth.signInWithOtp).not.toHaveBeenCalled();
+  await act(async () => fireEvent.click(button("Send again")));
+  expect(auth.signInWithOtp).toHaveBeenCalledOnce();
 });
 
 test("the link in the email signs in only after the tap", async () => {

@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { z } from "zod";
-import { checkMissing, openGoogle } from "./sign-in";
+import { checkFailed, checkMissing, openGoogle } from "./sign-in";
 
 /** What signing in and signing up share: Google, and an email with the human check. `Way` names the buttons. */
 export function useEmailForm<Way extends string>() {
@@ -8,6 +8,7 @@ export function useEmailForm<Way extends string>() {
   const email = useRef<HTMLInputElement>(null);
   const [token, setToken] = useState<string>();
   const [check, setCheck] = useState(0); // a new number asks for a new token
+  const [hasFailed, setHasFailed] = useState(false); // the check couldn't load or didn't work
   const [emailError, setEmailError] = useState<string>();
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState<Way | "google">();
@@ -35,7 +36,9 @@ export function useEmailForm<Way extends string>() {
       return;
     }
     if (!token) {
-      setError(checkMissing);
+      setError(hasFailed ? checkFailed : checkMissing);
+      if (hasFailed) setCheck(check + 1);
+      setHasFailed(false);
       return;
     }
     setBusy(way);
@@ -50,5 +53,7 @@ export function useEmailForm<Way extends string>() {
     setError(problem);
   }
 
-  return { email, emailError, error, setError, busy, google, tryWith, check, setToken };
+  /** For HumanCheck, with `check` as its key. */
+  const human = { onToken: setToken, onFailed: setHasFailed };
+  return { email, emailError, error, setError, busy, google, tryWith, check, human };
 }

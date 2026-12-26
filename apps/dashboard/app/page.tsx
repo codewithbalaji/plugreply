@@ -136,9 +136,8 @@ export default function Home() {
             <WhoCanJoin />
             <Question under="h2" title="Can I use it outside India?">
               <p>
-                Yes. The chat works on websites anywhere, and visitors can leave their email. Phone
-                numbers and the WhatsApp button need an Indian mobile number today, and prices are
-                in rupees.
+                Yes, with websites and phone numbers of every country. Type a number with its
+                country code, like +44. Prices are in rupees for now.
               </p>
             </Question>
             <Question under="h2" title="Does it answer on WhatsApp or take bookings?">

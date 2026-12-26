@@ -7,7 +7,7 @@ const shared = {
   APP_URL: z.url(),
   SUPABASE_URL: z.url(),
   SUPABASE_SECRET_KEY: z.string().min(1),
-  /** Who gets the morning email. Missing or empty: nobody. Never log it. */
+  /** Who gets the morning email, and the one that the free AI is used up. Missing or empty: nobody. Never log it. */
   MORNING_EMAIL_TO: z.string().trim().optional(),
 };
 

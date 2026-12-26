@@ -461,3 +461,30 @@ test("a computer can't send real email, and dev starts without a key", () => {
   expect(() => parseEnv(settings, { ...dev, RESEND_API_KEY: "" })).not.toThrow();
   expect(() => parseEnv(settings, { ...dev, EMAIL_FROM: "hello" })).toThrow("EMAIL_FROM");
 });
+
+test("the operator hears once a day that the free AI is used up", async () => {
+  const usedUp = { type: "ai_used_up", day: "2027-01-14" };
+  const world = withEmail();
+  expect(await world.deliver(usedUp)).toBe("closed"); // nobody to write to
+  expect(world.fetch).not.toHaveBeenCalled();
+
+  world.deps.operator = {
+    APP_ENV: "prod",
+    APP_URL: "https://app.example",
+    MORNING_EMAIL_TO: "me@owner.example",
+  };
+  expect(await world.deliver(usedUp)).toBe("closed");
+  const [, init] = world.fetch.mock.calls[0] ?? [];
+  // Resend sends one email for each key.
+  expect(new Headers(init?.headers).get("idempotency-key")).toBe("ai_used_up:prod:2027-01-14");
+  expect(JSON.parse(String(init?.body))).toMatchObject({
+    to: "me@owner.example",
+    subject: "BellReply prod: today's free AI is used up",
+  });
+
+  world.fetch.mockImplementation(async () => refusal(500, "application_error")());
+  expect(await world.deliver(usedUp)).toBe("again");
+  expect(await world.deliver(usedUp, 4)).toBe("closed");
+  expect(await world.deliver(usedUp, 1, "learn-dlq-dev")).toBe("closed");
+  expect(world.fetch).toHaveBeenCalledTimes(3);
+});

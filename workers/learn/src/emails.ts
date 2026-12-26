@@ -141,6 +141,24 @@ export function writeMorningEmail(
   });
 }
 
+/** To the operator, once on such a day. The same words each time, or Resend refuses the key of that day. */
+export function writeUsedUpEmail({
+  APP_ENV,
+  APP_URL,
+}: {
+  APP_ENV: string;
+  APP_URL: string;
+}): Email {
+  return build({
+    title: `BellReply ${APP_ENV}: today's free AI is used up`,
+    words:
+      "Until 5:30 in the morning in India, chats show only the contact buttons, and nothing new can be learned.",
+    button: "Open BellReply",
+    link: `${APP_URL}/app`,
+    footer: "You get this email once on a day when this happens.",
+  });
+}
+
 /** Signs that nobody sees can turn the words around. The two that are left join letters in Hindi and Malayalam. */
 const nameOf = ({ storeName }: { storeName: string }) =>
   storeName.replace(/[^\P{Cf}\u200c\u200d]/gu, "").replace(/\s+/g, " ");

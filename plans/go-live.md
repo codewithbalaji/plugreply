@@ -1,6 +1,6 @@
 # Go live: sign-up opens for everybody
 
-Status: **waits for Balaji's yes.** Nothing is built · Written 26 Dec 2026 · Comes after [polish](polish.md), [sign-up](sign-up-and-welcome.md) and [the pages that sell](landing-page.md), which are all on production
+Status: **Balaji said yes on 26 Dec 2026.** Parts 1 to 3, the dashboard look and the global work are built and joined on `feat/go-live`; no test has run yet. Part 4 (open the doors) waits for Balaji's checks · Written 26 Dec 2026 · Comes after [polish](polish.md), [sign-up](sign-up-and-welcome.md) and [the pages that sell](landing-page.md), which are all on production
 
 **Goal:** anybody can create a free BellReply account on `bellreply.in`, and nothing on the way looks like a test.
 
@@ -74,7 +74,7 @@ Also:
 - Our emails carry `reply_to` with the contact address
 - The Dodo webhook stops reading at its size limit; the chat API sends `nosniff` and HSTS
 - A time limit on database and AI calls
-- A second health address that turns red on the day the free AI runs out, for UptimeRobot
+- On the day the chat finds the free AI used up, one email to the address of the morning email. (Instead of a second health address, which couldn't tell the truth)
 
 ### 4. Open the doors (`feat/open-sign-up`), last
 
@@ -115,7 +115,7 @@ Before the launch:
 After the deploy:
 
 5. Sign up with an address that was never used. It is under "New accounts" in the next morning email
-6. UptimeRobot: add the new health address. Supabase: emails to more than 20 an hour for the first days
+6. Supabase: emails to more than 20 an hour for the first days
 7. Search Console, 15 minutes
 
 ## Not now

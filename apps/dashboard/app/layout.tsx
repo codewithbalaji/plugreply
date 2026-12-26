@@ -37,7 +37,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     // theme.js sets data-theme before React starts, so React must not complain about it.
     <html
-      lang="en-IN"
+      lang="en"
       className={`${nunito.variable} ${nunitoSans.variable}`}
       data-scroll-behavior="smooth" // Next.js then opens a new page at its top at once, without gliding there
       suppressHydrationWarning

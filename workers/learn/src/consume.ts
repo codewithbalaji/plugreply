@@ -4,6 +4,7 @@ import type { Deps } from "./deps";
 import { discover } from "./discover";
 import { failFaq, faq } from "./faq";
 import { AskedToWait } from "./fetch-page";
+import { usedUpEmail } from "./morning";
 import { page } from "./page";
 import { failPdf, pdf } from "./pdf";
 import { mayVisit, pause } from "./rounds";
@@ -23,6 +24,12 @@ export async function consume(batch: MessageBatch, deps: Deps): Promise<void> {
     const { data } = parsed;
     if (data.type === "alert") {
       await sendAlert(data.alertId, message, isDead, deps);
+      continue;
+    }
+    if (data.type === "ai_used_up") {
+      const next = isDead ? "done" : await usedUpEmail(data.day, deps.operator, deps.sendEmail);
+      if (next === "again" && message.attempts <= maxRetries) message.retry({ delaySeconds: 60 });
+      else message.ack();
       continue;
     }
     const started = Date.now();

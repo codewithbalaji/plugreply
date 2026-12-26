@@ -80,7 +80,7 @@ export default function Help() {
                 Is your website's address right? You find it in <b>Add to your website</b>, under{" "}
                 <b>Website addresses</b>. The chat works only on those.
               </li>
-              <li>Does your website use a cache plugin? Then clear the cache.</li>
+              <li>Your website may still show an old copy. Ask the person who made it.</li>
               <li>Open your website again, and wait a minute.</li>
             </List>
             <p>

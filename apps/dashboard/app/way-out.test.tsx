@@ -65,7 +65,7 @@ test("a visitor's way out of a screen that breaks is the first page", () => {
 
 test("the page for when everything breaks is whole, with its words, before our code runs", () => {
   const page = renderToString(<GlobalError />);
-  for (const part of ['<html lang="en-IN"', "/theme.js", "This page didn", "Try again", "/help"]) {
+  for (const part of ['<html lang="en"', "/theme.js", "This page didn", "Try again", "/help"]) {
     expect(page).toContain(part);
   }
 });

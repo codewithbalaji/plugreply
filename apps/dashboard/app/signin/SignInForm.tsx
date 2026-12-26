@@ -70,7 +70,7 @@ export function SignInForm() {
           autoComplete="current-password"
           error={passwordError}
         />
-        <HumanCheck key={form.check} onToken={form.setToken} />
+        <HumanCheck key={form.check} {...form.human} />
         {error && (
           <p role="alert" className="font-semibold text-error">
             {error}

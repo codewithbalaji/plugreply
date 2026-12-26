@@ -65,6 +65,7 @@ type Options = {
   binding?: ReturnType<typeof fakeBinding>;
   limits?: SpeedLimits;
   body?: unknown;
+  sendBatch?: (messages: unknown) => Promise<void>;
 };
 const where = "/api/v1/messages";
 async function request({ text = question, pass = visitor(), body }: Options) {
@@ -74,9 +75,10 @@ async function request({ text = question, pass = visitor(), body }: Options) {
     body: body ?? { text, clientMessageId: crypto.randomUUID() },
   };
 }
-const place = ({ binding = fakeBinding(), limits = noLimits }: Options) => ({
+const place = ({ binding = fakeBinding(), limits = noLimits, sendBatch }: Options) => ({
   AI: binding.AI,
   limits,
+  LEARN_QUEUE: { sendBatch: sendBatch ?? (async () => {}) },
 });
 function readEvents(text: string): ChatEvent[] {
   return text
@@ -1006,6 +1008,28 @@ test.each<[string, () => unknown, string]>([
     p_model: dev.AI_ANSWER_MODEL,
   });
   expect(lines[0]).toMatchObject({ outcome: "ai_unavailable", reason });
+});
+
+test("when the day's free AI is used up, the operator hears of it, and only then", async () => {
+  fakeEdge();
+  const usedUp = throws("3036: you have used up your daily free allocation");
+  const sendBatch = vi.fn(async (_messages: unknown) => {});
+  await ask({ sendBatch });
+  await ask({ sendBatch, binding: fakeBinding(throws("3040: no")) });
+  expect(sendBatch).not.toHaveBeenCalled();
+  await ask({ sendBatch, binding: fakeBinding(usedUp) });
+  await ask({ sendBatch, binding: fakeBinding("", usedUp) }); // the search's AI
+  const day = expect.stringMatching(/^\d{4}-\d\d-\d\d$/);
+  const told = [[{ body: { type: "ai_used_up", day } }]];
+  expect(sendBatch.mock.calls).toEqual([told, told]);
+
+  // The visitor gets the buttons also when the queue is down.
+  const full = () => Promise.reject(new Error("full"));
+  const { events } = await ask({ sendBatch: full, binding: fakeBinding(usedUp) });
+  expect(find(events, "fallback").reason).toBe("ai_unavailable");
+  expect(errors.map((line) => JSON.parse(line))).toMatchObject([
+    { event: "later_failed", work: "used_up_email" },
+  ]);
 });
 
 test("the search's AI fails: nothing was used, and the answer's AI wasn't asked", async () => {
