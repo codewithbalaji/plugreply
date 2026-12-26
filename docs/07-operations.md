@@ -316,7 +316,7 @@ Supabase’s free plan has none, so `backup.yml` makes one each night.
 | What | How | When |
 | --- | --- | --- |
 | The method: dump, lock, open, bring back, compare | `restore-rehearsal.yml` with `dev` or `prod`, 5 minutes. CI does the same with the made-up shops when the database changes | Before the first business, then after big changes. **Done on 25 Dec 2026** for dev (run 51812088868) and production (run 51814148803): 45 of 45 counts the same, and the search works |
-| Balaji’s own key opens a real backup, and every table is complete | “Look into a backup”, on his computer | Before the first business, then every 3 months. **Not done yet** |
+| Balaji’s own key opens a real backup, and every table is complete | “Look into a backup”, on his computer | Before the first business, then every 3 months. **The key opens one,** told by the session of 25 and 26 Dec 2026. Whether every table was looked at isn’t written down |
 
 **Why two:** the key must never be at GitHub, so GitHub can’t open a real backup. Its rehearsal makes a key pair of its own that dies with the run. Everything else is the same: the same scripts, the same database. What it can’t show is whether Balaji still has the right key, and that is the second line. For the minutes of a run, GitHub’s machine sees the rows; it is deleted afterwards. No log ever shows a row, also not when something fails: only names of tables and counts.
 

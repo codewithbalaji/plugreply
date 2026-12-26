@@ -231,7 +231,7 @@ Build PlugReply in 10 phases, each ending in something you can click and test, a
 - [ ] One question to the live chat of business 1. On 26 Dec the free AI was used up, so there we saw only the contact buttons
 - [ ] Deleting at night: pull request 2 of [its plan](../plans/delete-account.md) waits for a lawyer’s answer. Until then we delete by hand, within 30 days
 - [ ] What the law asks from the middle of May 2027, and we don’t have yet: [legal-sources.md](legal-sources.md)
-- [ ] Reading the chats of the beta businesses each day (`beta_chats`), only when the owner said yes in writing. Whether we have that yes isn’t written down
+- [ ] Reading the chats of the beta businesses each day (`beta_chats`), which both owners allowed in writing ([the decision](decisions/how-we-work.md))
 - [ ] `/app/setup/look` came back empty once on production, 26 Dec 2026 (status 200, no content), and was fine after a reload. We don’t know why
 - [ ] The boxes without a tick in the list below
 
@@ -254,11 +254,12 @@ The one list of what had to be done before a real business of any kind uses the 
 - [x] Production runs at `plugreply.bkads.in`. First deploy on 25 Dec 2026: run 51811569660, version cf7c573
 - [x] The first locked backup is made, before that deploy, on 25 Dec 2026
 - [x] A backup was brought back, and the bots’ search works in the copy. 25 Dec 2026: one of dev (run 51812088868) and one of production (run 51814148803), 45 of 45 counts the same
-- [ ] Balaji’s own key opens a backup. Without that, nobody knows if we can use them. **Open:** not seen yet
+- [x] Balaji’s own key opens a backup. Without that, nobody would know if we can use them. Done, told by the session of 25 and 26 Dec 2026
 - [x] Sign-in with Google on production, 25 Dec 2026: an invited email gets in, and one that isn’t invited is refused with the right words
-- [ ] Sign-in with the link in an email, seen on production. **Open:** not seen yet. The same for Balaji’s own sign-in with a password ([production-setup.md](production-setup.md))
-- [ ] The first night and the morning email, seen on production. **Open:** not written down
-- [ ] UptimeRobot watches both addresses. **Open:** not set up yet
+- [ ] Sign-in with the link in an email, seen on production. **Open:** nobody has seen it yet
+- [x] Sign-in with email and password on production, 26 Dec 2026: Balaji signed in as business 1 and as business 2
+- [x] The first night and the morning email, seen on production, told by the session of 25 and 26 Dec 2026
+- [x] UptimeRobot watches both addresses, told by the session of 25 and 26 Dec 2026
 - [x] Public or private repo: private again since 26 Dec 2026, 11:10, and it [stays so](decisions/how-we-work.md). The locked backups lie in it, so the key must never get out
 
 **Fast enough, on the free plan**
