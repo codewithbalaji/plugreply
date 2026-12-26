@@ -43,7 +43,7 @@ Build PlugReply in 10 phases, each ending in something you can click and test, a
 
 **Best practices**
 
-- Private GitHub repo from day one. GitHub Free can’t protect branches in a private repo, so only merge through pull requests with green CI.
+- One GitHub repo, public since 25 Dec 2026. Merge only through pull requests with green CI.
 - Pin Node and pnpm versions (`.nvmrc`, `packageManager` field) to the latest stable ones, so your machine and CI match.
 - Supabase free projects pause after about a week with no activity, so keep the dev one busy or expect a wake-up delay.
 
@@ -230,7 +230,7 @@ The one list of what must be done before a real business of any kind uses the bo
 - [ ] Sign-in with the link in an email, seen on production
 - [ ] The first night and the morning email, seen on production
 - [ ] UptimeRobot watches both addresses
-- [ ] The repo is private again. [Decided](decisions/how-we-work.md) was: before production’s backups start. The first one is there and locked, and the repo is still public
+- [x] Public or private repo: Balaji decided on 26 Dec 2026 that it [stays public](decisions/how-we-work.md). The locked backups lie in it, so the key must never get out
 
 **Fast enough, on the free plan**
 

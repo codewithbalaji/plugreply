@@ -238,7 +238,7 @@ Load tests never run against production or the real AI.
 
 ## CI
 
-GitHub Actions on every pull request (the repo is private, with 2,000 free minutes a month, so keep runs short). Phase 0 starts with items 1 to 3, gitleaks and the audit; each other check joins with the first thing it can check:
+GitHub Actions on every pull request (free for a public repo; a private one has 2,000 minutes a month, so keep runs short all the same). Phase 0 starts with items 1 to 3, gitleaks and the audit; each other check joins with the first thing it can check:
 
 1. `pnpm install --frozen-lockfile`, Biome lint and format check, `tsc --noEmit`.
 2. Unit, component and Worker tests.
@@ -248,7 +248,7 @@ GitHub Actions on every pull request (the repo is private, with 2,000 free minut
 
 The job `changes` first looks at what changed. Then 3 and 4 start side by side with the rest, so a pull request takes about 10 minutes. When a quick check fails, the slow jobs still run to their end: stop the run by hand to save the minutes.
 
-GitHub Free can’t protect `main` in a private repo, so the rule is ours to keep: merge only through a pull request with all checks green. The deploy also waits for CI. The nightly evaluation runs as its own workflow.
+`main` isn’t protected at GitHub, so the rule is ours to keep: merge only through a pull request with all checks green. The deploy also waits for CI. The nightly evaluation runs as its own workflow.
 
 ### What runs again after a merge
 
