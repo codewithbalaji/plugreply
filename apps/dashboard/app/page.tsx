@@ -3,6 +3,7 @@ import { planFacts } from "@bellreply/shared/plans";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { AccountButton, afterButton, section, wide } from "../components/AccountButton";
+import { byInvitation } from "../components/ByInvitation";
 import { ExampleAnswer, ExampleChat, ExampleForm } from "../components/ExampleChat";
 import { rowsClass } from "../components/LinkRow";
 import { Question } from "../components/Question";
@@ -88,7 +89,8 @@ export default function Home() {
           </ol>
           <div className="mt-8 flex flex-col items-start lg:mt-16">
             <p className="mb-6 max-w-prose text-body-lg text-ink-muted">
-              First make your account. We write to you when it's your turn.
+              First {byInvitation ? "ask for an invitation" : "make your account"}. We write to you
+              when it's your turn.
             </p>
             <AccountButton />
           </div>
@@ -189,7 +191,8 @@ export default function Home() {
             <Question under="h2" title="Can every business join now?">
               <p>
                 Not yet. Clinics, schools, coaching centres and websites made with Shopify have to
-                wait. Every other business with a website can make an account now.
+                wait. Every other business with a website can{" "}
+                {byInvitation ? "ask for an invitation" : "make an account"} now.
               </p>
             </Question>
             <Question under="h2" title="What if my website changes?">
