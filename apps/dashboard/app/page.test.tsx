@@ -1,17 +1,28 @@
 import { render, screen, within } from "@testing-library/react";
-import { expect, test } from "vitest";
+import { afterEach, expect, test } from "vitest";
+import { env } from "../env";
 import Home from "./page";
 
 test("greets the visitor", () => {
   render(<Home />);
   expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
-    "A website chatbot that answers while you're busy",
+    "Turn website visitors into customers",
   );
 });
 
-test("says what Free and Starter cost, and that nobody can buy yet", () => {
+afterEach(() => {
+  env.NEXT_PUBLIC_CAN_BUY = "yes";
+});
+
+test("says what Free and Starter cost, and only while nobody can buy that it is so", () => {
+  const { unmount } = render(<Home />);
+  expect(screen.queryByText(/aren't open yet/)).toBeNull();
+  unmount();
+  env.NEXT_PUBLIC_CAN_BUY = "no";
   render(<Home />);
-  const prices = screen.getByRole("heading", { name: /^Start at ₹0/ }).closest("section");
+  const prices = screen
+    .getByRole("heading", { name: "The best value for money" })
+    .closest("section");
   expect(prices?.textContent).toMatch(/₹0 a month100 messages a month, 50 pages/);
   expect(prices?.textContent).toMatch(/₹999 a month2,000 messages a month instead of 100/);
   expect(prices?.textContent).toContain("Paid plans aren't open yet");
@@ -21,18 +32,18 @@ test("says what Free and Starter cost, and that nobody can buy yet", () => {
 
 test("the examples say that they are, and nothing in them can be pressed", () => {
   render(<Home />);
-  const [chat, form] = screen.getAllByRole("figure");
-  expect(chat?.textContent).toContain("An example. The business is made up.");
-  expect(form?.textContent).toContain("An example. The hotel is made up.");
+  const chat = screen.getByRole("figure");
+  expect(chat.textContent).toContain("An example. The business is made up.");
   expect(screen.getByText("Examples. The businesses are made up.")).toBeDefined();
-  for (const figure of [chat, form]) {
-    expect(figure?.querySelector("a, button, input, textarea, [tabindex]")).toBeNull();
+  const part = screen.getByRole("heading", { name: /^It speaks/ }).closest("section");
+  for (const example of [chat, part]) {
+    expect(example?.querySelector("a, button, input, textarea, [tabindex]")).toBeNull();
   }
 });
 
 test("tells before the sign-up who has to wait", () => {
   render(<Home />);
-  expect(screen.getAllByText(/clinics, schools, coaching centres/i)).toHaveLength(2);
+  expect(screen.getByText(/clinics, schools, coaching centres/i)).toBeDefined();
 });
 
 test("the headline never waits for an animation", () => {

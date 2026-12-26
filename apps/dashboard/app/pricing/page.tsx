@@ -8,12 +8,12 @@ import { rowsClass } from "../../components/LinkRow";
 import { Question } from "../../components/Question";
 import { SiteFooter } from "../../components/SiteFooter";
 import { SiteHeader } from "../../components/SiteHeader";
+import { WhoCanJoin } from "../../components/WhoCanJoin";
+import { number, plansAreOpen, priceOf } from "../../lib/prices";
 import { pageMetadata } from "../../lib/site-pages";
 
 type Plan = (typeof planFacts)[number];
 
-const number = (n: number) => n.toLocaleString("en-IN");
-const rupees = (n: number) => `₹${number(n)}`;
 const plan = (id: Plan["id"]) => planFacts.find((plan) => plan.id === id) as Plan;
 const free = plan("free");
 const starter = plan("starter");
@@ -22,8 +22,8 @@ const kept = ({ days }: Plan) => (days === 365 ? "1 year" : `${days} days`);
 
 export const metadata = pageMetadata(
   "/pricing",
-  "Website chatbot price in India, per month – BellReply",
-  `Planned prices: ${rupees(free.price)}, ${rupees(starter.price)} and ${rupees(growth.price)} a month, GST included. When your messages are used up, visitors see your WhatsApp or email, if you added them. Never an extra bill.`,
+  "Website chatbot prices, per month – BellReply",
+  `${plansAreOpen() ? "Prices" : "Planned prices"}: ${priceOf(free)}, ${priceOf(starter)} and ${priceOf(growth)} a month, GST included. When your messages are used up, visitors see your WhatsApp or email, if you added them. Never an extra bill.`,
 );
 
 const suits: Record<Plan["id"], string> = {
@@ -62,7 +62,8 @@ export default function Pricing() {
               What a website chatbot costs
             </h1>
             <p className="max-w-prose text-body-lg text-ink-muted">
-              Everybody starts on Free. Move up when your website gets busy.
+              The best value for money. Every plan answers your visitors and brings you enquiries,
+              for one price a month.
             </p>
             <div className="flex flex-col gap-3 max-sm:w-full sm:items-start">
               <AccountButton />
@@ -71,29 +72,31 @@ export default function Pricing() {
           </div>
           <div>
             <ul className="divide-y divide-border-strong border-y border-border-strong">
-              {planFacts.map(({ id, name, price }) => (
+              {planFacts.map((plan) => (
                 <li
-                  key={id}
+                  key={plan.id}
                   className="grid grid-cols-[1fr_auto] items-baseline gap-x-4 gap-y-1 py-6 sm:grid-cols-[7rem_1fr_auto]"
                 >
-                  <h2 className="font-heading text-h2">{name}</h2>
+                  <h2 className="font-heading text-h2">{plan.name}</h2>
                   <p className="max-w-[34ch] text-body-lg text-ink-muted max-sm:order-last max-sm:col-span-2">
-                    {suits[id]}
+                    {suits[plan.id]}
                   </p>
                   <p className="text-right whitespace-nowrap">
-                    <span className="font-heading text-section tabular-nums">{rupees(price)}</span>{" "}
+                    <span className="font-heading text-section tabular-nums">{priceOf(plan)}</span>{" "}
                     <span className="text-ink-muted">a month</span>
                   </p>
                 </li>
               ))}
             </ul>
             <p className="mt-4 text-ink-muted">
-              Planned prices, GST included. Paid plans aren't open yet.
+              {plansAreOpen()
+                ? "GST included. Everybody starts on Free."
+                : "Planned prices, GST included. Paid plans aren't open yet."}
             </p>
           </div>
         </section>
 
-        <section className="bg-brand-tint py-16 lg:py-28">
+        <section className="border-y border-border bg-surface py-16 lg:py-28">
           <div
             className={`${wide} grid gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-20`}
           >
@@ -144,7 +147,7 @@ export default function Pricing() {
             </p>
           </div>
           <figure className="reveal">
-            <ul className="divide-y divide-border border-y border-border">
+            <ul className="divide-y divide-border-strong border-y border-border-strong">
               <Counted asked="Hello" answered={greetingReply("Kaveri Prints")} count="0" />
               <Counted asked="Do you deliver to Salem?" answered="Yes, in 3 to 5 days." count="1" />
               <Counted asked="And what does it cost?" answered="Delivery is ₹60." count="1" />
@@ -164,7 +167,7 @@ export default function Pricing() {
           </figure>
         </section>
 
-        <section className="bg-surface-sunken py-16 lg:py-28">
+        <section className="border-y border-border bg-surface py-16 lg:py-28">
           <div className={`${wide} flex flex-col gap-8 lg:gap-12`}>
             <h2 className={`${section} max-w-[26ch]`}>
               Never an extra bill, however many people ask
@@ -190,20 +193,30 @@ export default function Pricing() {
         >
           <div className="flex flex-col gap-4">
             <h2 className={section}>Questions about paying</h2>
-            <p className="max-w-prose text-body-lg text-ink-muted">
-              This is how it will work when paid plans open.
-            </p>
+            {!plansAreOpen() && (
+              <p className="max-w-prose text-body-lg text-ink-muted">
+                This is how it will work when paid plans open.
+              </p>
+            )}
           </div>
           <ul className={`${rowsClass} self-start`}>
             <Question under="h2" title="Can I buy a plan today?">
-              <p>
-                Not yet. You start on Free. Need more already? Write to <ContactLink />
-              </p>
+              {plansAreOpen() ? (
+                <p>
+                  Yes. Everybody starts on Free. Once you can start, choose a plan under Plan and
+                  billing.
+                </p>
+              ) : (
+                <p>
+                  Not yet. You start on Free. Need more already? Write to <ContactLink />
+                </p>
+              )}
             </Question>
+            <WhoCanJoin />
             <Question under="h2" title="How do I pay?">
               <p>
-                You pay each month, in rupees, on the page of Dodo Payments, until you cancel. Free
-                never turns into a paid plan by itself.
+                Each month by UPI or card, in rupees, on the page of Dodo Payments, until you
+                cancel. Free never turns into a paid plan by itself.
               </p>
             </Question>
             <Question under="h2" title="Can I move up in the middle of a month?">
@@ -269,11 +282,11 @@ function Compare() {
       <thead className="max-md:block">
         <tr className={cells}>
           <td className="max-md:sr-only" />
-          {planFacts.map(({ id, name, price }) => (
-            <th key={id} scope="col" className="pr-4 pb-4 align-bottom max-md:pr-0">
-              <span className="block font-heading text-h2">{name}</span>
+          {planFacts.map((plan) => (
+            <th key={plan.id} scope="col" className="pr-4 pb-4 align-bottom max-md:pr-0">
+              <span className="block font-heading text-h2">{plan.name}</span>
               <span className="font-normal text-ink-muted">
-                {rupees(price)}
+                {priceOf(plan)}
                 <span className="max-md:sr-only"> a month</span>
               </span>
             </th>

@@ -36,7 +36,7 @@ export default function Help() {
               </li>
               <li>
                 <b>I do it myself:</b> you copy one line and paste it into your website. The steps
-                for Shopify, WordPress and other websites stand there.
+                for WordPress and other websites are there.
               </li>
             </List>
             <p>
@@ -76,7 +76,7 @@ export default function Help() {
             <List>
               <li>Did you press Save on your website, and is the whole line there?</li>
               <li>
-                Is your website's address right? It stands in <b>Add to your website</b>, under{" "}
+                Is your website's address right? You find it in <b>Add to your website</b>, under{" "}
                 <b>Website addresses</b>. The chat works only on those.
               </li>
               <li>Does your website use a cache plugin? Then clear the cache.</li>

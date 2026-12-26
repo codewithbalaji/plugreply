@@ -22,14 +22,18 @@ const shareImage = {
 };
 
 /** What Google and a shared link show. All of it for each page: Next.js doesn't mix openGraph with the layout's. */
-export const pageMetadata = (path: keyof typeof sitePages, title: string, description: string) => ({
+export const pageMetadata = (
+  path: keyof typeof sitePages | "/signup",
+  title: string,
+  description: string,
+) => ({
   title,
   description,
   alternates: { canonical: path },
   openGraph: {
     type: "website" as const,
     siteName: "BellReply",
-    locale: "en_IN",
+    locale: "en_GB",
     url: path,
     title,
     description,
