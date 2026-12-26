@@ -49,11 +49,21 @@ for (const [link, ask] of [
 test("an account without a password, as Google makes it, gets none from a stranger", async () => {
   const email = newEmail();
   await invite(email, crypto.randomUUID());
-  sql(`update auth.users set encrypted_password = null where email = '${email}'`);
+  // As Supabase saves somebody who only ever used Google: no password, and Google's identity instead of the email's
+  sql(`update auth.users set encrypted_password = null,
+    raw_app_meta_data = '{"provider": "google", "providers": ["google"]}' where email = '${email}'`);
+  sql(`update auth.identities set provider = 'google', provider_id = '${Date.now()}',
+    identity_data = identity_data || '{"email_verified": true}' where email = '${email}'`);
   const tried = await auth("signup", { email, password: stranger });
-  expect(tried.status).toBe(200); // it doesn't say that the email is known
   expect(await mails(email)).toEqual([]);
   expect(await withPassword(email, stranger)).toMatchObject(signedOut);
+  expect(
+    sql(`select encrypted_password is null, (select string_agg(i.provider, ',')
+      from auth.identities i where i.user_id = u.id) from auth.users u where email = '${email}'`),
+  ).toBe("t|google");
+  // It doesn't say that the email is known: not to a direct sign-up, and not to the call that our /signup makes.
+  expect(tried.status, JSON.stringify(tried.body)).toBe(200);
+  expect(await auth("otp", { email })).toEqual({ status: 200, body: {} });
 });
 
 test("a stranger can't move a customer's email to the stranger's own account", async () => {
@@ -96,12 +106,8 @@ test("what else a stranger can ask Supabase for is switched off", async () => {
   expect(await code("user", { app_metadata: { a: 1 } }, { method: "PUT", token })).toBe(
     "not_admin",
   );
-  expect((await auth("invite", { email: newEmail() }, { token })).status).toBeGreaterThanOrEqual(
-    400,
-  );
-  expect((await auth("admin/users", {}, { method: "GET", token })).status).toBeGreaterThanOrEqual(
-    400,
-  );
+  expect(await code("invite", { email: newEmail() }, { token })).toBe("not_admin");
+  expect(await code("admin/users", {}, { method: "GET", token })).toBe("not_admin");
 
   // Whoever holds the owner's open phone: a day after signing in, a new password needs a new link.
   const password = "another password";

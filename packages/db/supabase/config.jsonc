@@ -21,6 +21,9 @@
       "provider": "turnstile",
       "secret": "1x0000000000000000000000000000000AA"
     },
+    // We have no sign-in by phone. But the CLI switches its confirmation off by itself, and then Supabase also tells
+    // anybody who signs up directly that an email has an account (422 instead of 200).
+    "sms": { "enable_confirmations": true },
     "email": {
       "enable_confirmations": true, // never off: then anybody signs up with your customer's email
       "secure_password_change": true, // a day after signing in, a new password needs a new link

@@ -234,7 +234,7 @@ The second one also keeps the database awake.
 | 6 | The same place, the security emails → **Password changed** | Switch it **on**. Subject `Your PlugReply password was changed`, body `password-changed.html`. If Supabase wants money for it, leave it off and tell the agent: everything else works, but owners get no warning | [ ] | [ ] |
 | 7 | Authentication → Rate Limits | Emails: **20 an hour**. Leave the others | [ ] | [ ] |
 
-An agent can check 1 and “Confirm email” without a secret, with the publishable key: `/auth/v1/settings` must say `"mailer_autoconfirm": false` and, under `external`, `"anonymous_users": false`.
+An agent can check 1 and “Confirm email” without a secret, with the publishable key: `/auth/v1/settings` must say `"mailer_autoconfirm": false`, `"phone_autoconfirm": false` (else a direct sign-up tells who has an account; the switch is “Enable phone confirmations”, on, under Phone) and, under `external`, `"anonymous_users": false`.
 
 **B. Try it, on dev** (sign-up is open there already). You need a second email address of your own, one at Google
 
