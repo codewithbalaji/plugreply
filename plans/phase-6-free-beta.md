@@ -25,6 +25,8 @@ Balaji said yes on 25 Dec 2026, with these four changes. Where the text below sa
 
 Still open: the WhatsApp number that owners may see. The button "Tell us what you think" stays hidden until it is there.
 
+**On 26 Dec 2026 Balaji closed the open checks.** The two other websites belong to our own clients, so we set them up ourselves, and the goal “3 owners alone” is dropped. The remaining tests are skipped, and the privacy page is written from our own research. The exact words are in [the decisions](../docs/decisions/how-we-work.md). Phase 6 is done when both clients’ websites have the chat, and the privacy page and terms have no gaps.
+
 ### Names that several parts use
 
 | Name | What it is | Made by | Set by |
