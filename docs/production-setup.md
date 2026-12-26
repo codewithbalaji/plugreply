@@ -220,14 +220,14 @@ The second one also keeps the database awake.
 
 ## 14. Passwords, and opening sign-up
 
-**The order matters.** Part A comes before the version with sign-up is on that project: without the new texts, “Forgot password?” sends Supabase’s own email, whose link doesn’t work with PlugReply. First dev (before the merge), then production (before “Deploy to production”). The settings do no harm to the version before.
+**The order matters.** Part A comes before the version with sign-up is on that project: without the new texts, “Forgot password?” sends Supabase’s own email, not in our words, and its link works only in the browser that asked for it. On another device the page says so and offers a sign-in link. First dev (before the merge), then production (before “Deploy to production”). The settings do no harm to the version before.
 
 **A. The settings** (Supabase, about 10 minutes for each project)
 
 | | Where | What | Dev | Prod |
 | --- | --- | --- | --- | --- |
 | 1 | Authentication → Sign In / Providers | **Allow manual linking: off. Allow anonymous sign-ins: off** | [ ] | [ ] |
-| 2 | The same page → Email | **Confirm email: on.** Secure email change: on. **Secure password change: on.** Require current password: off. Minimum password length: **10**. Leave “Prevent use of leaked passwords” off: it needs the Pro plan, and we check ourselves | [ ] | [ ] |
+| 2 | The same page → Email | **Confirm email: on.** Secure email change: on. **Secure password change: on.** Require current password: off. Minimum password length: **10**. Email OTP length: **10** (a code that we never show, but a stranger could guess a short one). Email OTP expiration: 3600. Leave “Prevent use of leaked passwords” off: it needs the Pro plan, and we check ourselves | [ ] | [ ] |
 | 3 | Authentication → Multi-Factor | App Authenticator (TOTP): **Disabled**. We have no screen for it, and somebody with an owner’s open phone could lock the owner out of changing the password | [ ] | [ ] |
 | 4 | Authentication → Emails → Templates → **Reset password** | Subject `Choose your PlugReply password`, body everything in `packages/db/supabase/templates/password.html` | [ ] | [ ] |
 | 5 | The same place → **Change email address** | Subject `The email of a PlugReply account can't be changed`, body `email-change.html` from the same folder | [ ] | [ ] |

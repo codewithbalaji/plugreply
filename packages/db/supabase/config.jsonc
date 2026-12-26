@@ -26,6 +26,10 @@
       "secure_password_change": true, // a day after signing in, a new password needs a new link
       "max_frequency": "60s",
       "otp_expiry": 3600,
+      // Each link also has a code of digits that opens the account. Nobody ever sees it, because our emails only have the
+      // link. But a stranger can ask for a link for a customer and then guess the code, without a human check. So the
+      // longest one that Supabase has: 6 digits can be guessed from many computers.
+      "otp_length": 10,
       "template": {
         "confirmation": {
           "subject": "Your PlugReply sign-in link",
