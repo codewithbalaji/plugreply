@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { OwnerGate } from "../../../../../components/Owner";
 import { UploadProvider } from "../../../../../components/Upload";
-import { answers, getSession, type Query, step } from "../../../../../test/fake-db";
+import { answers, getSession, type Query, settled, step } from "../../../../../test/fake-db";
 import Knows from "./page";
 
 vi.mock("next/navigation", () => ({
@@ -91,7 +91,9 @@ beforeEach(() => {
   const bot = { id: "bot-1", name: "A Help", store_name: "a.in", website_url: "https://a.in" };
   answers.bots = () => ({ data: [bot] });
   answers.jobs = () => ({ data: [] });
-  answers.accounts = () => ({ data: { plans: { max_pages: 50, max_faqs: 50, max_pdfs: max } } });
+  answers.accounts = () => ({
+    data: { ...settled, plans: { max_pages: 50, max_faqs: 50, max_pdfs: max } },
+  });
   isThere = true;
   let ids = 0;
   vi.spyOn(crypto, "randomUUID").mockImplementation(

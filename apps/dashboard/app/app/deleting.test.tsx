@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import type { ReactNode } from "react";
 import { beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { OwnerGate } from "../../components/Owner";
-import { answers, getSession, signOut } from "../../test/fake-db";
+import { answers, getSession, settled, signOut } from "../../test/fake-db";
 import YourBot from "./(menu)/bot/page";
 import MenuLayout from "./(menu)/layout";
 import Settings from "./(menu)/settings/page";
@@ -34,7 +34,7 @@ const free: MyPlan = {
   has_bills: false,
 };
 let bots: object[];
-let account: { deleted_at: string | null };
+let account: typeof settled;
 let plan: MyPlan;
 const door = vi.fn();
 
@@ -67,7 +67,7 @@ beforeEach(() => {
   signOut.mockReset().mockResolvedValue({ error: null });
   getSession.mockResolvedValue({ data: { session: { user: { email: "asha@example.com" } } } });
   bots = [bot];
-  account = { deleted_at: null };
+  account = { ...settled, deleted_at: null };
   plan = free;
   answers.bots = () => ({ data: bots });
   answers.accounts = () => ({ data: account });
@@ -164,7 +164,7 @@ test("the bot stays when it didn't work, and the box says why", async () => {
 
 test("it was deleted, but the answer got lost: the screens find out by themselves", async () => {
   door.mockImplementation(async () => {
-    account = { deleted_at: deletedAt };
+    account = { ...settled, deleted_at: deletedAt };
     bots = [];
     throw new TypeError("offline");
   });
@@ -268,7 +268,7 @@ test("deleting the account, keeping it, and going on", async () => {
 test.each(["/app", "/app/setup", "/app/plan", "/app/chats"])(
   "at each sign-in on %s a deleted account opens nothing else",
   async (at) => {
-    account = { deleted_at: deletedAt };
+    account = { ...settled, deleted_at: deletedAt };
     bots = [];
     open(at, <p>Secret</p>);
     await screen.findByText(/^Your account will be deleted after/);
@@ -280,7 +280,7 @@ test.each(["/app", "/app/setup", "/app/plan", "/app/chats"])(
 );
 
 test("keeping without a bot or a paid plan says no more than is true, and too late says so", async () => {
-  account = { deleted_at: deletedAt };
+  account = { ...settled, deleted_at: deletedAt };
   bots = [];
   open("/app/settings", <Settings />);
   await screen.findByText(/^Your account will be deleted after/);
@@ -290,7 +290,7 @@ test("keeping without a bot or a paid plan says no more than is true, and too la
   expect((await screen.findByRole("alert")).textContent).toBe("The 7 days are over.");
 
   door.mockImplementationOnce(async () => {
-    account = { deleted_at: null };
+    account = { ...settled, deleted_at: null };
     return Response.json({ wasPaid: false });
   });
   press("Keep my account");

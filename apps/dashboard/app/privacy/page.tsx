@@ -139,6 +139,14 @@ export default function Privacy() {
             locked backups. Nobody can read your password from that, not even we.
           </li>
           <li>
+            Your answers on the welcome page: your website, the kind of your business, and how you
+            heard of us.
+          </li>
+          <li>
+            Each yes to the Terms and to our news, and each time you take one back, with its words
+            and the time. Also your WhatsApp number, if you gave it to us for news.
+          </li>
+          <li>
             Each sign-in: the time, your internet address, and the kind of browser. Your browser
             keeps what it needs so that you stay signed in, and small notes for our screens, like a
             hint that you closed. Nothing for adverts.
@@ -179,27 +187,48 @@ export default function Privacy() {
         <p>Your bot can tell every visitor what it has learned. So don't teach it any secrets.</p>
         <p>
           We use all this to sign you in, to run your bot, to count your messages, to send you
-          emails about your bot and your account, and to see how well PlugReply works. For nothing
-          else.
+          emails about your bot and your account, and to see how well PlugReply works. We use your
+          answers to decide when you can start, to fill in your setup, and to see which businesses
+          come to us and from where. We send you news and offers only if you said yes. You can stop
+          them in Settings. For nothing else.
         </p>
 
         <Heading>How long we keep it</Heading>
+        <List>
+          <li>
+            <b>Your account and your bot:</b> as long as you have your account.
+          </li>
+          <li>
+            <b>If you never open the link in our first email:</b> 7 days.
+          </li>
+          <li>
+            <b>While you wait for your place:</b> 90 days at most. We let businesses in one after
+            the other.
+          </li>
+          <li>
+            <b>Your WhatsApp number for news:</b> until you take your yes back.
+          </li>
+          <li>
+            <b>Backups:</b> what is deleted can stay in our locked backups for up to 14 more days.
+          </li>
+        </List>
         <p>
-          As long as you have your account. You can remove pages, PDFs, answers, chats and enquiries
-          yourself. A chat can be deleted when it has been quiet for 24 hours.
+          You can remove pages, PDFs, answers, chats and enquiries yourself. A chat can be deleted
+          when it has been quiet for 24 hours.
         </p>
         <p>
           There is no button yet to delete a bot or your whole account. Write to us from your
-          sign-in email, and we do it by hand within 30 days. It can stay in our locked backups for
-          up to 14 more days. A copy of your logo can stay for up to a year at Cloudflare and in
-          your visitors' browsers, because that is how pictures load fast.
+          sign-in email, and we do it by hand within 30 days. A copy of your logo can stay for up to
+          a year at Cloudflare and in your visitors' browsers, because that is how pictures load
+          fast.
         </p>
 
         <Heading>What you can ask us</Heading>
         <p>
           You can ask what we keep about you, and have it corrected or deleted. You can also name
-          somebody who may ask for you when you can't any more. Write to us from your sign-in email.
-          You get an answer within 30 days.
+          somebody who may ask for you when you can't any more. You can take back your yes to news
+          in Settings. For everything else, write to us from your sign-in email. You get an answer
+          within 30 days.
         </p>
       </Part>
 
