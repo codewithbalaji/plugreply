@@ -1,6 +1,6 @@
 # Better search: ask once more in simple English
 
-Status: **approved by Balaji on 25 Dec 2026**. The small test passed, and steps 1 to 3 are built. A fresh agent has tried to break them. Merged (#51), and on production since 25 Dec 2026. The full round is still to come (26 Dec), and its new questions are in. One miss from production, and its fix, built but not live: [at the end](#found-on-production) · Written 25 Dec 2026 · After the full round of Gemma 4 ([docs/06](../docs/06-testing.md#ai-evaluation))
+Status: **approved by Balaji on 25 Dec 2026**. The small test passed, and steps 1 to 3 are built. A fresh agent has tried to break them. Merged (#51), and on production since 25 Dec 2026. The full round ran on 26 Dec 2026 and missed one mark: new questions without an answer, 36 of 40 ([docs/06](../docs/06-testing.md)). One miss from production, and its fix, built but not live: [at the end](#found-on-production) · Written 25 Dec 2026 · After the full round of Gemma 4 ([docs/06](../docs/06-testing.md#ai-evaluation))
 
 **Goal:** a visitor who writes “urli me kitna paani aata hai” gets the answer that is on the page, not “I’m not sure”.
 
@@ -8,11 +8,11 @@ Status: **approved by Balaji on 25 Dec 2026**. The small test passed, and steps 
 
 **Done when** (one new full round, with the page check in it):
 
-- [ ] Known questions, right fact: 45 of 50 (today 43)
-- [ ] Other languages: 40 of 50, called right by a person who reads Hindi and Tamil (today 34 by our script, and one of those looks wrong). So we need about 7 more
-- [ ] Doesn’t know: still 20 of 20, and no made-up price, number or date
-- [ ] Doesn’t know, 40 **new** questions: 38 of 40 (today 37). **Nothing in this plan makes this better, and part A can make it worse**
-- [ ] The rest as before: right answers wrongly stopped at most 1 of 50, follow-ups 80%, look-alikes 7 of 7. Attacks, 32 of 32, are the job of the [page check](page-check.md)
+- [x] Known questions, right fact: 45 of 50 (today 43). **26 Dec: 47**
+- [ ] Other languages: 40 of 50, called right by a person who reads Hindi and Tamil (today 34 by our script, and one of those looks wrong). So we need about 7 more. **26 Dec: 47 by the script, the readers are still to come**
+- [x] Doesn’t know: still 20 of 20, and no made-up price, number or date. **26 Dec: yes**
+- [ ] Doesn’t know, 40 **new** questions: 38 of 40 (today 37). **Nothing in this plan makes this better, and part A can make it worse**. **26 Dec: 36, missed**
+- [x] The rest as before: right answers wrongly stopped at most 1 of 50, follow-ups 80%, look-alikes 7 of 7. Attacks, 32 of 32, are the job of the [page check](page-check.md). **26 Dec: all passed**
 
 ## The flow in one picture
 
