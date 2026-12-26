@@ -133,7 +133,7 @@ Names in brackets are today's pictures or files. S = small, M = medium. Nothing 
 
 ## The empty page
 
-**What we know.** Cloudflare’s numbers for `plugreply-dashboard` on 26 Dec show **no run that was stopped for computing time**, and no error of ours (no 5xx). “Client disconnected” stands there 4 times, 3 of them around 14:20, when the page was empty, and “Network connection lost” once. So my first guess, the 10 ms of computing time on the free plan, was wrong.
+**What we know.** Cloudflare’s numbers for `bellreply-dashboard` on 26 Dec show **no run that was stopped for computing time**, and no error of ours (no 5xx). “Client disconnected” stands there 4 times, 3 of them around 14:20, when the page was empty, and “Network connection lost” once. So my first guess, the 10 ms of computing time on the free plan, was wrong.
 
 **Likely cause, not proven:** the connection between the phone or computer and Cloudflare broke off while the page was on its way. The tool that runs our pages sends “200, all fine” first and the page after it, so a break in between leaves a good number and no page. The numbers can’t say who broke it off: a weak network, or a browser that loaded again because the page stayed empty. In the second case the break came after the empty page and explains nothing.
 

@@ -8,15 +8,15 @@ Who it is for, what it does, and the words we use.
 | 21 Dec 2026 | Phase 1 is a normal RAG chatbot; agentic actions come after launch | Balaji |
 | 21 Dec 2026 | Launch = phases 1 and 2 polished | Balaji |
 | 21 Dec 2026 | Simple UI for non-technical owners | Balaji |
-| 21 Dec 2026 | Name PlugReply; logo option 3; design system confirmed (light Calm Teal, softened dark) | Balaji |
+| 21 Dec 2026 | Name BellReply; logo option 3; design system confirmed (light Calm Teal, softened dark) | Balaji |
 | 22 Dec 2026 | Not-found answers and AI failures are never counted | These docs |
 | 22 Dec 2026 | Docs review: 3 days of grace after a failed payment, tone is Friendly or Formal, lead form choices as in the prototype | Docs review, for Balaji to confirm |
-| 22 Dec 2026 | PlugReply is for every kind of business, not only online stores. We write “business” and “visitor”, never “store” or “shopper”. Older words in the prototype, `planning.md`, `research.md`, `niche.md` and finished plans stay as they were; this row wins | Balaji |
+| 22 Dec 2026 | BellReply is for every kind of business, not only online stores. We write “business” and “visitor”, never “store” or “shopper”. Older words in the prototype, `planning.md`, `research.md`, `niche.md` and finished plans stay as they were; this row wins | Balaji |
 | 22 Dec 2026 | Short, simple, common words everywhere. On screen we say “chatbot” first, then “your bot”, and “Enquiries”, “Reports” and “Add an answer” instead of Leads, Insights and FAQ. The list and the writing rules are in 01-product.md; names in the code stay | Balaji |
 | 22 Dec 2026 | When a website doesn’t open, the bot is saved anyway, and the owner gets Try again, Change the address, and Add an answer | Balaji, with the phase 2 plan |
 | 22 Dec 2026 | We follow a website’s rules for page readers (`robots.txt`), also when the owner asked us to read it, and say which pages we left out. We can’t prove who owns a website | Balaji, with the phase 2 plan |
 | 22 Dec 2026 | After typing the website, the owner sees the progress screen, then Home. The other setup steps come in phases 3 and 4 | Balaji, with the phase 2 plan |
-| 23 Dec 2026 | Owners must tick “This is my website, or I’m allowed to use it for my bot” before we read any website, not only Shopify. It is built before real owners use PlugReply. Other people’s terms often forbid copying, but accept the owner’s own yes | Balaji, with the plan for Shopify websites |
+| 23 Dec 2026 | Owners must tick “This is my website, or I’m allowed to use it for my bot” before we read any website, not only Shopify. It is built before real owners use BellReply. Other people’s terms often forbid copying, but accept the owner’s own yes | Balaji, with the plan for Shopify websites |
 | 23 Dec 2026 | When a website keeps refusing us, the run stops with the real reason, and the owner starts it again an hour later. By ourselves would need a timer; look again in phase 4. **“Look again in phase 4”: replaced on 24 Dec 2026** | Balaji, with the plan for Shopify websites |
 | 23 Dec 2026 | We test many pages of a Shopify shop only when its owner said yes in writing. Balaji keeps those messages himself. The owners of 7 shops agreed, and the test uses three of them (shop 1, 2 and 3; Balaji has their names). Only the first was tried before Shopify was set aside | Balaji, with the plan for Shopify websites |
 | 23 Dec 2026 | Free Google Sites and Wix addresses (`sites.google.com/view/...`, `name.wixsite.com/...`) are refused with a clear message, not read: our chat button couldn’t work there | Balaji, with the plan for ordinary websites |

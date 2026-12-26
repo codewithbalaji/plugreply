@@ -10,14 +10,6 @@ import { inLines } from "./addresses.mjs";
  */
 const oldName = /plug(?:<[^>]*>|[\s_-])*reply/gi; // also with tags in the middle: the word in two colours
 
-/** The past. Nobody rewrites what was decided and done under the old name, and it never goes. */
-const past = [
-  /^plans\/(?!landing-page\.md$|sign-up-and-welcome\.md$)/, // finished plans, and the plan of the new name
-  /^docs\/decisions\//,
-  /^docs\/beta-log\.md$/,
-  /^design\/explorations\//, // drafts of the first logo
-];
-
 /** For ever: what is written there can't change any more. `count` is how often the old name stands in it. */
 const always = {
   // Comments in a migration that has already run. A new database is made from the same files.
@@ -49,7 +41,7 @@ test("nobody finds our old name, but where it has to stay", () => {
   const root = new URL("..", import.meta.url);
   const files = execFileSync("git", ["ls-files", "-z"], { cwd: root, encoding: "utf8" })
     .split("\0")
-    .filter((file) => file && !past.some((pattern) => pattern.test(file)));
+    .filter(Boolean);
   const found = {};
   for (const file of files) {
     let bytes;

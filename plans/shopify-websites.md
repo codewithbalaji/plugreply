@@ -84,7 +84,7 @@ flowchart TD
     class G,J problem
 ```
 
-Green: what the owner does or sees. Yellow: a website refused us. Purple: what PlugReply does by itself.
+Green: what the owner does or sees. Yellow: a website refused us. Purple: what BellReply does by itself.
 
 ## Decisions for Balaji
 
@@ -97,7 +97,7 @@ Balaji said "yes to all" on 23 Dec 2026. They are recorded in `docs/decisions/`.
 | 3 | Sign our visits and register the bot with Shopify? | (Set aside: the refusals we met come before Shopify sees us.) Decide after the test in step 4. Look now if your account can do it | It is Shopify's own, free answer to its limit. Nobody has tested it for us |
 | 4 | Who starts again after we stopped? | The owner, one hour later. The screen says from what time | By ourselves would need a timer, and could knock on a closed door for ever. Look again in phase 4, when the first timer comes |
 | 5 | Read a shop's products from its one product list (`/products.json`) instead of page by page? | Not now. It is the first thing to try if the test shows that mostly product pages are refused | One visit gives up to 250 products. But it has no delivery or return rules, it is a new way of saving pages, and we must ask Shopify if its terms allow it |
-| 6 | Must owners confirm that they may use the website? | Yes, one tick box for every website, before real owners use PlugReply | Other people's terms often forbid copying, but accept the owner's own yes |
+| 6 | Must owners confirm that they may use the website? | Yes, one tick box for every website, before real owners use BellReply | Other people's terms often forbid copying, but accept the owner's own yes |
 
 ## What the owner will see
 
@@ -196,7 +196,7 @@ Branch `feat/signed-reader`. I ask you again before starting.
 
 **6. Keys, and registering**
 
-- Two matching keys: the secret one signs, the public one is on our website, so anyone can check that a visit is really ours. The public key is a plain file at `https://plugreply.bkads.in/.well-known/http-message-signatures-directory`.
+- Two matching keys: the secret one signs, the public one is on our website, so anyone can check that a visit is really ours. The public key is a plain file at `https://old-name.bkads.in/.well-known/http-message-signatures-directory`.
 - The secret key is the Cloudflare secret `BOT_SIGNING_KEY` on the learning worker, with a copy in your password manager. To change it: publish both, wait a day, switch, remove the old one. If it leaks, remove the old one at once.
 
 **7. Sign every visit to a website** in `fetch-page.ts`: our name and the website's host, valid for 5 minutes. Never our own database, AI or address lookups.
@@ -224,7 +224,7 @@ Branch `feat/signed-reader`. I ask you again before starting.
 **Only if we build C**
 
 - [ ] Run the key script I give you, save the secret key in your password manager, and paste it into Cloudflare
-- [ ] In Shopify, **Add web bot**: name `plugreplybot`, address `plugreply.bkads.in`, category **AI assistant**. Sign the **Challenge** text with the script; it works for one hour. One bot like ours waited about 10 days
+- [ ] In Shopify, **Add web bot**: name `bellreplybot`, address `old-name.bkads.in`, category **AI assistant**. Sign the **Challenge** text with the script; it works for one hour. One bot like ours waited about 10 days
 - [ ] Before you accept Shopify's rules, ask its Partner Support: "Our bot answers visitors of a shop with that shop's own pages, and the owner agreed. Is that allowed, and may we also read its `/products.json`?"
 
 ## Risks

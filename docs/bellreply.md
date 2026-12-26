@@ -35,7 +35,7 @@ Open:
 - [ ] At Dodo: the shop’s name and the two products (the rest of step 11)
 - [ ] The third website, business 2. Its pull request still has the old line
 - [ ] [Part 3](#part-3-names-that-only-we-see). Until its first row is done, wrangler’s profile on the laptop still has the old name
-- [ ] The last step, not before 9 Jan 2027
+- [ ] The last step, not before 9 Jan 2027. On 26 Dec 2026, in the evening, 24 pages of the two live websites all had the new line
 
 ## For the agent that clicks
 

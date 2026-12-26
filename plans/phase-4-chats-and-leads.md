@@ -159,7 +159,7 @@ They merge in the order of their numbers; 2 to 5 may change places.
 
 ## Not in this piece
 
-- **Phase 7:** emails about new enquiries, "Leave a message", the WhatsApp summary, the filter "handed over", the language of a chat, reports. **So until then the owner must open PlugReply to see an enquiry.** For the free beta in phase 6 that may be too late; we decide it in the plan for phase 6
+- **Phase 7:** emails about new enquiries, "Leave a message", the WhatsApp summary, the filter "handed over", the language of a chat, reports. **So until then the owner must open BellReply to see an enquiry.** For the free beta in phase 6 that may be too late; we decide it in the plan for phase 6
 - **Phase 5:** what happens to old chats when a plan gets smaller. The clean-up would delete them the next night, so phase 5 must warn first
 - **Its own plan (decision 2):** deleting a bot or an account, and downloading everything
 - Home's numbers and newest chats, the form in "Try your bot", a box for a note in the form, writing back inside the chat, phone numbers from other countries (those visitors can leave an email)

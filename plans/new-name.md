@@ -1,14 +1,14 @@
-# The new name: PlugReply becomes BellReply
+# The new name: BellReply
 
 Status: **approved by Balaji on 26 Dec 2026. Nothing is live yet** · Comes after [phase 6](phase-6-free-beta.md), before sign-up opens and before the sales page
 
 **Goal:** everything that people see says BellReply, at `bellreply.in`. **No website that has our chat needs to change anything, and no visitor loses a chat.**
 
-**Why:** strangers registered `plugreply.com` and `.in` on 24 Dec 2026. The new name: a customer rings the shop bell and gets a reply. Balaji owns `bellreply.in` since 26 Dec.
+**Why:** strangers registered the old name as `.com` and `.in` on 24 Dec 2026. The new name: a customer rings the shop bell and gets a reply. Balaji owns `bellreply.in` since 26 Dec.
 
 **Done when:**
 
-- [ ] Nobody finds the word PlugReply on a screen, in an email or in the chat, except in "was called PlugReply until…"
+- [ ] Nobody finds the old name on a screen, in an email or in the chat, except in "was called the old name until…"
 - [ ] The chat with the **old** line answers on `bkads.in` and on the clients' websites, checked by hand after each change
 - [ ] A new bot gets a line with `chat.bellreply.in`, and that chat answers too
 - [ ] Sign-in works at `bellreply.in` in all three ways: password, Google, link by email
@@ -41,16 +41,16 @@ Yellow: what you do by hand. Green: what keeps working.
 
 **All answered on 26 Dec 2026: yes to every suggestion, but 3:** logo **C**, a bell inside the chat bubble.
 
-**Changed the same day, and this wins over the text below:** Balaji doesn’t want to see PlugReply anywhere. So the inner names change too (packages, Workers, browser storage, the element on the page, the repo, the names at Supabase, Turnstile, Dodo and Google), no page says “was called PlugReply” (decision 5), and the old chat address goes once the lines on all three websites are changed (decisions 1 and 2). The order keeps every chat alive.
+**Changed the same day, and this wins over the text below:** Balaji doesn’t want to see the old name anywhere. So the inner names change too (packages, Workers, browser storage, the element on the page, the repo, the names at Supabase, Turnstile, Dodo and Google), no page says “was called the old name” (decision 5), and the old chat address goes once the lines on all three websites are changed (decisions 1 and 2). The order keeps every chat alive.
 
 | # | Question | My suggestion | Why |
 | --- | --- | --- | --- |
-| 1 | Does the chat's address change? | **Both, side by side.** New bots get `chat.bellreply.in`. `chat.plugreply.bkads.in` works for as long as any website uses it | Only two or three websites have the old one today. After sign-up opens, each new website would add to the pile. It costs one more line in the settings and one small repair ([below](#three-things-that-would-break)). Changing it on the clients' websites isn't needed |
+| 1 | Does the chat's address change? | **Both, side by side.** New bots get `chat.bellreply.in`. `chat.old-name.bkads.in` works for as long as any website uses it | Only two or three websites have the old one today. After sign-up opens, each new website would add to the pile. It costs one more line in the settings and one small repair ([below](#three-things-that-would-break)). Changing it on the clients' websites isn't needed |
 | 2 | How long does the old dashboard address forward? | **As long as the old chat address lives, and at least until the end of 2027** | It costs nothing. Clients' privacy pages may link to our old `/privacy`, and old emails to the old address |
 | 3 | Which logo? | **B:** today's bubble, with a bell's button on top instead of the two plug pins ([three drafts](#the-logo)) | Closest to today's logo, same colours, and bell and chat in one shape |
-| 4 | When? | **Now, side by side with the welcome page.** On production before sign-up opens and before the sales page | People will tick "PlugReply may email me", and we save those words. A yes should carry the right name from the first stranger on. Google doesn't know us yet, so nothing is lost there |
-| 5 | Do we say "formerly PlugReply"? | **One sentence on Privacy, Terms and the page about our page reader:** "BellReply was called PlugReply until January 2027." For one year. Nothing at the bottom of the chat, on the front page or in emails | A visitor who reads "PlugReply" on a client's privacy page must find out that it's us. Everybody else doesn't care |
-| 6 | Does our page reader change its name too? | **Yes: `BellReplyBot`.** Rules that a website wrote for `PlugReplyBot` still count | It shows in the lists of websites we visit. If we ignored the old name, we would read pages somebody closed to us |
+| 4 | When? | **Now, side by side with the welcome page.** On production before sign-up opens and before the sales page | People will tick "the old name may email me", and we save those words. A yes should carry the right name from the first stranger on. Google doesn't know us yet, so nothing is lost there |
+| 5 | Do we say "formerly the old name"? | **One sentence on Privacy, Terms and the page about our page reader:** "BellReply was called the old name until January 2027." For one year. Nothing at the bottom of the chat, on the front page or in emails | A visitor who reads "the old name" on a client's privacy page must find out that it's us. Everybody else doesn't care |
+| 6 | Does our page reader change its name too? | **Yes: `BellReplyBot`.** Rules that a website wrote for our old bot name still count | It shows in the lists of websites we visit. If we ignored the old name, we would read pages somebody closed to us |
 | 7 | When do you buy `bellreply.com`? | **Before the new name is public,** so before the second change on production. It only forwards | It's the same story as on 24 Dec. About ₹1,000 to ₹2,000 a year ([looked up for the sales page](landing-page.md#what-it-costs)). If you don't want it: nothing here needs it |
 | 8 | Does dev move too? | **Yes, first:** `dev.bellreply.in` and `chat-dev.bellreply.in` | It's the rehearsal. A mistake there reaches no client. It costs you some more clicks |
 
@@ -60,13 +60,13 @@ Found in the code. A plain "search and replace" would run into all three.
 
 1. **New chats on the clients' websites would stop.** After the human check, our server only accepts the one main address of the chat (`turnstile.ts`). With `chat.bellreply.in` as the main one, a visitor on the old address would be refused. So it must accept the address that the visitor is really on.
 2. **The deploy would undo itself.** Its last check opens every address and looks for the version (`check-live.sh`). An address that forwards shows none, so it must follow the forwarding.
-3. **Our emails would wait.** Resend's keys may send only for `plugreply.bkads.in`. With a sender at `bellreply.in` it says no, and emails about enquiries wait until the key is changed.
+3. **Our emails would wait.** Resend's keys may send only for `old-name.bkads.in`. With a sender at `bellreply.in` it says no, and emails about enquiries wait until the key is changed.
 
-**And one lock:** a deploy takes an address away as soon as it's missing in the settings. So a test refuses production settings without `chat.plugreply.bkads.in`, and says why.
+**And one lock:** a deploy takes an address away as soon as it's missing in the settings. So a test refuses production settings without `chat.old-name.bkads.in`, and says why.
 
 ## What changes
 
-268 files have the old name in them. In 155 of these it's only the inner name `@plugreply/…`, which nobody sees and which stays.
+268 files have the old name in them. In 155 of these it's only the inner name `@old-name/…`, which nobody sees and which stays.
 
 | Group | What | Where |
 | --- | --- | --- |
@@ -81,11 +81,11 @@ Found in the code. A plain "search and replace" would run into all three.
 
 | Name | Why not now |
 | --- | --- |
-| Workers `plugreply-chat`, `-learn`, `-dashboard` | A new name makes a **new, empty** Worker: no secrets, and the old one still holds address, queue and timer. It would need two more of the 5 timers |
-| `window.PlugReply` in our button | It stops a second chat button when a page has the old and the new line at the same time |
-| `plugreply:…` in the visitor's browser | With another name, every visitor would lose the open chat |
-| `<plugreply-chat>` on the page | A website's own code may name it. Nobody else sees it |
-| Packages `@plugreply/*`, local database, wrangler profile, backup file, names of keys and widgets, the GitHub repo, the Supabase projects | Brings nothing: only we see them. The packages alone touch 155 files, and other branches are changing many of them now |
+| Workers `old-name-chat`, `-learn`, `-dashboard` | A new name makes a **new, empty** Worker: no secrets, and the old one still holds address, queue and timer. It would need two more of the 5 timers |
+| `window.OldName` in our button | It stops a second chat button when a page has the old and the new line at the same time |
+| `old-name:…` in the visitor's browser | With another name, every visitor would lose the open chat |
+| `<old-name-chat>` on the page | A website's own code may name it. Nobody else sees it |
+| Packages `@old-name/*`, local database, wrangler profile, backup file, names of keys and widgets, the GitHub repo, the Supabase projects | Brings nothing: only we see them. The packages alone touch 155 files, and other branches are changing many of them now |
 
 ## What you do by hand
 
@@ -101,13 +101,13 @@ About an hour and a half in all, my guess. Always **add** the new address **next
 | 4 | Cloudflare → Turnstile, all four widgets | Add the hostname. Sign-in: `bellreply.in`. Chat: `chat.bellreply.in`. The two for dev: `dev.bellreply.in`, `chat-dev.bellreply.in` | No new chats and no sign-in by email at the new address |
 | 5 | Supabase, both projects → Authentication → URL Configuration → Redirect URLs | Add `https://bellreply.in/auth/callback`, on dev `https://dev.bellreply.in/auth/callback`. **Site URL: not yet** | Google sign-in ends on the wrong page |
 | 6 | Google Auth Platform | Branding → authorised domains: add `bellreply.in`. Then Clients, both: add the new address under JavaScript origins | Google may refuse to sign in |
-| 7 | Resend | Domains → add `bellreply.in`, put its lines into Cloudflare, tracking off, wait for "Verified". Then edit the four keys: from `plugreply.bkads.in` to all domains. The old domain stays | Our emails wait, sign-in emails don't go out |
+| 7 | Resend | Domains → add `bellreply.in`, put its lines into Cloudflare, tracking off, wait for "Verified". Then edit the four keys: from `old-name.bkads.in` to all domains. The old domain stays | Our emails wait, sign-in emails don't go out |
 
 **After the second change: first for dev, then the same for production, right when its deploy is green**
 
 | # | Where | What | If it's forgotten or too early |
 | --- | --- | --- | --- |
-| 8 | Supabase → Authentication | Site URL → the new address. SMTP: sender `hello@bellreply.in`, name `BellReply`. Templates: subject and text again, for each one | Emails still say PlugReply. Their links work, because the old address forwards. **Sender before 7 is done: no sign-in emails at all** |
+| 8 | Supabase → Authentication | Site URL → the new address. SMTP: sender `hello@bellreply.in`, name `BellReply`. Templates: subject and text again, for each one | Emails still say the old name. Their links work, because the old address forwards. **Sender before 7 is done: no sign-in emails at all** |
 | 9 | UptimeRobot (only production) | Watch `https://bellreply.in` and the new chat address too. **Keep the watcher on the old chat address** | You wouldn't notice if the clients' chat stopped |
 | 10 | Google → Branding: app name. Dodo (test mode): shop name and the two products | BellReply. If Google wants to check the name first, leave the old one: its window shows Supabase's address anyway | Nothing breaks. In phase 8 Dodo's papers get the new name |
 
@@ -115,7 +115,7 @@ About an hour and a half in all, my guess. Always **add** the new address **next
 
 - **The line on their websites: nothing to do.** Tomorrow's second website gets the old line, as planned. Don't wait for this plan.
 - **Visitors** see "Powered by BellReply" from one minute to the next. The colour, the bot's name and the button stay, and an open chat goes on. We tell both clients the day before, so nobody thinks that somebody else took over the chat.
-- **Their privacy pages** may name PlugReply and link to our old page. The link forwards, and our page says that the name changed. We look after both websites, so we change the word there within a few days. No new consent is asked: the same person does the same thing. **No lawyer has checked that.**
+- **Their privacy pages** may name the old name and link to our old page. The link forwards, and our page says that the name changed. We look after both websites, so we change the word there within a few days. No new consent is asked: the same person does the same thing. **No lawyer has checked that.**
 - **`bkads.in`** gets the new line first, after a quiet week. Once a website has it, that address must stay as well. Changing a client's line later is allowed, never needed: a visitor in the middle of a chat would start a new one.
 - **Owners sign in once more,** because a browser keeps a sign-in for one address only. Bots, chats, plans and passwords stay. It's in the same message.
 - **The Terms get a new date.** If the welcome page reaches production together with the new name, owners tick once and only the new words. A yes that was saved with the old name is never rewritten.
@@ -125,7 +125,7 @@ About an hour and a half in all, my guess. Always **add** the new address **next
 | Pull request | What is in it | Tests |
 | --- | --- | --- |
 | **1** `feat/two-addresses` | The three repairs and the lock. The new addresses in `routes`, for dev and production; the main ones are still the old. So `bellreply.in` leads to the old address for now, and certificates and token are proven. Docs 02, 07 | Vitest: the human check says yes for the old and the new address, no for a strange one; a page forwards with everything behind its address, a Dodo message doesn't; the main address never forwards to itself. `addresses.test.mjs`: without the old chat address it refuses. A test for `check-live.sh` with an address that forwards |
-| **2** `feat/bellreply`, made fresh from `main` after the welcome page is merged, and on production together with it. If the welcome page takes long, this goes first | Words, logo, page reader, sender, main addresses, the Terms' new date, all docs | Vitest: a new test looks for "PlugReply" in words people see, with a short list of what may stay; robots.txt with the old name, the new one and both. Playwright: the usual flows, 360 px, light and dark, logo readable at 16 px |
+| **2** `feat/bellreply`, made fresh from `main` after the welcome page is merged, and on production together with it. If the welcome page takes long, this goes first | Words, logo, page reader, sender, main addresses, the Terms' new date, all docs | Vitest: a new test looks for "the old name" in words people see, with a short list of what may stay; robots.txt with the old name, the new one and both. Playwright: the usual flows, 360 px, light and dark, logo readable at 16 px |
 
 A fresh agent tries to break each one. **By hand on dev, then on production:** old line and new line, each with a new chat that passes the human check, on a phone; sign-in in three ways; a link from an old email; "Try your bot"; an enquiry and its email. In between, look at a client's website. **Order:** pull request 1 on dev, then production. Pull request 2 on dev, then production. Then sign-up, then the sales page. Not in the hour in which a client's website goes live. The sales page's own `ci/own-address` isn't needed any more.
 
