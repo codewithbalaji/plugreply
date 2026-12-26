@@ -497,8 +497,10 @@ test("Supabase's own library reads that refusal from the address where Google's 
 test("without the setting anybody can start, as on dev", async () => {
   const { default: Home } = await import("../page");
   render(<Home />);
-  expect(screen.getByRole("link", { name: "Start free" }).getAttribute("href")).toBe("/signup");
-  expect(screen.getByText(/Create your free account now/)).toBeDefined();
+  for (const link of screen.getAllByRole("link", { name: "Ask for a place" })) {
+    expect(link.getAttribute("href")).toBe("/signup");
+  }
+  expect(screen.getByText(/We let businesses in one after the other/)).toBeDefined();
   expect(screen.queryByText(/invitation/)).toBeNull();
 });
 
@@ -543,6 +545,9 @@ describe("by invitation", () => {
     expect(screen.getByText(/By invitation for now\./)).toBeDefined();
     expect(screen.getByRole("link", { name: "Sign in" })).toBeDefined();
     expect(screen.getByRole("link", { name: "hello@bellreply.in" })).toBeDefined();
-    expect(screen.queryByText(/free/i)).toBeNull();
+    for (const link of screen.getAllByRole("link", { name: "Ask for an invitation" })) {
+      expect(link.getAttribute("href")).toBe("/signup"); // it says how to ask
+    }
+    expect(screen.queryByText(/free to start|ask for a place/i)).toBeNull();
   });
 });

@@ -62,7 +62,7 @@ test("the first page", async ({ page }, { project }) => {
   const nothingBlocked = watchForBlocked(page);
   await page.goto("/");
   await checkScreen(page, "first", project.name);
-  await page.getByRole("link", { name: "Start free" }).click();
+  await page.getByRole("link", { name: "Ask for a place" }).first().click();
   await expect(page).toHaveURL(/\/signup$/);
   nothingBlocked();
 });

@@ -331,7 +331,7 @@ The one list of what had to be done before a real business of any kind uses the 
 Both come before phase 7, and can be built side by side.
 
 1. **Sign-up and the welcome page:** [the plan](../plans/sign-up-and-welcome.md), approved by Balaji on 26 Dec 2026. Nothing is live yet. Anybody can make an account and answers three short questions. Then they wait until Balaji lets them in, one by one.
-2. **The page that sells BellReply:** [the plan](../plans/landing-page.md) waits for Balaji’s yes. It takes “landing page with pricing” out of phase 8 and does it now. Phase 8 then only changes the button to “Start free”, and the prices from “planned” to “buy”.
+2. **The page that sells BellReply:** [the plan](../plans/landing-page.md). Balaji approved its front page on 26 Dec 2026; the price page and the parts for Google come after he likes the look. It takes “landing page with pricing” out of phase 8 and does it now. Phase 8 then only changes the button to “Start free”, and the prices from “planned” to “buy”.
 
 ## Phase 7: Launch extras
 

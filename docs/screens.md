@@ -8,10 +8,10 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Route: /
 - Phase: 1 · Build plan phase 8
 - Features: #1 Sign up and create a bot, #15 Polish for production
-- Shows: What BellReply does, how setup works, who it is for, pricing teaser, install options, common questions.
-- Main action: Start free
-- Data: Static page. Plans and prices come from the plans table so they match Pricing.
-- Rules: No made-up numbers or customer quotes. Indian price format. Works at 360px wide.
+- Shows: What BellReply does next to an example chat, three steps, the form for a number, what it doesn’t do, the planned prices, five questions, and whom we can’t take yet.
+- Main action: Ask for a place, to `/signup`. While sign-up is closed (`NEXT_PUBLIC_BY_INVITATION`) “Ask for an invitation”, to the same page, which then says how.
+- Data: Static page, without the database. Plans and prices come from `packages/shared/src/plans.ts`; a test compares them with the rows of the plans table.
+- Rules: No made-up numbers or customer quotes. The example chat (`components/ExampleChat.tsx`) copies our real window in Classic, says that the business is made up, and nothing in it can be pressed. A change of the window’s look changes it too. Indian price format. Works at 360px wide.
 
 ### Pricing
 - Route: /pricing

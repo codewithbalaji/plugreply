@@ -57,7 +57,7 @@ Every owner screen sits under `/app`. Names match the features list and the prot
 
 | Screen | Route | Features | Purpose |
 | --- | --- | --- | --- |
-| Landing | `/` | Polish (#15) | Explain, show a live demo bot, Start free |
+| Landing | `/` | Polish (#15) | Explain with an example chat, Ask for a place. Later a live bot of our own, and Start free |
 | Pricing | `/pricing` | Plans (#8) | Three plans in rupees, common questions |
 | Privacy, Terms, Refunds, Data addendum | `/privacy`, `/terms`, `/refunds`, `/dpa` | Security (#10) | Required by Dodo and the DPDP Act |
 | Help | `/help` | Add to website (#3), Polish (#15) | Seven short answers and how to write to us, open to everybody. `/help/shopify` comes later |
@@ -95,7 +95,7 @@ A chat window preview (the real widget in an iframe with `?preview=1`) sits besi
 
 ### First visit to a live bot (sign-up)
 
-1. Landing, Start free.
+1. Landing, Ask for a place. While sign-up is closed: Ask for an invitation. Both open `/signup`.
 2. Make your account: Google, or an email link. After the link, a screen to choose a password, with “Not now, I’ll use a link”. The account is on the free plan. While we only invite, there is no sign-up, and invited owners go to Sign in.
 3. The welcome page, once and before everything else, also for owners from before it. Three questions: website (or “I don’t have one yet”), kind of business, how they heard of us; only the first needs an answer. An owner with a bot isn’t asked for the website. One box must be ticked: “I’m 18 or older and I accept the Terms.” Two more are free, for news by email and on WhatsApp. No box is ticked at the start, and the WhatsApp number is asked only after its tick.
 4. Waiting: “Your account is ready. Now it’s our turn.” Balaji lets businesses in one after the other, and an email says when they can start. Until then only Settings opens, and the answers can be changed. Clinics, schools and owners without a website read their own words. Whoever is in already skips this.

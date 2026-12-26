@@ -68,3 +68,6 @@ Who it is for, what it does, and the words we use.
 | 26 Dec 2026 | The Help page shows our email now, and WhatsApp when there is a number for the business. We promise no answering time | Followed the suggestion, Balaji on 26 Dec 2026: “spawn agents and work on these as i listed” |
 | 26 Dec 2026 | When the AI or the messages are used up, visitors read “I can’t answer right now. You can ask us directly.” Words that the owner wrote stay as they are | Followed the suggestion, Balaji on 26 Dec 2026: “spawn agents and work on these as i listed” |
 | 26 Dec 2026 | No buy buttons on production until real payments start. Instead: “Paid plans aren’t open yet. Need more? Write to us.” Dev keeps them for tests | Followed the suggestion, Balaji on 26 Dec 2026: “spawn agents and work on these as i listed” |
+| 26 Dec 2026 | The front page of the sales page is built first, alone. The price page and the parts for Google come when Balaji likes its look | Balaji, 26 Dec |
+| 26 Dec 2026 | The picture on its first screen is an example of our own chat with a made-up business: one answer, and one “I’m not sure” with WhatsApp and email. No photo | Balaji, 26 Dec |
+| 26 Dec 2026 | The front page feels warm and plain: large letters, short sentences, our own colours | Balaji, 26 Dec |

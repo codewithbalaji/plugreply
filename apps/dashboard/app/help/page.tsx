@@ -1,12 +1,12 @@
 import { buttonClass } from "@bellreply/ui/button";
 import { Card } from "@bellreply/ui/card";
-import { ChevronDown } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ContactLink } from "../../components/ContactLink";
 import { rowsClass } from "../../components/LinkRow";
 import { Logo } from "../../components/Logo";
+import { Question } from "../../components/Question";
 import { WayHome } from "../../components/WaysOut";
 import { env } from "../../env";
 import { feedbackLink, helpWords } from "../../lib/feedback";
@@ -124,23 +124,6 @@ export default function Help() {
     </main>
   );
 }
-
-/** Closed at first, so that all questions fit on a phone. The browser opens it, without our code. */
-const Question = ({ title, children }: { title: string; children: ReactNode }) => (
-  <li>
-    <details className="group">
-      <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 rounded-lg px-4 py-3 outline-none hover:bg-surface-sunken focus-visible:shadow-focus [&::-webkit-details-marker]:hidden">
-        <h2 className="min-w-0 flex-1 font-semibold">{title}</h2>
-        <ChevronDown
-          size={20}
-          aria-hidden
-          className="shrink-0 text-ink-muted group-open:rotate-180"
-        />
-      </summary>
-      <div className="flex flex-col gap-3 px-4 pt-1 pb-4">{children}</div>
-    </details>
-  </li>
-);
 
 const List = ({ children }: { children: ReactNode }) => (
   <ul className="flex list-disc flex-col gap-2 pl-5">{children}</ul>
