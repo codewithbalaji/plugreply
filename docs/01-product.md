@@ -60,7 +60,7 @@ Every owner screen sits under `/app`. Names match the features list and the prot
 | Privacy, Terms, Refunds, Data addendum | `/privacy`, `/terms`, `/refunds`, `/dpa` | Security (#10) | Required by Dodo and the DPDP Act |
 | Help | `/help`, `/help/shopify` | Add to website (#3), Polish (#15) | Short guides, install first |
 | About our page reader | `/bot` | Teach (#2) | For website owners: what PlugReplyBot is and how to block it |
-| Sign in | `/signin` | Sign up (#1) | Google button and email link; the same page for new and returning owners |
+| Sign in | `/signin` | Sign up (#1) | Google button, email and password, or an email link; the same page for new and returning owners |
 | Check your email | `/signin/check-email` | Sign up (#1) | After an email link is sent |
 | Setup, 3 steps | `/app/setup` | Sign up (#1), Teach (#2), Add to website (#3) | First bot, guided |
 | Setup: reading your website | `/app/setup/reading` | Teach (#2) | Progress of the first learn, then on to step 2, Try your bot or Home |

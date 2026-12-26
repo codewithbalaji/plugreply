@@ -38,3 +38,4 @@ Plans, order of work, GitHub and testing.
 | 26 Dec 2026 | The privacy page and the terms are written from our own research, with the operator’s name, city and email. No lawyer reads them before the clients’ websites go live. Deleting at night (pull request 2) still waits for a lawyer’s answer; until then we delete by hand within 30 days | Balaji, 26 Dec |
 | 26 Dec 2026 | After phase 6 comes a page that sells PlugReply and is found on Google. It gets its own plan | Balaji, 26 Dec |
 | 26 Dec 2026 | The Terms name no amount for what we pay when we make a mistake; the law decides | Balaji, 26 Dec |
+| 26 Dec 2026 | The GitHub repo is private again since 11:10, and stays so: strangers can’t see the code or download the locked backups. This replaces “stays public” above. Still no real business or person in it, because it was public once and may be again | Balaji |

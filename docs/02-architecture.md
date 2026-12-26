@@ -83,7 +83,7 @@ plugreply/
 
 ### 1. Owner signs up and creates a bot
 
-1. Owner signs in with Google or an email magic link (Supabase Auth). A database trigger creates their `accounts` row on the free plan.
+1. Owner signs in with Google, an email magic link, or email and password (Supabase Auth). A database trigger creates their `accounts` row on the free plan.
 2. Setup step 1: the owner types the website address. The dashboard calls `POST /api/bots`, which inserts the `bots` row (RLS and the plan’s bot limit apply), creates a `jobs` row of type `learn_site`, and sends one `discover` message to the `learn-pages` queue. If learning can’t start, the bot is still saved and the owner can start it from Home.
 3. The dashboard shows progress by reading `jobs` every 3 seconds. The list of chats asks “is there anything new?” in the same way. We don’t use Supabase Realtime.
 

@@ -35,9 +35,11 @@ How PlugReply keeps each business’s data apart, keeps visitors and owners safe
 
 ## Owner sign-in
 
-- Supabase Auth with Google and email magic links only. No passwords at launch, so no password storage, resets or reuse.
+- Supabase Auth with Google, an email magic link, or email and password. Only Supabase stores the password, as a salted bcrypt hash in `auth.users`, which is also in our locked backups. Our own code only passes it from the sign-in form to Supabase: never to our server, a log, the web address or the browser’s storage.
+- There is no screen to set, change or reset a password. An owner without one, or who forgot it, asks for the link instead.
+- A wrong password, an unknown email and an account without a password get the same sentence, so the form doesn’t say who has an account. The link’s form still says when an email isn’t invited.
 - Magic links last 1 hour and work once. Sign-in emails go through custom SMTP (Supabase’s built-in sender only reaches team addresses and 2 an hour).
-- Supabase rate limits on sign-in stay at their defaults or stricter; Turnstile on the email sign-in form (Supabase checks it and holds the secret, so the dashboard has none).
+- Supabase rate limits on sign-in stay at their defaults or stricter; Turnstile on the sign-in form, for the link and for the password, a new check for each try (Supabase checks it and holds the secret, so the dashboard has none).
 - The one-time code in the sign-in email sits after a `#` in the link, so it never reaches our server or its logs. It is used only when the owner taps “Sign in”.
 - Sign-in cookies are `SameSite=Lax`, and `Secure` everywhere except on your own computer. Browser code must read them to talk to Supabase, so they can’t be `HttpOnly`; the script rules in the security header protect them.
 - Session cookies are set by `@supabase/ssr`: `Secure`, `SameSite=Lax`. They can’t be `HttpOnly`, because the dashboard reads data from the browser with them, so the `Content-Security-Policy` below is what protects them. Server routes check the session with `getUser()`, never by trusting a decoded cookie alone.

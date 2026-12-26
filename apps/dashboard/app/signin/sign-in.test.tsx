@@ -9,6 +9,7 @@ import SignIn from "./page";
 const router = { push: vi.fn(), replace: vi.fn() };
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 const auth = {
+  signInWithPassword: vi.fn(),
   signInWithOtp: vi.fn(),
   signInWithOAuth: vi.fn(),
   verifyOtp: vi.fn(),
@@ -16,19 +17,19 @@ const auth = {
   getSession: vi.fn(),
 };
 vi.mock("../../lib/supabase", () => ({ supabase: () => ({ auth }) }));
-let human = true;
+let human: string | undefined; // what the next human check gives
 vi.mock("../../components/HumanCheck", async () => {
   const { useEffect } = await import("react");
   return {
     HumanCheck: ({ onToken }: { onToken: (token?: string) => void }) => {
-      useEffect(() => onToken(human ? "human" : undefined), [onToken]);
+      useEffect(() => onToken(human), [onToken]);
       return null;
     },
   };
 });
 
 beforeEach(() => {
-  human = true;
+  human = "human";
   sessionStorage.clear();
   location.hash = "";
   vi.clearAllMocks();
@@ -75,11 +76,96 @@ test.each([
 });
 
 test("nothing is sent before the human check is done", async () => {
-  human = false;
+  human = undefined;
   render(<SignIn />);
   askForLink("priya@example.com");
   expect((await screen.findByRole("alert")).textContent).toMatch(/tick it/);
   expect(auth.signInWithOtp).not.toHaveBeenCalled();
+});
+
+const signIn = (email: string, password: string) => {
+  fireEvent.change(screen.getByLabelText("Your email"), { target: { value: email } });
+  fireEvent.change(screen.getByLabelText("Password"), { target: { value: password } });
+  fireEvent.click(button("Sign in"));
+};
+const wrong = { status: 400, code: "invalid_credentials" };
+
+test("email and password sign in, and the password is sent as typed and kept nowhere", async () => {
+  auth.signInWithPassword.mockResolvedValue({ error: null });
+  render(<SignIn />);
+  signIn(" priya@example.com ", " my secret ");
+  expect(button("Signing in…").disabled).toBe(true);
+  await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/app"));
+  expect(auth.signInWithPassword).toHaveBeenCalledExactlyOnceWith({
+    email: "priya@example.com",
+    password: " my secret ",
+    options: { captchaToken: "human" },
+  });
+  expect(sessionStorage.length).toBe(0);
+  expect(auth.signInWithOtp).not.toHaveBeenCalled();
+});
+
+test("the browser itself can never put the email or password in the web address", () => {
+  const { container } = render(<SignIn />);
+  const form = container.querySelector("form") as HTMLFormElement;
+  fireEvent.change(screen.getByLabelText("Password"), { target: { value: "secret" } });
+  expect([...new FormData(form)]).toEqual([]);
+  // Enter in a field presses the form's first submit button. It must be the one for the password.
+  expect(form.querySelector("[type=submit]")).toBe(button("Sign in"));
+});
+
+test("a password manager can fill the fields without React noticing", async () => {
+  auth.signInWithPassword.mockResolvedValue({ error: null });
+  render(<SignIn />);
+  (screen.getByLabelText("Your email") as HTMLInputElement).value = "priya@example.com";
+  (screen.getByLabelText("Password") as HTMLInputElement).value = "secret";
+  fireEvent.click(button("Sign in"));
+  await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/app"));
+});
+
+test("without a password it asks for one, and nothing is sent", async () => {
+  render(<SignIn />);
+  signIn("priya@example.com", "");
+  expect((await screen.findByRole("alert")).textContent).toMatch(/Enter your password, or get/);
+  expect(auth.signInWithPassword).not.toHaveBeenCalled();
+});
+
+test("no password is sent before the human check is done", async () => {
+  human = undefined;
+  render(<SignIn />);
+  signIn("priya@example.com", "secret");
+  expect((await screen.findByRole("alert")).textContent).toMatch(/tick it/);
+  expect(auth.signInWithPassword).not.toHaveBeenCalled();
+});
+
+test.each([
+  [wrong, /^The email or password is wrong\. Try again, or get a sign-in link below\.$/],
+  [{ status: 400, code: "captcha_failed" }, /safety check didn't work/],
+  [{ status: 429, code: "over_request_rate_limit" }, /Too many tries/],
+  [{ status: 0 }, /couldn't sign you in/], // no internet
+  [{ status: 422, code: "email_provider_disabled" }, /couldn't sign you in/],
+])("when the password fails with %o the owner is told what to do", async (error, words) => {
+  auth.signInWithPassword.mockResolvedValue({ error });
+  render(<SignIn />);
+  signIn("priya@example.com", "secret");
+  expect((await screen.findByRole("alert")).textContent).toMatch(words);
+  expect(button("Sign in").disabled).toBe(false);
+  expect(router.replace).not.toHaveBeenCalled();
+});
+
+test("after a wrong password the next try has a new human check, and so has the link", async () => {
+  auth.signInWithPassword.mockResolvedValue({ error: wrong });
+  auth.signInWithOtp.mockResolvedValue({ error: null });
+  render(<SignIn />);
+  human = "second";
+  await act(async () => signIn("priya@example.com", "secret"));
+  expect(screen.getByRole("alert").textContent).toMatch(/password is wrong/);
+  human = "third";
+  await act(async () => fireEvent.click(button("Sign in")));
+  await act(async () => fireEvent.click(button("Send me a sign-in link")));
+  expect(router.push).toHaveBeenCalledWith("/signin/check-email");
+  const used = [...auth.signInWithPassword.mock.calls, ...auth.signInWithOtp.mock.calls];
+  expect(used.map(([sent]) => sent.options.captchaToken)).toEqual(["human", "second", "third"]);
 });
 
 test("Google opens, and a failure is explained", async () => {
