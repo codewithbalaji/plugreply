@@ -14,7 +14,6 @@ export const settings = z
     APP_ENV: z.enum(["local", "dev", "prod"]),
     VERSION: z.string().min(1),
     APP_URL: address,
-    CHAT_URL: address,
     SUPABASE_URL: address,
     SUPABASE_SECRET_KEY: z.string().min(1),
     /** 32 bytes in base64. `openssl rand -base64 32` makes one. */

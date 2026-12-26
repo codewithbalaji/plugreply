@@ -59,6 +59,8 @@ const tooLong = () =>
 const fresh = 60_000;
 const busy = "Chat is busy, please try again in a minute.";
 
+/** Our address that was asked: the old or the new one. Each keeps its own saved answers. */
+const here = (c: Context<App>) => new URL(c.req.url);
 const visitorIp = (c: Context<App>) => c.req.header("cf-connecting-ip") ?? "";
 
 /** Undefined when there is none, or Cloudflare can't read it: then we ask the database. */
@@ -211,7 +213,7 @@ export function createApp(env: Settings) {
     if (c.req.query("deep") !== "1") return c.json(health);
 
     // Can we ask the database? Anybody may ask us, so an answer counts for a minute, also a bad one.
-    const place = `${env.CHAT_URL}/api/v1/health?deep=1&v=${env.VERSION}`;
+    const place = `${here(c).origin}/api/v1/health?deep=1&v=${env.VERSION}`;
     const saved = await caches.default.match(place).catch(() => undefined);
     if (saved) {
       health.ok = await saved.json<boolean>();
@@ -242,7 +244,7 @@ export function createApp(env: Settings) {
 
     // One saved answer per bot and website. It is good for a minute, the visitor's browser included. A refusal
     // too, or a copied button on a busy website would ask the database for every visitor.
-    const place = `${env.CHAT_URL}/api/v1/config/${key}?v=${env.VERSION}&origin=${encodeURIComponent(origin)}`;
+    const place = `${here(c).origin}/api/v1/config/${key}?v=${env.VERSION}&origin=${encodeURIComponent(origin)}`;
     let saved = await savedAnswer(place);
     if (saved && Date.now() - saved.at < fresh) c.var.log.outcome = "saved";
     else {
@@ -269,11 +271,11 @@ export function createApp(env: Settings) {
 
   app.get("/logo/:bot/:file", async (c) => {
     // As it was sent, not decoded. Only an exact path goes on: what follows /logo/ names a file in the store.
-    const path = safeLogo(new URL(c.req.url).pathname);
+    const path = safeLogo(here(c).pathname);
     if (!path) return c.notFound();
 
     // Cloudflare keeps a copy, so the store is asked once for each of its places, not for every visitor.
-    const place = `${env.CHAT_URL}${path}`;
+    const place = `${here(c).origin}${path}`;
     let logo = await caches.default.match(place).catch(() => undefined);
     if (logo) c.var.log.outcome = "saved";
     else {
@@ -330,7 +332,9 @@ export function createApp(env: Settings) {
       // Side by side, because the visitor waits.
       const [bot, problem, account] = await Promise.all([
         findBot(c, body.publicKey),
-        isPreview ? undefined : turnstileProblem(env, body.turnstileToken ?? "", visitorIp(c)),
+        isPreview
+          ? undefined
+          : turnstileProblem(env, body.turnstileToken ?? "", visitorIp(c), here(c).hostname),
         isPreview && signIn
           ? ownerAccount(env.SUPABASE_URL, env.SUPABASE_SECRET_KEY, signIn)
           : undefined,

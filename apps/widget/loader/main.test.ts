@@ -179,6 +179,21 @@ test("a wrong key asks nothing", async () => {
   expect([hosts().length, get.mock.calls.length, warn.mock.calls.length]).toEqual([0, 0, 1]);
 });
 
+test("a line from another address of ours gets its look and its window from there, and hears only it", async () => {
+  const other = "https://chat.new.example";
+  document.body.innerHTML = `<script src="${other}/v1/loader.js" data-bot="${key}"></script>`;
+  vi.resetModules();
+  await import("./main");
+  await vi.advanceTimersByTimeAsync(0);
+  expect(get).toHaveBeenCalledExactlyOnceWith(`${other}/api/v1/config/${key}`, expect.anything());
+  button().click();
+  expect(frame().src).toBe(`${other}/w/${key}`);
+  say(ready, chat);
+  expect(isOpen()).toBe(false);
+  say(ready, other);
+  expect(isOpen()).toBe(true);
+});
+
 test("the website's own rules can't reach the button", async () => {
   document.head.innerHTML =
     "<style>*{display:none!important;position:static!important;z-index:1!important}</style>";
