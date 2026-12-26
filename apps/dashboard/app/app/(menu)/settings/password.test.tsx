@@ -50,6 +50,7 @@ test.each([
   await press(name);
   expect(resetPasswordForEmail).toHaveBeenCalledExactlyOnceWith("asha@example.com", {
     captchaToken: "human",
+    redirectTo: `${location.origin}/auth/callback?to=password`,
   });
   screen.getByText(
     "We've sent a link to asha@example.com. Tap it to choose your password. It works once, for 1 hour.",

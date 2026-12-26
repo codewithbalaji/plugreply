@@ -312,6 +312,7 @@ test("Forgot password? sends the link, and never says whether there is an accoun
     await waitFor(() => expect(router.push).toHaveBeenCalledWith("/signin/check-email"));
     expect(auth.resetPasswordForEmail).toHaveBeenLastCalledWith("a@example.com", {
       captchaToken: "human",
+      redirectTo: `${location.origin}/auth/callback?to=password`, // for Supabase's standard text
     });
     page.unmount();
     const next = render(<CheckEmail />);
@@ -446,6 +447,20 @@ test("coming back from Google goes on to Home, or says it didn't finish", async 
   auth.getSession.mockResolvedValue({ data: { session: null } });
   render(<FinishGoogle />);
   expect((await screen.findByRole("alert")).textContent).toMatch(/didn't finish/);
+});
+
+test("Supabase's standard link for a password goes on to that screen, or says how to go on", async () => {
+  history.replaceState(null, "", "/auth/callback?to=password&code=abc");
+  auth.initialize.mockResolvedValue({ error: null });
+  auth.getSession.mockResolvedValue({ data: { session: {} } });
+  const { unmount } = render(<FinishGoogle />);
+  await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/signin/password"));
+  unmount();
+  auth.getSession.mockResolvedValue({ data: { session: null } }); // another device than the one that asked
+  render(<FinishGoogle />);
+  expect((await screen.findByRole("alert")).textContent).toMatch(/only on the phone or computer/);
+  expect(screen.getByRole("link", { name: "Back to sign in" })).toBeDefined();
+  history.replaceState(null, "", "/");
 });
 
 test("a Google account that isn't invited reads why, and how to ask for an invitation", async () => {

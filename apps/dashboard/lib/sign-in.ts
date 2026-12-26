@@ -82,7 +82,12 @@ export async function sendPasswordLink(
   captchaToken: string,
   isMine = false,
 ): Promise<string | undefined> {
-  const { error } = await supabase().auth.resetPasswordForEmail(email, { captchaToken });
+  // Our own text for this email doesn't use `redirectTo`. Supabase's standard text does, where ours isn't set yet: then
+  // the link comes back through the page that Google uses too (FinishGoogle).
+  const { error } = await supabase().auth.resetPasswordForEmail(email, {
+    captchaToken,
+    redirectTo: `${location.origin}/auth/callback?to=password`,
+  });
   if (!error) return;
   if (error.code === "captcha_failed") return checkFailed;
   if (error.code === "over_email_send_rate_limit" && !isMine) return;
