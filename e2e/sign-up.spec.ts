@@ -8,6 +8,7 @@ import {
   mails,
   newEmail,
   newOwner,
+  ownBrowser,
   pressUntil,
   watchForBlocked,
   withPassword,
@@ -34,7 +35,7 @@ test("somebody new makes an account and chooses a password, on another device", 
   await checkScreen(page, "signup-check-email", project.name);
   nothingBlocked();
 
-  const phone = await (await browser.newContext()).newPage();
+  const phone = await ownBrowser(browser);
   const nothingBlockedThere = watchForBlocked(phone);
   await phone.goto(await linkFor(email));
   await phone.getByRole("button", { name: "Sign in" }).click();
