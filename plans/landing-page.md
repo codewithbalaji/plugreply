@@ -149,7 +149,7 @@ Looked up on 26 Dec 2026 in Google's suggestions and first result pages, set to 
 > **Which websites does it work with?** WordPress, and any website where you can add your own code. Wix only with your own web address. Not with Google Sites. **Not yet:** Shopify shops, clinics and coaching centres.<br>
 > **What if my messages for the month are used up?** The bot stops answering until the next month. Visitors see your WhatsApp and email, if you added them. You never pay extra.<br>
 > **Can I stop?** At any time. Take the line off your website, and the chat is gone.<br>
-> **Who makes it?** BKads, in Chennai. *(The same name and city as on the Privacy page.)*
+> **Who makes it?** Balaji D, one person in Chennai. *(The same name and city as on the Privacy page.)*
 >
 > **[ Ask for an invitation ]** or write an email
 
