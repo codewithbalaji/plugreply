@@ -295,6 +295,7 @@ Commands in the root `package.json`. The ones for tests in a browser, the widget
 | Payments | The dashboard’s logs: `dodo_failed`, `dodo_message_failed` (`"code"` says why), and `dodo_message` with the result `unknown_customer` or `unknown_product` | Any |
 | Two paid plans for one account | `two_subscriptions` in the dashboard’s logs | Any |
 | Money for a deleted account | `paid_after_delete` in the dashboard’s logs | Any |
+| Owners who wait | The morning email | You look twice a week |
 | Signups and activation | `product_events` | Weekly look, no alert |
 
 The operator gets one email each morning, sent by the nightly run (docs/02, “Scheduled jobs”). **No email in the morning also means something: the night didn’t run,** or the email couldn’t go out.
@@ -363,6 +364,45 @@ It stops when the database isn’t empty or has other migrations, and it is all 
 7. Owners sign in again. They have to upload their logo again, and a PDF that was still waiting too.
 
 If only the rows are lost and the project and its files are still there, ask first: then the list of files can come back too (`FILES=yes`).
+
+## New owners
+
+A new owner answers the welcome page and waits. The morning email says “New accounts: 2. Waiting for you: 3”. Look at the list twice a week, in Supabase → SQL Editor:
+
+```sql
+select * from public.waiting_list();          -- email, website, kind, heard_from, days_waiting
+select public.let_in('owner@example.com');    -- they can start at once, and get an email
+```
+
+- Open the website first, without signing in anywhere: is it real? Is it a Shopify shop? No clinic, school or coaching centre yet. At most 5 businesses at a time.
+- “(welcome page not done)”: they opened our link, but didn’t answer yet. The morning email doesn’t count them.
+- They start on Free. Starter is a second line, `grant_beta`, only after they said in writing that we may read their chats (docs/03, “Operator tools”).
+- **`days_waiting` over 90: delete them by hand,** as our privacy page says: Supabase → Authentication → Users → the email → Delete user. Everything goes with it. Check that `let_in_at` is empty first: the list shows only those.
+- **Inviting somebody yourself,** until there is a page for signing up: add them in Supabase (docs/production-setup.md, step 11), then `let_in`. Without it they wait like everybody.
+- A sign-in whose link nobody opened for 7 days goes by itself at night.
+
+Once a month, which businesses come, and from where:
+
+```sql
+select coalesce(kind, '(not answered)') as kind, coalesce(heard_from, '(not answered)') as heard_from, count(*)
+from public.welcome_answers where created_at > now() - interval '1 month'
+group by 1, 2 order by 3 desc;
+```
+
+Who said yes to news, before you write to anybody. Only the last word of each owner counts:
+
+```sql
+select u.email, y.what, w.whatsapp, y.created_at as since
+from (select distinct on (account_id, what) * from public.owner_yeses order by account_id, what, id desc) y
+join public.accounts a on a.id = y.account_id and a.deleted_at is null
+join auth.users u on u.id = a.owner_user_id
+join public.welcome_answers w on w.account_id = a.id
+where y.is_yes and y.what in ('email', 'whatsapp') order by y.what, since;
+```
+
+No news email goes out before each one has its own “Stop” link. For WhatsApp the first message asks if it is the right person: nobody checked the number.
+
+On dev the same rule holds. To let everybody in there: `update public.sign_up_rules set everybody_waits = false;`. **Never on production** before Balaji decides that sign-up is open for all.
 
 ## Runbooks
 

@@ -5,7 +5,7 @@ select plan(2);
 
 select is((select string_agg(p.proname, ' ' order by p.proname) from pg_proc p
     where p.pronamespace = 'public'::regnamespace and not has_function_privilege('service_role', p.oid, 'execute')),
-  'beta_chats', 'our server may call every function but the one for reading chats by hand');
+  'beta_chats let_in waiting_list', 'our server may call every function but those that only we use, by hand');
 select ok(exists(select from pg_default_acl d, aclexplode(d.defaclacl) a
     where d.defaclnamespace = 'public'::regnamespace and d.defaclobjtype = 'f' and d.defaclrole = 'postgres'::regrole
       and a.grantee = 'service_role'::regrole and a.privilege_type = 'EXECUTE'),

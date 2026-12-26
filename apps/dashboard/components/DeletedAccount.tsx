@@ -1,27 +1,11 @@
 import type { KeepAccountResponse } from "@plugreply/shared/schemas/deleting";
 import { Button } from "@plugreply/ui/button";
-import { type ReactNode, useState } from "react";
+import { useState } from "react";
 import { lastDay } from "../lib/deleting";
-import { useFocus } from "../lib/focus";
 import { ask } from "../lib/send";
-import { Logo } from "./Logo";
 import { Problem } from "./PaymentPage";
+import { Screen } from "./Screen";
 import { SignOut } from "./SignOut";
-
-function Screen({ title, children }: { title: string; children: ReactNode }) {
-  const heading = useFocus<HTMLHeadingElement>();
-  return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-xl flex-col items-start gap-8 px-4 py-6">
-      <Logo />
-      <div className="flex flex-col items-start gap-5">
-        <h1 ref={heading} tabIndex={-1} className="font-heading text-h1 outline-none">
-          {title}
-        </h1>
-        {children}
-      </div>
-    </main>
-  );
-}
 
 /** All that an owner sees while the account waits to be deleted. */
 export function DeletedAccount(props: {

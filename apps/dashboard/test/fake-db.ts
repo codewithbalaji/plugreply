@@ -4,9 +4,22 @@ import { vi } from "vitest";
 export type Query = { table: string; steps: [name: string, ...args: unknown[]][] };
 type Answer = { data?: unknown; error?: unknown; count?: number | null };
 
+/** An owner who is in and through the welcome page. */
+export const settled = {
+  deleted_at: null as string | null,
+  let_in_at: "2026-12-26T10:00:00+00:00" as string | null,
+  welcome_answers: {
+    website: null as string | null,
+    kind: null as string | null,
+    heard_from: null as string | null,
+    whatsapp: null as string | null,
+  } as object | null,
+  owner_yeses: [] as { what: string; is_yes: boolean; created_at: string }[],
+};
+
 /** What each table or function answers. A test sets the ones it needs. */
 export const answers: Record<string, (query: Query) => Answer | Promise<Answer>> = {
-  accounts: () => ({ data: { deleted_at: null } }),
+  accounts: () => ({ data: settled }),
 };
 export const step = (query: Query, name: string) => query.steps.find(([n]) => n === name)?.slice(1);
 

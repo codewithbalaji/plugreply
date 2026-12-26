@@ -83,17 +83,21 @@ revoke all on function public.bots_normalize() from public, anon, authenticated;
 create trigger bots_normalize before insert or update on public.bots
   for each row execute function public.bots_normalize();
 
--- Refuses a bot over the plan's limit. Deleted ones don't count, but after 5 in 24 hours the next one waits (TOO_SOON):
--- each bot writes emails, and all businesses share 50 a day. The lock makes two requests at the same moment take turns.
--- Runs after the insert, so RLS has already refused other owners' accounts.
+-- Refuses a bot while the owner waits (WAITING, see let_in), and one over the plan's limit. Deleted ones don't count, but
+-- after 5 in 24 hours the next one waits (TOO_SOON): each bot writes emails, and all businesses share 50 a day. The lock
+-- makes two requests at the same moment take turns. Runs after the insert, so RLS has already refused other owners'
+-- accounts.
 create or replace function public.bots_enforce_limits() returns trigger
 language plpgsql security definer set search_path = public as $$
-declare v_max integer;
+declare v_max integer; v_let_in_at timestamptz;
 begin
-  select p.max_bots into v_max
+  select p.max_bots, a.let_in_at into v_max, v_let_in_at
   from public.accounts a join public.plans p on p.id = a.plan_id
   where a.id = new.account_id
   for no key update of a;
+  if v_let_in_at is null then
+    raise exception 'WAITING';
+  end if;
   if (select count(*) from public.bots where account_id = new.account_id and deleted_at is null) > v_max then
     raise exception 'LIMIT_REACHED';
   end if;

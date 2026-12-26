@@ -91,6 +91,14 @@ export function writeEmail(alert: Alert, appUrl: string): Email {
         link: `${appUrl}/app`,
         footer: aboutPlan,
       });
+    case "let_in":
+      return build({
+        title: "You can start with PlugReply now",
+        words: `Your place is ready. It takes a few minutes.${alert.hasWebsite ? " Your website is filled in already." : ""}`,
+        button: "Start",
+        link: `${appUrl}/app`,
+        footer: comesOnce,
+      });
   }
 }
 
@@ -119,6 +127,7 @@ export function writeMorningEmail(
         `Pages that failed: ${count(numbers.failedPages)}`,
         `Emails that failed: ${count(numbers.failedEmails)}`,
         `Size of the database: ${count(numbers.databaseMb)} of ${freeMb} MB`,
+        `New accounts: ${count(numbers.newAccounts)}. Waiting for you: ${count(numbers.waiting)}`,
       ]
     : ["The numbers of the last 24 hours couldn't be read."];
   return build({

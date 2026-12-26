@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { OwnerGate } from "../../../../../components/Owner";
-import { answers, getSession, type Query, step } from "../../../../../test/fake-db";
+import { answers, getSession, type Query, settled, step } from "../../../../../test/fake-db";
 import OneChat from "./page";
 
 let address: string;
@@ -56,7 +56,7 @@ beforeEach(() => {
   getSession.mockResolvedValue({ data: { session: { user: { email: "priya@example.com" } } } });
   const bot = { id: "bot-1", name: "A Help", store_name: "a.in", website_url: "https://a.in" };
   answers.bots = () => ({ data: [bot] });
-  answers.accounts = () => ({ data: { plans: { history_days: 14, max_faqs: 20 } } });
+  answers.accounts = () => ({ data: { ...settled, plans: { history_days: 14, max_faqs: 20 } } });
   answers.messages = () => ({ data: messages });
   answers.leads = () => ({ data: lead });
   answers.conversations = conversations;

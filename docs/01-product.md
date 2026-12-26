@@ -35,6 +35,8 @@ One rule above all: an owner who has never heard the words “AI”, “crawl”
 | Website addresses | Domains, allowed websites, allow-list, origins |
 | Couldn’t answer | Fallback, no match |
 
+One exception, chosen by Balaji on 26 Dec 2026: the list “Kind of business” on the welcome page says “Online shop” and “Shop or showroom”, because there it is the name of a trade.
+
 These are the words people read. Names inside the code, the database and the routes stay: `leads`, `faq`, `/app/leads`, `/app/insights`.
 
 ### How we write
@@ -62,6 +64,8 @@ Every owner screen sits under `/app`. Names match the features list and the prot
 | About our page reader | `/bot` | Teach (#2) | For website owners: what PlugReplyBot is and how to block it |
 | Sign in | `/signin` | Sign up (#1) | Google button, email and password, or an email link; the same page for new and returning owners |
 | Check your email | `/signin/check-email` | Sign up (#1) | After an email link is sent |
+| Welcome | `/app/welcome` | Sign up (#1) | Once for every owner: three short questions, the Terms, and news if they like |
+| Waiting | every address under `/app`, but not Settings | Sign up (#1) | After the welcome page, until Balaji lets the business in |
 | Setup, 3 steps | `/app/setup` | Sign up (#1), Teach (#2), Add to website (#3) | First bot, guided |
 | Setup: reading your website | `/app/setup/reading` | Teach (#2) | Progress of the first learn, then on to step 2, Try your bot or Home |
 | Setup: make it yours | `/app/setup/look` | Make it yours (#4) | Step 2: Your bot, Look, but shorter: design, colour, bot name, welcome words |
@@ -77,7 +81,7 @@ Every owner screen sits under `/app`. Names match the features list and the prot
 | Your bot: Try your bot | `/app/bot/try` | Teach (#2), Bot rules (#5) | A chat with their own bot, before or after it is on the website |
 | Reports | `/app/insights` | Insights (#12) | Top questions, couldn’t-answer list, trends |
 | Plan and billing | `/app/plan` | Plans (#8), Billing (#9) | The plan, messages left, the three plans, buying, changing, bills and cancelling |
-| Settings | `/app/settings` | Alerts (#14), Security (#10) | Name, email, alerts, light or dark, delete account |
+| Settings | `/app/settings` | Alerts (#14), Security (#10) | Name, email, news and offers, alerts, light or dark, delete account |
 | Operator view | `/app/ops` | None (you only) | Health numbers, errors, failed jobs |
 
 **Not built yet.** With more than one bot (Growth plan), a bot switcher sits at the top of the menu and every `/app/bot/*`, Chats, Enquiries and Reports screen shows the selected bot; the choice is kept in the URL as `?bot=<botId>` so links can be shared. Starter and Free never see the switcher.
@@ -90,10 +94,12 @@ A chat window preview (the real widget in an iframe with `?preview=1`) sits besi
 
 1. Landing, Start free.
 2. Sign in: Google, or email link. A new email gets an account on the free plan (no separate sign-up page).
-3. Setup step 1, “Your website”: the website address, and a box to tick: “This is my website, or I’m allowed to use it for my bot.” Next starts learning in the background and takes the business’s name from the website.
-4. Setup step 2, “Make it yours”: one of four designs, colour (PlugReply teal, or one of 7 others, or their own), bot name, welcome words, all filled in, with the live preview. Next saves what changed. “Skip this step” goes on without saving. Learning progress shows at the top: “Reading your website: 34 of 50 pages”, or why it stopped and what to do. The business’s name shows here by itself once it is found.
-5. Setup step 3, “Add to website”: one line to copy, and three tabs, Shopify, WordPress, Other. Each has numbered steps (screenshots come later). “I’ll do this later” goes to Home.
-6. Home shows “Add your bot to your website” until the config endpoint sees it, then “Your bot is live”.
+3. The welcome page, once and before everything else, also for owners from before it. Three questions: website (or “I don’t have one yet”), kind of business, how they heard of us; only the first needs an answer. An owner with a bot isn’t asked for the website. One box must be ticked: “I’m 18 or older and I accept the Terms.” Two more are free, for news by email and on WhatsApp. No box is ticked at the start, and the WhatsApp number is asked only after its tick.
+4. Waiting: “Your account is ready. Now it’s our turn.” Balaji lets businesses in one after the other, and an email says when they can start. Until then only Settings opens, and the answers can be changed. Clinics, schools and owners without a website read their own words. Whoever is in already skips this.
+5. Setup step 1, “Your website”: the website address, filled in from the welcome page, and a box, always empty, to tick: “This is my website, or I’m allowed to use it for my bot.” Next starts learning in the background and takes the business’s name from the website.
+6. Setup step 2, “Make it yours”: one of four designs, colour (PlugReply teal, or one of 7 others, or their own), bot name, welcome words, all filled in, with the live preview. Next saves what changed. “Skip this step” goes on without saving. Learning progress shows at the top: “Reading your website: 34 of 50 pages”, or why it stopped and what to do. The business’s name shows here by itself once it is found.
+7. Setup step 3, “Add to website”: one line to copy, and three tabs, Shopify, WordPress, Other. Each has numbered steps (screenshots come later). “I’ll do this later” goes to Home.
+8. Home shows “Add your bot to your website” until the config endpoint sees it, then “Your bot is live”.
 
 Step 1 leads to the progress screen, and from there to step 2, Try your bot or Home. The owner can close it; reading goes on. Where our button can’t work (Google Sites, free Wix) the progress screen has no Next.
 
@@ -143,11 +149,23 @@ The bot keeps everything it knows and goes on answering from it. The owner can�
 
 All limits live in `packages/shared/src/limits.ts`; plan numbers come from the `plans` table.
 
+### Welcome page
+
+The words of the three boxes are in `packages/shared/src/yes-words.ts`, and we save them with each yes. All that is missing is said at once.
+
+| Field | Default | Check | Error words |
+| --- | --- | --- | --- |
+| Your website | Empty | An address as in setup, or the tick “I don’t have one yet” | “Type your website, or tick that you don’t have one yet.” |
+| Kind of business, How did you hear of us? | “Choose, if you like” | One of our lists, or nothing | – |
+| “I’m 18 or older and I accept the Terms.” | Not ticked | Must be ticked | “Please tick this box to go on.” Or, when the Terms changed while the page was open: “Our Terms have changed. Please open this page again.” |
+| News by email, news on WhatsApp | Not ticked | – | – |
+| Your WhatsApp number | Empty, and only there after the tick for WhatsApp | An Indian mobile number. Visitors never see it | “Enter all 10 digits of your WhatsApp number.” |
+
 ### Your website (setup step 1)
 
 | Field | Default | Check | Error words |
 | --- | --- | --- | --- |
-| Website address | Empty | A real https address; `http` is upgraded; a path is dropped to the home page. Free Google Sites and Wix addresses are refused | “Enter a website like yourbusiness.in”, or “Our chat button doesn’t work on websites made with Google Sites. You need another website for your bot.”, or “Our chat button doesn’t work on free Wix websites. To use it, connect your own web address in Wix. That needs a paid Wix plan.” |
+| Website address | The website from the welcome page, or empty | A real https address; `http` is upgraded; a path is dropped to the home page. Free Google Sites and Wix addresses are refused | “Enter a website like yourbusiness.in”, or “Our chat button doesn’t work on websites made with Google Sites. You need another website for your bot.”, or “Our chat button doesn’t work on free Wix websites. To use it, connect your own web address in Wix. That needs a paid Wix plan.” |
 | “This is my website, or I’m allowed to use it for my bot.” | Not ticked | Must be ticked before we read a website. A new address asks again. A bot made before we asked is asked once, at its next start | “Please tick the box first. We only read a website that is yours, or that you’re allowed to use.” |
 
 ### Look

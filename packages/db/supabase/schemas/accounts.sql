@@ -38,7 +38,9 @@ create table public.accounts (
   pdf_uses timestamptz[] not null default '{}', -- PDFs started or read again in the last 24 hours, see use_pdf
   answer_uses timestamptz[] not null default '{}', -- answers saved or tried again in the last 24 hours, see use_answer
   -- Until then no chat is deleted for its age. infinity: the plan changed, and the email about old chats isn't out yet
-  chats_kept_until timestamptz
+  chats_kept_until timestamptz,
+  let_in_at timestamptz, -- null: the owner waits, and can't make a bot or buy a plan. See let_in
+  welcome_uses timestamptz[] not null default '{}' -- welcome page saved or news switched on in the last 24 hours, see set_yes
 );
 create trigger set_updated_at before update on public.accounts
   for each row execute function public.set_updated_at();
@@ -63,13 +65,15 @@ $$;
 revoke all on function public.my_account_id() from public, anon, authenticated;
 grant execute on function public.my_account_id() to authenticated;
 
--- Every new sign-in user gets an account on the free plan.
+-- Every new sign-in user gets an account on the free plan. It waits until let_in, unless sign_up_rules says that nobody
+-- has to. When that row is missing, it waits.
 create or replace function public.handle_new_user() returns trigger
 language plpgsql security definer set search_path = public as $$
 declare v_account uuid;
 begin
-  insert into public.accounts (owner_user_id, name)
-  values (new.id, left(coalesce(new.raw_user_meta_data ->> 'full_name', ''), 80))
+  insert into public.accounts (owner_user_id, name, let_in_at)
+  values (new.id, left(coalesce(new.raw_user_meta_data ->> 'full_name', ''), 80),
+    case when not (select r.everybody_waits from public.sign_up_rules r) then now() end)
   returning id into v_account;
   perform public.add_event(v_account, null, 'signed_up');
   return new;
