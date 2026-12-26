@@ -39,7 +39,7 @@ export default function SetupLook() {
       <h1 className="font-heading text-h1">Make it yours</h1>
       <div ref={top}>
         {/* Without internet the form says so, and this comes back by itself. */}
-        {!learning.failed && <LearningCard learning={learning} action={<SeePages />} />}
+        {!learning.failed && <LearningCard learning={learning} action={<SeePages />} quiet />}
       </div>
       <p className="text-ink-muted">Is the name right? And tell visitors how to reach you.</p>
       <LookScreen next={next} learning={learning} />

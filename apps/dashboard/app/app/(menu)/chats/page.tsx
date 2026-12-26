@@ -288,7 +288,7 @@ export default function Chats() {
               title="No chats yet"
               action={
                 <Link href="/app/bot/install" className={buttonClass()}>
-                  Add to website
+                  Add to your website
                 </Link>
               }
             >

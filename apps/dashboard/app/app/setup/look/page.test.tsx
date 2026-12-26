@@ -441,6 +441,8 @@ test("when learning fails the owner reads it here and can try again, and what wa
   await pass();
   expect(screen.getByRole("heading", { name: "We couldn't open your website" })).toBeDefined();
   expect(screen.getByRole("button", { name: "Change the address" })).toBeDefined();
+  const filled = [...document.querySelectorAll(".bg-action")].map((part) => part.textContent);
+  expect(filled).toEqual(["Next: add to your website"]);
   job = { ...job, status: "running", error: null };
   fireEvent.click(screen.getByRole("button", { name: "Try again" }));
   expect(await screen.findByText("Looking for the pages of your website")).toBeDefined();

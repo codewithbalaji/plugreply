@@ -15,7 +15,9 @@ export default function Reading() {
   const [titles, setTitles] = useState<{ id: string; title: string | null; url: string | null }[]>(
     [],
   );
-  const { known = 0 } = learning;
+  const { known = 0, job, running } = learning;
+  /** The card has a filled button then, and one is enough. */
+  const isStuck = learning.failed || (running === false && !(job?.status === "done" && known > 0));
   const botId = bot?.id ?? "";
 
   useEffect(() => {
@@ -54,7 +56,10 @@ export default function Reading() {
       )}
       <div className="flex flex-col gap-3">
         {takesButton(learning) && (
-          <Link href="/app/setup/look" className={buttonClass({ size: "lg" })}>
+          <Link
+            href="/app/setup/look"
+            className={buttonClass({ variant: isStuck ? "secondary" : "primary", size: "lg" })}
+          >
             Next: make it yours
           </Link>
         )}

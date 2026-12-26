@@ -345,6 +345,7 @@ test("setup starts with only that question, and doesn't worry an owner who sends
   expect(screen.getByText("Step 3 of 3")).toBeDefined();
   const headings = () => screen.getAllByRole("heading", { level: 2 }).map((one) => one.textContent);
   expect(headings()).toEqual(["Who takes care of your website?"]);
+  expect(link("I'll do it later")).toBe("/app");
   choose("Somebody else");
   await pass(180_000);
   expect(headings()).toEqual([
@@ -352,7 +353,9 @@ test("setup starts with only that question, and doesn't worry an owner who sends
     "Send them the steps",
     "Website addresses",
   ]);
+  expect(link("Go to Home")).toBe("/app"); // nothing is left to do later
   choose("I do it myself");
+  expect(link("I'll do it later")).toBe("/app");
   expect(heading("We haven't seen your button yet")).not.toBeNull();
 });
 

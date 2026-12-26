@@ -20,6 +20,7 @@ const people = [
     about: "You copy one line and paste it into your website.",
   },
 ] as const;
+export type Person = (typeof people)[number]["id"];
 
 type Kind = "shopify" | "wordpress" | "other";
 const kinds: { id: Kind; name: string }[] = [
@@ -108,11 +109,11 @@ const notes: Record<Kind, ReactNode> = {
  * Who takes care of the website, then the message for that person, or the line to copy with the steps. And if the button
  * was seen. In setup and under Your bot.
  */
-export function Install({ live }: { live: Live }) {
+export function Install({ live, onPerson }: { live: Live; onPerson?: (person: Person) => void }) {
   const { bot } = useOwner();
   const learning = useLearning();
   const inSetup = usePathname().startsWith("/app/setup/");
-  const [person, setPerson] = useState<(typeof people)[number]["id"]>();
+  const [person, setPerson] = useState<Person>();
   const [kind, setKind] = useState<Kind>("shopify");
   const [copies, setCopies] = useState(0);
   const [said, setSaid] = useState("");
@@ -161,7 +162,10 @@ export function Install({ live }: { live: Live }) {
               name="person"
               about={about}
               checked={person === id}
-              onChange={() => setPerson(id)}
+              onChange={() => {
+                setPerson(id);
+                onPerson?.(id);
+              }}
             >
               {name}
             </Radio>
@@ -190,8 +194,7 @@ export function Install({ live }: { live: Live }) {
             </a>
           </div>
           <p className="text-small text-ink-muted">
-            When they have added it and the website was opened once, Home says that your bot is
-            live.
+            Once they have added it and somebody has opened your website, Home shows "Live".
           </p>
         </Card>
       )}
