@@ -169,9 +169,9 @@ const afterAddress = /^(?:$|[\s<>"*”’…–—\u0900-\u0d7f])/;
 const webName =
   /(?<![\w.@-])(?:[a-z0-9-]+\.)*(?:[a-z0-9-]{2,}|[a-z](?=\.[a-z]+\/))\.[a-z]{2,}(?![\w@]|\.\w)(?:\/[^\s<>()[\]"'|\u0080-\uffff]*)?/gi;
 const date = /(?<!\d)(?:(\d{4})-(\d\d?)-(\d\d?)|(\d\d?)([/.-])(\d\d?)\5(\d{4}|[23]\d))(?!\d)/g;
-// A mobile, a free number, one with an area code, and one from another country.
+// A mobile, a free number, one with an area code, one with a country code, and an American one without it.
 const phone =
-  /(?<![\d,₹]|\d\.|₹ )(?:(?:(?:\+|00)?91[ -]?|0)?[6-9](?:\d{9}|\d{4}[ -]{1,2}\d{5})|1[89]00[ -]?\d(?:[ -]?\d){5,6}|\(?0\d{2,4}[ )-]{1,2}\d(?:[ -]?\d){5,7}|\+\d(?:[ -]?\d){7,13})(?!\d)/g;
+  /(?<![\d,₹]|\d\.|₹ )(?:(?:(?:\+|00)?91[ -]?|0)?[6-9](?:\d{9}|\d{4}[ -]{1,2}\d{5})|1[89]00[ -]?\d(?:[ -]?\d){5,6}|\(?0\d{2,4}[ )-]{1,2}\d(?:[ -]?\d){5,7}|\+\d(?:(?:[ .-]| ?\(|\)[ -]?)?\d){7,14}|(?:\([2-9]\d\d\) ?|[2-9]\d\d[.-])\d{3}[.-]\d{4})(?!\d)/g;
 /** 1,299 and 1,25,000, also in "Rs.1,299". And the PIN code 641 002. */
 const splitNumber =
   /(?<![\d,.₹]|[₹\d] )[1-9]\d\d \d{3}(?![\d,]| \d)|(?<![\d,]|\d\.)\d{1,3}(?:,\d{2,3})*,\d{3}(?!\d)/g;
@@ -187,7 +187,7 @@ const plainLink = (text: string) =>
     .replace(/\/$/, "");
 /** The number behind a link to a WhatsApp chat. */
 const whatsappNumber = (link: string) =>
-  /^(?:wa\.me\/\+?|api\.whatsapp\.com\/send\/?\?(?:.*&)?phone=(?:\+|%2b)?)(\d{10,13})(?!\d)/.exec(
+  /^(?:wa\.me\/\+?|api\.whatsapp\.com\/send\/?\?(?:.*&)?phone=(?:\+|%2b)?)(\d{8,15})(?!\d)/.exec(
     link,
   )?.[1];
 /** Not "in 7 days.In case", nor the "1.brass" of a list. But "Kaveri-Pay.In" is one. */

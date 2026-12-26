@@ -1,7 +1,7 @@
 -- Enquiries, the list of chats, deleting a chat, and the clean-up at night. What happens at the same moment is in
 -- scripts/at-once.mjs.
 begin;
-select plan(110);
+select plan(114);
 
 -- Runs one statement and gives its first value, or the error.
 create function pg_temp.try(statement text) returns text language plpgsql as $$
@@ -90,6 +90,12 @@ select is((select name || ' ' || tries from public.leads where conversation_id =
 select is(pg_temp.try(format($$insert into public.leads (account_id, bot_id, consent_text) values (%L, %L, 'I agree')$$, :'a', :'bot_a')), '23514', 'an enquiry needs a phone number or an email');
 select is(pg_temp.try(format($$insert into public.leads (account_id, bot_id, phone, consent_text) values (%L, %L, '9876543210', 'I agree')$$, :'a', :'bot_a')), '23514', 'a phone number needs +91');
 select is(pg_temp.try(format($$insert into public.leads (account_id, bot_id, phone, consent_text) values (%L, %L, '+915876543210', 'I agree')$$, :'a', :'bot_a')), '23514', 'and must be a mobile number');
+select is(pg_temp.try(format($$insert into public.leads (account_id, bot_id, phone, consent_text) values (%L, %L, '+91987654321', 'I agree')$$, :'a', :'bot_a')), '23514', 'with all its digits');
+select lives_ok(format($$insert into public.leads (account_id, bot_id, name, phone, consent_text)
+  select %L, %L, 'Abroad', number, 'I agree' from unnest(array['+14155550100', '+6591234567', '+68340021', '+123456789012345']) number$$, :'a', :'bot_a'), 'other countries: 8 to 15 digits');
+delete from public.leads where name = 'Abroad';
+select is(pg_temp.try(format($$insert into public.leads (account_id, bot_id, phone, consent_text) values (%L, %L, '+1234567890123456', 'I agree')$$, :'a', :'bot_a')), '23514', '16 digits are too many');
+select is(pg_temp.try(format($$insert into public.leads (account_id, bot_id, phone, consent_text) values (%L, %L, '+0415555010', 'I agree')$$, :'a', :'bot_a')), '23514', 'no country code starts with 0');
 select is(pg_temp.try(format($$insert into public.leads (account_id, bot_id, email) values (%L, %L, 'p@example.com')$$, :'a', :'bot_a')), '23502', 'nothing is saved without the sentence');
 
 -- Ids that don't belong together, try-outs, paused

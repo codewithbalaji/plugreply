@@ -48,3 +48,6 @@ Plans, order of work, GitHub and testing.
 | 26 Dec 2026 | Real payments come last, with a discount for the first months, for example 50% on our plans. How much, for how long and for whom is open, and gets a plan | Balaji |
 | 26 Dec 2026 | **Everything becomes BellReply:** what people see, the code, package and Worker names, settings and accounts. “i dont want to see [the old name] any where change it.” No page says what we were called. What a client’s chat hangs on changes last: first the new names work next to the old ones, then the lines on the three websites change, then the old ones go. The past stays as it was: old commits, finished plans, the beta log | Balaji |
 | 26 Dec 2026 | The old name leaves the finished plans, the decisions, the beta log and the drafts of the logo too. Real old addresses are written as `old-name.bkads.in` there. This replaces “the past stays as it was” in the row above | Balaji, 26 Dec: “just replace every where” |
+| 26 Dec 2026 | Workers Paid ($5 a month): not yet, as long as new owners wait until they are let in | Balaji, with the plan to go live |
+| 26 Dec 2026 | `hello@bellreply.in` replaces the Gmail address for questions, once its mail arrives | Balaji, with the plan to go live |
+| 26 Dec 2026 | Paying stays its own launch, after sign-up opens | Balaji, with the plan to go live |

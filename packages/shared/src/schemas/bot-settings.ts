@@ -2,6 +2,7 @@ import * as z from "zod"; // this way the build leaves out zod's translations, h
 import { chatDesigns } from "../color";
 import { limits } from "../limits";
 import { logoPath } from "../logo";
+import { savedPhone } from "../phone";
 
 const text = (max: number) =>
   z.string().trim().min(1, "Type something.").max(max, `Use ${max} letters or fewer.`);
@@ -59,10 +60,10 @@ export const botRules = z.object({
     .array(text(limits.avoidTopic))
     .max(limits.avoidTopics, `Use ${limits.avoidTopics} topics or fewer.`),
   unknownReply: text(limits.unknownReply),
-  /** +91 and the 10 digits. */
+  /** With + and the country code. */
   whatsappNumber: z
     .string()
-    .regex(/^\+91[6-9]\d{9}$/, "Enter all 10 digits of your number.")
+    .regex(savedPhone, "Enter all digits. Outside India, start with + and your country code.")
     .nullable(),
   /** Never the sign-in email by itself: visitors see it. */
   contactEmail: z.email("Enter an email like name@yourbusiness.in").max(254).nullable(),

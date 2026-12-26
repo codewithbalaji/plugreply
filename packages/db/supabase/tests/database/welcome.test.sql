@@ -1,7 +1,7 @@
 -- Waiting to be let in, the welcome page, every yes and no, and the rules for sign-ins that nobody has confirmed. Many
 -- at the same moment are in scripts/at-once.mjs.
 begin;
-select plan(76);
+select plan(77);
 
 -- Runs one statement and gives its first value, or the error.
 create function pg_temp.try(statement text) returns text language plpgsql as $$
@@ -106,6 +106,8 @@ select lives_ok(format('select public.save_welcome(%L, null, ''clinic'', ''googl
 select is(pg_temp.answers(:'a') || ', ' || pg_temp.yeses(:'a'), 'clinic / google, terms t', 'no website yet, and still one yes');
 select lives_ok(format('select public.save_welcome(%L, ''d.example'', null, null, ''I accept'', ''v1'', ''Email me'', ''Send me'', ''+919876543210'')', :'d'), 'another owner ticks everything');
 select is(pg_temp.answers(:'d') || ', ' || pg_temp.yeses(:'d'), 'd.example / +919876543210, terms t, email t, whatsapp t', 'three yeses and a number');
+select lives_ok(format('update public.welcome_answers set whatsapp = ''+14155550100'' where account_id = %L', :'d'), 'a number of another country fits too');
+update public.welcome_answers set whatsapp = '+919876543210' where account_id = :'d';
 
 -- What the tables refuse
 select is(pg_temp.try(format('select public.save_welcome(%L, ''a.example'', ''bank'', null, null, null, null, null, null)', :'a')), '23514', 'a kind that isn''t on the list');

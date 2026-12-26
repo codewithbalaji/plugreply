@@ -3,7 +3,7 @@
   <img src="design/logo/bellreply-logo-light-outlined.svg" alt="BellReply" height="48">
 </picture>
 
-**A website chatbot for small businesses in India.** It learns from a business’s own pages, PDFs and typed answers, answers visitors day and night, says so when it isn’t sure, and brings the owner enquiries. The owner needs no technical knowledge: type the website’s address, try the bot, add one line to the website.
+**A website chatbot for every kind of business, worldwide and ready for India.** It learns from a business’s own pages, PDFs and typed answers, answers visitors day and night, says so when it isn’t sure, and brings the owner enquiries. The owner needs no technical knowledge: type the website’s address, try the bot, add one line to the website.
 
 | | Address |
 | --- | --- |

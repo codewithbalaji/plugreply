@@ -1,4 +1,4 @@
-import { indianMobile } from "@bellreply/shared/phone";
+import { phoneNumber } from "@bellreply/shared/phone";
 import type { BotRules } from "@bellreply/shared/schemas/bot-settings";
 import { Button } from "@bellreply/ui/button";
 import { TextInput } from "@bellreply/ui/text-input";
@@ -14,19 +14,18 @@ export type Contact = ReturnType<typeof shownContact.parse>;
 export type TypedContact = Record<keyof Contact, string>;
 
 export const fillContact = ({ whatsappNumber, contactEmail }: BotRules): TypedContact => ({
-  whatsappNumber: whatsappNumber?.replace("+91", "") ?? "",
+  whatsappNumber: whatsappNumber?.replace(/^\+91/, "") ?? "",
   contactEmail: contactEmail ?? "",
 });
 
 /** What would be saved. What isn't a number stays as it was typed, and is refused. */
 export const toContact = ({ whatsappNumber, contactEmail }: TypedContact) => ({
-  whatsappNumber: indianMobile(whatsappNumber) ?? (whatsappNumber.trim() || null),
+  whatsappNumber: phoneNumber(whatsappNumber) ?? (whatsappNumber.trim() || null),
   contactEmail: contactEmail.trim() || null,
 });
 
-/** What is wrong with a box. These two need other words here than the shared ones. */
+/** What is wrong with a box. A long email needs other words here than the shared ones. */
 export function wordsFor(issue: ZodError["issues"][number]): string {
-  if (issue.path[0] === "whatsappNumber") return "Enter a 10-digit mobile number.";
   if (issue.path[0] === "contactEmail" && issue.code === "too_big") {
     return `Use ${issue.maximum} letters or fewer.`;
   }
@@ -56,7 +55,7 @@ export function ContactBoxes({ typed, change, errors }: Props) {
         placeholder="98765 43210"
         value={typed.whatsappNumber}
         onChange={(event) => change("whatsappNumber", event.target.value)}
-        hint="Your 10-digit mobile number. Visitors will see it and can message you."
+        hint="Visitors will see it and can message you. With country code if outside India, like +44."
         error={errors.whatsappNumber}
       />
       <div className="flex flex-col items-start gap-3">

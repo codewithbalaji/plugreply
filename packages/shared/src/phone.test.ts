@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { indianMobile, readablePhone } from "./phone";
+import { phoneNumber, readablePhone } from "./phone";
 
 test.each([
   "9876543210",
@@ -17,11 +17,30 @@ test.each([
   "wa.me/919876543210",
   "https://wa.me/919876543210?text=Hi%205",
 ])("%j is a mobile number", (typed) => {
-  expect(indianMobile(typed)).toBe("+919876543210");
+  expect(phoneNumber(typed)).toBe("+919876543210");
+});
+
+test.each([
+  ["+1 (415) 555-0100", "+14155550100"],
+  ["001 415 555 0100", "+14155550100"],
+  ["+44 7911 123456", "+447911123456"],
+  ["+44 (0)20 7946 0958", "+442079460958"],
+  ["+65 9123 4567", "+6591234567"], // 10 digits with its code, and not from India
+  ["+971 50 123 4567", "+971501234567"],
+  ["+683 4002 1", "+68340021"], // 8 digits, the shortest
+  ["＋１ ４１５ ５５５ ０１００", "+14155550100"],
+  ["wa.me/14155550100", "+14155550100"],
+  ["https://wa.me/6591234567", "+6591234567"],
+])("%j is a number of another country", (typed, saved) => {
+  expect(phoneNumber(typed)).toBe(saved);
+});
+
+test("a link without the country code is Indian, as without the link", () => {
+  expect(phoneNumber("wa.me/9876543210")).toBe("+919876543210");
 });
 
 test("a number that starts with 91 keeps all its digits", () => {
-  expect(indianMobile("9198765432")).toBe("+919198765432");
+  expect(phoneNumber("9198765432")).toBe("+919198765432");
 });
 
 test.each([
@@ -32,8 +51,15 @@ test.each([
   "98765 432100",
   "5876543210", // no mobile number starts with 5
   "044 2345 6789", // a landline
-  "+1 415 555 0100",
-  "+44 7911 123456",
+  "415 555 0100", // another country without its code
+  "+91 98765 4321", // India, and a digit is missing
+  "+91 98765 432100",
+  "+91 44 2345 6789", // a landline in India
+  "+1 415 555",
+  "+1234567890123456", // 16 digits
+  "+0123456789",
+  "+1 415 555 0100 Priya",
+  "+1 415 555 0100 / +1 415 555 0101",
   "98765 43210 Priya",
   "98765 43210 / 98765 43211",
   "98765 43210 ٥", // a digit we don't read
@@ -41,7 +67,7 @@ test.each([
   "wa.me/919876543210 98765",
   "=9876543210+1",
 ])("%j isn't", (typed) => {
-  expect(indianMobile(typed)).toBeNull();
+  expect(phoneNumber(typed)).toBeNull();
 });
 
 test("a saved number is shown in two halves, and anything else as it is", () => {

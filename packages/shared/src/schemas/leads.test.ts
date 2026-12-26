@@ -45,7 +45,10 @@ test("names in Hindi and Tamil stay whole, and signs that nobody sees go", () =>
 });
 
 test.each([
-  [{ phone: "98765" }, { phone: "Enter all 10 digits of your number." }],
+  [
+    { phone: "98765" },
+    { phone: "Enter all digits. Outside India, start with + and your country code." },
+  ],
   [{ phone: "", email: "" }, { phone: "Fill in your phone number or your email." }],
   [{ phone: undefined }, { phone: "Fill in your phone number or your email." }],
   [{ email: "priya@" }, { email: "Enter an email like name@gmail.com" }],

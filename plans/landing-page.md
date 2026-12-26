@@ -1,6 +1,6 @@
 # The page that sells BellReply, and being found on Google
 
-Status: **approved (Balaji, 26 Dec 2026). The front page, the price page and the parts for Google are built on `feat/sales-page`, not merged. Our own bot in the corner comes later** · Written 26 Dec 2026 · Comes after [phase 6](phase-6-free-beta.md)
+Status: **built and merged on 26 Dec 2026 (#61). Our own bot in the corner comes later** · Written 26 Dec 2026 · Comes after [phase 6](phase-6-free-beta.md)
 
 **Goal:** an owner who searches on Google, or gets our link on WhatsApp, understands BellReply within a minute, tries it, and makes an account.
 

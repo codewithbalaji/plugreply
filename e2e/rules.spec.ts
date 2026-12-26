@@ -37,7 +37,9 @@ test("an owner sets how the bot answers, and only they can", async ({ browser },
   await page.getByLabel("WhatsApp number").fill("98765");
   await page.getByLabel("Business email").fill("hello@");
   await page.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByText("Enter a 10-digit mobile number.")).toBeVisible();
+  await expect(
+    page.getByText("Enter all digits. Outside India, start with + and your country code."),
+  ).toBeVisible();
   await expect(page.getByLabel("WhatsApp number")).toBeFocused();
   await checkScreen(page, "rules-error", project.name);
   for (const part of await page

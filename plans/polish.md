@@ -1,6 +1,6 @@
 # The polish phase: an owner gets through alone
 
-Status: **Balaji said to build it on 26 Dec 2026. Parts 1, 2 and 3 are built and joined on `feat/polish`, part 4 is built on `feat/way-out`. No browser test has run on part 4 yet.** The decisions below follow the suggestions until Balaji says otherwise · Written 26 Dec 2026 · Comes after the welcome page, side by side with [sign-up](sign-up-and-welcome.md) and the new name (`plans/new-name.md`, on the branch `docs/close-phase-6`). Phases 7, 8 and 9 wait
+Status: **built and merged on 26 Dec 2026 (#58, part 4 with #60).** The decisions below follow the suggestions until Balaji says otherwise · Written 26 Dec 2026 · Comes after the welcome page, side by side with [sign-up](sign-up-and-welcome.md) and the new name (`plans/new-name.md`, on the branch `docs/close-phase-6`). Phases 7, 8 and 9 wait
 
 **Goal:** the owner of a printing shop sets up the bot alone on a phone, sees each day what it brings, and never stands in front of a dead end.
 

@@ -37,7 +37,7 @@ type ApiError = {
 | `RATE_LIMITED` | 429 | Over a rate limit | “You’re sending messages quickly. Please wait a moment.” |
 | `MESSAGE_TOO_LONG` | 413 | Over 500 characters | Counter turns red; Send is disabled before this happens |
 | `CHAT_TOO_LONG` | 409 | 30 visitor messages in one chat | “This chat is full. Start a new chat to keep going.” |
-| `VALIDATION_FAILED` | 400 | Body doesn’t match the schema | Field message, for example “Enter all 10 digits of your number.” |
+| `VALIDATION_FAILED` | 400 | Body doesn’t match the schema | Field message, for example “Enter all digits. Outside India, start with + and your country code.” |
 | `UNAUTHORIZED` | 401 | Dashboard route without a valid login | Redirect to sign-in |
 | `FORBIDDEN` | 403 | Signed in but not the owner, or the plan doesn’t allow it | “This needs the Starter plan” (with Upgrade) |
 | `NOT_FOUND` | 404 | Dashboard route: no such bot or page, or it belongs to another owner | “We couldn’t find that. Please open the page again.” (for a bot: “We couldn’t find your bot.”) |
@@ -184,7 +184,7 @@ A repeat `clientMessageId` within the conversation returns the saved answer as o
 ```ts
 type LeadRequest = {
   name?: string | null;     // max 80
-  phone?: string | null;    // an Indian mobile number, however it is written. Saved as +91 and 10 digits
+  phone?: string | null;    // an Indian mobile number, or any other with + and its country code. Saved as + and 8 to 15 digits
   email?: string | null;    // max 254
   consentText: string;      // leadForm.consentText, unchanged. It must be the one in the pass
   consent: true;            // the visitor pressed the button right under that sentence. There is no box to tick
@@ -198,7 +198,7 @@ Steps: the pass, before the body is read; the body (at most 8 KB) and its shape;
 
 | Error | When | Visitor reads |
 | --- | --- | --- |
-| 400 `VALIDATION_FAILED` | A wrong box, no yes, another sentence than the pass’s, or an unknown field | `fields` names the box: `name`, `phone` or `email`. “Enter all 10 digits of your number.”, “Enter an email like name@gmail.com”, “Fill in your phone number or your email.” (at `phone`) |
+| 400 `VALIDATION_FAILED` | A wrong box, no yes, another sentence than the pass’s, or an unknown field | `fields` names the box: `name`, `phone` or `email`. “Enter all digits. Outside India, start with + and your country code.”, “Enter an email like name@gmail.com”, “Fill in your phone number or your email.” (at `phone`) |
 | 401 `SESSION_EXPIRED` | The pass is missing, false or old, or came without a `leadForm` (turned off, or a try-out), or the chat was deleted | Nothing: the window gets a new pass and sends once more |
 | 404 `BOT_NOT_FOUND` | The bot is paused | “We couldn’t find this chat.” |
 | 429 `TOO_SOON` | The 6th time in this chat, or the 101st new enquiry of this bot in 24 hours | “We can’t take your details right now. Please try again later.” |

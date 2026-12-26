@@ -66,6 +66,11 @@ export function ExampleForm() {
             <p key={label} className="mt-2.5 text-small">
               {label}
               <span className="mt-0.5 block h-12 rounded-md border border-border-strong" />
+              {label === words.yourPhone && (
+                <span className="mt-1 block text-[13px] leading-[18px] text-ink-muted">
+                  {words.phoneHint}
+                </span>
+              )}
             </p>
           ))}
           <p className="mt-2.5 text-[13px] leading-[18px] text-ink-muted">{consentText(hotel)}</p>

@@ -64,7 +64,9 @@ test("a visitor leaves a name and number, and the owner sees it, opens the chat 
     await chat.getByLabel("Name (optional)", { exact: true }).fill("பிரியா, <b>Raman</b>");
     await phoneBox.fill("98765");
     await send.click();
-    await expect(chat.getByText("Enter all 10 digits of your number.")).toBeVisible();
+    await expect(
+      chat.getByText("Enter all digits. Outside India, start with + and your country code."),
+    ).toBeVisible();
     await expect(phoneBox).toBeFocused();
     await picture(guest, { path: `e2e/screens/${project.name}-enquiry-form.png` });
     await phoneBox.fill("+91 98765 43210");

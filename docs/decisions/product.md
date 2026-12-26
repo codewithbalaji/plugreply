@@ -76,3 +76,9 @@ Who it is for, what it does, and the words we use.
 | 26 Dec 2026 | The goal of the public pages: visitors make an account, use their bot, and later pay. Being found on Google and in AI answers counts too, so the price page and the parts for Google are built now | Balaji, 26 Dec |
 | 26 Dec 2026 | The button on the public pages says “Get a free account”, with “We email you when you can start. It can take some days.” next to it. This replaces “Ask for a place”. While sign-up is closed it stays “Ask for an invitation” | Balaji, 26 Dec |
 | 26 Dec 2026 | The public pages have a switch for light and dark, and so does Settings. Until someone taps it, they follow the device | Balaji, 26 Dec |
+| 26 Dec 2026 | BellReply is for the whole world and ready for India, not only for India, because clients from abroad come too. Phone numbers of every country work | Balaji, 26 Dec |
+| 26 Dec 2026 | Clients outside India get their own price. The numbers and the currency are still open | Balaji, 26 Dec |
+| 26 Dec 2026 | Pages that sell say that we are the best, and the best value for money. Never that we are for “small businesses” | Balaji, 26 Dec |
+| 26 Dec 2026 | Sign-up opens to the public, and the waiting list stays: new owners wait until Balaji lets them in | Balaji, with the plan to go live |
+| 26 Dec 2026 | Contact buttons when the chat can’t start at all: later. It changes the API | Balaji, with the plan to go live |
+| 26 Dec 2026 | Google may list the public pages, from the day sign-up opens | Balaji, with the plan to go live |
