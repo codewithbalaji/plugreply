@@ -68,8 +68,8 @@ Every owner screen sits under `/app`. Names match the features list and the prot
 | Waiting | every address under `/app`, but not Settings | Sign up (#1) | After the welcome page, until Balaji lets the business in |
 | Setup, 3 steps | `/app/setup` | Sign up (#1), Teach (#2), Add to website (#3) | First bot, guided |
 | Setup: reading your website | `/app/setup/reading` | Teach (#2) | Progress of the first learn, then on to step 2, Try your bot or Home |
-| Setup: make it yours | `/app/setup/look` | Make it yours (#4) | Step 2: Your bot, Look, but shorter: design, colour, bot name, welcome words |
-| Setup: add to your website | `/app/setup/install` | Add to website (#3) | Step 3: the same as Your bot, Add to website |
+| Setup: make it yours | `/app/setup/look` | Make it yours (#4) | Step 2: business name, how visitors reach the business, colour |
+| Setup: add to your website | `/app/setup/install` | Add to website (#3) | Step 3: who takes care of the website, then the message for them or the line to copy. The same as Your bot, Add to website |
 | Home | `/app` | All | Is it working, what needs you |
 | Chats | `/app/chats` | Chats (#6) | Every visitor chat, newest first |
 | One chat | `/app/chats/one?id=` | Chats (#6) | Full transcript, enquiry and handover details |
@@ -96,9 +96,9 @@ A chat window preview (the real widget in an iframe with `?preview=1`) sits besi
 2. Sign in: Google, or email link. A new email gets an account on the free plan (no separate sign-up page).
 3. The welcome page, once and before everything else, also for owners from before it. Three questions: website (or “I don’t have one yet”), kind of business, how they heard of us; only the first needs an answer. An owner with a bot isn’t asked for the website. One box must be ticked: “I’m 18 or older and I accept the Terms.” Two more are free, for news by email and on WhatsApp. No box is ticked at the start, and the WhatsApp number is asked only after its tick.
 4. Waiting: “Your account is ready. Now it’s our turn.” Balaji lets businesses in one after the other, and an email says when they can start. Until then only Settings opens, and the answers can be changed. Clinics, schools and owners without a website read their own words. Whoever is in already skips this.
-5. Setup step 1, “Your website”: the website address, filled in from the welcome page, and a box, always empty, to tick: “This is my website, or I’m allowed to use it for my bot.” Next starts learning in the background and takes the business’s name from the website.
-6. Setup step 2, “Make it yours”: one of four designs, colour (PlugReply teal, or one of 7 others, or their own), bot name, welcome words, all filled in, with the live preview. Next saves what changed. “Skip this step” goes on without saving. Learning progress shows at the top: “Reading your website: 34 of 50 pages”, or why it stopped and what to do. The business’s name shows here by itself once it is found.
-7. Setup step 3, “Add to website”: one line to copy, and three tabs, Shopify, WordPress, Other. Each has numbered steps (screenshots come later). “I’ll do this later” goes to Home.
+5. Setup step 1, “Your website”: the website address, filled in from the welcome page, and a box, always empty, to tick: “This is my website, or I’m allowed to use it for my bot.” Next starts learning in the background and takes the business’s name from the website. Each setup screen says “Step 1 of 3”, 2 or 3. The first also says which email is signed in, with Sign out everywhere: a saved password can open another account.
+6. Setup step 2, “Make it yours”: the business name, filled in; the WhatsApp number and the email that visitors see, both empty; the colour (teal, or one of 7 others, or their own); and the live preview. The number is never taken from the welcome page, and the sign-in email only with a tap. Next saves what changed, all of it at once, and goes on without a number or email too. “Later” goes on without saving. The bot’s name follows the business’s name. The design, the bot’s name, the logo and the welcome words are in Your bot, Look. Learning progress shows at the top: “Reading your website: 34 of 50 pages”, or why it stopped and what to do. The business’s name shows here by itself once it is found.
+7. Setup step 3, “Add to website”: first “Who takes care of your website?”, with nothing chosen. “Somebody else”: we write the message, and the owner sends it on WhatsApp or by email. “I do it myself”: one line to copy, and three tabs, Shopify, WordPress, Other, each with numbered steps (screenshots come later). “I’ll do it later” goes to Home.
 8. Home shows “Add your bot to your website” until the config endpoint sees it, then “Your bot is live”.
 
 Step 1 leads to the progress screen, and from there to step 2, Try your bot or Home. The owner can close it; reading goes on. Where our button can’t work (Google Sites, free Wix) the progress screen has no Next.
@@ -173,7 +173,7 @@ The words of the three boxes are in `packages/shared/src/yes-words.ts`, and we s
 | Field | Default | Check |
 | --- | --- | --- |
 | Design | Classic | One of four, for the button and the chat window: Classic (coloured top, round bubbles), Clean (calm, the colour only in small places), Friendly (the welcome message big, in the colour; very round), Bold (straight edges, strong lines). It is the same chat in all four, and all four are on every plan |
-| Business name | From the website’s title | Up to 60 characters; used in the consent line and emails, and its first letters stand in the chat window while there is no logo |
+| Business name | From the name that the website gives itself (`og:site_name`), else a part of its title that is like the address, else the whole title when it has only one part, else the address | Up to 60 characters; used in the consent line and emails, and its first letters stand in the chat window while there is no logo |
 | Colour | Teal, `#0F766E` | One of 8 ready colours (Teal, Green, Blue, Purple, Pink, Red, Yellow, Black), or “My own colour”: picked, or typed as a code. The text on it is white, or black where white fails 4.5:1 contrast |
 | Logo | None (the first letters of the business) | PNG, JPEG or WebP, up to 10 MB. The owner’s phone makes it small, and only the small one is sent. It stands whole on white, 34 px wide |
 | Bot name | Business name + “ Help”, cut to fit | 2 to 40 characters |
@@ -199,7 +199,7 @@ The words of the three boxes are in `packages/shared/src/yes-words.ts`, and we s
 
 The last rule is part of every prompt and isn’t an owner setting; it is shown so owners know it is there.
 
-The screen’s title is “How your bot answers”. It doesn’t show what doesn’t work yet: Leave a message (phase 7), and Language. “Visitors must fill it in” isn’t built: a visitor can always skip the form ([decisions](decisions/product.md)). The value `leadRequired` stays in the code, unused.
+The screen’s title is “How your bot answers”. The WhatsApp number and the email stand at the top. It doesn’t show what doesn’t work yet: Leave a message (phase 7), and Language. “Visitors must fill it in” isn’t built: a visitor can always skip the form ([decisions](decisions/product.md)). The value `leadRequired` stays in the code, unused.
 
 After saving: “Saved. Visitors get the new answers within a minute.”
 

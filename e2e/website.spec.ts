@@ -49,34 +49,65 @@ test("a new owner tries the bot, makes it theirs and adds it to a website, a vis
   await expect(
     page.getByRole("heading", { name: /^(Reading your website: |Your bot has learned )/ }),
   ).toBeVisible();
-  await expect(page.getByLabel("Bot name")).toHaveValue("Kaveri Crafts Help");
+  await expect(page.getByLabel("Business name")).toHaveValue("Kaveri Crafts");
   const preview = page.locator("iframe[title='Preview of your chat']").contentFrame();
   await expect(preview.getByRole("heading", { name: "Kaveri Crafts Help" })).toBeVisible({
     timeout: 20_000,
   });
   await checkScreen(page, "setup-look", project.name);
   const next = page.getByRole("button", { name: "Next: add to your website" });
-  await page.getByLabel("Bot name").fill("");
+  // Visitors see these two, so nothing fills them in but the owner.
+  await expect(page.getByLabel("WhatsApp number")).toHaveValue("");
+  await expect(page.getByLabel("Business email")).toHaveValue("");
+  await page.getByLabel("Business name").fill("Kaveri");
+  await page.getByLabel("WhatsApp number").fill("98765");
   await next.click();
-  await expect(page.getByLabel("Bot name")).toBeFocused();
-  await page.getByLabel("Bot name").fill("Kaveri");
+  await expect(page.getByText("Enter a 10-digit mobile number.")).toBeVisible();
+  await expect(page.getByLabel("WhatsApp number")).toBeFocused();
+  await page.getByLabel("WhatsApp number").fill("98765 43210");
   await next.click();
   await expect(page).toHaveURL(/\/app\/setup\/install$/);
   await page.goBack();
-  await expect(page.getByLabel("Bot name")).toHaveValue("Kaveri"); // saved
-  await page.getByRole("link", { name: "Skip this step" }).click();
+  await expect(page.getByLabel("Business name")).toHaveValue("Kaveri"); // saved
+  await expect(page.getByLabel("WhatsApp number")).toHaveValue("9876543210");
+  const [saved] = (await direct(page, "bots?select=name,store_name,rules")).body;
+  expect(saved).toMatchObject({
+    name: "Kaveri Help",
+    store_name: "Kaveri",
+    rules: { whatsappNumber: "+919876543210" },
+  });
+  await page.getByRole("link", { name: "Later", exact: true }).click();
+
+  // Step 3 asks who does it, and shows only the steps for that.
+  const somebodyElse = page.getByRole("radio", { name: /^Somebody else/ });
+  const myself = page.getByRole("radio", { name: /^I do it myself/ });
+  const send = page.getByRole("link", { name: "Send on WhatsApp" });
+  await expect(somebodyElse).not.toBeChecked();
+  await expect(page.locator("code")).toBeHidden();
+  await checkScreen(page, "setup-install", project.name);
+  await somebodyElse.check();
+  await expect(send).toHaveAttribute("href", /^https:\/\/wa\.me\/\?text=.*kaveri-crafts\.example/);
+  await expect(page.locator("code")).toBeHidden();
+  await checkScreen(page, "setup-install-other", project.name);
+  await myself.check();
+  await expect(send).toBeHidden();
+  await expect(page.locator("code")).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "We haven't seen your button yet" }),
   ).toBeVisible();
-  await checkScreen(page, "setup-install", project.name);
-  await page.getByRole("link", { name: "I'll do this later" }).click();
+  await checkScreen(page, "setup-install-myself", project.name);
+  await page.getByRole("link", { name: "I'll do it later" }).click();
   await expect(page.getByRole("heading", { name: "Add your bot to your website" })).toBeVisible();
   await page.getByRole("link", { name: "Add to your website" }).click();
+  await myself.check();
   for (const kind of ["WordPress", "Other", "Shopify"]) {
     await page.getByRole("tab", { name: kind }).click();
     await checkScreen(page, `install-${kind.toLowerCase()}`, project.name);
   }
-  for (const part of await page.locator("main").locator("input, button, a").all()) {
+  for (const part of await page
+    .locator("main")
+    .locator("label:has(input), input:not([type=radio]), button, a")
+    .all()) {
     expect((await part.boundingBox())?.height, await part.innerHTML()).toBeGreaterThanOrEqual(48);
   }
 

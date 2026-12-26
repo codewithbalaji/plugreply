@@ -111,7 +111,7 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Route: /app/setup?step=website
 - Phase: 1 · Build plan phase 2
 - Features: #1 Sign up and create a bot, #2 Teach the bot
-- Shows: The website address, filled in from the welcome page, and one box to tick, always empty: “This is my website, or I’m allowed to use it for my bot.” Below, a link to Settings.
+- Shows: The website address, filled in from the welcome page, and one box to tick, always empty: “This is my website, or I’m allowed to use it for my bot.” Below, a link to Settings, which email is signed in, and Sign out everywhere. On top “Step 1 of 3”, as the next screens have it.
 - Main action: Start learning
 - Data: Creates bots row and a learn job (jobs table).
 - Rules: Nothing starts before the box is ticked; pressing without it says why. Accept "priyasarees.in" without https. Google Sites and free Wix addresses are refused at once, with the reason: our chat button can’t be put there. The bot is saved at once; the learning worker checks whether the website opens.
@@ -138,22 +138,22 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Route: /app/setup/look
 - Phase: 1 · Build plan phase 4
 - Features: #4 Make it yours
-- Shows: On top the same card about learning as the screen before: the progress, or why it stopped, with Try again and the other ways forward. Then the form of Your bot, Look, but shorter: design, colour, bot name, welcome words, with the same live preview, in which the owner can ask something once the bot has learned.
+- Shows: On top the same card about learning as the screen before: the progress, or why it stopped, with Try again and the other ways forward. Then: business name, “How can visitors reach you?” with the WhatsApp number and the business email, colour, and the same live preview as in Your bot, Look, in which the owner can ask something once the bot has learned.
 - Main action: Next: add to your website
-- Data: bots (name, look), jobs (as on the screen before), the rest as in Your bot, Look. The colour is teal until the owner taps another; it isn’t taken from the site logo.
-- Rules: Every field is already filled in. Preview sits above the form on a phone, beside it on desktop. Next saves when something changed, and goes on only when that worked; an error stays here with what was typed. “Skip this step” goes on without saving, and under it stands “You can change all of this later: open Your bot, then Look.” What the form doesn’t show stays as it is saved. Learning can find the business’s name while the form is open: the name shows by itself, but not in a box that the owner is in, and a bot name that the owner typed stays and wins over it. We know a name as ours when both names were still made from the website’s address, or the address itself changed, the bot’s name is now the business’s name with “ Help”, and nothing else is new. Any other name that is new on both sides is somebody else’s work, as in Look. When the card changes its height above what the owner sees, the page moves along, so nothing jumps. Opened long after setup, it works the same.
+- Data: bots (name, store_name, look, and of the rules the number and the email), jobs (as on the screen before), the rest as in Your bot, Look. The colour is teal until the owner taps another; it isn’t taken from the site logo.
+- Rules: The business name is filled in. The number and the email are always empty for a new bot: visitors see them, so the number from the welcome page is never used, and the sign-in email only with a tap on “Use …”. Neither must be filled in. The preview stands between the boxes and Next on a phone, beside them on desktop. Next saves when something changed, in one change of the bot, so never only a part of it, and goes on only when that worked; an error stays here with what was typed. “Later” goes on without saving, and under it stands “You can change this later in Your bot. There you can also choose a design, a logo and the first words.” The bot’s name isn’t shown: it becomes the business’s name with “ Help”, unless the owner chose another one in Look. What the form doesn’t show stays as it is saved. Learning can find the business’s name while the form is open: the name shows by itself, but not in a box that the owner is in, and a name that the owner typed stays and wins over it. We know a name as ours when both names were still made from the website’s address, or the address itself changed, the bot’s name is now the business’s name with “ Help”, and nothing else is new. Any other name that is new on both sides is somebody else’s work, as in Look; a number or email typed here stays then too. When the card changes its height above what the owner sees, the page moves along, so nothing jumps. Opened long after setup, it works the same.
 
-### Setup step 3: choose your website type
+### Setup step 3: who takes care of your website?
 - Route: /app/setup/install
 - Phase: 1 · Build plan phase 3
 - Features: #3 Add to your website
-- Shows: Everything on one page: the line with its copy button, three tabs (Shopify, WordPress, Other) with numbered steps, if we have seen the button, “Send on WhatsApp” and “Send by email” for the developer, and the website addresses.
-- Main action: Copy the line
+- Shows: First only the question “Who takes care of your website?”, with nothing chosen. “Somebody else”: Send on WhatsApp and Send by email. “I do it myself”: the line with its copy button, three tabs (Shopify, WordPress, Other) with numbered steps, and if we have seen the button. Below both, the website addresses.
+- Main action: Send on WhatsApp, or Copy the line
 - Data: bots.public_key, bots.allowed_domains, bots.last_seen_at. The line’s address is the setting NEXT_PUBLIC_CHAT_URL.
-- Rules: The line is the same for every kind of website. One thing can be added by hand, for a website that has something of its own in our corner, like a WhatsApp button: `data-bottom="96"` lifts our button, its note and, on a computer, the open window 96 pixels above the bottom edge. From 0 to 200, whole numbers only; anything else counts as not given, and then it is 20. On a very low screen, like a small phone held sideways, a high number counts for less, so that the button never leaves the screen. One number counts for phones and computers. A phone’s safe area comes on top of it, and the full-screen window on a phone stays as it is. 96 clears a button of 60 pixels that sits 24 from the edge, and a bar of 64. Only the message for the developer names it. "I’ll do this later" goes to Home; once the bot is live it is "Go to Home". When the browser refuses to copy, the line is selected and we say so. Later: guess the kind of website and open its tab first.
+- Rules: An owner who sends the message doesn’t read “We haven’t seen your button yet” in setup; once the button was seen, everybody reads Live. The line is the same for every kind of website. One thing can be added by hand, for a website that has something of its own in our corner, like a WhatsApp button: `data-bottom="96"` lifts our button, its note and, on a computer, the open window 96 pixels above the bottom edge. From 0 to 200, whole numbers only; anything else counts as not given, and then it is 20. On a very low screen, like a small phone held sideways, a high number counts for less, so that the button never leaves the screen. One number counts for phones and computers. A phone’s safe area comes on top of it, and the full-screen window on a phone stays as it is. 96 clears a button of 60 pixels that sits 24 from the edge, and a bar of 64. Only the message for the developer names it. "I’ll do it later" goes to Home; once the bot is live it is "Go to Home". When the browser refuses to copy, the line is selected and we say so. Later: guess the kind of website and open its tab first.
 
 ### Setup step 3: Shopify steps
-- Route: /app/setup/install, tab Shopify
+- Route: /app/setup/install, “I do it myself”, tab Shopify
 - Phase: 1 · Build plan phase 3
 - Features: #3 Add to your website
 - Shows: 5 numbered steps: Online Store and Themes, the three dots and Edit code, theme.liquid, just above </body>, Save.
@@ -162,7 +162,7 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Rules: Also says the way in the Shopify app on a phone, that a paid theme must be bought first, and that the button doesn’t show on Shopify’s payment pages.
 
 ### Setup step 3: WordPress steps
-- Route: /app/setup/install, tab WordPress
+- Route: /app/setup/install, “I do it myself”, tab WordPress
 - Phase: 1 · Build plan phase 3; our own plugin in phase 6
 - Features: #3 Add to your website
 - Shows: 5 numbered steps with the free plugin WPCode: Plugins and Add Plugin, install and activate, Code Snippets and Header & Footer, the box Footer, Save Changes.
@@ -171,7 +171,7 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Rules: Says "Can’t change the box? Ask the person who manages your website." (WPCode shows "read-only" to users without full rights), and that WordPress.com needs a plan with plugins. Why WPCode: docs/07, "WooCommerce". In phase 6 our own plugin takes its place and only asks for the key.
 
 ### Setup step 3: any website
-- Route: /app/setup/install, tab Other
+- Route: /app/setup/install, “I do it myself”, tab Other
 - Phase: 1 · Build plan phase 3
 - Features: #3 Add to your website
 - Shows: 4 general steps, and where it works and where it doesn’t: Wix, Squarespace, Webflow, GoDaddy, Google Sites, Instagram and others, and websites with strict safety rules.
@@ -183,7 +183,7 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Route: /app/setup/install and /app/bot/install (two buttons)
 - Phase: 1 · Build plan phase 3
 - Features: #3 Add to your website
-- Shows: "Does somebody else take care of your website?" with Send on WhatsApp and Send by email.
+- Shows: After “Somebody else”: "Send them the steps", with Send on WhatsApp and Send by email.
 - Main action: Opens the owner’s own WhatsApp or email app with the message filled in.
 - Data: We send nothing and keep nothing.
 - Rules: The message has the line, the place for Shopify and WordPress, the website addresses, and what a website with its own Content-Security-Policy must allow: our chat address in script-src, connect-src and frame-src, and the nonce on our line if the website works with one. Nothing for img-src: the logo is inside our own window. It also names `data-bottom`, for a corner that is taken.
@@ -351,7 +351,7 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Route: /app/bot/rules
 - Phase: 1 · Build plan phase 3
 - Features: #5 Bot rules, #7 Leads, #11 Hindi and Tamil, #13 Talk to a person
-- Shows: "How your bot answers": how it talks, topics to avoid, what to say when it doesn’t know, WhatsApp number, business email, "Ask for name and phone" (Only when it can’t answer, At the start, After 3 messages, Never), and the locked line "Never make up prices, stock or discounts". Later: Leave a message (phase 7), languages.
+- Shows: "How your bot answers": WhatsApp number, business email, how it talks, topics to avoid, what to say when it doesn’t know, "Ask for name and phone" (Only when it can’t answer, At the start, After 3 messages, Never), and the locked line "Never make up prices, stock or discounts". Later: Leave a message (phase 7), languages.
 - Main action: Save
 - Data: bots (rules; later languages).
 - Rules: Bot answers only from the business’s information. Reached from Your bot. Saving changes only what the owner changed here; other saved rules stay, also those another tab saved meanwhile. The topics are saved as one list. A topic that is typed but not added yet is saved too. With no number and no email, it says what visitors then see. When saving fails, what was typed stays. After saving: "Saved. Visitors get the new answers within a minute." (The bot reads the rules again for each question.) While something is changed: "Not saved yet. Press Save." Leaving then doesn’t ask; that is how it is now, not a decision. Languages are phase 2; Free plan sees "Upgrade to add Hindi and Tamil".
@@ -360,8 +360,8 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Route: /app/bot/install
 - Phase: 1 · Build plan phase 3
 - Features: #3 Add to your website, #10 Security
-- Shows: The same as setup step 3: the line, the steps, if we have seen the button, the message for the developer, and website addresses.
-- Main action: Copy the line
+- Shows: The same as setup step 3: who takes care of the website, then the message for them, or the line and the steps. Always: if we have seen the button, and website addresses.
+- Main action: Send on WhatsApp, or Copy the line
 - Data: bots.public_key, bots.allowed_domains, bots.last_seen_at.
 - Rules: Before the first visit: "We haven’t seen your button yet", with Open my website. It changes by itself to "Live on yourshop.in". With more than one address it says "Live on your website", because we don’t note which one it was. 2 minutes after opening the screen or copying the line there is a short list to check. Website addresses: up to 3, each saved at once, typed in any form and kept as a bare name. The last one can’t be removed. After one is removed the button has to be seen again. On a Google Sites or free Wix website there are no steps: the card about learning says why, with Change the address.
 
