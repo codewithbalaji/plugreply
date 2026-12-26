@@ -5,7 +5,7 @@ import { ContactLink } from "./ContactLink";
 import { Logo } from "./Logo";
 
 /** Change it with every change of the words on these pages. */
-const changed = "25 December 2026";
+const changed = "26 December 2026";
 
 const pages = [
   { href: "/privacy", name: "Privacy" },
@@ -14,7 +14,10 @@ const pages = [
 const link =
   "inline-flex min-h-12 items-center rounded-md font-semibold text-action-text underline outline-none focus-visible:shadow-focus";
 
-/** Privacy and Terms: pages to read, open to everybody. A lawyer has to read them (search for LEGAL-GAP). */
+/**
+ * Privacy and Terms: pages to read, open to everybody. 26 Dec 2026: no lawyer has read them, and Balaji knows that.
+ * What the law says, and what we aren't sure of: docs/legal-sources.md.
+ */
 export function LegalPage({
   title,
   intro,
@@ -52,9 +55,15 @@ export function LegalPage({
       </p>
       {children}
       <Card className="flex flex-col gap-4">
-        <h2 className="font-heading text-h2">Write to us</h2>
-        {/* LEGAL-GAP: the legal name and postal address of whoever runs PlugReply, and the person for complaints. */}
-        <p>Do you have a question, or is something wrong here? Write to PlugReply:</p>
+        <h2 className="font-heading text-h2">Who we are, and how to reach us</h2>
+        <p>
+          PlugReply is run by <b>Balaji D</b>, one person in Chennai, Tamil Nadu, India. There is no
+          company behind it.
+        </p>
+        <p>
+          Do you have a question or a complaint, also about your data? Write to us. You get an
+          answer within 30 days:
+        </p>
         <p>
           <ContactLink />
         </p>

@@ -5,7 +5,7 @@ export const metadata: Metadata = { title: "Privacy · PlugReply" };
 
 /**
  * What we keep, why and for how long, for visitors and for owners. Each line says what the code does: change them
- * together. LEGAL-GAP marks what only Balaji or a lawyer can fill in.
+ * together. docs/legal-sources.md says which line answers which law.
  */
 export default function Privacy() {
   return (
@@ -15,8 +15,8 @@ export default function Privacy() {
     >
       <Part title="If you chat on a website">
         <p>
-          The business whose website you are on has put the chat there. We run it for them. The
-          business can read your chat.
+          The business whose website you are on has put the chat there, and we run it for them. The
+          business can read your chat, and it decides what it does with it.
         </p>
 
         <Heading>An AI writes the answers</Heading>
@@ -38,13 +38,21 @@ export default function Privacy() {
             A random number for your browser. With it, your chat goes on when you come back within
             24 hours. It doesn't say who you are. Until you clear its data, your browser keeps this
             number too, with the number and time of your last chat, and whether you're done with the
-            form.
+            form. If you close a chat that opened by itself, your browser remembers that until you
+            close the tab.
           </li>
           <li>
             Your name, phone number and email, only if you type them into the form and press "Send
             my details". We also keep the sentence you agreed to, and the time. You can always skip
             the form.
           </li>
+        </List>
+        <Heading>What we use it for</Heading>
+        <List>
+          <li>To answer you, and to go on with your chat when you come back.</li>
+          <li>So that the business can contact you, if you send the form.</li>
+          <li>To stop spam.</li>
+          <li>To find and repair wrong answers during the beta. More about that below.</li>
         </List>
         <p>
           We don't save your internet address with your chat. Cloudflare sees it when it carries the
@@ -93,19 +101,32 @@ export default function Privacy() {
           </li>
           <li>
             <b>Backups:</b> what is deleted can stay in our locked backups for up to 14 more days.
+            Under "Companies that help us" you read who can copy them.
           </li>
         </List>
 
-        <Heading>See or delete what you wrote</Heading>
+        <Heading>See, correct or delete what you wrote</Heading>
+        <p>
+          You can ask to see what is kept about you, to correct it, or to delete it. You can also
+          take back your yes to being contacted.
+        </p>
         <p>
           Ask the business first. It can see your chat and your details, and delete both. You can
-          also write to us, and we pass it on to the business.
+          also write to us. We pass it on to the business and help with it, and you get an answer
+          within 30 days.
         </p>
-        {/* LEGAL-GAP: visitors under 18. The law may want a parent's yes. Nothing in the chat asks for the age. */}
         <p>
-          The chat doesn't ask how old you are. If you are under 18, please ask a parent before you
-          leave your phone number or email.
+          A chat has no name on it. So tell us which website it was, on which day, and what you
+          asked. Otherwise we can't find it.
         </p>
+
+        <Heading>If you are under 18</Heading>
+        <p>
+          The chat is meant for adults. But it doesn't ask how old you are, so we don't know if you
+          are a child. If you are under 18, please let a parent chat for you, and don't type your
+          name, phone number or email.
+        </p>
+        <p>Has a child done that already? Then a parent can ask the business or us to delete it.</p>
       </Part>
 
       <Part title="If you have a PlugReply account">
@@ -116,15 +137,17 @@ export default function Privacy() {
           </li>
           <li>
             Each sign-in: the time, your internet address, and the kind of browser. Your browser
-            keeps what it needs so that you stay signed in, and nothing for adverts.
+            keeps what it needs so that you stay signed in, and small notes for our screens, like a
+            hint that you closed. Nothing for adverts.
           </li>
           <li>
             Your plan, how many messages are used, which emails we sent you, and first times, like
             the day your bot went live.
           </li>
           <li>
-            If you go to pay for a plan: your customer number at Dodo Payments, and the state and
-            dates of your plan there. No card, bank or UPI details.
+            If you open the page to pay for a plan: your customer number at Dodo Payments, and the
+            state and dates of your plan there. No card, bank or UPI details. In the beta, paying is
+            switched off.
           </li>
           <li>
             Your word that you may use a website for your bot: which website, who said so, and when.
@@ -151,18 +174,29 @@ export default function Privacy() {
           </li>
         </List>
         <p>Your bot can tell every visitor what it has learned. So don't teach it any secrets.</p>
+        <p>
+          We use all this to sign you in, to run your bot, to count your messages, to send you
+          emails about your bot and your account, and to see how well PlugReply works. For nothing
+          else.
+        </p>
 
         <Heading>How long we keep it</Heading>
         <p>
           As long as you have your account. You can remove pages, PDFs, answers, chats and enquiries
           yourself. A chat can be deleted when it has been quiet for 24 hours.
         </p>
-        {/* LEGAL-GAP: "within 30 days" is the promise in docs/05. The button comes with plans/delete-account.md, and
-            with it the line about keeping the owner's yes for a website for 12 months. */}
         <p>
           There is no button yet to delete a bot or your whole account. Write to us from your
           sign-in email, and we do it by hand within 30 days. It can stay in our locked backups for
-          up to 14 more days.
+          up to 14 more days. A copy of your logo can stay for up to a year at Cloudflare and in
+          your visitors' browsers, because that is how pictures load fast.
+        </p>
+
+        <Heading>What you can ask us</Heading>
+        <p>
+          You can ask what we keep about you, and have it corrected or deleted. You can also name
+          somebody who may ask for you when you can't any more. Write to us from your sign-in email.
+          You get an answer within 30 days.
         </p>
       </Part>
 
@@ -170,31 +204,42 @@ export default function Privacy() {
         <p>We can't run PlugReply alone. These companies handle some of the data for us:</p>
         <List>
           <li>
-            <b>Cloudflare</b> runs PlugReply, the chat and the AI. It also checks that a visitor is
-            a person and not a program, and looks at the internet address and the browser for that.
+            <b>Cloudflare</b> runs PlugReply, the chat and the AI. It also checks that you are a
+            person and not a program, when you chat or sign in. For that it looks at your internet
+            address and your browser.
           </li>
-          {/* LEGAL-GAP: the place of the production database (Mumbai or Singapore), once it is made. */}
           <li>
-            <b>Supabase</b> keeps our database and files, and handles sign-in.
+            <b>Supabase</b> keeps our database and files in Mumbai, India, and handles sign-in.
           </li>
           <li>
             <b>Resend</b> sends our emails to owners.
           </li>
           <li>
-            <b>GitHub</b> keeps our backups for 14 days. They are locked, and only we have the key.
+            <b>GitHub</b> makes a backup for us each night and keeps it for 14 days. It is locked,
+            and only we have the key. Our project at GitHub is open to everybody, so others can
+            download the locked file and keep it. Without the key they can't read it.
           </li>
           <li>
-            <b>Google</b>, only if an owner signs in with Google.
+            <b>Google</b>, if an owner signs in with Google, and when you send us an email: our
+            mailbox is at Google.
           </li>
           <li>
-            <b>Dodo Payments</b>, only if an owner opens the page to pay for a plan. It then gets
-            the owner's email and name. Card and UPI details go straight to Dodo, never to us.
+            <b>Dodo Payments</b>, only if an owner opens the page to pay for a plan. In the beta
+            that is switched off. Dodo gets the owner's email and name. Card and UPI details go
+            straight to Dodo, never to us.
           </li>
           <li>
             <b>WhatsApp</b>, only if you press a WhatsApp button. Then WhatsApp's own rules count.
           </li>
         </List>
-        <p>Some of them also work with computers outside India.</p>
+        <p>
+          Some of them also work with computers outside India. So your data can leave India, for
+          example when the AI reads a question.
+        </p>
+        <p>
+          These companies can keep records of their own for some time, for example of the emails we
+          sent. And when the law orders us to hand something over, we have to do it.
+        </p>
         <p>
           Our own technical notes stay for up to 7 days. They have no messages, names, phone
           numbers, emails or internet addresses in them.
@@ -207,8 +252,20 @@ export default function Privacy() {
           chats and enquiries.
         </p>
         <p>
-          If data ever gets into the wrong hands, we tell the businesses it belongs to, and the Data
-          Protection Board of India, as the law says.
+          If data ever gets into the wrong hands, we tell the businesses it belongs to as soon as we
+          can, and at the latest 72 hours after we notice. We also tell the government offices that
+          the law names.
+        </p>
+      </Part>
+
+      <Part title="If you are not happy with our answer">
+        <p>
+          Write to us first. The address is below. You can always go to a court or an office that
+          the law gives you.
+        </p>
+        <p>
+          India is also setting up a Data Protection Board. By law it can look into complaints about
+          personal data from May 2027, when we didn't solve them.
         </p>
       </Part>
     </LegalPage>

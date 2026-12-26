@@ -102,7 +102,7 @@ Visitors, website pages and PDFs can all contain text written to steer the model
 
 ### Data sent to the AI
 
-Workers AI runs on Cloudflare; prompts contain business info and the last 6 turns. No lead details (phone, email) are put into prompts. Cloudflare’s data handling for Workers AI is to be confirmed and named in the privacy policy before the paid launch.
+Workers AI runs on Cloudflare; prompts contain business info and the last 6 turns. No lead details (phone, email) are put into prompts. Cloudflare says that it doesn’t train AI with what we send, and doesn’t keep it once the answer is out ([its page](https://developers.cloudflare.com/workers-ai/platform/data-usage/), read 26 Dec 2026). It doesn’t say in which country it works, so the privacy page says that data can leave India.
 
 ## Learning websites safely (the crawler)
 
@@ -168,20 +168,20 @@ Inline styles are allowed, because Next.js sets one on its images. `next dev` do
 
 ## Privacy and the DPDP Act
 
-The Digital Personal Data Protection Act 2023 and its 2025 rules apply; the main duties start on 13 May 2027 (R&D doc), and PlugReply follows them from launch. PlugReply is a data processor for visitors’ data (the business is the data fiduciary) and a data fiduciary for owners’ own data. This is a working summary, not legal advice; read the rules once before the paid launch.
+The Digital Personal Data Protection Act 2023 and its 2025 rules apply; the main duties start in the middle of May 2027. What each law says, its source and what is uncertain: [legal-sources.md](legal-sources.md). PlugReply is a data processor for visitors’ data (the business is the data fiduciary) and a data fiduciary for owners’ own data. For reading chats in the beta we may be a fiduciary too. This is a working summary, not legal advice, and no lawyer has read it.
 
 | Duty | What PlugReply does |
 | --- | --- |
-| Notice and consent | The lead form shows one sentence right above its button (“By sharing, you agree that … may contact you about your question.”). Pressing the button is the yes; there is no box to tick, and the form can always be skipped. The server makes the sentence and signs it into the session token. A form with another sentence is refused, and the token’s own is stored with the time, so it is what the visitor was shown; the chat window links to the business’s privacy page if the owner adds one, and to PlugReply’s. |
-| Purpose limits | Visitor data is used only to answer and to give the business its leads; never for ads, training or other businesses. |
-| Keep only as long as needed | Chats deleted after the plan’s history days; a PDF’s file deleted once it is learned; deleted accounts purged within 30 days, except the owner’s yes for a website (the address, the date and an account number, no name or email), kept for 12 months in case somebody complains. The privacy policy must say that, and the length must be checked with someone who knows the law before deleting an account is built; logs kept 7 days. |
-| Rights | Owners can delete any chat or lead, export everything, delete the account. A visitor’s request is passed to the business; a support email handles requests that reach us. |
+| Notice and consent | The lead form shows one sentence right above its button (“By sharing, you agree that … may contact you about your question.”). Pressing the button is the yes; there is no box to tick, and the form can always be skipped. The server makes the sentence and signs it into the session token. A form with another sentence is refused, and the token’s own is stored with the time, so it is what the visitor was shown; the chat window links to PlugReply’s privacy page. A link to the business’s own isn’t built; the Terms ask owners to write about the chat on theirs. |
+| Purpose limits | Visitor data is used only to answer, to give the business its leads and to stop spam. In the beta we also read chats to find wrong answers, and may keep a question for our tests, without anything that shows who asked. Never for ads, for training an AI or for other businesses. |
+| Keep only as long as needed | Chats deleted after the plan’s history days; a PDF’s file deleted once it is learned; deleted accounts purged within 30 days, except the owner’s yes for a website (the address, the date and an account number, no name or email), kept for 12 months in case somebody complains (planned; both come with deleting at night, and until then it’s done by hand and nothing is kept). The privacy policy must say that, and the length must be checked with someone who knows the law before deleting an account is built; logs kept 7 days. Two rules may want longer: CERT-In 180 days for logs, today, and the DPDP Rules one year for some data, from May 2027. |
+| Rights | Owners can delete a chat or an enquiry and download their enquiries, not their chats. On production a bot or an account is deleted by hand, within 30 days. A visitor’s request is passed to the business. Whoever writes to our contact address gets an answer within 30 days. |
 | Security | Everything in this doc. |
 | Breach notice | See incident response: tell affected owners and the Data Protection Board as the rules require. |
-| Children | Business owners must be 18+ (Terms). Visitor chats don’t ask age. |
-| Data processing terms | The Terms include a short data processing section for businesses. |
+| Children | Business owners must be 18+ (Terms). Visitor chats don’t ask age, and nothing checks a parent’s yes. The privacy page says so and asks visitors under 18 to let a parent chat. The Terms keep schools, coaching centres and clinics out of the beta. |
+| Data processing terms | In the Terms: “What we do with your visitors’ data”. |
 
-Data is stored in the Supabase region chosen at setup. Choose Mumbai (`ap-south-1`) if it is offered on the free plan; otherwise Singapore, and say so in the privacy policy.
+Production’s database and files are at Supabase in Mumbai, and the privacy page says so. Locked backups lie at GitHub, and Cloudflare may work with data elsewhere.
 
 ## Logs and monitoring
 
@@ -203,7 +203,7 @@ Data is stored in the Supabase region chosen at setup. Choose Mumbai (`ap-south-
 
 1. Contain: pause the affected bots (`bots.status = 'paused'`), rotate the leaked secret, or turn off the route.
 2. Find out: which accounts and data, from logs and the database.
-3. Tell: affected owners by email within 72 hours with what happened and what they should do; the Data Protection Board as the DPDP rules require.
+3. Tell: CERT-In within 6 hours, if its directions count for us, as we think ([legal-sources.md](legal-sources.md)); affected owners by email as soon as we can, and within 72 hours at the latest, with what happened and what they should do; from May 2027 the Data Protection Board, as the DPDP rules require.
 4. Fix and write a short note in `docs/incidents/` with the cause and the test that now guards it.
 
 To stop every chat at once: switch off the chat Worker’s address in Cloudflare (docs/07, Runbooks). The buttons then don’t appear, and the websites work as before.
@@ -224,6 +224,5 @@ To stop every chat at once: switch off the chat Worker’s address in Cloudflare
 - **Open: the business’s first name isn’t checked.** `discover` takes it from the home page’s title (at most 60 letters, only while the owner hasn’t changed it), and it stands in the bot’s instructions. Only somebody who can change that title could misuse it.
 - **Open: a false sentence in normal words.** “Our number has changed to …” in a review speaks to no chatbot, so it stays, and the bot may repeat it. “The shop has shut down” may even be true: nobody can tell from the text alone. For the beta we ask 20 questions before a bot goes live, and read the chats.
 - A website whose first page was learned before the page check has unchecked text until “Learn again”, and an old PDF until it is uploaded again. Only dev has any.
-- Workers AI data handling and the Supabase region on the free plan are to be confirmed.
 - `grant_beta` and `beta_chats` are described in the database doc under Operator tools. `beta_chats` shows us the visitors’ chats of beta businesses, without enquiries. Only the owner of the database can call it, not our server either, and only businesses whose owner said yes in writing may have a beta offer.
 - The answer clean-up step (removing contacts and links not found in business info) is an assumption; check it doesn’t remove the business’s own WhatsApp number from FAQ answers.

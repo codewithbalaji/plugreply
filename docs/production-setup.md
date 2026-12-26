@@ -32,7 +32,7 @@ The file is the only thing that opens the backups. Put it in two places that don
 
 ## 2. Supabase
 
-New project: name `plugreply-prod`, region Mumbai if it is offered, else Singapore. Let it make the database password, and keep that in your password manager: you need it in step 9.
+New project: name `plugreply-prod`, region Mumbai (production is there today). Another region means changing the privacy page. Let it make the database password, and keep that in your password manager: you need it in step 9.
 
 Leave the switch for the **Data API** on: our servers talk to the database through it. “Automatically expose new tables” can be on or off.
 
@@ -129,6 +129,8 @@ Choose an address that you read, and that everybody may see. It goes into step 9
 
 - **Simple:** an address at `bkads.in` that you have already.
 - Or `hello@plugreply.bkads.in` itself, sent on to you by your mail provider or by Cloudflare. **Never change the MX records of `bkads.in` itself:** your own email would stop. Look at this together with the agent.
+
+The privacy page says that this mailbox is at Google. With another company, change that sentence too.
 
 This changes only what people read. PlugReply goes on sending from `hello@plugreply.bkads.in`. When an owner presses “Reply” on such an email, it still reaches nobody.
 

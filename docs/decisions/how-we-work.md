@@ -37,3 +37,4 @@ Plans, order of work, GitHub and testing.
 | 26 Dec 2026 | No more tests before the clients’ websites go live: not the 100 answers, the small checks on dev, the iPhone, nor people who read the Hindi and Tamil answers. The full round of 26 Dec stands as it is, with one mark missed (36 of 40). If answers get slow or are cut off, the 100 answers come back | Balaji, 26 Dec |
 | 26 Dec 2026 | The privacy page and the terms are written from our own research, with the operator’s name, city and email. No lawyer reads them before the clients’ websites go live. Deleting at night (pull request 2) still waits for a lawyer’s answer; until then we delete by hand within 30 days | Balaji, 26 Dec |
 | 26 Dec 2026 | After phase 6 comes a page that sells PlugReply and is found on Google. It gets its own plan | Balaji, 26 Dec |
+| 26 Dec 2026 | The Terms name no amount for what we pay when we make a mistake; the law decides | Balaji, 26 Dec |
