@@ -22,7 +22,7 @@ const title = (page: Page, name: string) =>
 
 /** Everything to tap is big enough for a thumb. For a box to tick, its words count too. */
 async function areBig(page: Page) {
-  const all = "button, a, select, input:not([type=checkbox]), label:has(input)";
+  const all = "button, a, select, input:not([type=checkbox], [type=hidden]), label:has(input)";
   for (const one of await page.locator("main").locator(all).all()) {
     expect((await one.boundingBox())?.height, await one.innerHTML()).toBeGreaterThanOrEqual(48);
   }
