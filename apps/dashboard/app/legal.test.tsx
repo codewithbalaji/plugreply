@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { planFacts } from "@bellreply/shared/plans";
 import { render, screen, within } from "@testing-library/react";
 import { expect, test } from "vitest";
 import Privacy from "./privacy/page";
@@ -9,10 +10,11 @@ const words = () => (document.body.textContent ?? "").replace(/\s+/g, " ");
 test.each([
   ["Privacy", <Privacy key="p" />],
   ["Terms", <Terms key="t" />],
-])("%s is for the beta, leads to the other page and says how to reach us", (title, page) => {
+])("%s has no word of a test, leads to the other page and says how to reach us", (title, page) => {
   render(page);
   expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(title);
-  expect(screen.getByText("This page is for our beta.")).toBeDefined();
+  expect(words()).toContain("When something changes, we change this page. Last change: ");
+  expect(words()).not.toMatch(/\bbeta\b|free test|is (still )?a test/i);
   const both = within(screen.getByRole("navigation", { name: "Privacy and terms" })).getAllByRole(
     "link",
   );
@@ -32,13 +34,14 @@ test("nothing on the pages is left open", () => {
 test("the privacy page names how long we keep things, who reads them and who helps us", () => {
   render(<Privacy />);
   const text = words();
+  const [free, starter, growth] = planFacts.map(({ days }) => days);
   for (const part of [
-    "14, 90 or 365 days after the last message",
-    "14 days on Free, 90 on Starter, 365 on Growth",
+    `${free}, ${starter} or ${growth} days after the last message`,
+    `${free} days on Free, ${starter} on Starter, ${growth} on Growth`,
     "30 more days",
     "locked backups for up to 14 more days",
     "The AI runs at a company called Cloudflare",
-    "We read chats during the beta",
+    "We only read the chats of businesses that agreed to it in writing",
     "If you type your phone number",
     "until the business deletes them",
     // What the code also keeps or sends, and is easily forgotten here.
@@ -63,6 +66,7 @@ test("the privacy page names how long we keep things, who reads them and who hel
     // What the law wants people to know: docs/legal-sources.md.
     "in Mumbai, India",
     "your data can leave India",
+    "If you are in another country, your data goes to India",
     "The chat is meant for adults. But it doesn't ask how old you are",
     "to see what is kept about you, to correct it, or to delete it",
     "take back your yes to being contacted",
@@ -104,7 +108,7 @@ test("the terms say what owners must do, what we answer for, and which law and c
     "We don't pay for sales or profit that you missed",
     "nowhere where the law doesn't allow it",
     "picture files aren't in the backup", // backup.sh saves tables only
-    "The law of India counts",
+    "Indian law applies to these rules",
     "the courts in Chennai decide",
     "another court or office, you still can",
   ]) {

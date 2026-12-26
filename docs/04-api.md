@@ -32,12 +32,12 @@ type ApiError = {
 | --- | --- | --- | --- |
 | `BOT_NOT_FOUND` | 404 | Unknown, deleted or paused bot | Nothing: the button doesn’t show |
 | `DOMAIN_NOT_ALLOWED` | 403 | Origin not in the bot’s website addresses | Nothing: the button doesn’t show |
-| `TURNSTILE_FAILED` | 403 | Bot check failed | “We couldn’t start the chat. Please refresh the page.” |
+| `TURNSTILE_FAILED` | 403 | Bot check failed | “We couldn’t start the chat. Please try again.” |
 | `SESSION_EXPIRED` | 401 | Token missing, bad or older than 30 minutes | Nothing: the window gets a new session and resends once |
 | `RATE_LIMITED` | 429 | Over a rate limit | “You’re sending messages quickly. Please wait a moment.” |
 | `MESSAGE_TOO_LONG` | 413 | Over 500 characters | Counter turns red; Send is disabled before this happens |
 | `CHAT_TOO_LONG` | 409 | 30 visitor messages in one chat | “This chat is full. Start a new chat to keep going.” |
-| `VALIDATION_FAILED` | 400 | Body doesn’t match the schema | Field message, for example “Enter all 10 digits of your number.” |
+| `VALIDATION_FAILED` | 400 | Body doesn’t match the schema | Field message, for example “Enter all digits. Outside India, start with + and your country code.” |
 | `UNAUTHORIZED` | 401 | Dashboard route without a valid login | Redirect to sign-in |
 | `FORBIDDEN` | 403 | Signed in but not the owner, or the plan doesn’t allow it | “This needs the Starter plan” (with Upgrade) |
 | `NOT_FOUND` | 404 | Dashboard route: no such bot or page, or it belongs to another owner | “We couldn’t find that. Please open the page again.” (for a bot: “We couldn’t find your bot.”) |
@@ -59,7 +59,7 @@ The chat window never shows an error for AI trouble or a used-up message limit: 
 
 ## Chat API (chat.bellreply.in)
 
-Served by `workers/chat-api` with Hono. The chat window page and the API share one origin, so the API sends no CORS headers except on the config endpoint, which the loader calls from the business’s page.
+Served by `workers/chat-api` with Hono. The chat window page and the API share one origin, so the API sends no CORS headers except on the config endpoint, which the loader calls from the business’s page. Every answer of the Worker has `X-Content-Type-Options: nosniff` and `Strict-Transport-Security: max-age=31536000`.
 
 | Method and path | Purpose | Auth |
 | --- | --- | --- |
@@ -75,7 +75,7 @@ Served by `workers/chat-api` with Hono. The chat window page and the API share o
 
 ### GET /v1/loader.js
 
-Static file, under 10 KB gzipped, `Cache-Control: public, max-age=300` (`workers/chat-api/_headers`). Cloudflare sends it, and `/window/window.js` and `/window/window.css`, without starting the Worker, so they are free. The files belong to a version of the chat Worker: rolling that back brings the old button back too (docs/07), and browsers have it within 5 minutes. The script reads `data-bot` from its own tag; missing or malformed means it does nothing and logs one console warning.
+Static file, under 10 KB gzipped, `Cache-Control: public, max-age=300` (`workers/chat-api/_headers`). Cloudflare sends it, and `/window/window.js` and `/window/window.css`, without starting the Worker, so they are free. The files belong to a version of the chat Worker: rolling that back brings the old button back too (docs/07), and browsers have it within 5 minutes. The script reads `data-bot` from its own tag; missing or malformed means it does nothing and logs one console warning. When the config doesn’t come (no answer, or a 5xx), it asks once more after 3 seconds. A 403 or 404 it never asks again, but a browser hides our 403 from a website that isn’t in the list (no CORS), so there it looks like no answer.
 
 Optional tag attributes: `data-position='left|right'` (overrides the bot setting), `data-open='true'` (opens on load, for a contact page, without taking the cursor; not on a small screen, where it would cover the page, and not again in the same visit after the visitor closed it), `data-bottom='0'` to `'200'` (how many pixels the button sits above the bottom edge, 20 without it; whole numbers only, anything else counts as not given; docs/screens.md, “Setup step 3”). Nothing else is configurable from the tag, so owners don’t need to edit code after install.
 
@@ -184,7 +184,7 @@ A repeat `clientMessageId` within the conversation returns the saved answer as o
 ```ts
 type LeadRequest = {
   name?: string | null;     // max 80
-  phone?: string | null;    // an Indian mobile number, however it is written. Saved as +91 and 10 digits
+  phone?: string | null;    // an Indian mobile number, or any other with + and its country code. Saved as + and 8 to 15 digits
   email?: string | null;    // max 254
   consentText: string;      // leadForm.consentText, unchanged. It must be the one in the pass
   consent: true;            // the visitor pressed the button right under that sentence. There is no box to tick
@@ -198,7 +198,7 @@ Steps: the pass, before the body is read; the body (at most 8 KB) and its shape;
 
 | Error | When | Visitor reads |
 | --- | --- | --- |
-| 400 `VALIDATION_FAILED` | A wrong box, no yes, another sentence than the pass’s, or an unknown field | `fields` names the box: `name`, `phone` or `email`. “Enter all 10 digits of your number.”, “Enter an email like name@gmail.com”, “Fill in your phone number or your email.” (at `phone`) |
+| 400 `VALIDATION_FAILED` | A wrong box, no yes, another sentence than the pass’s, or an unknown field | `fields` names the box: `name`, `phone` or `email`. “Enter all digits. Outside India, start with + and your country code.”, “Enter an email like name@gmail.com”, “Fill in your phone number or your email.” (at `phone`) |
 | 401 `SESSION_EXPIRED` | The pass is missing, false or old, or came without a `leadForm` (turned off, or a try-out), or the chat was deleted | Nothing: the window gets a new pass and sends once more |
 | 404 `BOT_NOT_FOUND` | The bot is paused | “We couldn’t find this chat.” |
 | 429 `TOO_SOON` | The 6th time in this chat, or the 101st new enquiry of this bot in 24 hours | “We can’t take your details right now. Please try again later.” |

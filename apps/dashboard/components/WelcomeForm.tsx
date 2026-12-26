@@ -192,7 +192,7 @@ export function WelcomeForm(props: { before?: OwnerWelcome["answers"]; children?
 export const WhatsappNumber = (props: Omit<Parameters<typeof TextInput>[0], "label" | "hint">) => (
   <TextInput
     label="Your WhatsApp number"
-    hint="Your visitors don't see it."
+    hint="Your visitors don't see it. With country code if outside India, like +44."
     type="tel"
     autoComplete="tel"
     {...props}

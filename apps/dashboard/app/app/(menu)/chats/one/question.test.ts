@@ -5,6 +5,8 @@ import { withoutContact } from "./question";
 test.each([
   ["Call me on 9876543210, is COD there?", "Call me on, is COD there?"],
   ["+91 98765 43210 is COD there?", "is COD there?"],
+  ["+45 32 12 34 56 is COD there?", "is COD there?"],
+  ["+683 4002 1 is COD there?", "is COD there?"],
   ["(+91) 98765-43210 COD?", "COD?"],
   ["COD? 0 98765.43210", "COD?"],
   ["COD? 9 8 7 6 5 4 3 2 1 0", "COD?"],

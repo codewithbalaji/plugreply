@@ -62,7 +62,9 @@ test("a new owner tries the bot, makes it theirs and adds it to a website, a vis
   await page.getByLabel("Business name").fill("Kaveri");
   await page.getByLabel("WhatsApp number").fill("98765");
   await next.click();
-  await expect(page.getByText("Enter a 10-digit mobile number.")).toBeVisible();
+  await expect(
+    page.getByText("Enter all digits. Outside India, start with + and your country code."),
+  ).toBeVisible();
   await expect(page.getByLabel("WhatsApp number")).toBeFocused();
   await page.getByLabel("WhatsApp number").fill("98765 43210");
   await next.click();

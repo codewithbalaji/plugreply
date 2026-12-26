@@ -150,7 +150,7 @@ function LastDays({ botId, hasContact }: { botId: string; hasContact: boolean })
   const numbers = [
     { n: chats, words: chats === 1 ? "chat" : "chats", href: "/app/chats" },
     { n: enquiries, words: enquiries === 1 ? "enquiry" : "enquiries", href: "/app/leads" },
-    { n: unanswered, words: "couldn't answer", href: "/app/chats" },
+    { n: unanswered, words: "couldn't answer", href: "/app/chats?show=unanswered" },
   ];
   return (
     <>
@@ -219,7 +219,7 @@ function CouldNotAnswer({ question, hold }: { question: string; hold: () => void
     <Card className="flex flex-col items-start gap-4">
       <h2 className="font-heading text-h3">It couldn't answer</h2>
       <ul data-owner-words className="w-full">
-        <li className="wrap-anywhere">"{question}"</li>
+        <li className="wrap-anywhere">“{question}”</li>
       </ul>
       {isSaved ? (
         <Saved />

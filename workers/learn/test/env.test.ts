@@ -39,6 +39,15 @@ test("the Worker also starts without an address for the morning email", () => {
   expect(parseEnv(settings, typed).MORNING_EMAIL_TO).toBe("me@operator.example");
 });
 
+test("the address for replies may be missing or empty, but not wrong", () => {
+  expect(parseEnv(settings, { ...dev, CONTACT_EMAIL: "" })).toMatchObject({ CONTACT_EMAIL: "" });
+  const typed = { ...dev, CONTACT_EMAIL: " help@app.example\n" };
+  expect(parseEnv(settings, typed)).toMatchObject({ CONTACT_EMAIL: "help@app.example" });
+  expect(() => parseEnv(settings, { ...dev, CONTACT_EMAIL: "9876543210" })).toThrow(
+    "CONTACT_EMAIL",
+  );
+});
+
 test("the Worker starts with the settings for a computer", async () => {
   const message = { body: "nonsense", attempts: 1, ack: vi.fn(), retry: vi.fn() };
   const batch = { queue: "learn-pages", messages: [message] } as unknown as MessageBatch;

@@ -79,7 +79,9 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CHAT_SITE_KEY: ${{ secrets.TURNSTILE_CHAT_SITE_KEY_DEV }}
         run: |
-          pnpm --filter @bellreply/learn exec wrangler deploy --env dev --var "SUPABASE_URL:$NEXT_PUBLIC_SUPABASE_URL"
+          pnpm --filter @bellreply/learn exec wrangler deploy --env dev \
+            --var "SUPABASE_URL:$NEXT_PUBLIC_SUPABASE_URL" \
+            --var "CONTACT_EMAIL:$NEXT_PUBLIC_CONTACT_EMAIL"
           pnpm --filter @bellreply/chat-api exec wrangler deploy --env dev \
             --var "VERSION:$VERSION" \
             --var "SUPABASE_URL:$NEXT_PUBLIC_SUPABASE_URL" \

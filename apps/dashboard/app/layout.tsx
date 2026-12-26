@@ -27,6 +27,7 @@ export const metadata: Metadata = {
       { url: "/icon.png", type: "image/png", sizes: "192x192" },
       { url: appIcon.src, type: "image/svg+xml", sizes: "any" },
     ],
+    apple: "/apple-touch-icon.png", // 180 x 180, without round corners: the iPhone cuts them itself
   },
   // The commit that was built. The deploy checks it to know the new version is live.
   other: { version: process.env.VERSION ?? "local" },
@@ -36,7 +37,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     // theme.js sets data-theme before React starts, so React must not complain about it.
     <html
-      lang="en-IN"
+      lang="en"
       className={`${nunito.variable} ${nunitoSans.variable}`}
       data-scroll-behavior="smooth" // Next.js then opens a new page at its top at once, without gliding there
       suppressHydrationWarning

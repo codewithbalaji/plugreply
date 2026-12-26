@@ -458,13 +458,40 @@ test("nothing that was typed is kept in the browser, stands in an address, or go
   expect(JSON.stringify(elsewhere)).not.toMatch(/kavitha|98765/i);
 });
 
+test("a number of another country is sent, and the box says how to write it", async () => {
+  await open();
+  await ask("Cars?");
+  screen.getByRole("textbox", {
+    name: "Phone number",
+    description: "With country code if outside India, like +44.",
+  });
+  await sendForm("+44 7911 123456");
+  expect(leads.mock.calls[0]?.[0]).toMatchObject({ phone: "+44 7911 123456" });
+  expect(thanks()).not.toBeNull();
+});
+
 // ---- What is wrong ----
 
 test.each([
   ["", "", "Phone number", "Fill in your phone number or your email."],
-  ["98765", "", "Phone number", "Enter all 10 digits of your number."],
-  ["98765", "priya@example.com", "Phone number", "Enter all 10 digits of your number."],
-  ["5876543210", "", "Phone number", "Enter all 10 digits of your number."],
+  [
+    "98765",
+    "",
+    "Phone number",
+    "Enter all digits. Outside India, start with + and your country code.",
+  ],
+  [
+    "98765",
+    "priya@example.com",
+    "Phone number",
+    "Enter all digits. Outside India, start with + and your country code.",
+  ],
+  [
+    "5876543210",
+    "",
+    "Phone number",
+    "Enter all digits. Outside India, start with + and your country code.",
+  ],
   ["9876543210", "priya@", "Email", "Enter an email like name@gmail.com"],
   ["", "priya example.com", "Email", "Enter an email like name@gmail.com"],
   ["", `${"p".repeat(250)}@a.in`, "Email", "Enter an email like name@gmail.com"],
@@ -741,7 +768,11 @@ test("late bad news doesn't take the cursor out of the question either", async (
   await ask("Cars?");
   await sendForm();
   question().focus();
-  refused(refuse(400, "VALIDATION_FAILED", { phone: "Enter all 10 digits of your number." }));
+  refused(
+    refuse(400, "VALIDATION_FAILED", {
+      phone: "Enter all digits. Outside India, start with + and your country code.",
+    }),
+  );
   await settle();
   screen.getByRole("alert");
   expect(document.activeElement).toBe(question());

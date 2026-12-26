@@ -170,8 +170,35 @@ test.each([
 ])("no button and one warning when %s", async (_name, setUp) => {
   setUp();
   await load();
+  await vi.advanceTimersByTimeAsync(3000);
   expect(hosts()).toEqual([]);
   expect(warn).toHaveBeenCalledOnce();
+});
+
+test.each([
+  ["no answer", () => get.mockRejectedValueOnce(new TypeError("Failed to fetch"))],
+  ["a 503", () => get.mockResolvedValueOnce(new Response("", { status: 503 }))],
+])("after %s it asks once more, 3 seconds later", async (_name, setUp) => {
+  setUp();
+  await load();
+  expect(hosts()).toEqual([]);
+  await vi.advanceTimersByTimeAsync(3000);
+  expect(hosts()).toHaveLength(1);
+  expect(get).toHaveBeenCalledTimes(2);
+  expect(warn).not.toHaveBeenCalled();
+});
+
+test.each([
+  [403, 1, "This website isn't in the owner's list, or the bot is off."],
+  [404, 1, "This website isn't in the owner's list, or the bot is off."],
+  [429, 1, "BellReply is busy, or this website isn't in the owner's list, or the bot is off."],
+  [500, 2, "BellReply is busy, or this website isn't in the owner's list, or the bot is off."],
+])("a %i is asked for %i time(s), and the console says why", async (status, times, why) => {
+  get.mockImplementation(async () => new Response("", { status }));
+  await load();
+  await vi.advanceTimersByTimeAsync(10_000);
+  expect(get).toHaveBeenCalledTimes(times);
+  expect(warn.mock.calls.map(([, error]) => error.message)).toEqual([why]);
 });
 
 test("a wrong key asks nothing", async () => {
@@ -449,6 +476,10 @@ test("the button has its styles, also in browsers that can't share a style sheet
   expect(css).toContain(":host([data-chat-theme=dark]){--pr-paper:#263241;");
   expect(css).toContain(
     "@media (prefers-color-scheme:dark){:host([data-chat-theme=auto]){--pr-paper:#263241;",
+  );
+  // It pulses only for visitors who don't mind.
+  expect(css).toContain(
+    "@media (prefers-reduced-motion:no-preference){button[aria-busy=true] svg{animation:",
   );
   // The chat has the round corners of its design, but none on a phone's whole screen.
   for (const [design, round] of [

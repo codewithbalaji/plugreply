@@ -2,6 +2,7 @@ import { buttonClass } from "@bellreply/ui/button";
 import { Card } from "@bellreply/ui/card";
 import type { ReactNode } from "react";
 import { ContactLink } from "../../components/ContactLink";
+import { LegalLinks } from "../../components/LegalLinks";
 import { rowsClass } from "../../components/LinkRow";
 import { Question } from "../../components/Question";
 import { SiteHeader } from "../../components/SiteHeader";
@@ -36,7 +37,7 @@ export default function Help() {
               </li>
               <li>
                 <b>I do it myself:</b> you copy one line and paste it into your website. The steps
-                for Shopify, WordPress and other websites stand there.
+                for WordPress and other websites are there.
               </li>
             </List>
             <p>
@@ -76,10 +77,10 @@ export default function Help() {
             <List>
               <li>Did you press Save on your website, and is the whole line there?</li>
               <li>
-                Is your website's address right? It stands in <b>Add to your website</b>, under{" "}
+                Is your website's address right? You find it in <b>Add to your website</b>, under{" "}
                 <b>Website addresses</b>. The chat works only on those.
               </li>
-              <li>Does your website use a cache plugin? Then clear the cache.</li>
+              <li>Your website may still show an old copy. Ask the person who made it.</li>
               <li>Open your website again, and wait a minute.</li>
             </List>
             <p>
@@ -122,6 +123,9 @@ export default function Help() {
           <WayHome look={{ variant: "ghost" }} />
         </div>
       </main>
+      <footer className="pb-8">
+        <LegalLinks />
+      </footer>
     </>
   );
 }

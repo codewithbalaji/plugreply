@@ -248,7 +248,7 @@ test("the last 7 days, as numbers that lead to the lists", async () => {
   const to = (name: string) => link(name)?.getAttribute("href");
   expect(to("1,200 chats")).toBe("/app/chats");
   expect(to("1 enquiry")).toBe("/app/leads");
-  expect(to("2 couldn't answer")).toBe("/app/chats");
+  expect(to("2 couldn't answer")).toBe("/app/chats?show=unanswered");
   expect(screen.queryByText(/Our AI/)).toBeNull();
   expect(link(/^Add your WhatsApp or email/)).toBeNull();
   expect(filled()).toEqual([]);
@@ -323,7 +323,7 @@ test("the newest question it couldn't answer shows as text, without numbers", as
   week = { ...week, chats: 1, unanswered: 1 };
   asked = [...question(1, "Older?"), ...question(3, `${attack} Call me on 98765 43210`)];
   await open();
-  expect(screen.getByText(`"${attack} Call me on"`)).toBeDefined();
+  expect(screen.getByText(`“${attack} Call me on”`)).toBeDefined();
   expect(document.querySelector("img")).toBeNull();
   expect(screen.queryByText(/Older/)).toBeNull();
 });
@@ -334,7 +334,7 @@ test("a question that has its answer by now is left out", async () => {
   asked = [...question(1, "Do you print on cloth?"), ...question(3, "Open on Sunday?")];
   answered = ["open on sunday? "];
   await open();
-  expect(screen.getByText('"Do you print on cloth?"')).toBeDefined();
+  expect(screen.getByText("“Do you print on cloth?”")).toBeDefined();
   expect(screen.queryByText(/Sunday/)).toBeNull();
 });
 

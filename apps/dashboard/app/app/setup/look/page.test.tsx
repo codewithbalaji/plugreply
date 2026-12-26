@@ -541,7 +541,7 @@ test("a number or an email that is wrong says why, and nothing is saved", async 
   expect(document.activeElement).toBe(
     screen.getByRole("textbox", {
       name: "WhatsApp number",
-      description: "Enter a 10-digit mobile number.",
+      description: "Enter all digits. Outside India, start with + and your country code.",
     }),
   );
   await pass();

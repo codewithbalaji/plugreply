@@ -133,7 +133,7 @@ Choose an address that you read, and that everybody may see. It goes into step 9
 
 The privacy page says that this mailbox is at Google. With another company, change that sentence too.
 
-This changes only what people read. BellReply goes on sending from `hello@bellreply.in`. When an owner presses “Reply” on such an email, it still reaches nobody.
+BellReply goes on sending from `hello@bellreply.in`. When an owner presses “Reply” on such an email, it goes to this address, from the next deploy on.
 
 ## 8. What stays off
 
@@ -204,7 +204,7 @@ Then try all of this. A tick means: seen on production on 25 Dec 2026, or on the
 
 - [x] The first backup is there, a file under Artifacts. Deploy to production made it on 25 Dec 2026. By hand: GitHub → Actions → **Backup** → Run workflow
 - [x] GitHub → Actions → **Restore rehearsal** → Run workflow → `prod`. Green on 25 Dec 2026: run 51814148803. For dev: run 51812088868. Both times 45 of 45 counts were the same, and the bots’ search worked
-- [ ] The first run by itself at night
+- [x] The first run by itself at night: 26 Dec 2026, run 51871081141
 - [x] Your own key opens a backup: “Look into a backup” in [07-operations.md](07-operations.md). Done, told by the session of 25 and 26 Dec 2026
 
 ## 13. The watcher

@@ -8,7 +8,7 @@ What BellReply does for whom, screen by screen, in enough detail to build withou
 
 | Person | Who they are | What they need from BellReply |
 | --- | --- | --- |
-| Business owner | Runs any kind of business in India that has a website: a shop, clinic, coaching centre, salon or company. Often alone or with one helper; not technical; on a phone most of the day | Fewer repeat questions on WhatsApp, more customers from late-night visitors, phone numbers of interested people |
+| Business owner | Runs any kind of business, in India or elsewhere, that has a website: a shop, clinic, coaching centre, salon or company. Often alone or with one helper; not technical; on a phone most of the day | Fewer repeat questions on WhatsApp, more customers from late-night visitors, phone numbers of interested people |
 | Business helper | Someone the owner asks to install it or read chats | The same dashboard (no separate roles at launch: they share the owner’s login or the owner forwards install steps) |
 | Visitor | Visits the website on a phone, often in Hindi, Tamil or mixed English | A fast, honest answer about what the business offers, prices, opening hours, booking, or delivery; a way to reach a person |
 | You (operator) | Runs BellReply | Every business kept apart, costs inside free tiers, warnings before something breaks |
@@ -166,7 +166,7 @@ The words of the three boxes are in `packages/shared/src/yes-words.ts`, and we s
 | Kind of business, How did you hear of us? | “Choose, if you like” | One of our lists, or nothing | – |
 | “I’m 18 or older and I accept the Terms.” | Not ticked | Must be ticked | “Please tick this box to go on.” Or, when the Terms changed while the page was open: “Our Terms have changed. Please open this page again.” |
 | News by email, news on WhatsApp | Not ticked | – | – |
-| Your WhatsApp number | Empty, and only there after the tick for WhatsApp | An Indian mobile number. Visitors never see it | “Enter all 10 digits of your WhatsApp number.” |
+| Your WhatsApp number | Empty, and only there after the tick for WhatsApp | A number like the bot’s WhatsApp number below. Visitors never see it | “Enter all digits of your WhatsApp number. Outside India, start with + and your country code.” |
 
 ### Your website (setup step 1)
 
@@ -199,7 +199,7 @@ The words of the three boxes are in `packages/shared/src/yes-words.ts`, and we s
 | Topics to avoid | Empty | Up to 10, added one at a time, 60 characters each |
 | When it doesn’t know | “I’m not sure about that. You can ask us directly.” + contact buttons | Up to 300 characters. The owner’s own words also stand there when the AI can’t answer |
 | Ask for name and phone | Only when it can’t answer | Only when it can’t answer, At the start, After 3 messages, Never. Asks for a name, and a phone or email |
-| WhatsApp number | Empty | Indian mobile, 10 digits, stored as +91. A pasted +91, 0, spaces, dashes or wa.me link is fine, and so are Hindi or Tamil digits. Else “Enter a 10-digit mobile number.” |
+| WhatsApp number | Empty | A number of any country, with + (or 00) and its country code. 10 digits without one are an Indian mobile number and get +91. Spaces, dashes, a 0 in front or a wa.me link are fine, and so are Hindi or Tamil digits. Else “Enter all digits. Outside India, start with + and your country code.” |
 | Business email | Empty, because visitors see it. The sign-in email is offered to tap, never filled in by itself | Valid email |
 | Leave a message | On | On or off |
 | Never make up prices, stock or discounts | On, locked | Can’t be turned off |
@@ -254,7 +254,7 @@ These limits other than messages are open, like prices; answer limits are new in
 | What goes wrong | The visitor reads (what was typed always stays) |
 | --- | --- |
 | Neither phone nor email | “Fill in your phone number or your email.”, at the phone |
-| Not an Indian mobile number. +91, 0, spaces, and Hindi or Tamil digits are fine | “Enter all 10 digits of your number.” |
+| Not an Indian mobile number, nor one of another country with + and its code. +91, 0, spaces, and Hindi or Tamil digits are fine | “Enter all digits. Outside India, start with + and your country code.” |
 | Not the shape of an email | “Enter an email like name@gmail.com” |
 | No internet | “You’re offline. Please check your internet.” It isn’t sent later by itself |
 | Our server is in trouble, or it isn’t done in 20 seconds, a new pass included | “We couldn’t send your details. Please try again.” |
@@ -281,9 +281,10 @@ These limits other than messages are open, like prices; answer limits are new in
 | Near 500 letters | From 100 letters before the end: “Letters left: 20”. Over it, in red: “Too long. Letters to remove: 3”, and Send is off |
 | Visitor language | Hindi or Tamil in, same language out (Starter and Growth); Hinglish and Tanglish answered in the same mix |
 | Reopened within 24 hours | The same chat continues on that browser |
-| Phone screen | Opens full screen with a close button; the website page behind doesn’t scroll. The keyboard comes up only when the visitor taps the box |
-| A slow phone or network | The button pulses until the window is ready, so nobody sees an empty box. After 15 seconds the button is back as before, with “The chat is busy. Please try again in a minute.” The same when our server is in trouble, or when an open window stops working |
-| The chat can’t start | “We couldn’t start the chat. Please refresh the page.” with Try again, when the safety check fails or takes longer than 15 seconds (2 minutes when it asks the visitor something). “The chat is busy. Please try again in a minute.” with Try again, when many people start a chat at once |
+| Phone screen | Opens full screen with a close button; the website page behind doesn’t scroll. The keyboard comes up only when the visitor taps the box, and the last message stays in sight |
+| A long answer | The chat follows it to the end, but not when the visitor has scrolled up to read. Their own new question always shows |
+| A slow phone or network | The button pulses until the window is ready (not when the visitor’s phone is set to less motion), so nobody sees an empty box. After 15 seconds the button is back as before, with “The chat is busy. Please try again in a minute.” The same when our server is in trouble, or when an open window stops working |
+| The chat can’t start | “We couldn’t start the chat. Please try again.” with Try again, when the safety check fails or takes longer than 15 seconds (2 minutes when it asks the visitor something). “The chat is busy. Please try again in a minute.” with Try again, when many people start a chat at once |
 | The phone’s Back button | Closes the chat, in Chrome on Android from version 126 on. Other browsers leave the page: closing the chat there would mean changing the website’s own history, and that breaks some websites |
 | Dark mode | As the owner chose: light, dark, or, ready-made, like the visitor’s phone or computer. It never follows the website |
 

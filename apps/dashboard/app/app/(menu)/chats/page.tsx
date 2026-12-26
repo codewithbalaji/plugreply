@@ -10,6 +10,7 @@ import { MessageCircle, Search } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
+import { useLive } from "../../../../components/Live";
 import { useOwner } from "../../../../components/Owner";
 import { supabase } from "../../../../lib/supabase";
 import { type List, Time, useKept, usePoll } from "./kept";
@@ -90,6 +91,29 @@ function useTouched() {
     };
   }, []);
   return touched;
+}
+
+/** Once the bot is on the website there is nothing left to do but wait. */
+function NoChats() {
+  const { data: live, failed } = useLive();
+  const isLive = !!live?.seenAt;
+  return (
+    <EmptyState
+      icon={<MessageCircle size={32} aria-hidden />}
+      title="No chats yet"
+      action={
+        (failed || (live && !isLive)) && (
+          <Link href="/app/bot/install" className={buttonClass()}>
+            Add to your website
+          </Link>
+        )
+      }
+    >
+      {isLive
+        ? "Your bot is on your website. When a visitor asks something, you see it here."
+        : "Chats with your visitors will show here."}
+    </EmptyState>
+  );
 }
 
 export default function Chats() {
@@ -239,7 +263,7 @@ export default function Chats() {
         </p>
       )}
       {!(isAll && list?.chats.length === 0) && (
-        <div className="flex flex-col gap-3">
+        <div className="flex max-w-2xl flex-col gap-3">
           <TextInput
             label="Search your chats"
             placeholder="For example: delivery"
@@ -283,17 +307,7 @@ export default function Chats() {
       {list?.chats.length === 0 && (
         <Card>
           {isAll ? (
-            <EmptyState
-              icon={<MessageCircle size={32} aria-hidden />}
-              title="No chats yet"
-              action={
-                <Link href="/app/bot/install" className={buttonClass()}>
-                  Add to your website
-                </Link>
-              }
-            >
-              Chats with your visitors will show here.
-            </EmptyState>
+            <NoChats />
           ) : (
             <EmptyState
               icon={<Search size={32} aria-hidden />}

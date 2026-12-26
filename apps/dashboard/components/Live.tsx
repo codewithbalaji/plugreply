@@ -84,7 +84,7 @@ export function LiveCard({ live, copies }: { live: Live; copies: number }) {
               <li>Did you press Save on your website?</li>
               <li>Is this the right address: {websites.join(", ")}?</li>
               <li>Is the whole line there?</li>
-              <li>Does your website use a cache plugin? Then clear the cache.</li>
+              <li>Your website may still show an old copy. Ask the person who made it.</li>
               <li>Open your website again, and wait a minute.</li>
             </ul>
           </>

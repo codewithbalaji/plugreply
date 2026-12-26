@@ -3,7 +3,7 @@ import { LegalPage, List, Part } from "../../components/LegalPage";
 
 export const metadata: Metadata = { title: "Terms · BellReply" };
 
-/** The rules for owners in the beta, and what a visitor may expect. The law behind them: docs/legal-sources.md. */
+/** The rules for owners, and what a visitor may expect. The law behind them: docs/legal-sources.md. */
 export default function Terms() {
   return (
     <LegalPage
@@ -25,7 +25,7 @@ export default function Terms() {
         </List>
       </Part>
 
-      <Part title="BellReply is a test">
+      <Part title="What to be ready for">
         <List>
           <li>
             Things can change, stop working for a while, or go wrong. Keep your phone number and
@@ -37,8 +37,8 @@ export default function Terms() {
             backup.
           </li>
           <li>
-            Beta businesses pay nothing until the day we agreed on. After that day your plan becomes
-            Free. You only pay if you buy a plan yourself.
+            If we gave you a plan for free until a certain day, you pay nothing until then. After
+            that day your plan becomes Free. You only pay if you buy a plan yourself.
           </li>
         </List>
       </Part>
@@ -98,7 +98,7 @@ export default function Terms() {
           </li>
           <li>Don't let it be the only way to get help with health, money or an emergency.</li>
           <li>
-            During the beta, don't put the chat on a website for people under 18, like a school or a
+            For now, don't put the chat on a website for people under 18, like a school or a
             coaching centre, or on the website of a clinic. The chat doesn't ask for the age, and it
             can't ask a parent.
           </li>
@@ -113,7 +113,7 @@ export default function Terms() {
         <List>
           <li>
             Chats and enquiries belong to your business. You decide what happens with them, and you
-            answer for that to your visitors. For the chat, the law calls you the data fiduciary,
+            answer for that to your visitors. For the chat, Indian law calls you the data fiduciary,
             and us the data processor.
           </li>
           <li>
@@ -139,9 +139,9 @@ export default function Terms() {
             don't sell it.
           </li>
           <li>
-            We read your chats during the beta only if you said yes in writing. We do it to make the
-            answers better, and we may keep a question for our tests, without anything that shows
-            who asked. You can take that yes back. Write to us.
+            We read your chats only if you said yes in writing. We do it to make the answers better,
+            and we may keep a question for our tests, without anything that shows who asked. You can
+            take that yes back. Write to us.
           </li>
           <li>We keep it safe. Only you and we can open it, and the companies that help us.</li>
           <li>
@@ -177,8 +177,8 @@ export default function Terms() {
       <Part title="If something goes wrong">
         <List>
           <li>
-            We run BellReply with care. But it is a free test, run by one person. We can't promise
-            that it always works, or that every answer is right.
+            We run BellReply with care. But it is run by one person. We can't promise that it always
+            works, or that every answer is right.
           </li>
           <li>Did we make a mistake that costs your business money? Tell us.</li>
           <li>We don't pay for sales or profit that you missed.</li>
@@ -197,7 +197,7 @@ export default function Terms() {
 
       <Part title="Law and courts">
         <List>
-          <li>The law of India counts for these rules.</li>
+          <li>Indian law applies to these rules.</li>
           <li>If we don't agree on something, write to us first. We try to solve it in 30 days.</li>
           <li>
             If that doesn't help, the courts in Chennai decide. If the law also lets you go to

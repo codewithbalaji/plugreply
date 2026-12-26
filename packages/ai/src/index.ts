@@ -2,11 +2,11 @@ import { type NotesAi, notesInput, notesModel, readWhole } from "./find-notes";
 
 /** The only code that calls Workers AI (docs/02). */
 export type LearnAi = {
-  /** One list of 1,024 numbers per text, in the same order. Fails at `until`, in ms like Date.now(). */
+  /** One list of 1,024 numbers per text, in the same order. Fails at `until`, in ms like Date.now(), or after 2 minutes a call. */
   embed(texts: string[], until?: number): Promise<number[][]>;
   /**
    * The text of a web page or PDF as Markdown. Cloudflare leaves out a page's `<header>` and
-   * `<footer>`. `only` is a CSS selector for the parts to read instead.
+   * `<footer>`. `only` is a CSS selector for the parts to read instead. Fails after 2 minutes.
    */
   toMarkdown(file: {
     name: string;
@@ -66,6 +66,7 @@ export type AnswerAi = {
 
 /** The day's free AI is used up. Trying again today won't help. */
 export class DailyLimitError extends Error {}
+export const usedUpToday = "Workers AI: the day's free use is used up";
 
 // Cloudflare takes 100 texts and 60,000 tokens a call. A letter is at most about half a token
 // (packages/shared/src/chunks.ts), so this many letters is 50,000 tokens or less.
@@ -76,6 +77,8 @@ const vectorLength = 1024;
 const answerTokens = 500;
 const longestWait = 15_000;
 const usageWait = 1_000;
+/** While learning nobody waits, but a call that hangs would hold the queue. */
+const longestLearning = 120_000;
 const batchMs = 300;
 const firstBatch = 2_000; // about 4 bits of a word
 const biggestBatch = 8_000; // when a quick AI gets slow, 3 bits a second, this takes 6 seconds and not 23
@@ -100,7 +103,7 @@ type AiBinding = {
 function cleanError(message: string): Error {
   const code = /^(?:[a-z]+: *)*(\d{3,4})\b/i.exec(message)?.[1];
   if (code === "3036" || /daily free allocation/i.test(message)) {
-    return new DailyLimitError("Workers AI: the day's free use is used up");
+    return new DailyLimitError(usedUpToday);
   }
   return new Error(`Workers AI failed (${code ?? "no code"})`);
 }
@@ -113,8 +116,7 @@ async function call<T>(ask: () => Promise<T>): Promise<T> {
   }
 }
 
-function before<T>(deadline: number | undefined, work: Promise<T>): Promise<T> {
-  if (deadline === undefined) return work;
+function before<T>(deadline: number, work: Promise<T>): Promise<T> {
   return new Promise((resolve, reject) => {
     const timer = setTimeout(
       () => reject(new Error("Workers AI is too slow")),
@@ -309,7 +311,7 @@ export function workersAi(binding: AiBinding): LearnAi & AnswerAi & NotesAi {
       const vectors: number[][] = [];
       for (const text of batches(texts)) {
         const answer = await before(
-          until,
+          until ?? Date.now() + longestLearning,
           call(() => binding.run(embedModel, { text })),
         );
         const data = (answer as { data?: number[][] } | undefined)?.data;
@@ -322,8 +324,9 @@ export function workersAi(binding: AiBinding): LearnAi & AnswerAi & NotesAi {
     },
     async toMarkdown({ name, type, bytes, only }) {
       const file = { name, blob: new Blob([bytes], { type }) };
-      const result = await call(() =>
-        binding.toMarkdown(file, { conversionOptions: conversionOptions(only) }),
+      const result = await before(
+        Date.now() + longestLearning,
+        call(() => binding.toMarkdown(file, { conversionOptions: conversionOptions(only) })),
       );
       if (typeof result?.data !== "string") {
         throw new Error("Workers AI couldn't turn the file into text");

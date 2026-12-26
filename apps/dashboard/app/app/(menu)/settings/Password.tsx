@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { HumanCheck } from "../../../../components/HumanCheck";
 import { useOwner } from "../../../../components/Owner";
 import { hasPassword } from "../../../../lib/password";
-import { checkMissing, sendPasswordLink } from "../../../../lib/sign-in";
+import { checkFailed, checkMissing, sendPasswordLink } from "../../../../lib/sign-in";
 
 /** The first password and a new one both start with an emailed link, as "Forgot password?" on the sign-in page does. */
 export function Password() {
@@ -12,6 +12,7 @@ export function Password() {
   const [isSet, setIsSet] = useState<boolean>();
   const [token, setToken] = useState<string>();
   const [check, setCheck] = useState(0); // a new number asks for a new token
+  const [hasFailed, setHasFailed] = useState(false); // the check, not the email
   const [state, setState] = useState<"ready" | "busy" | "sent">("ready");
   const [error, setError] = useState<string>();
 
@@ -20,8 +21,13 @@ export function Password() {
   }, []);
 
   async function send() {
-    setError(token ? undefined : checkMissing);
-    if (!token) return;
+    if (!token) {
+      setError(hasFailed ? checkFailed : checkMissing);
+      if (hasFailed) setCheck(check + 1);
+      setHasFailed(false);
+      return;
+    }
+    setError(undefined);
     setState("busy");
     const problem = await sendPasswordLink(email, token, true);
     setToken(undefined);
@@ -40,7 +46,7 @@ export function Password() {
       </p>
       {state !== "sent" && (
         <>
-          <HumanCheck key={check} onToken={setToken} />
+          <HumanCheck key={check} onToken={setToken} onFailed={setHasFailed} />
           {error && (
             <p role="alert" className="font-semibold text-error">
               {error}

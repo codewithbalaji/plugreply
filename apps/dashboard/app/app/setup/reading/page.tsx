@@ -40,7 +40,7 @@ export default function Reading() {
   }, [botId, known]);
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-xl flex-col gap-6 px-4 py-6">
+    <main className="mx-auto flex min-h-dvh w-full max-w-xl flex-col gap-5 px-4 py-6">
       <StepTop step={1} />
       <h1 className="font-heading text-h1">Your website</h1>
       <LearningCard learning={learning} action={<SeePages />} />

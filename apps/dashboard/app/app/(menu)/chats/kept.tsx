@@ -1,6 +1,7 @@
 "use client";
 
 import type { ChatCursor, ChatFilter, ListedChat } from "@bellreply/db/functions";
+import { useSearchParams } from "next/navigation";
 import {
   createContext,
   type Dispatch,
@@ -50,11 +51,16 @@ function useToday() {
   return today;
 }
 
-/** Around the list and one chat, so that the way back leads to the same place in the same list. */
+/**
+ * Around the list and one chat, so that the way back leads to the same place in the same list. Home's link can choose
+ * what shows first.
+ */
 export function KeepList({ children }: { children: ReactNode }) {
+  const show = useSearchParams().get("show");
+  const kept = useState<Kept>({ ...start, filter: show === "unanswered" ? show : "all" });
   return (
     <Today value={useToday()}>
-      <KeptContext value={useState(start)}>{children}</KeptContext>
+      <KeptContext value={kept}>{children}</KeptContext>
     </Today>
   );
 }

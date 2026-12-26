@@ -30,8 +30,11 @@ let listeners: [string, EventListener][] = [];
 let online = true;
 let darkPhone = false;
 let phoneChanged = () => {};
-/** The browser found out how big something is. jsdom draws nothing, so it never does. */
-let sized = () => {};
+/** The browser found out how big things are. jsdom draws nothing, so it never does. */
+let watchers: (() => void)[] = [];
+const sized = () => {
+  for (const changed of watchers) changed();
+};
 
 const refuse = (status: number, code: string, message = "", retryAfter?: number) =>
   Response.json({ error: { code, message, retryAfter } }, { status });
@@ -64,6 +67,7 @@ beforeEach(() => {
     });
   });
   darkPhone = false;
+  watchers = [];
   vi.stubGlobal("matchMedia", (query: string) => ({
     get matches() {
       return query.includes("dark") && darkPhone;
@@ -76,7 +80,7 @@ beforeEach(() => {
     "ResizeObserver",
     class {
       constructor(changed: () => void) {
-        sized = changed;
+        watchers.push(changed);
       }
       observe() {}
       disconnect() {}
@@ -709,13 +713,13 @@ test("offline, the question waits and goes when the internet is back", async () 
 test("the human check fails: we say so at once, and the next question tries again", async () => {
   human.mockImplementationOnce((options) => options["error-callback"]?.());
   await open();
-  await screen.findByText("We couldn’t start the chat. Please refresh the page.");
+  await screen.findByText("We couldn’t start the chat. Please try again.");
   expect(session).not.toHaveBeenCalled();
   await ask("Delivery?");
   await screen.findByText("In 3 days.");
 });
 
-const notStarted = "We couldn’t start the chat. Please refresh the page.";
+const notStarted = "We couldn’t start the chat. Please try again.";
 
 test.each([
   ["Cloudflare's script never comes", () => cloudflare.mockImplementationOnce(() => {}), 15],
@@ -1221,6 +1225,55 @@ test("a visitor who comes back sees the last message", async () => {
   await open();
   await screen.findByText("Old answer");
   expect(scrolled.at(-1)).toBe(900);
+});
+
+test("whoever reads further up stays there, but their own question always shows", async () => {
+  const scrolled = watchScroll();
+  await open();
+  sized();
+  expect(scrolled).toEqual([]); // only the welcome: its start matters
+  await ask("Delivery?");
+  await screen.findByText("In 3 days.");
+  await waitFor(() => expect(screen.getByRole("log").getAttribute("aria-busy")).toBe("false"));
+  scrolled.length = 0;
+  sized(); // the keyboard came up
+  expect(scrolled).toEqual([900]);
+
+  // jsdom says 0 for where the log is and how high it shows: 900 from its end.
+  fireEvent.scroll(screen.getByRole("log"));
+  scrolled.length = 0;
+  sized();
+  online = false;
+  act(() => void window.dispatchEvent(new Event("offline")));
+  expect(scrolled).toEqual([]);
+  online = true;
+  act(() => void window.dispatchEvent(new Event("online")));
+  await ask("Prices?");
+  await waitFor(() => expect(scrolled).toContain(900));
+});
+
+test("the text box grows by itself where the browser can't do it", async () => {
+  for (const [can, height] of [
+    [false, "900px"],
+    [true, ""],
+  ] as const) {
+    vi.stubGlobal("CSS", { supports: () => can });
+    watchScroll();
+    await open();
+    type("One\nTwo");
+    await waitFor(() => expect(box().style.height).toBe(height));
+  }
+});
+
+test("each text says its own direction, and Hindi and Tamil their language", async () => {
+  messages.mockImplementation(() => answer("3 நாட்களில்."));
+  await open();
+  await ask("डिलीवरी?");
+  const said = [await screen.findByText("डिलीवरी?"), await screen.findByText("3 நாட்களில்.")];
+  const bubbles = said.map((text) => text.closest("[dir=auto]")?.getAttribute("lang"));
+  expect(bubbles).toEqual(["hi", "ta"]);
+  expect(screen.getByText(welcome).getAttribute("lang")).toBeNull();
+  expect(box().dir).toBe("auto");
 });
 
 test("a problem before the first question scrolls into view, and so does being offline", async () => {

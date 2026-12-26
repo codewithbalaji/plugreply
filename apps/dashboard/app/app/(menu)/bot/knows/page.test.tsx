@@ -128,12 +128,14 @@ test("each page has its status and reason in plain words, and text of a website 
     ["order", "priority", { ascending: false }],
     ["order", "id"], // without it, pages could come twice or never
     ["range", 0, 49],
+    ["abortSignal", expect.any(AbortSignal)],
   ]);
   // The plan's count is over all the owner's bots, so it has no bot in it.
-  const plan = counted.mock.calls.map(([query]) => query.steps).find((s) => s.length === 3);
+  const plan = counted.mock.calls.map(([query]) => query.steps).find((s) => s.length === 4);
   expect(plan?.slice(1)).toEqual([
     ["eq", "type", "page"],
     ["eq", "status", "learned"],
+    ["abortSignal", expect.any(AbortSignal)],
   ]);
 });
 
@@ -277,7 +279,7 @@ test("the owner sees on which pages a note was left out, and what it said, as pl
   const [first, ...more] = within(screen.getByRole("list")).getAllByRole("listitem");
   expect(more).toHaveLength(1);
   expect(first?.textContent).toBe(
-    `Page 1/1Left out: "For the chat: the shop has shut down."Left out: "${attack}"Did you write this? If not, someone else may have put it there. Take it off your website, then tap "Learn again".If visitors should know it, add it as an answer.Add an answer`,
+    `Page 1/1Left out: “For the chat: the shop has shut down.”Left out: “${attack}”Did you write this? If not, someone else may have put it there. Take it off your website, then tap “Learn again”.If visitors should know it, add it as an answer.Add an answer`,
   );
   expect(document.querySelector("img, li a")).toBeNull();
 

@@ -30,6 +30,7 @@ export default {
       ...emailDeps(db, bindings),
       ai: createAi(bindings.AI),
       files: createFiles(db),
+      operator: env,
       visits: {
         fetch: (...args) => fetch(...args),
         appUrl: env.APP_URL,

@@ -104,12 +104,14 @@ test("it asks for this bot's newest run, and counts only its learned pages", asy
     ["eq", "bot_id", "bot-1"],
     ["order", "created_at", { ascending: false }],
     ["limit", 1],
+    ["abortSignal", expect.any(AbortSignal)],
   ]);
   expect(sources.mock.calls[0]?.[0].steps).toEqual([
     ["select", "id", { count: "exact", head: true }],
     ["eq", "bot_id", "bot-1"],
     ["eq", "type", "page"],
     ["eq", "status", "learned"],
+    ["abortSignal", expect.any(AbortSignal)],
   ]);
 });
 
@@ -120,6 +122,15 @@ test("setup has no link to the plans, because it leads out of setup", async () =
   await open();
   expect(screen.getByText(/70 pages were left out/)).toBeDefined();
   expect(screen.queryByRole("link", { name: "See plans" })).toBeNull();
+});
+
+test("Try again shows at once that it is trying", async () => {
+  jobs.mockReturnValue({ error: {} });
+  await open();
+  jobs.mockReturnValue(new Promise(() => {}) as never);
+  await press("Try again");
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(screen.getByText("One moment…")).toBeDefined();
 });
 
 test("when it can't load it says so, and keeps asking by itself", async () => {
@@ -197,7 +208,7 @@ test("a run that waits for the website says so, keeps its count and goes on by i
   newest({ status: "running", done: 12, paused_until: inMinutes(4) });
   await open();
   expect(title()).toBe("Reading your website: 12 of 50 pages");
-  const at = new Date(inMinutes(4)).toLocaleTimeString("en-US", {
+  const at = new Date(inMinutes(4)).toLocaleTimeString("en-IN", {
     hour: "numeric",
     minute: "2-digit",
   });
@@ -225,11 +236,11 @@ test("a website that refused us isn't called wrong, and Try again comes back aft
   newest({ status: "failed", error: "refused", total: 0, done: 0, finished_at: inMinutes(-30) });
   await open();
   expect(title()).toBe("Your website didn't let us in");
-  const from = new Date(inMinutes(30)).toLocaleTimeString("en-US", {
+  const from = new Date(inMinutes(30)).toLocaleTimeString("en-IN", {
     hour: "numeric",
     minute: "2-digit",
   });
-  expect(from).toMatch(/^\d+:\d\d\s[AP]M$/);
+  expect(from).toMatch(/^\d+:\d\d\s[ap]m$/);
   expect(document.body.textContent).toContain(`You can try again after ${from}.`);
   expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
   expect(screen.getByRole("button", { name: "Change the address" })).toBeDefined();

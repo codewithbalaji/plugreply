@@ -113,7 +113,9 @@ export function UploadProvider({ children }: { children: ReactNode }) {
     const isPdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name);
     let error: string | undefined;
     if (!isPdf) error = "This file isn't a PDF. Choose another one.";
-    if (file.size > limits.pdfBytes) error = "This PDF is too big. Choose one of 10 MB or less.";
+    if (file.size > limits.pdfBytes) {
+      error = `This PDF is too big. Choose one of ${limits.pdfBytes / 1024 ** 2} MB or less.`;
+    }
     if (!error) return begin(file);
     letGo();
     setNow({ name: file.name, percent: 0, error });

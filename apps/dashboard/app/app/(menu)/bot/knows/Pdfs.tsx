@@ -1,3 +1,4 @@
+import { limits } from "@bellreply/shared/limits";
 import type { PdfReason } from "@bellreply/shared/schemas/learning";
 import { Badge } from "@bellreply/ui/badge";
 import { Button } from "@bellreply/ui/button";
@@ -24,6 +25,7 @@ const slowUploadMs = 15 * 60_000;
 /** `onlyNotes`: only the PDFs where we left something out. */
 async function read(botId: string, from: number, onlyNotes: boolean) {
   const db = supabase();
+  const signal = AbortSignal.timeout(20_000);
   const listed = db
     .from("sources")
     .select("id, title, status, status_reason, updated_at, file_key, left_out", { count: "exact" })
@@ -34,14 +36,16 @@ async function read(botId: string, from: number, onlyNotes: boolean) {
     (onlyNotes ? listed.not("left_out", "eq", "{}") : listed)
       .order("created_at", { ascending: false })
       .order("id")
-      .range(from, from + pageSize - 1),
+      .range(from, from + pageSize - 1)
+      .abortSignal(signal),
     // The plan counts the PDFs of all the owner's bots. Row-level security keeps it to theirs.
     db
       .from("sources")
       .select("id", { count: "exact", head: true })
       .eq("type", "pdf")
-      .or(`status_reason.is.null,status_reason.neq.uploading,${stillUploading}`),
-    db.from("accounts").select("plans(max_pdfs)").single(),
+      .or(`status_reason.is.null,status_reason.neq.uploading,${stillUploading}`)
+      .abortSignal(signal),
+    db.from("accounts").select("plans(max_pdfs)").abortSignal(signal).single(),
     withNotes(botId, "pdf"),
   ]);
   // 416: past the end
@@ -165,7 +169,8 @@ export function Pdfs({ addAnswer }: { addAnswer: () => void }) {
               title="No PDFs yet"
               action={uploadButton}
             >
-              Upload a price list, a menu or a brochure of up to 10 MB. {textOnly}
+              Upload a price list, a menu or a brochure of up to {limits.pdfBytes / 1024 ** 2} MB.{" "}
+              {textOnly}
             </EmptyState>
           )
         }

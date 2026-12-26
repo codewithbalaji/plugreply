@@ -178,6 +178,8 @@ Two steps: hidden at once, deleted at night. **Only the first is built, and only
 5. At most 50 of these emails go in 24 hours, for all owners together. The rest wait. Sign-in emails share Resend’s 100 a day, and nobody gets in without one.
 6. Without `RESEND_API_KEY` the emails wait and learning goes on.
 
+**One email to the operator when the free AI is used up.** When the chat Worker finds that out while it answers, it puts an `ai_used_up` message with the day in `learn-pages`, after the visitor has the contact buttons. The learning worker sends the email to `MORNING_EMAIL_TO`. Its key at Resend is the day, which begins at midnight UTC as the free AI does, so many messages make one email. It says nothing about a business or a visitor. When only learning finds it out, no email goes.
+
 ### 7. Scheduled jobs
 
 The free plan allows 5 Cron Triggers for the whole Cloudflare account, Balaji’s other websites included. BellReply uses one, on the learning worker: `30 21 * * *` (UTC), 3:00 at night in India. `src/clean-up.ts` does this:

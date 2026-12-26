@@ -95,7 +95,7 @@ test("the welcome page asks what the plan says, with no box ticked", async () =>
   expect(screen.queryByLabelText("Your WhatsApp number")).toBeNull();
   fireEvent.click(box(yesWords.whatsapp));
   expect(field("Your WhatsApp number").value).toBe("");
-  expect(screen.getByText("Your visitors don't see it.")).toBeDefined();
+  expect(screen.getByText(/^Your visitors don't see it\./)).toBeDefined();
 });
 
 test("somebody with the wrong email sees it on the welcome page, and can sign out there", async () => {

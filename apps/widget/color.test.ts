@@ -121,6 +121,7 @@ const texts = [
   [".problem", ".log", "main"],
   [".lead", ".log", "main"],
   [".wrong", ".lead", ".log", "main"],
+  [".hint", ".lead", ".log", "main"],
   [".consent", ".lead", ".log", "main"],
   [".lead input", ".lead", ".log", "main"],
   [".pill", ".lead", ".log", "main"],

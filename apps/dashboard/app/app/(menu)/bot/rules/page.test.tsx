@@ -359,6 +359,8 @@ test.each([
   ["＋９１ ９８７６５ ４３２１０", "+919876543210"], // full-width
   ["wa.me/919876543210", "+919876543210"],
   ["https://wa.me/919876543210?text=Hi%205", "+919876543210"],
+  ["+1 (415) 555-0100", "+14155550100"], // another country
+  ["wa.me/447911123456", "+447911123456"],
   ["  ", null],
 ])("the WhatsApp number %j is saved as %j", async (typed, number) => {
   await open();
@@ -369,13 +371,41 @@ test.each([
 });
 
 test.each([
-  ["WhatsApp number", "98765", "Enter a 10-digit mobile number."],
-  ["WhatsApp number", "5876543210", "Enter a 10-digit mobile number."],
-  ["WhatsApp number", "+1 415 555 0100", "Enter a 10-digit mobile number."],
-  ["WhatsApp number", "98765 43210 Priya", "Enter a 10-digit mobile number."],
-  ["WhatsApp number", "98765 43210 / 98765 43211", "Enter a 10-digit mobile number."],
-  ["WhatsApp number", "98765 43210 ٥", "Enter a 10-digit mobile number."], // a digit we don't read
-  ["WhatsApp number", "wa.me/919876543210 98765", "Enter a 10-digit mobile number."],
+  [
+    "WhatsApp number",
+    "98765",
+    "Enter all digits. Outside India, start with + and your country code.",
+  ],
+  [
+    "WhatsApp number",
+    "5876543210",
+    "Enter all digits. Outside India, start with + and your country code.",
+  ],
+  [
+    "WhatsApp number",
+    "415 555 0100",
+    "Enter all digits. Outside India, start with + and your country code.",
+  ],
+  [
+    "WhatsApp number",
+    "98765 43210 Priya",
+    "Enter all digits. Outside India, start with + and your country code.",
+  ],
+  [
+    "WhatsApp number",
+    "98765 43210 / 98765 43211",
+    "Enter all digits. Outside India, start with + and your country code.",
+  ],
+  [
+    "WhatsApp number",
+    "98765 43210 ٥",
+    "Enter all digits. Outside India, start with + and your country code.",
+  ], // a digit we don't read
+  [
+    "WhatsApp number",
+    "wa.me/919876543210 98765",
+    "Enter all digits. Outside India, start with + and your country code.",
+  ],
   ["Business email", `shop@${"long-name.".repeat(25)}example`, "Use 254 letters or fewer."],
   ["Business email", "priya@", "Enter an email like name@yourbusiness.in"],
   ["When it doesn't know", "  ", "Type something."],

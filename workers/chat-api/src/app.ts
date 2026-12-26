@@ -1,4 +1,4 @@
-import { type AnswerModel, workersAi } from "@bellreply/ai/index";
+import { type AnswerModel, usedUpToday, workersAi } from "@bellreply/ai/index";
 import { fakeAi } from "@bellreply/ai/testing";
 import {
   alertsToQueue,
@@ -143,6 +143,21 @@ export function createApp(env: Settings) {
     );
   }
 
+  /** The day on which this Worker last told the operator. Many copies of it run, and the email's key is the day too. */
+  let toldOn = "";
+  /** The free AI is used up, so every chat shows only the contact buttons. The learning worker emails the operator. */
+  async function tellUsedUp(c: Context<App>) {
+    const day = new Date().toISOString().slice(0, 10); // Cloudflare's day: it begins at midnight UTC
+    if (toldOn === day) return;
+    toldOn = day;
+    try {
+      await c.env.LEARN_QUEUE.sendBatch([{ body: { type: "ai_used_up", day } }]);
+    } catch (error) {
+      toldOn = ""; // the next question tries again
+      throw error;
+    }
+  }
+
   /** The look of a bot for one website, or why not, from the database. Also saves it at `place`. */
   async function lookUp(c: Context<App>, key: string, origin: string, place: string) {
     const at = Date.now();
@@ -169,6 +184,8 @@ export function createApp(env: Settings) {
     c.set("log", log);
     await next();
     c.header("x-request-id", requestId);
+    c.header("X-Content-Type-Options", "nosniff");
+    c.header("Strict-Transport-Security", "max-age=31536000");
     if (!c.res.headers.has("Cache-Control")) c.header("Cache-Control", "no-store");
 
     // The pattern, because the address itself can hold anything.
@@ -345,7 +362,7 @@ export function createApp(env: Settings) {
       }
       if (problem) {
         c.var.log.reason = problem;
-        const words = "We couldn't start the chat. Please refresh the page.";
+        const words = "We couldn't start the chat. Please try again.";
         throw new AppError("TURNSTILE_FAILED", words);
       }
       if (isPreview && !account) throw new AppError("UNAUTHORIZED", "Please sign in again.");
@@ -419,6 +436,7 @@ export function createApp(env: Settings) {
           db: plainDb(env.SUPABASE_URL, env.SUPABASE_SECRET_KEY, untilSaving),
           savingDb: plainDb(env.SUPABASE_URL, env.SUPABASE_SECRET_KEY, () => savingMs),
         }).finally(stream.close);
+        if (c.var.log.reason === usedUpToday) later(c, "used_up_email", tellUsedUp(c));
       });
       // From here on it goes on without the visitor.
       c.executionCtx.waitUntil(ending.catch(() => {}));

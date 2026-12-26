@@ -41,6 +41,9 @@ export function useUntil<Answer>(
     data,
     /** Couldn't load, and there is nothing older to show. */
     failed: failed && data === undefined,
-    again: () => setAttempt((n) => n + 1),
+    again: () => {
+      setFailed(false);
+      setAttempt((n) => n + 1);
+    },
   };
 }

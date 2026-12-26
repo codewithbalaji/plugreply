@@ -12,7 +12,8 @@ export const withNotes = (botId: string, type: "page" | "pdf") =>
     .select("id, left_out")
     .eq("bot_id", botId)
     .eq("type", type)
-    .not("left_out", "eq", "{}");
+    .not("left_out", "eq", "{}")
+    .abortSignal(AbortSignal.timeout(20_000));
 
 /** Another note on the page gives another mark. It keeps the page's words out of the browser's storage. */
 function markOf({ id, left_out }: Row): string {
@@ -95,13 +96,13 @@ export function LeftOutNotes(props: {
       {notes.map((note, i) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: the notes of a page never move
         <p key={i} className="w-full break-words">
-          Left out: "{note}"
+          Left out: “{note}”
         </p>
       ))}
       <p>
         <strong>Did you write this?</strong> If not, someone else may have put it there.{" "}
         {what === "page"
-          ? 'Take it off your website, then tap "Learn again".'
+          ? "Take it off your website, then tap “Learn again”."
           : "Remove this PDF, and upload one without these words."}
       </p>
       <p>If visitors should know it, add it as an answer.</p>

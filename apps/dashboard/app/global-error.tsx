@@ -12,7 +12,7 @@ export default function GlobalError() {
     document.documentElement.dataset.theme = matches ? "dark" : "light";
   }, []);
   return (
-    <html lang="en-IN" suppressHydrationWarning>
+    <html lang="en" suppressHydrationWarning>
       <head>
         <title>BellReply</title>
         <script src="/theme.js" />

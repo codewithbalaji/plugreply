@@ -19,7 +19,7 @@ create table public.welcome_answers (
     ('online_shop', 'shop', 'food_travel', 'services', 'factory', 'clinic', 'school', 'other')),
   heard_from text check (heard_from in
     ('google', 'friend', 'whatsapp', 'social', 'saw_chat', 'wrote_to_me', 'other')),
-  whatsapp text check (whatsapp ~ '^\+91[6-9][0-9]{9}$'), -- only for news, and only while the owner says yes to it
+  whatsapp text check (whatsapp ~ '^\+(91[6-9][0-9]{9}|(?!91)[1-9][0-9]{7,14})$'), -- only for news, and only while the owner says yes to it
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );

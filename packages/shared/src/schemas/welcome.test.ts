@@ -62,8 +62,20 @@ test.each([
   [{ terms: undefined }, { terms: "Please tick this box to go on." }],
   [{ terms: false }, { terms: "Please tick this box to go on." }],
   [{ terms: "2026-01-01" }, { terms: "Our Terms have changed. Please open this page again." }],
-  [{ newsByWhatsapp: "" }, { newsByWhatsapp: "Enter all 10 digits of your WhatsApp number." }],
-  [{ newsByWhatsapp: "98765" }, { newsByWhatsapp: "Enter all 10 digits of your WhatsApp number." }],
+  [
+    { newsByWhatsapp: "" },
+    {
+      newsByWhatsapp:
+        "Enter all digits of your WhatsApp number. Outside India, start with + and your country code.",
+    },
+  ],
+  [
+    { newsByWhatsapp: "98765" },
+    {
+      newsByWhatsapp:
+        "Enter all digits of your WhatsApp number. Outside India, start with + and your country code.",
+    },
+  ],
   [{ kind: "bank" }, { kind: "Choose one from the list." }],
   [{ heardFrom: "constructor" }, { heardFrom: "Choose one from the list." }],
 ])("%j is refused at its box", async (change, fields) => {
@@ -95,7 +107,10 @@ test("the switches: a yes to WhatsApp needs a number, a no needs none, and the T
   expect(yesRequest.parse({ ...no, whatsapp: "09876543210" })).toEqual(no);
   const { error } = yesRequest.safeParse({ what: "whatsapp", on: true });
   expect(error?.issues.map(({ path, message }) => [path, message])).toEqual([
-    [["whatsapp"], "Enter all 10 digits of your WhatsApp number."],
+    [
+      ["whatsapp"],
+      "Enter all digits of your WhatsApp number. Outside India, start with + and your country code.",
+    ],
   ]);
   expect(yesRequest.safeParse({ what: "terms", on: false }).success).toBe(false);
 });

@@ -329,7 +329,7 @@ test.each(["botId", "accountId", "conversationId", "p_bot_id", "note"])(
   },
 );
 
-const wrongPhone = "Enter all 10 digits of your number.";
+const wrongPhone = "Enter all digits. Outside India, start with + and your country code.";
 const wrongEmail = "Enter an email like name@gmail.com";
 const nothing = "Fill in your phone number or your email.";
 test.each([

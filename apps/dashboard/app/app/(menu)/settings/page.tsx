@@ -1,5 +1,6 @@
 "use client";
 
+import { limits } from "@bellreply/shared/limits";
 import type { DeleteAccountResponse } from "@bellreply/shared/schemas/deleting";
 import type { MyPlan } from "@bellreply/shared/schemas/plan";
 import { Button, buttonClass } from "@bellreply/ui/button";
@@ -25,7 +26,7 @@ export default function Settings() {
   const [deleting, setDeleting] = useState(false);
 
   return (
-    <>
+    <div className="flex w-full max-w-2xl flex-col gap-5">
       <h1 className="font-heading text-h1">Settings</h1>
       {!isWaiting && (
         <Card className="flex flex-col items-start gap-4">
@@ -98,14 +99,15 @@ export default function Settings() {
           close={() => setDeleting(false)}
         >
           <p>
-            Your bot leaves your website within a minute. After 7 days we delete your bot, chats,
-            enquiries and your sign-in. Until then you can sign in and change your mind.
+            Your bot leaves your website within a minute. After {limits.keepDays} days we delete
+            your bot, chats, enquiries and your sign-in. Until then you can sign in and change your
+            mind.
           </p>
           <PlanEnds plan={plan} />
           {bot && <KeepEnquiries />}
         </DeleteBox>
       )}
-    </>
+    </div>
   );
 }
 

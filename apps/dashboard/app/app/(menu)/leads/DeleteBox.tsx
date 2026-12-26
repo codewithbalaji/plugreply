@@ -38,10 +38,10 @@ export function DeleteBox(props: {
       onClose={keep}
       actions={
         <>
-          <Button variant="secondary" disabled={busy} onClick={keep}>
+          <Button disabled={busy} onClick={keep}>
             Keep it
           </Button>
-          <Button disabled={busy} onClick={remove}>
+          <Button variant="secondary" disabled={busy} onClick={remove}>
             {busy ? "Deleting…" : "Delete enquiry"}
           </Button>
         </>

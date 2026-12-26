@@ -1,3 +1,4 @@
+import { planFacts } from "@bellreply/shared/plans";
 import { Heading, LegalPage, List, Part } from "../../components/LegalPage";
 import { pageMetadata } from "../../lib/site-pages";
 
@@ -6,6 +7,9 @@ export const metadata = pageMetadata(
   "Privacy · BellReply",
   "What BellReply keeps about visitors and businesses, why, and for how long.",
 );
+
+const days = (id: (typeof planFacts)[number]["id"]) =>
+  planFacts.find((plan) => plan.id === id)?.days;
 
 /**
  * What we keep, why and for how long, for visitors and for owners. Each line says what the code does: change them
@@ -56,7 +60,7 @@ export default function Privacy() {
           <li>To answer you, and to go on with your chat when you come back.</li>
           <li>So that the business can contact you, if you send the form.</li>
           <li>To stop spam.</li>
-          <li>To find and repair wrong answers during the beta. More about that below.</li>
+          <li>To find and repair wrong answers. More about that below.</li>
         </List>
         <p>
           We don't save your internet address with your chat. Cloudflare sees it when it carries the
@@ -67,7 +71,7 @@ export default function Privacy() {
           websites.
         </p>
 
-        <Heading>We read chats during the beta</Heading>
+        <Heading>When we read chats</Heading>
         <p>
           We look for wrong and missing answers, so that we can repair them. We only read the chats
           of businesses that agreed to it in writing. We don't open the forms with names and numbers
@@ -89,8 +93,10 @@ export default function Privacy() {
         <Heading>How long we keep it</Heading>
         <List>
           <li>
-            <b>Chats:</b> 14, 90 or 365 days after the last message. It depends on the plan of the
-            business: 14 days on Free, 90 on Starter, 365 on Growth. We delete old chats each night.
+            <b>Chats:</b> {days("free")}, {days("starter")} or {days("growth")} days after the last
+            message. It depends on the plan of the business: {days("free")} days on Free,{" "}
+            {days("starter")} on Starter, {days("growth")} on Growth. We delete old chats each
+            night.
           </li>
           <li>
             <b>After a business takes a smaller plan:</b> its old chats stay for at least 30 more
@@ -140,7 +146,7 @@ export default function Privacy() {
           </li>
           <li>
             If your account has a password: only a scrambled form of it, at Supabase and in our
-            locked backups. Nobody can read your password from that, not even we.
+            locked backups. Nobody can read your password from that, not even us.
           </li>
           <li>
             Your answers on the welcome page: your website, the kind of your business, and how you
@@ -161,8 +167,7 @@ export default function Privacy() {
           </li>
           <li>
             If you open the page to pay for a plan: your customer number at Dodo Payments, and the
-            state and dates of your plan there. No card, bank or UPI details. In the beta, paying is
-            switched off.
+            state and dates of your plan there. No card, bank or UPI details. Paying isn't open yet.
           </li>
           <li>
             Your word that you may use a website for your bot: which website, who said so, and when.
@@ -259,9 +264,9 @@ export default function Privacy() {
             mailbox is at Google.
           </li>
           <li>
-            <b>Dodo Payments</b>, only if an owner opens the page to pay for a plan. In the beta
-            that is switched off. Dodo gets the owner's email and name. Card and UPI details go
-            straight to Dodo, never to us.
+            <b>Dodo Payments</b>, only if an owner opens the page to pay for a plan. That isn't open
+            yet. Dodo gets the owner's email and name. Card and UPI details go straight to Dodo,
+            never to us.
           </li>
           <li>
             <b>Have I Been Pwned</b> keeps a list of stolen passwords. When you choose a password
@@ -274,7 +279,8 @@ export default function Privacy() {
         </List>
         <p>
           Some of them also work with computers outside India. So your data can leave India, for
-          example when the AI reads a question.
+          example when the AI reads a question. If you are in another country, your data goes to
+          India, and can go to other countries too.
         </p>
         <p>
           These companies can keep records of their own for some time, for example of the emails we

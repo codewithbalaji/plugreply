@@ -52,7 +52,7 @@ test("a new owner answers the questions, waits, and is let in", async ({ browser
   await expect(page.locator("main").getByRole("alert")).toHaveText([
     "Type your website, or tick that you don't have one yet.",
     "Please tick this box to go on.",
-    "Enter all 10 digits of your WhatsApp number.",
+    "Enter all digits of your WhatsApp number. Outside India, start with + and your country code.",
   ]);
   await expect(page.getByLabel("Your website")).toBeFocused();
   await checkScreen(page, "welcome-errors", project.name);
@@ -148,7 +148,11 @@ test("an owner with a bot is through in two taps, and gives and takes back a yes
   await expect(page.getByText(/^You said yes on \d+ \w+ \d{4}\.$/)).toBeVisible(soon);
   await onWhatsapp(page).check();
   await press(page, "Save number");
-  await expect(page.getByText("Enter all 10 digits of your WhatsApp number.")).toBeVisible();
+  await expect(
+    page.getByText(
+      "Enter all digits of your WhatsApp number. Outside India, start with + and your country code.",
+    ),
+  ).toBeVisible();
   await expect(number(page)).toBeFocused();
   await checkScreen(page, "settings-news-number", project.name);
   await areBig(page);

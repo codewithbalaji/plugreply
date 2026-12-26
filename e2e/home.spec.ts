@@ -100,7 +100,7 @@ test("Home has the first steps, then the numbers that Chats and Enquiries have",
   await expect(page.getByRole("link", { name: "2 enquiries" })).toBeVisible();
   await expect(page.getByRole("link", { name: "1 couldn't answer" })).toBeVisible();
   await expect(page.getByText(/^Our AI wasn't available.* 1 question in the last/)).toBeVisible();
-  await expect(page.getByText('"Do you print on cloth, number 2?"')).toBeVisible();
+  await expect(page.getByText("“Do you print on cloth, number 2?”")).toBeVisible();
   await checkScreen(page, "home-week", project.name);
   for (const part of await page.locator("main").locator("button, a").all()) {
     expect((await part.boundingBox())?.height, await part.innerHTML()).toBeGreaterThanOrEqual(48);

@@ -2,10 +2,11 @@ import { Card } from "@bellreply/ui/card";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ContactLink } from "./ContactLink";
+import { LegalLinks } from "./LegalLinks";
 import { SiteHeader } from "./SiteHeader";
 
 /** Change it with every change of the words on these pages. */
-const changed = "27 December 2026";
+const changed = "28 December 2026";
 
 const pages = [
   { href: "/privacy", name: "Privacy" },
@@ -46,8 +47,7 @@ export function LegalPage({
         <h1 className="font-heading text-h1">{title}</h1>
         <p>{intro}</p>
         <p>
-          <b>This page is for our beta.</b> BellReply is still a test with a few businesses. When
-          something changes, we change this page. Last change: {changed}.
+          When something changes, we change this page. <b>Last change:</b> {changed}.
         </p>
         {children}
         <Card className="flex flex-col gap-4">
@@ -65,6 +65,9 @@ export function LegalPage({
           </p>
         </Card>
       </main>
+      <footer className="pb-8">
+        <LegalLinks />
+      </footer>
     </>
   );
 }

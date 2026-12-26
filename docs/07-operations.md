@@ -53,11 +53,12 @@ Every value is read through a zod-checked `env` object in each app; a missing va
 | `DODO_API_ORIGIN` (the stand-in for Dodo; only on a computer and on GitHub) | ✓ |  |  | No |
 | `RESEND_API_KEY` |  |  | ✓ | Yes |
 | `EMAIL_FROM` |  |  | ✓ | No |
+| `CONTACT_EMAIL` (where “Reply” on our emails goes, from the GitHub variable of the same name; empty: to `EMAIL_FROM`) |  |  | ✓ | No |
 | `APP_URL` | ✓ | ✓ | ✓ | No |
 | `NEXT_PUBLIC_CHAT_URL` (dashboard pages), `CHAT_URL` (the chat’s main address, for the line of new bots and the dashboard’s security header. The chat API answers at whichever address of ours was asked) | ✓ |  |  | No |
 | `NEXT_PUBLIC_DELETING` (`on`: owners can delete their bot and their account. Anything else, or nothing: no buttons, and the server refuses) | ✓ (at build time) |  |  | No |
 | `APP_ENV` (`local`, `dev` or `prod`) | ✓ | ✓ | ✓ | No |
-| `MORNING_EMAIL_TO` (who gets the morning email. Missing: no email, and the log line `morning_email` says `no_address`) |  |  | ✓ | Yes |
+| `MORNING_EMAIL_TO` (who gets the morning email, and one on a day when the chat finds the free AI used up. Missing: no email, and the log lines `morning_email` and `used_up_email` say `no_address`) |  |  | ✓ | Yes |
 | `NEXT_PUBLIC_CAN_BUY` (`no` in `deploy-prod.yml`, else `yes`. `no`: no screen offers a plan to buy. It never opens buying: the server refuses without Dodo’s settings) | ✓ |  |  | No |
 | `NEXT_PUBLIC_FEEDBACK_WHATSAPP` (the number behind “Tell us what you think” and “Write on WhatsApp” in Help, from the GitHub variable `FEEDBACK_WHATSAPP`; empty: no button) | ✓ |  |  | No |
 | `NEXT_PUBLIC_CONTACT_EMAIL` (where our pages tell people to write, from the GitHub variable `CONTACT_EMAIL`; empty: `hello@bellreply.in`) | ✓ |  |  | No |
@@ -402,7 +403,7 @@ On dev the same rule holds. To let everybody in there: `update public.sign_up_ru
 
 | Problem | Do |
 | --- | --- |
-| Workers AI daily allowance used up | Chat answers fall back to contact options automatically. If it happens twice in a week, that’s the signal to move to Workers Paid ($5 a month) |
+| Workers AI daily allowance used up | Chat answers fall back to contact options automatically, until 5:30 in the morning in India. On production one email that day says so. If it happens twice in a week, that’s the signal to move to Workers Paid ($5 a month) |
 | Supabase paused (dev) | Restore from the Supabase dashboard; check `keepalive.yml` ran |
 | An owner’s website keeps refusing us (`refused` in `jobs.error`) | Look for `visit_refused` in the Worker’s logs. `x-request-id` and `Retry-After`: the website’s own limit. `cf-mitigated`: Cloudflare stopped us. Never try to get around it; see `plans/shopify-websites.md` |
 | Queue messages in a dead-letter queue | The learning worker reads that queue itself and writes the page down as failed. Look for `learn_dead` in its logs, fix the cause, and ask the owner to press “Try again” |
@@ -429,11 +430,11 @@ Nothing here costs money until one of these happens. The numbers are in BellRepl
 | Workers AI, requests or CPU limits hit more than twice a week (a run stopped with `exceededCpu` in the Worker’s logs), or the dashboard needs server rendering | Workers Paid | $5 a month |
 | Database over 400 MB, or real customers who need daily backups and no pausing | Supabase Pro | $25 a month |
 | Over 100 emails a day | Resend paid tier or a second free sender | Open |
-| Launching publicly | Domain | Open, yearly. Every website then has to change our line |
+| Done: `bellreply.in` is bought (26 Dec 2026) | Domain | Yearly |
 
 The rule from Balaji stands: no spending until there are paying customers. Each trigger above is raised to him with the numbers before anything is bought.
 
 ## Open and assumed
 
-- **Nobody receives emails to `hello@bellreply.in`** (looked up on 25 Dec 2026: the address has no mail server). Production’s pages name another address since 25 Dec 2026, from the GitHub variable `CONTACT_EMAIL` (docs/production-setup.md, step 7). Emails are sent from it, so a “Reply” to one of them reaches nobody.
+- **Nobody receives emails to `hello@bellreply.in`** (looked up on 25 Dec 2026: the address has no mail server). Production’s pages name another address since 25 Dec 2026, from the GitHub variable `CONTACT_EMAIL` (docs/production-setup.md, step 7). Emails to owners are sent from it, but a “Reply” goes to `CONTACT_EMAIL`. Supabase sends the sign-in emails, and those have no such address: a “Reply” to one still reaches nobody.
 - Production’s Supabase project is in Mumbai. The privacy page says so: change both together.
