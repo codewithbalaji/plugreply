@@ -1,6 +1,6 @@
 # The polish phase: an owner gets through alone
 
-Status: **written, waits for Balaji's yes. Nothing is built** · Written 26 Dec 2026 · Comes after the welcome page, side by side with [sign-up](sign-up-and-welcome.md) and the new name (`plans/new-name.md`, on the branch `docs/close-phase-6`). Phases 7, 8 and 9 wait
+Status: **Balaji said to build it on 26 Dec 2026. Parts 1, 2 and 3 are built and joined on `feat/polish`, but no browser test has run on them yet. Part 4 isn't in it** · Written 26 Dec 2026 · Comes after the welcome page, side by side with [sign-up](sign-up-and-welcome.md) and the new name (`plans/new-name.md`, on the branch `docs/close-phase-6`). Phases 7, 8 and 9 wait
 
 **Goal:** the owner of a printing shop sets up the bot alone on a phone, sees each day what it brings, and never stands in front of a dead end.
 
@@ -133,11 +133,13 @@ Names in brackets are today's pictures or files. S = small, M = medium. Nothing 
 
 ## The empty page
 
-**Likely cause, not proven:** the tool that runs our pages at Cloudflare sends "200, all fine" first and the page after it. If the run stops in between, the browser gets a good number and no page. Cloudflare may stop a run after 10 ms of computing time on the free plan, and our slowest 1% took 172 ms (docs/00). The page itself is ready-made and the same for everybody, so its content isn't the reason.
+**What we know.** Cloudflare’s numbers for `plugreply-dashboard` on 26 Dec show **no run that was stopped for computing time**, and no error of ours (no 5xx). “Client disconnected” stands there 4 times, 3 of them around 14:20, when the page was empty, and “Network connection lost” once. So my first guess, the 10 ms of computing time on the free plan, was wrong.
 
-1. **First look (you, 2 minutes, soon):** Cloudflare → Workers → `plugreply-dashboard` → Metrics, 26 Dec: was a run stopped for CPU time? Our logs don't keep that line.
-2. **Then:** our Worker reads the page to its end before it sends anything. Is it empty, it asks once more. Still empty: a small page "This page didn't load" that loads again by itself, once, with a button. It writes one line in the log, without anything about the owner.
-3. **What that can't do:** if Cloudflare stopped the run, as I suspect, nothing of ours can answer any more, and the owner sees Cloudflare's error page. Better than white, not good. Seen twice in a week: Workers Paid, $5 a month, your decision then (docs/07).
+**Likely cause, not proven:** the connection between the phone or computer and Cloudflare broke off while the page was on its way. The tool that runs our pages sends “200, all fine” first and the page after it, so a break in between leaves a good number and no page. The numbers can’t say who broke it off: a weak network, or a browser that loaded again because the page stayed empty. In the second case the break came after the empty page and explains nothing.
+
+1. **As planned:** our Worker reads the page to its end before it sends anything. Is it empty, it asks once more. Still empty: a small page "This page didn't load" that loads again by itself, once, with a button. It writes one line in the log, without anything about the owner.
+2. **What that can't do:** it helps when the page breaks off on our side. When the connection to the phone breaks off, as I now suspect, nothing of ours arrives any more. The owner has to load the page again.
+3. **Paying wouldn't have helped:** Workers Paid ($5 a month) buys computing time, and that wasn't short. Seen again: write down the minute, the network and the browser, and look at the same numbers.
 
 ## Not now
 
@@ -180,12 +182,12 @@ Names in brackets are today's pictures or files. S = small, M = medium. Nothing 
 **₹0.** No new service, no new dependency. The 5 questions use the owner's own daily limit and our free AI: about 5 of 360 answers a day for each new owner.
 
 - **A number on the website by mistake.** The field says that visitors see it, and it's never filled in from the welcome page.
-- **Reading the page to its end costs computing time,** the very thing that's short. We measure on dev before and after; if it's clearly more, only the error page stays.
+- **Reading the page to its end costs computing time,** and the free plan has only 10 ms. We measure on dev before and after; if it's clearly more, only the error page stays.
 - **Fewer choices in setup:** somebody misses the designs. "You can change more in Look" stands there.
 
 ## What I don't know
 
-- If CPU time was the reason for the empty page. Only Cloudflare's numbers can say it.
+- Why the page was empty. It wasn't computing time. A broken connection fits the numbers, but nobody saw it happen.
 - If a typed answer always wins over a page that says the opposite. For business 1 it did, three times.
 - Which kind of website most owners have, and how many have a website person.
 - What I couldn't see: Chats and Enquiries **with** entries (today's pictures show them empty), the welcome and waiting screens (only their code), the error of a real iPhone, and anything on production.
