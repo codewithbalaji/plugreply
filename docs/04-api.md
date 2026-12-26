@@ -7,7 +7,7 @@ Every endpoint PlugReply exposes, with request and response shapes, errors and l
 ## Rules for every endpoint
 
 - JSON in and out, UTF-8, `Content-Type: application/json`, except the message stream (server-sent events) and file uploads (multipart).
-- Every body is validated with its zod schema before anything else; unknown fields are rejected.
+- Every body is validated with its zod schema before anything else; unknown fields are rejected (only the welcome page leaves them out).
 - Ids are UUIDs. Bots are addressed publicly only by `publicKey` (`pk_` + 36 hex characters), never by their UUID.
 - Times are ISO 8601 in UTC (`2026-12-22T09:30:00Z`); the dashboard shows them in India time.
 - Never trust `bot_id`, `account_id` or plan data sent by a browser. The chat API takes them from the signed session token; the dashboard takes them from the signed-in user.
@@ -44,6 +44,7 @@ type ApiError = {
 | `LIMIT_REACHED` | 409 | A plan limit on pages, PDFs, FAQs or bots | Plain limit message, with Upgrade from phase 5. For answers: “Your plan is full. Remove an answer to add a new one.” |
 | `CANT_BUY_YET` | 403 | Buying while the account isn’t on our list, during a free offer, or while Dodo isn’t set up | “You can’t buy a plan yet.” |
 | `ACCOUNT_DELETED` | 403 | Any dashboard route but deleting and keeping, for an account that its owner deleted | “This account will be deleted. To keep it, open PlugReply again.” |
+| `WAITING` | 403 | Making a bot or buying a plan before we let the owner in | “Your place isn’t ready yet. You get an email when you can start.” |
 | `TOO_LATE` | 409 | Keeping a deleted account after its 7 days | “The 7 days are over, so you can’t keep this account any more.” |
 | `HAS_PLAN` | 409 | Buying a plan while one runs, isn’t paid, or is being paid, or the plan the owner has already | “You already have a plan. Open Plan and billing again.” |
 | `PLAN_CLOSED` | 409 | The plan can’t change now: a payment is open or on its way, or the plan ends or has ended | What to do first, below |
@@ -262,6 +263,9 @@ These exist only for work the browser can’t do with RLS alone: anything needin
 | `POST /api/billing/keep` | Undo a planned end or a planned smaller plan | Has a plan |
 | `POST /api/billing/portal` | Dodo’s page with the bills and the payment method | Has been to a payment page |
 | `POST /api/webhooks/dodo` | Dodo events | Signature, no login |
+| `POST /api/welcome` | Save the welcome page | None |
+| `PUT /api/welcome` | Change its three answers later | None, 20 changes a day |
+| `POST /api/account/yes` | News by email or WhatsApp, on or off | None, 20 changes a day; off always works |
 | `POST /api/account/delete` | Delete the account, after ending its plan at Dodo | Typed confirmation |
 | `POST /api/account/keep` | Undo that | Within the 7 days |
 | `GET /api/account/export` | Download all your data as JSON | None, once a day |
@@ -344,7 +348,7 @@ type ChangeResponse = { url: string | null }; // up: Dodo’s page; down: null, 
 
 `cancel`, `keep` and `portal` need no body; `cancel` and `keep` answer `{}`. **None of these routes changes the plan here.** They ask Dodo, and the plan changes when Dodo’s message arrives, usually some seconds later. A screen that has pressed one loads `my_plan` again until it sees the change.
 
-- **Who may buy:** `checkout` and `change` work for the accounts in `BILLING_ACCOUNTS`, because in test mode anyone can pay with a public card number. An account with a free offer (`grant_beta`) can’t buy until it ends. Everybody else, and everybody while a setting is missing, gets `CANT_BUY_YET`. Somebody who has a plan can always cancel, undo and see the bills; while a setting is missing they get `PAYMENTS_DOWN`, never “You can’t buy a plan yet”.
+- **Who may buy:** nobody whom we haven’t let in yet (`WAITING`). Then `checkout` and `change` work for the accounts in `BILLING_ACCOUNTS`, because in test mode anyone can pay with a public card number. An account with a free offer (`grant_beta`) can’t buy until it ends. Everybody else, and everybody while a setting is missing, gets `CANT_BUY_YET`. Somebody who has a plan can always cancel, undo and see the bills; while a setting is missing they get `PAYMENTS_DOWN`, never “You can’t buy a plan yet”.
 - **Checkout** is refused with `HAS_PLAN` while a paid plan runs or has an open payment. The Dodo customer is made once, with the email and, when we have it, the name of the sign-in, and its number is saved before the payment page is made. An owner who has a customer number may have paid seconds ago, so our server first looks at all their subscriptions at Dodo that aren’t over, and at the payments of each:
   - One payment succeeded: refused, “You already have a plan. It can take a few minutes until you see it here.”
   - Money can still come: refused, “A payment was started and isn’t finished yet. If you paid, your plan changes by itself soon. If you didn’t, please try again in 30 minutes.” That is every payment that didn’t fail and wasn’t cancelled, also in a state we don’t know. With UPI it can take 3 days. Only a payment that was begun and left, on a subscription that is still `pending`, stops counting after 30 minutes.
@@ -390,6 +394,33 @@ Dodo’s messages come late, twice, and in the wrong order. So a message is only
 When an account has two paid subscriptions, the log says `two_subscriptions`, with the number of the one the message was about (docs/07, Runbooks).
 
 When the account is deleted, the message is handled as always, and then the plan is ended at Dodo if it still runs. The log says `paid_after_delete` when money came (docs/07, Runbooks). When Dodo refuses to end it, the answer is 500: the same message comes again, is `repeated`, and tries again.
+
+### The welcome page
+
+Shapes: `packages/shared/src/schemas/welcome.ts`. The words of each yes: `yes-words.ts` beside it. **The browser only says which boxes are ticked. The words that are saved are ours,** and any words in the body are left out: these three routes ignore fields they don’t know, the others refuse them.
+
+```ts
+type WelcomeRequest = {
+  website?: string | null;       // what the owner typed; null: “I don’t have one yet”; left out: the one of their bot
+  kind?: string | null;          // a key of businessKinds; “” and null: not answered
+  heardFrom?: string | null;     // a key of heardFromPlaces, the same
+  terms: string;                 // termsVersion, when the box is ticked
+  newsByEmail: boolean;
+  newsByWhatsapp: string | null; // the number, when the box is ticked
+};
+type AnswersRequest = Pick<WelcomeRequest, 'website' | 'kind' | 'heardFrom'>; // PUT
+type WelcomeResponse = { saved: true };
+
+type YesRequest = { what: 'email'; on: boolean }
+  | { what: 'whatsapp'; on: true; whatsapp: string } | { what: 'whatsapp'; on: false };
+type YesResponse = { since: string | null }; // null: off
+```
+
+- The website is saved as a host, with its `www.`. Setup fills it in, and reads nothing before the owner ticks “This is my website”. Left out by an owner without a bot: `VALIDATION_FAILED` at `website`.
+- `terms` is the version that the screen showed. Another one than today’s is refused: “Our Terms have changed. Please open this page again.” So nobody accepts words they didn’t see. Changing the Terms page without a new version fails a test.
+- A box that isn’t ticked saves nothing. Both routes are safe to repeat. After 20 changes in 24 hours: `TOO_SOON`, “You’ve changed this many times today. Please try again tomorrow.” Before the welcome page is done, `PUT` and the switches are `NOT_FOUND`.
+- The Terms can’t be taken back here: that is deleting the account.
+- The browser reads `accounts.let_in_at`, `welcome_answers` and `owner_yeses` itself (`ownerWelcomeColumns`, then `ownerWelcome`).
 
 ### Deleting a bot or the account
 

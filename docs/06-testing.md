@@ -66,6 +66,7 @@ The most important tests in the project, because the database is the wall betwee
 13. `save_lead`: once per chat, the 6th try, the 101st of the day, try-outs, paused and foreign bots. 50 at once with one left give one yes (`at-once.mjs`).
 14. Deleting a chat: not within 24 hours, so the day’s AI answers stay counted, also while an old question is being answered again.
 15. Deleting a bot and an account (`deleting.test.sql`): two businesses; what a visitor, the owner and a late message still reach; the messages, runs and AI answers of the day after a new bot; deleting twice; the one email; Dodo’s message about a deleted account; the last moment to keep it; 2,000 pages in under 2 seconds. 50 presses at once (`at-once.mjs`).
+16. Waiting and the welcome page (`welcome.test.sql`): a waiting owner can’t make a bot, let themselves in or call our functions; every yes and no; two businesses; a no after 20 changes; a link never opened goes after 7 days, an owner who waits or is let in doesn’t; a password from before the email was confirmed. 50 at once save one yes and let in once (`at-once.mjs`).
 
 ## Worker tests
 
