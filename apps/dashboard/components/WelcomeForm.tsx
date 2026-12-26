@@ -21,7 +21,7 @@ const ToRead = ({ href, children }: { href: string; children: ReactNode }) => (
   <Link
     href={href}
     target="_blank"
-    className="rounded-md py-3.5 font-semibold text-action-text underline outline-none focus-visible:shadow-focus"
+    className="rounded-md py-4 font-semibold text-action-text underline outline-none focus-visible:shadow-focus"
   >
     {children}
   </Link>
