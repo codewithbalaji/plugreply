@@ -399,6 +399,12 @@ textarea::placeholder {
   font-weight: 600;
   color: var(--error);
 }
+.hint {
+  margin-top: 4px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--ink-muted);
+}
 .consent {
   font-size: 13px;
   line-height: 18px;

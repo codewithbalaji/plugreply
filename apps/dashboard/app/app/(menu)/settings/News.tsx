@@ -1,4 +1,4 @@
-import { indianMobile, readablePhone } from "@bellreply/shared/phone";
+import { phoneNumber, readablePhone } from "@bellreply/shared/phone";
 import {
   type OwnerWelcome,
   type YesRequest,
@@ -111,7 +111,7 @@ function OnWhatsapp() {
     event.preventDefault();
     const isSaved = await save({ what: "whatsapp", on: true, whatsapp: typed }, (since) => ({
       whatsappSince: since,
-      whatsapp: indianMobile(typed),
+      whatsapp: phoneNumber(typed),
     }));
     if (isSaved) {
       setIsAsking(false);

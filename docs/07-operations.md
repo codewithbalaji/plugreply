@@ -429,7 +429,7 @@ Nothing here costs money until one of these happens. The numbers are in BellRepl
 | Workers AI, requests or CPU limits hit more than twice a week (a run stopped with `exceededCpu` in the Worker’s logs), or the dashboard needs server rendering | Workers Paid | $5 a month |
 | Database over 400 MB, or real customers who need daily backups and no pausing | Supabase Pro | $25 a month |
 | Over 100 emails a day | Resend paid tier or a second free sender | Open |
-| Launching publicly | Domain | Open, yearly. Every website then has to change our line |
+| Done: `bellreply.in` is bought (26 Dec 2026) | Domain | Yearly |
 
 The rule from Balaji stands: no spending until there are paying customers. Each trigger above is raised to him with the numbers before anything is bought.
 

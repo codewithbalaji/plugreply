@@ -1,6 +1,6 @@
 import * as z from "zod"; // this way the build leaves out zod's translations, half of the chat worker
 import { limits } from "../limits";
-import { indianMobile } from "../phone";
+import { phoneNumber } from "../phone";
 
 /** One line, without what the database refuses and what nobody sees. The two joiners belong inside Hindi words. */
 const clean = (text: string) =>
@@ -33,9 +33,12 @@ export const leadRequest = z
       z.string().max(limits.leadName, `Use ${limits.leadName} letters or fewer.`).nullable(),
     ),
     phone: box.transform((typed, context) => {
-      const phone = typed && indianMobile(typed);
+      const phone = typed && phoneNumber(typed);
       if (typed && !phone) {
-        context.addIssue({ code: "custom", message: "Enter all 10 digits of your number." });
+        context.addIssue({
+          code: "custom",
+          message: "Enter all digits. Outside India, start with + and your country code.",
+        });
         return z.NEVER;
       }
       return phone;

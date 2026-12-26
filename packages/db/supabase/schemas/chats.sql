@@ -77,7 +77,8 @@ create table public.leads (
   bot_id uuid not null references public.bots (id) on delete cascade,
   conversation_id uuid references public.conversations (id) on delete set null, -- null: the chat is deleted
   name text check (char_length(name) <= 80),
-  phone text check (phone ~ '^\+91[6-9][0-9]{9}$'),
+  -- With its country code. One from India is a mobile number. The same as savedPhone in packages/shared.
+  phone text check (phone ~ '^\+(91[6-9][0-9]{9}|(?!91)[1-9][0-9]{7,14})$'),
   email text check (char_length(email) <= 254),
   consent_text text not null check (char_length(consent_text) <= 200), -- the exact sentence the visitor saw
   consent_at timestamptz not null default now(), -- when they agreed to it, the last time they sent the form

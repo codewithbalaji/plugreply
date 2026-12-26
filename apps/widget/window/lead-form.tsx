@@ -1,6 +1,6 @@
 import { words } from "@bellreply/shared/i18n/en";
 import { limits } from "@bellreply/shared/limits";
-import { indianMobile } from "@bellreply/shared/phone";
+import { phoneNumber } from "@bellreply/shared/phone";
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import { composing } from "./app";
 import type { Details, Wrong } from "./chat";
@@ -16,7 +16,7 @@ const boxes = [
 function check({ phone, email }: Details): Wrong | null {
   if (!phone.trim() && !email.trim()) return { phone: words.phoneOrEmail };
   const wrong: Wrong = {};
-  if (phone.trim() && !indianMobile(phone)) wrong.phone = words.phoneWrong;
+  if (phone.trim() && !phoneNumber(phone)) wrong.phone = words.phoneWrong;
   const address = email.trim();
   if (address && (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address) || address.length > limits.email)) {
     wrong.email = words.emailWrong;
@@ -93,7 +93,9 @@ export function LeadForm({ consentText, offline, send, skip }: Props) {
               enterkeyhint={i < 2 ? "next" : "done"}
               readOnly={sending}
               aria-invalid={!!wrong[box]}
-              aria-describedby={wrong[box] ? `lead-${box}-wrong` : undefined}
+              aria-describedby={
+                wrong[box] ? `lead-${box}-wrong` : box === "phone" ? "lead-phone-hint" : undefined
+              }
               value={typed[box]}
               onInput={(event) => {
                 const { value } = event.currentTarget;
@@ -113,6 +115,11 @@ export function LeadForm({ consentText, offline, send, skip }: Props) {
                 form.current?.querySelectorAll<HTMLElement>("input, .go")[i + 1]?.focus();
               }}
             />
+            {box === "phone" && !wrong.phone && (
+              <p id="lead-phone-hint" class="hint">
+                {words.phoneHint}
+              </p>
+            )}
             {wrong[box] && (
               <p id={`lead-${box}-wrong`} class="wrong" role="alert">
                 {wrong[box]}

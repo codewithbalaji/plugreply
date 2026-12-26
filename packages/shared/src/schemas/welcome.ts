@@ -1,5 +1,5 @@
 import * as z from "zod"; // this way the build leaves out zod's translations, half of the chat worker
-import { indianMobile } from "../phone";
+import { phoneNumber } from "../phone";
 import { termsVersion } from "../yes-words";
 import { website } from "./bots";
 
@@ -34,7 +34,8 @@ export const welcomeWords = {
   website: "Type your website, or tick that you don't have one yet.",
   terms: "Please tick this box to go on.",
   newTerms: "Our Terms have changed. Please open this page again.",
-  whatsapp: "Enter all 10 digits of your WhatsApp number.",
+  whatsapp:
+    "Enter all digits of your WhatsApp number. Outside India, start with + and your country code.",
 };
 
 /** One of a list, or nothing: the empty first line of the list, null and left out are all the same. */
@@ -48,7 +49,7 @@ const whatsapp = z
   .string(welcomeWords.whatsapp)
   .max(1000, welcomeWords.whatsapp) // nobody types this much, so cleaning it is never slow
   .transform((typed, context) => {
-    const number = indianMobile(typed);
+    const number = phoneNumber(typed);
     if (number) return number;
     context.addIssue({ code: "custom", message: welcomeWords.whatsapp });
     return z.NEVER;
@@ -145,7 +146,7 @@ export const ownerWelcome = saved.transform((account) => {
     news: {
       emailSince: since("email"),
       whatsappSince: since("whatsapp"),
-      /** The saved number: +919876543210. Show it with readablePhone. */
+      /** The saved number: +919876543210 or +14155550100. Show it with readablePhone. */
       whatsapp: answers?.whatsapp ?? null,
     },
   };

@@ -1,6 +1,6 @@
 # BellReply
 
-Website chatbot for every kind of business in India. Owners are
+Website chatbot for every kind of business, worldwide and India-ready. Owners are
 not technical: every screen must be usable on a phone by someone who has
 never heard "AI", "crawl" or "embed". Docs: docs/00-start-here.md first.
 Decided: docs/decisions/.
@@ -71,7 +71,7 @@ pnpm db:reset | pnpm db:types | pnpm build:widget | pnpm evals
 ### Working with Balaji
 - Every plan has one Mermaid diagram of the feature's flow near the top, in plain words. Draw it and look at it before you hand over the plan.
 - Explain in short, simple words. Say what is not done or not tested.
-- Pages that sell say what owners gain and why to choose us, never a section of what we don't do. Limits go to the questions near the end. Balaji on 26 Dec 2026.
+- Pages that sell say what owners gain and why to choose us, never a section of what we don't do. Limits go to the questions near the end. Say that we are the best and the best value for money, never “small business”. Balaji on 26 Dec 2026.
 - Ask before every push, pull request and merge: a merge to `main` puts the change on dev.
 - Agents always do the work. The main session only plans, hands out tasks, checks and reports, because Balaji asked for that on 23 Dec 2026. They work side by side, and nobody waits for CI: when it fails, a new agent fixes it. They share one scratchpad, so each uses its own folder there, or one overwrites another's files.
 
