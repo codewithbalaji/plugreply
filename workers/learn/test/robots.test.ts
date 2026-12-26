@@ -25,6 +25,19 @@ Disallow: /also`;
   expect(allows("User-agent: BellReplyBotX\nDisallow: /", "/a")).toBe(true);
 });
 
+test("rules that were written for our old name still count", () => {
+  const old = "User-agent: *\nAllow: /\n\nUser-agent: PlugReplyBot\nDisallow: /private";
+  expect(allows(old, "/private/x")).toBe(false);
+  expect(allows(old, "/a")).toBe(true);
+  // Both names: all their rules count, wherever they stand.
+  const both = `${old}\n\nUser-agent: BellReplyBot\nDisallow: /also`;
+  expect(allows(both, "/private/x")).toBe(false);
+  expect(allows(both, "/also")).toBe(false);
+  expect(allows("User-agent: BellReplyBot\nUser-agent: PLUGREPLYBOT/1.0\nDisallow: /", "/a")).toBe(
+    false,
+  );
+});
+
 test("the longest rule wins, and Allow wins a tie", () => {
   const robots =
     "User-agent: *\r\nDisallow: /shop\r\nAllow: /shop/open\r\nDisallow: /a\r\nAllow: /a";

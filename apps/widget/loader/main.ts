@@ -9,6 +9,8 @@ declare const VERSION: string;
 declare global {
   interface Window {
     BellReply?: { version: string };
+    /** Our name until December 2026. Goes with the last step in docs/bellreply.md, like everything about it here. */
+    PlugReply?: { version: string };
   }
 }
 
@@ -24,6 +26,7 @@ const slowPage = 10_000;
 const highest = 200;
 /** In the website's own storage, for data-open: the visitor closed the chat during this visit. */
 const closedMark = "bellreply-closed";
+const oldClosedMark = "plugreply-closed";
 
 let warned = false;
 function warn(why: unknown) {
@@ -257,7 +260,7 @@ function remember() {
 }
 function wasClosed() {
   try {
-    return sessionStorage.getItem(closedMark) !== null;
+    return [closedMark, oldClosedMark].some((mark) => sessionStorage.getItem(mark) !== null);
   } catch {
     return false;
   }
@@ -288,7 +291,9 @@ async function start() {
   addButton(chat, key, script.dataset, config);
 }
 
-if (!window.BellReply) {
-  window.BellReply = { version: VERSION };
+// One button, also on a page with the old and the new line. A browser may still have the button from before the new name
+// for 5 minutes (workers/chat-api/_headers), and that one looks only for the old name. So we look for both and set both.
+if (!window.BellReply && !window.PlugReply) {
+  window.BellReply = window.PlugReply = { version: VERSION };
   start().catch(warn);
 }
