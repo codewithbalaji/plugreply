@@ -27,6 +27,7 @@ export const metadata: Metadata = {
       { url: "/icon.png", type: "image/png", sizes: "192x192" },
       { url: appIcon.src, type: "image/svg+xml", sizes: "any" },
     ],
+    apple: "/apple-touch-icon.png", // 180 x 180, without round corners: the iPhone cuts them itself
   },
   // The commit that was built. The deploy checks it to know the new version is live.
   other: { version: process.env.VERSION ?? "local" },

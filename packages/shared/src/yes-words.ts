@@ -2,7 +2,7 @@
  * The Terms that owners accept today. We save it with their yes. When the words in apps/dashboard/app/terms/page.tsx
  * change, give it a new date and add the line that yes-words.test.ts asks for.
  */
-export const termsVersion = "2026-12-27";
+export const termsVersion = "2026-12-28";
 
 /**
  * What an owner says yes to, word for word: the boxes show it, and the server saves it with the yes. The browser only
