@@ -72,7 +72,7 @@ Bindings (in `wrangler.jsonc`, not env vars): `AI` (Workers AI), `LEARN_QUEUE` p
 
 | At GitHub | Names |
 | --- | --- |
-| Secrets for both | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `SUPABASE_ACCESS_TOKEN`, and `WORKERS_AI_TOKEN` for the scores |
+| Secrets for both | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `SUPABASE_ACCESS_TOKEN`, `WORKERS_AI_TOKEN` for the scores, and `BACKUP_REPO_TOKEN`, which can only write to the private repo with the backups |
 | Secrets, each with `_DEV` and with `_PROD` at the end | `SUPABASE_PROJECT_REF`, `SUPABASE_DB_PASSWORD`, and four that aren’t really secret: `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `TURNSTILE_SITE_KEY` (sign-in), `TURNSTILE_CHAT_SITE_KEY` (without it the chat Worker’s deploy fails) |
 | Variables | `WORKERS_SUBDOMAIN`, `CONTACT_EMAIL` (production needs it), `FEEDBACK_WHATSAPP`, `BACKUP_PUBLIC_KEY` (starts with `age1`; until it is there, the nightly backup is skipped) |
 
@@ -171,7 +171,7 @@ The dashboard serves pages made at build time from its static files (OpenNext’
 | `ci.yml` | Pull request; also called by the deploy to dev | Everything in the testing doc’s CI list |
 | `deploy-dev.yml` | Push to `main` | Run CI, without the slow tests that already passed with the same files (docs/06, “What runs again after a merge”), apply migrations to dev (`supabase db push --remote=<project>`; without `--remote` it goes to the local database), deploy both Workers and the dashboard to dev, smoke test |
 | `deploy-prod.yml` | Manual (`workflow_dispatch`), only from `main` | You type `prod`. Then: backup, database, Workers, check. When something fails after the backup, the Workers go back to the version before. See “Deploying” |
-| `backup.yml` | Nightly 20:37 UTC (2:07 AM India), before each deploy to prod, and by hand | The whole production database, locked, kept for 14 days. See “Backups” |
+| `backup.yml` | Nightly 20:37 UTC (2:07 AM India), before each deploy to prod, and by hand | The whole production database, locked, into the private repo `bellreply-backups`, kept for 14 days. See “Backups” |
 | `restore-rehearsal.yml` | Manual (`workflow_dispatch`) | Makes a backup of dev or prod, brings it back into an empty database that exists only for that run, and compares |
 | `keepalive.yml` | Every 3 days | One query to dev so the free project isn’t paused after a week idle |
 | `evals.yml` | Manual (`workflow_dispatch`) | The search score or the answer score (docs/06), on a database that lives only for that run, or the score of the page check, which needs none. It asks which score, which AI and how many questions. Needs the secret `WORKERS_AI_TOKEN`, a Cloudflare token that can only use Workers AI |
@@ -303,8 +303,21 @@ Supabase’s free plan has none, so `backup.yml` makes one each night.
 - **What is inside:** every table in `public`, who can sign in (`auth.users` and `auth.identities`), and the list of files in Storage. The counts are taken in the same moment as the dump, and compared with it before it is locked: a backup that isn’t complete is a red run. **Not inside:** the files themselves (logos, and PDFs that wait), who is signed in right now, Supabase’s own logs, and the settings of the Supabase project (docs/production-setup.md has them).
 - **Tables come from our migrations,** not from the dump. A dump of `public` leaves out the extension `vector` and our trigger on `auth.users`, and then no new owner would get an account.
 - **Locked** with [age](https://github.com/FiloSottile/age) before it leaves the machine that made it. GitHub has only the public key, which can lock but not open. **The key that opens it is only with Balaji, in two places. If it is lost, all backups are worthless.**
-- **Kept** at GitHub for 14 days. A chat that was deleted stays in the backups for up to 14 days. A backup from before a deploy counts too.
+- **Kept** for 14 days in a private repo, [bellreply-backups](https://github.com/codewithbalaji/bellreply-backups/releases): one release for each backup, named by its UTC time, like `prod-2026-12-27T0230Z`, with one file, `bellreply.age` (1.7 MB on 26 Dec 2026; a file there may have 2 GB). Not in this repo, because it is public, and everybody who is signed in at GitHub can download its artifacts. After the upload the run fetches the file once and compares it. Only then it deletes the ones older than 14 days. A chat that was deleted stays in the backups for up to 14 days. A backup from before a deploy counts too.
+- **When the private repo can’t be reached,** the locked file stays here as an artifact, as before, for 14 days, and the run is red. So there is a backup, but somebody has to look. A deploy to production stops there too. Without the secret `BACKUP_REPO_TOKEN` it also stays here, and the run is green with a warning.
+- **When no backup reaches the private repo any more,** nothing is deleted there either. Then old ones stay longer than the 14 days that the privacy page promises. So repair a red run within days.
 - **Skipped,** not red, until the variable `BACKUP_PUBLIC_KEY` exists.
+
+### The token for the private repo
+
+`BACKUP_REPO_TOKEN` can write to `bellreply-backups` and to nothing else. Somebody who steals it can download the locked backups, delete them, or put a false one there. They can’t open one, and can’t touch our code. If that happens: delete the token at GitHub at once, make a new one, and run Backup by hand.
+
+It runs out after a year at most. GitHub sends an email before; after it, each night is red at “Did it reach the private repo?”. To renew it:
+
+1. GitHub → your picture → Settings → Developer settings → Personal access tokens → Fine-grained tokens → `bellreply-backups` → **Regenerate token**, again for 1 year. Copy it.
+2. The repo `bellreply` → Settings → Secrets and variables → Actions → `BACKUP_REPO_TOKEN` → paste it.
+3. Actions → **Backup** → Run workflow. Green, and without a warning.
+4. Delete the artifacts of the red nights: open each red run → Artifacts → the bin.
 
 ### Proving that they work
 
@@ -313,13 +326,20 @@ Supabase’s free plan has none, so `backup.yml` makes one each night.
 | The method: dump, lock, open, bring back, compare | `restore-rehearsal.yml` with `dev` or `prod`, 5 minutes. CI does the same with the made-up shops when the database changes | Before the first business, then after big changes. **Done on 25 Dec 2026** for dev (run 51812088868) and production (run 51814148803): 45 of 45 counts the same, and the search works |
 | Balaji’s own key opens a real backup, and every table is complete | “Look into a backup”, on his computer | Before the first business, then every 3 months. **The key opens one,** told by the session of 25 and 26 Dec 2026. Whether every table was looked at isn’t written down |
 
-**Why two:** the key must never be at GitHub, so GitHub can’t open a real backup. Its rehearsal makes a key pair of its own that dies with the run. Everything else is the same: the same scripts, the same database. What it can’t show is whether Balaji still has the right key, and that is the second line. For the minutes of a run, GitHub’s machine sees the rows; it is deleted afterwards. No log ever shows a row, also not when something fails: only names of tables and counts.
+**Why two:** the key must never be at GitHub, so GitHub can’t open a real backup. Its rehearsal makes a key pair of its own that dies with the run. Everything else is the same: the same scripts, the same database. What it can’t show is whether Balaji still has the right key, and that is the second line. It also doesn’t touch the private repo: `backup.yml` itself fetches each backup from there once and compares it. For the minutes of a run, GitHub’s machine sees the rows; it is deleted afterwards. No log ever shows a row, also not when something fails: only names of tables and counts.
 
 ### Look into a backup
 
 On your computer, with Docker running. The opened backup is never written to your disk.
 
-1. GitHub → Actions → Backup → the newest green run → **Artifacts** → download. Unzip it into an empty folder, for example `~/bellreply-backup`. It has one file, `bellreply.age`.
+1. Fetch the newest backup into an empty folder. It is one file, `bellreply.age`:
+
+```sh
+GH_TOKEN=$(gh auth token -u codewithbalaji) gh release download \
+  --repo codewithbalaji/bellreply-backups --dir ~/bellreply-backup
+```
+
+   For an older one, write its name after `download`, for example `prod-2026-12-27T0230Z`; `gh release list --repo codewithbalaji/bellreply-backups` shows them. In the browser: the repo `bellreply-backups` → Releases → `bellreply.age`. A backup from before the private repo, or from a red night: this repo → Actions → Backup → the run → **Artifacts**, and unzip it.
 2. Copy your key into the same folder as `key.txt`.
 3. In the repo:
 
@@ -418,7 +438,7 @@ On dev the same rule holds. To let everybody in there: `update public.sign_up_ru
 | Abuse on one bot | Set `bots.status = 'paused'` and email the owner. The button is gone from new page views within a minute |
 | Something is badly wrong | In Cloudflare, Workers & Pages, the chat Worker, Settings, Domains & Routes: switch off its addresses. No website shows the button then. After that, follow incident response in BellReply security |
 | The database is lost | [Bring a backup back](#bring-a-backup-back). At most a day is missing |
-| The nightly backup is red | Read its last step. Often Supabase was away: run it again by hand. If “Is it really locked?” is red, tell an agent before anything else |
+| The nightly backup is red | Read its red step. “Did it reach the private repo?”: the backup is there, but the token has probably run out ([renew it](#the-token-for-the-private-repo)). Else: often Supabase was away: run it again by hand. If “Is it really locked?” is red, tell an agent before anything else |
 | Production shows dev’s dashboard, or the button is gone from all websites, after a deploy to dev | Run Deploy to production. It takes the addresses back |
 
 ## Free tiers and the first spends

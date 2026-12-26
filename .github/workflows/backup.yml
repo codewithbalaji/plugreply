@@ -1,7 +1,8 @@
 name: Backup
 
 # Each night, and before each deploy to production: the whole production database, locked. Only the public key is
-# here. The key that opens a backup is only with Balaji (docs/07, "Backups").
+# here. The key that opens a backup is only with Balaji (docs/07, "Backups"). It is kept in a private repo, because
+# everybody who is signed in at GitHub can download the artifacts of this one.
 on:
   schedule:
     - cron: "37 20 * * *" # 2:07 in India, before the clean-up at 3:00
@@ -11,6 +12,7 @@ on:
       SUPABASE_ACCESS_TOKEN: { required: true }
       SUPABASE_PROJECT_REF_PROD: { required: true }
       SUPABASE_DB_PASSWORD_PROD: { required: true }
+      BACKUP_REPO_TOKEN: { required: false }
 
 permissions:
   contents: read
@@ -20,7 +22,9 @@ jobs:
     # Skipped until production exists: this variable is the last thing that is set (docs/production-setup.md).
     if: vars.BACKUP_PUBLIC_KEY != ''
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
+    env:
+      HAS_BACKUP_REPO_TOKEN: ${{ secrets.BACKUP_REPO_TOKEN != '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -40,10 +44,34 @@ jobs:
       # Only a file that says at its start that it is locked goes on, and nothing else that lies next to it.
       - name: Is it really locked?
         run: test "$(head -c 21 backup/bellreply.age)" = "age-encryption.org/v1"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      # When this fails, the night must still have a backup: the next step keeps it here, and then the run is red.
+      - name: Put it into the private repo
+        id: private
+        if: env.HAS_BACKUP_REPO_TOKEN == 'true'
+        continue-on-error: true
+        timeout-minutes: 5
+        env:
+          GH_TOKEN: ${{ secrets.BACKUP_REPO_TOKEN }}
+        run: sh packages/db/scripts/keep-backup.sh put prod backup/bellreply.age
+      - name: Or else keep it here
+        if: steps.private.outcome != 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: backup-${{ github.run_id }}-${{ github.run_attempt }}
           path: backup/bellreply.age
           if-no-files-found: error
           compression-level: 0 # it is packed already
           retention-days: 14
+      - name: Did it reach the private repo?
+        if: steps.private.outcome != 'success'
+        run: |
+          if [ "$HAS_BACKUP_REPO_TOKEN" = true ]; then
+            echo "::error::The backup is made, but it isn't safely in the private repo. It lies here as an artifact, locked, where everybody can download it. Has BACKUP_REPO_TOKEN run out? See docs/07-operations.md, Backups."
+            exit 1
+          fi
+          echo "::warning::BACKUP_REPO_TOKEN isn't set, so this locked backup lies here as an artifact, where everybody can download it. See docs/production-setup.md, step 9."
+      - name: Delete backups older than 14 days
+        if: steps.private.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ secrets.BACKUP_REPO_TOKEN }}
+        run: sh packages/db/scripts/keep-backup.sh tidy prod

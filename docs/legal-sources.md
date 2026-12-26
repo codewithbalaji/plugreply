@@ -59,3 +59,4 @@ Everything here was read on 26 Dec 2026. “Copy” means that we couldn’t ope
 - 30 days’ notice before BellReply ends, and a message before a rule changes that matters.
 - The chat is “meant for adults”. That schools, coaching centres and clinics wait was decided on 25 Dec 2026.
 - The repo was public until 26 Dec 2026, 11:10, so the locked backups made until then could be downloaded. Since then it is private, and the page says only that they are locked.
+- Decided on 26 Dec 2026: the locked backups go into a private repo at GitHub, so strangers can’t download new ones, whether the code is public or not. It counts once the token is set and the old files are deleted (docs/production-setup.md, step 12). The page’s words, “GitHub makes a backup for us each night and keeps it for 14 days. It is locked, and only we have the key”, stay true.
