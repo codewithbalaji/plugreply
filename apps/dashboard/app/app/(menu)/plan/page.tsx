@@ -5,7 +5,7 @@ import { Button } from "@plugreply/ui/button";
 import { Card } from "@plugreply/ui/card";
 import { type ReactNode, useState } from "react";
 import { BillsButton, Problem } from "../../../../components/PaymentPage";
-import { day, usePlan } from "../../../../components/PlanNotice";
+import { canBuy, day, PlansNotOpen, usePlan } from "../../../../components/PlanNotice";
 import { send } from "../../../../lib/send";
 import { SmallerBox, UnpaidBox, UpBox } from "./boxes";
 import { ChangeNote, type Changing, useChange } from "./change";
@@ -36,6 +36,7 @@ export default function PlanAndBilling() {
       {plan?.plan_source === "beta" && (
         <>
           <Current plan={plan}>{plan.ends_at && <p>Then you move to the Free plan.</p>}</Current>
+          {!canBuy() && <PlansNotOpen />}
           {plan.has_bills && <Bills />}
         </>
       )}
@@ -82,7 +83,7 @@ function Changeable({ plan, changing }: Props) {
   function action(to: Plan) {
     if (to === next && plan.next_plan_at && !isOver(plan.next_plan_at))
       return <p>{`Starts on ${day(plan.next_plan_at)}`}</p>;
-    if (!canChange || !from || to === from || to === next) return null;
+    if (!canBuy() || !canChange || !from || to === from || to === next) return null;
     return (
       <Button
         variant={isUp(from, to) ? "primary" : "secondary"}
@@ -102,7 +103,7 @@ function Changeable({ plan, changing }: Props) {
           <h2 id="plans" className="font-heading text-h2">
             All plans
           </h2>
-          <p>{aboutChoosing(plan)}</p>
+          {canBuy() ? <p>{aboutChoosing(plan)}</p> : <PlansNotOpen />}
         </div>
         <PlanCards plans={plans} current={plan.plan_id} action={action} />
       </section>

@@ -32,7 +32,7 @@ jobs:
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY_DEV }}
       # Until the real one is set, Cloudflare's public test key, which always passes.
       NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${{ secrets.TURNSTILE_SITE_KEY_DEV || '1x00000000000000000000AA' }}
-      # For "Tell us what you think" in Settings. Empty: no button.
+      # For "Tell us what you think" in Settings and "Write on WhatsApp" in Help. Empty: no buttons.
       NEXT_PUBLIC_FEEDBACK_WHATSAPP: ${{ vars.FEEDBACK_WHATSAPP }}
       # Where our pages tell people to write. Empty: hello@plugreply.bkads.in.
       NEXT_PUBLIC_CONTACT_EMAIL: ${{ vars.CONTACT_EMAIL }}

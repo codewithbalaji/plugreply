@@ -86,12 +86,15 @@ jobs:
       NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_URL_PROD }}
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY_PROD }}
       NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${{ secrets.TURNSTILE_SITE_KEY_PROD }}
-      # For "Tell us what you think" in Settings. Empty: no button.
+      # For "Tell us what you think" in Settings and "Write on WhatsApp" in Help. Empty: no buttons.
       NEXT_PUBLIC_FEEDBACK_WHATSAPP: ${{ vars.FEEDBACK_WHATSAPP }}
       # Where our pages tell people to write.
       NEXT_PUBLIC_CONTACT_EMAIL: ${{ vars.CONTACT_EMAIL }}
       # Goes together with "Allow new users to sign up" switched off at production's Supabase.
       NEXT_PUBLIC_BY_INVITATION: "yes"
+      # No screen offers a plan until real payments start. Goes together with Dodo's settings in the dashboard's
+      # wrangler.jsonc, which production doesn't have yet.
+      NEXT_PUBLIC_CAN_BUY: "no"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

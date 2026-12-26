@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import MenuLayout from "../app/app/(menu)/layout";
 import Home from "../app/app/(menu)/page";
 import Settings from "../app/app/(menu)/settings/page";
+import { env } from "../env";
 import { answers, step } from "../test/fake-db";
 import { day, inPlan, noticeOf, PlanIsFull } from "./PlanNotice";
 
@@ -53,7 +54,10 @@ beforeEach(() => {
   answers.sources = () => ({ data: [], count: 0 });
   answers.bots = () => ({ data: { allowed_domains: ["a.in"], last_seen_at: "2026-12-24" } });
 });
-afterEach(() => vi.useRealTimers());
+afterEach(() => {
+  vi.useRealTimers();
+  env.NEXT_PUBLIC_CAN_BUY = "yes";
+});
 
 test("Home says how many messages are left and when new ones come", async () => {
   await open();
@@ -125,6 +129,15 @@ test("the banner is on every screen of the menu, and leads to the plans except f
   expect(screen.getByRole("status").textContent).toMatch(/used up/);
   expect(screen.queryByRole("link", { name: "See plans" })).toBeNull();
   expect(myPlan).toHaveBeenCalledTimes(1); // a click doesn't load it again
+});
+
+test("while nobody can buy, the banner says so and how to reach us, and leads to no plans", async () => {
+  env.NEXT_PUBLIC_CAN_BUY = "no";
+  mine = { ...free, used: 100 };
+  await open(<p>One screen</p>);
+  const words = screen.getByText(/^Paid plans aren't open yet\. Need more\? Write to us:/);
+  expect(words.querySelector("a")?.href).toBe(`mailto:${env.NEXT_PUBLIC_CONTACT_EMAIL}`);
+  expect(screen.queryByRole("link", { name: "See plans" })).toBeNull();
 });
 
 test("it keeps up with the visitors, but not while nobody looks", async () => {

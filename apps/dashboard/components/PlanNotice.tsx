@@ -12,8 +12,10 @@ import {
   useEffectEvent,
   useRef,
 } from "react";
+import { env } from "../env";
 import { supabase } from "../lib/supabase";
 import { useUntil } from "../lib/until";
+import { ContactLink } from "./ContactLink";
 import { BillsButton } from "./PaymentPage";
 
 const refreshMs = 60_000;
@@ -161,8 +163,19 @@ export function PlanNotice() {
   );
 }
 
+/** A setting of the build. While nobody can buy, a button that offers a plan would lead nowhere. */
+export const canBuy = () => env.NEXT_PUBLIC_CAN_BUY === "yes";
+
+/** Stands where a way to the plans would be. */
+export const PlansNotOpen = () => (
+  <p>
+    Paid plans aren't open yet. Need more? Write to us: <ContactLink />
+  </p>
+);
+
 /** Stands next to each "Your plan is full". */
 export function SeePlans() {
+  if (!canBuy()) return <PlansNotOpen />;
   return (
     <Link href="/app/plan" className={`${buttonClass({ variant: "secondary" })} self-start`}>
       See plans

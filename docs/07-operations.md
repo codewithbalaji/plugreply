@@ -58,7 +58,8 @@ Every value is read through a zod-checked `env` object in each app; a missing va
 | `NEXT_PUBLIC_DELETING` (`on`: owners can delete their bot and their account. Anything else, or nothing: no buttons, and the server refuses) | ✓ (at build time) |  |  | No |
 | `APP_ENV` (`local`, `dev` or `prod`) | ✓ | ✓ | ✓ | No |
 | `MORNING_EMAIL_TO` (who gets the morning email. Missing: no email, and the log line `morning_email` says `no_address`) |  |  | ✓ | Yes |
-| `NEXT_PUBLIC_FEEDBACK_WHATSAPP` (the number behind “Tell us what you think”, from the GitHub variable `FEEDBACK_WHATSAPP`; empty: no button) | ✓ |  |  | No |
+| `NEXT_PUBLIC_CAN_BUY` (`no` in `deploy-prod.yml`, else `yes`. `no`: no screen offers a plan to buy. It never opens buying: the server refuses without Dodo’s settings) | ✓ |  |  | No |
+| `NEXT_PUBLIC_FEEDBACK_WHATSAPP` (the number behind “Tell us what you think” and “Write on WhatsApp” in Help, from the GitHub variable `FEEDBACK_WHATSAPP`; empty: no button) | ✓ |  |  | No |
 | `NEXT_PUBLIC_CONTACT_EMAIL` (where our pages tell people to write, from the GitHub variable `CONTACT_EMAIL`; empty: `hello@plugreply.bkads.in`) | ✓ |  |  | No |
 | `NEXT_PUBLIC_BY_INVITATION` (`yes` in `deploy-prod.yml`, else `no`: `yes`: `/signup` has no form, and the front page and sign-in say “by invitation”. Supabase’s own switch is what really refuses: production-setup, step 14) | ✓ |  |  | No |
 | `VERSION` (the commit, set by the deploy) |  | ✓ |  | No |
@@ -144,7 +145,7 @@ pnpm --filter @plugreply/dashboard exec wrangler secret put DODO_WEBHOOK_SECRET 
 pnpm --filter @plugreply/dashboard exec wrangler secret put BILLING_ACCOUNTS --env dev --profile plugreply
 ```
 
-Without them the deploy still works, and owners read “You can’t buy a plan yet.” **Production has none of them until phase 8.** Its webhook then answers 500 and changes nothing.
+Without them the deploy still works, and owners read “You can’t buy a plan yet.” **Production has none of them until phase 8.** Its webhook then answers 500 and changes nothing. No screen there offers a plan (`NEXT_PUBLIC_CAN_BUY`): it becomes `yes` together with Dodo’s settings.
 
 On a computer and on GitHub, `e2e/dodo.mjs` stands in for Dodo. Its first lines say how to start it and what a test can ask of it.
 
