@@ -1,4 +1,4 @@
-# PlugReply screens (60)
+# PlugReply screens (62)
 
 Build notes for each screen in the prototype. Routes follow [01-product.md](01-product.md) and column names follow [03-database.md](03-database.md); the route labels inside the prototype are older.
 
@@ -44,10 +44,10 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Route: /privacy (and /terms, /refunds, /dpa)
 - Phase: 1 · `/privacy` and `/terms` in build plan phase 6, the other two in phase 8
 - Features: #10 Security
-- Shows: One layout for the legal pages, with links between them. Today Privacy and Terms, open to everybody. Privacy speaks to visitors first, then to owners: what we keep, for how long (14, 90 or 365 days, 30 more after a smaller plan, 14 in backups), that an AI at Cloudflare answers, that we read chats in the beta, and which companies help us. It also says what a visitor under 18 should do, how to see, correct or delete data, and where to complain. Terms have the rules for owners, what we do with their visitors’ data, what we answer for (without an amount), and the law and courts (India, Chennai). Both name who runs PlugReply, and say they are for the beta.
+- Shows: One layout for the legal pages, with links between them. Today Privacy and Terms, open to everybody. Privacy speaks to visitors first, then to owners: what we keep, for how long (14, 90 or 365 days, 30 more after a smaller plan, 14 in backups), that an AI at Cloudflare answers, that we read chats in the beta, and which companies help us. It also says what a visitor under 18 should do, how to see, correct or delete data, and where to complain. For owners also the answers of the welcome page, each yes with its words, and how long we keep somebody who waits. Terms have the rules for owners, that they agree with a tick on the welcome page, that we let businesses in one after the other, what we do with their visitors’ data, what we answer for (without an amount), and the law and courts (India, Chennai). Both name who runs PlugReply, and say they are for the beta.
 - Main action: None (reading page)
 - Data: Static pages.
-- Rules: Needed before taking payments (feature doc). The text for the beta is complete. It comes from what the code does and from our own reading of the law ([legal-sources.md](legal-sources.md)); no lawyer has read it (decided 26 Dec 2026). Change the words and the date in `LegalPage.tsx` together with the code they describe.
+- Rules: Needed before taking payments (feature doc). The text for the beta is complete. It comes from what the code does and from our own reading of the law ([legal-sources.md](legal-sources.md)); no lawyer has read it (decided 26 Dec 2026). Change the words and the date in `LegalPage.tsx` together with the code they describe. Other words in the Terms also need a new `termsVersion` (`packages/shared/src/yes-words.ts`); a test asks for it.
 
 ### Page not found
 - Route: any unknown path
@@ -76,7 +76,7 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Shows: Same page as Sign up. Its words fit both new and returning owners.
 - Main action: Continue with Google
 - Data: Supabase Auth.
-- Rules: A new email still works with Google and with the link: it creates the account and goes to setup. Not with a password. Wrong email or password: "The email or password is wrong. Try again, or get a sign-in link below." It never says which one.
+- Rules: A new email still works with Google and with the link: it creates the account and goes to the welcome page. Not with a password. Wrong email or password: "The email or password is wrong. Try again, or get a sign-in link below." It never says which one.
 
 ### Check your email
 - Route: /signin/check-email
@@ -87,13 +87,31 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Data: Supabase Auth OTP email.
 - Rules: Resend is disabled for 60 seconds. Used or expired link page: "This link didn’t work. Please get a new one." with the button "Get a new link".
 
+### Welcome
+- Route: /app/welcome
+- Phase: 1 · plans/sign-up-and-welcome.md
+- Features: #1 Sign up and create a bot
+- Shows: “Welcome! Three quick questions”: your website with “I don’t have one yet”, kind of business, how did you hear of us. Then the box for the Terms, and under “News, only if you like” one box for email and one for WhatsApp. After the WhatsApp tick a field for the number: “Your visitors don’t see it.” At the end a link to Privacy.
+- Main action: Go on
+- Data: `POST /api/welcome`. OwnerGate reads accounts (let_in_at), welcome_answers and owner_yeses.
+- Rules: Every owner sees it once, before every other screen, also Settings. With a bot it says “Two quick questions” and doesn’t ask for the website. No box is ticked at the start. All errors show at once, each at its field, and the first one gets the focus. Nothing typed is lost when saving fails. Terms and Privacy open in a new tab. When we can’t read where the owner is, the screen is the same “We couldn’t load your account” as for every other failed read.
+
+### Waiting to be let in
+- Route: every address under /app, but not /app/settings
+- Phase: 1 · plans/sign-up-and-welcome.md
+- Features: #1 Sign up and create a bot
+- Shows: Normal: “Your account is ready. Now it’s our turn.” Clinic or school: “We can’t take clinics, schools and coaching centres yet.” No website: “PlugReply works on a website. When you have one, type it here.” No menu.
+- Main action: Change my answers (filled only when the website is missing)
+- Data: `PUT /api/welcome` for changed answers.
+- Rules: “Change my answers” has the three questions with the answers filled in, and doesn’t ask for the Terms and news again. A clinic without a website reads the words for clinics. The other buttons are Settings and Sign out everywhere. In Settings the card Plan and billing is hidden, because the plan opens only for owners who are in.
+
 ## Setup: 3 steps to a live bot
 
 ### Setup step 1: your website
 - Route: /app/setup?step=website
 - Phase: 1 · Build plan phase 2
 - Features: #1 Sign up and create a bot, #2 Teach the bot
-- Shows: The website address, and one box to tick: “This is my website, or I’m allowed to use it for my bot.” Below, a link to Settings.
+- Shows: The website address, filled in from the welcome page, and one box to tick, always empty: “This is my website, or I’m allowed to use it for my bot.” Below, a link to Settings.
 - Main action: Start learning
 - Data: Creates bots row and a learn job (jobs table).
 - Rules: Nothing starts before the box is ticked; pressing without it says why. Accept "priyasarees.in" without https. Google Sites and free Wix addresses are refused at once, with the reason: our chat button can’t be put there. The bot is saved at once; the learning worker checks whether the website opens.
@@ -404,10 +422,10 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Route: /app/settings
 - Phase: 1 · Build plan phase 4
 - Features: #14 Alerts, #9 Billing
-- Shows: On top Plan and billing, with the plan’s name; then account, email alerts, appearance, Reports, sign out, delete account. Today: Plan and billing, the email, sign out, About PlugReply with "Tell us what you think", Privacy and Terms, and at the bottom "Delete my account" (dev only). Opens without a bot too.
+- Shows: On top Plan and billing, with the plan’s name; then account, email alerts, appearance, Reports, sign out, delete account. Today: Plan and billing, the email, sign out, News and offers, About PlugReply with "Tell us what you think", Privacy and Terms, and at the bottom "Delete my account" (dev only). Opens without a bot and while waiting too.
 - Main action: Save
-- Data: accounts (name, alert_settings); email from the sign-in; light or dark is kept on the device.
-- Rules: "Tell us what you think" opens the owner’s own WhatsApp with a short text to our number (`NEXT_PUBLIC_FEEDBACK_WHATSAPP`), and we save nothing. Without a number, or with one that isn’t only digits or starts with 0, it isn’t there. Alerts are phase 2. On a phone this page is where Reports and Plan and billing live in the menu.
+- Data: accounts (name, alert_settings); owner_yeses and welcome_answers.whatsapp, changed with `POST /api/account/yes`; email from the sign-in; light or dark is kept on the device.
+- Rules: News and offers has the two boxes of the welcome page. A tap saves at once and shows “You said yes on 3 January 2027.” A yes to WhatsApp needs a number first; a no deletes it. "Tell us what you think" opens the owner’s own WhatsApp with a short text to our number (`NEXT_PUBLIC_FEEDBACK_WHATSAPP`), and we save nothing. Without a number, or with one that isn’t only digits or starts with 0, it isn’t there. Alerts are phase 2. On a phone this page is where Reports and Plan and billing live in the menu.
 
 ### Delete a bot, delete the account
 - Route: /app/bot and /app/settings (one box for both, `components/DeleteBox.tsx`)
