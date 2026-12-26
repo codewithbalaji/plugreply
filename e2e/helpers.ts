@@ -1,7 +1,14 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
-import { type Browser, expect, type FrameLocator, type Page } from "@playwright/test";
+import {
+  type Browser,
+  type BrowserContext,
+  expect,
+  type FrameLocator,
+  type Page,
+  test,
+} from "@playwright/test";
 
 const mail = "http://127.0.0.1:54624/api/v1";
 const supabase = "http://127.0.0.1:54621";
@@ -163,10 +170,28 @@ export function watchForBlocked(page: Page) {
   return () => expect(problems).toEqual([]);
 }
 
+let windows: { testId: string; open: BrowserContext[] } = { testId: "", open: [] };
+
+/**
+ * A page in a browser of its own. The first one of a test closes those of the test before: Playwright keeps them until
+ * the end of the run, and some 35 owners' screens, all asking for news, filled the memory of CI's small computer.
+ */
+export async function ownBrowser(browser: Browser) {
+  const { testId } = test.info();
+  if (windows.testId !== testId) {
+    const before = windows.open;
+    windows = { testId, open: [] };
+    await Promise.all(before.map((context) => context.close()));
+  }
+  const context = await browser.newContext();
+  windows.open.push(context);
+  return context.newPage();
+}
+
 /** Somebody new, signed in through the email link in their own browser. The human check has its own test. */
 export async function signedUp(browser: Browser, email = newEmail()) {
   expect((await auth("otp", { email })).status).toBe(200);
-  const page = await (await browser.newContext()).newPage();
+  const page = await ownBrowser(browser);
   await page.goto(await linkFor(email));
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page).toHaveURL(/\/signin\/password$/, { timeout: 15_000 });
@@ -207,7 +232,7 @@ export async function invite(email: string, password: string) {
 
 /** A visitor in their own browser. Our button hides its inside from the website, so tests ask for it to stay open. */
 export async function visitor(browser: Browser) {
-  const page = await (await browser.newContext()).newPage();
+  const page = await ownBrowser(browser);
   await page.addInitScript(() => {
     const attach = Element.prototype.attachShadow;
     Element.prototype.attachShadow = function (init) {
