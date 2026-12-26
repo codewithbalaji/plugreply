@@ -2,6 +2,7 @@ import { buttonClass } from "@bellreply/ui/button";
 import { Card } from "@bellreply/ui/card";
 import type { ReactNode } from "react";
 import { ContactLink } from "../../components/ContactLink";
+import { LegalLinks } from "../../components/LegalLinks";
 import { rowsClass } from "../../components/LinkRow";
 import { Question } from "../../components/Question";
 import { SiteHeader } from "../../components/SiteHeader";
@@ -122,6 +123,9 @@ export default function Help() {
           <WayHome look={{ variant: "ghost" }} />
         </div>
       </main>
+      <footer className="pb-8">
+        <LegalLinks />
+      </footer>
     </>
   );
 }

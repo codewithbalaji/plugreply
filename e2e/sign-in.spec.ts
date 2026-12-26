@@ -175,7 +175,11 @@ for (const [path, title] of [
       expect((await link.boundingBox())?.height, await link.innerHTML()).toBeGreaterThanOrEqual(48);
     }
     const other = title === "Privacy" ? "Terms" : "Privacy";
-    await page.getByRole("link", { name: other }).click();
+    // The same link is also at the end of the page.
+    await page
+      .getByRole("navigation", { name: "Privacy and terms" })
+      .getByRole("link", { name: other })
+      .click();
     await expect(page.getByRole("heading", { level: 1, name: other })).toBeVisible();
     nothingBlocked();
   });

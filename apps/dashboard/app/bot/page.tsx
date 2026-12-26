@@ -1,5 +1,6 @@
 import { Card } from "@bellreply/ui/card";
 import { ContactLink } from "../../components/ContactLink";
+import { LegalLinks } from "../../components/LegalLinks";
 import { SiteHeader } from "../../components/SiteHeader";
 import { pageMetadata } from "../../lib/site-pages";
 
@@ -54,6 +55,9 @@ export default function AboutBellReplyBot() {
           </p>
         </Card>
       </main>
+      <footer className="pb-8">
+        <LegalLinks />
+      </footer>
     </>
   );
 }

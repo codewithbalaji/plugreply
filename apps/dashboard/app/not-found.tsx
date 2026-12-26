@@ -1,5 +1,8 @@
+import type { Metadata } from "next";
 import { SignInCard } from "../components/SignInCard";
 import { WayHome, WayToHelp, WayToSignIn } from "../components/WaysOut";
+
+export const metadata: Metadata = { title: "Page not found · BellReply" };
 
 export default function NotFound() {
   return (
