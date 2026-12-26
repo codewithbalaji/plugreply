@@ -2,7 +2,7 @@ import { AppError } from "@plugreply/shared/errors";
 import { type CreateBotResponse, createBotRequest } from "@plugreply/shared/schemas/bots";
 import { startLearning } from "../../../lib/learning";
 import { startNames } from "../../../lib/names";
-import { ownAccount, ownerRoute } from "../../../lib/owner-route";
+import { ownAccount, ownerRoute, waiting } from "../../../lib/owner-route";
 
 /** Creates a bot for a website and starts learning it. */
 export function POST(request: Request) {
@@ -22,6 +22,7 @@ export function POST(request: Request) {
       })
       .select("id, public_key")
       .single();
+    if (bot.error?.message === "WAITING") throw waiting();
     if (bot.error?.message === "LIMIT_REACHED") {
       throw new AppError("LIMIT_REACHED", "Your plan doesn't allow more bots.");
     }

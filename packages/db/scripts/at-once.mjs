@@ -269,6 +269,30 @@ await withAccount(async (account) => {
   check("with one email", { [emails]: 1 }, { "account_deleted pending": 1 });
 });
 
+await withAccount(async (account) => {
+  const waiting = `'${account}', null, null, null`;
+  await sql(`update public.accounts set let_in_at = null where id = '${account}'`);
+  const saved = await atOnce(
+    () =>
+      `select 'saved' from public.save_welcome(${waiting}, 'I accept', 'v1', 'Email me', null, null)`,
+  );
+  // The first one counts twice of the 20 in a day: the page, and its yes.
+  check("one welcome page sent many times", saved, { saved: 19, TOO_SOON: visitors - 19 });
+  const moments = await atOnce(
+    () => `select public.set_yes('${account}', 'email', false, 'Email me', null) is null`,
+  );
+  check("and its yes taken back many times", moments, { t: visitors });
+  const rows = await sql(
+    `select string_agg(what || ' ' || is_yes, ', ' order by id) from public.owner_yeses where account_id = '${account}'`,
+  );
+  check("are one row each", { [rows]: 1 }, { "terms true, email true, email false": 1 });
+  const lets = await atOnce(
+    () =>
+      `select public.let_in(u.email) from auth.users u join public.accounts a on a.owner_user_id = u.id where a.id = '${account}'`,
+  );
+  check("an owner is let in once", lets, { "can start now": 1, "was in already": visitors - 1 });
+});
+
 /**
  * 25 chats of yesterday, each with a question that got no answer. In the same moment the owner deletes each one, and
  * its visitor does something in it. Either the owner is first, and the visitor hears that the chat is gone. Or the

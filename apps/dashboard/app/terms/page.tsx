@@ -45,9 +45,19 @@ export default function Terms() {
 
       <Part title="Your account">
         <List>
-          <li>When you use PlugReply with an account, you agree to these rules.</li>
+          <li>
+            You agree to these rules when you tick the box on the welcome page. We save the day and
+            the version.
+          </li>
+          <li>
+            An account doesn't give you a bot at once. We let businesses in one after the other, and
+            we can say no.
+          </li>
           <li>You are 18 or older, and you may speak for your business.</li>
-          <li>Keep your email safe. Whoever can open it can sign in to your account.</li>
+          <li>
+            Keep your email and your password safe. Whoever has one of them can sign in to your
+            account.
+          </li>
           <li>
             Each plan has limits, for example for messages in a month. When they are used up, the
             bot stops answering until new ones come. Visitors then see your WhatsApp and email

@@ -13,7 +13,7 @@ import {
   mayBuy,
 } from "../../../lib/dodo";
 import { secretDb } from "../../../lib/learning";
-import { ownAccount, ownerRoute } from "../../../lib/owner-route";
+import { ownAccount, ownerRoute, waiting } from "../../../lib/owner-route";
 
 const noPage = "We couldn't open the payment page. Please try again.";
 /** When Dodo refuses or doesn't answer, by the step that failed. All others: "That didn't work." */
@@ -42,7 +42,8 @@ type Door = {
 
 /**
  * Runs a route about the signed-in owner's plan. No route changes the plan here: it changes when Dodo tells us
- * (api/webhooks/dodo). None works for a deleted account. `buying`: only named accounts, and none with a free offer.
+ * (api/webhooks/dodo). None works for a deleted account. `buying`: only named accounts that
+ * we have let in, and none with a free offer.
  */
 export function door<Answer>(
   request: Request,
@@ -50,7 +51,8 @@ export function door<Answer>(
   run: (door: Door) => Promise<Answer>,
 ): Promise<Response> {
   return ownerRoute(request, async (supabase) => {
-    const { id: accountId, name, plan_source: source } = await ownAccount(supabase);
+    const { id: accountId, name, plan_source: source, let_in_at } = await ownAccount(supabase);
+    if (buying && !let_in_at) throw waiting();
     const from = dodoSettings();
     if (!from && !buying) {
       throw new AppError("PAYMENTS_DOWN", "That doesn't work right now. Please try again later.");

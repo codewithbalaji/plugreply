@@ -6,11 +6,11 @@ create table public.alerts (
   account_id uuid not null references public.accounts (id) on delete cascade,
   bot_id uuid references public.bots (id) on delete cascade, -- null: it is about the account
   -- "Your bot is ready", "Your bot is live", 80% and all of the month's messages, a payment, old chats that will go,
-  -- an enquiry, the owner deleted the account
+  -- an enquiry, the owner deleted the account, the owner may start
   kind text not null check (kind in ('learn_done', 'bot_live', 'usage_80', 'usage_100', 'payment_failed', 'plan_smaller',
-    'new_enquiry', 'account_deleted')),
+    'new_enquiry', 'account_deleted', 'let_in')),
   -- learn_done:<bot>, bot_live:<bot>, usage_80:<account>:..., plan_smaller:<account>:..., new_enquiry:<bot>:<day>:<1 to 5>,
-  -- account_deleted:<account>:...
+  -- account_deleted:<account>:..., let_in:<account>
   dedupe_key text not null unique,
   status text not null default 'pending' check (status in ('pending', 'sent', 'failed')),
   attempts integer not null default 0,
@@ -137,6 +137,7 @@ language sql stable security definer set search_path = public as $$
       when 'bot_live' then b.status = 'ready' and b.first_seen_at is not null
       when 'plan_smaller' then true
       when 'account_deleted' then true
+      when 'let_in' then c.let_in_at is not null
       when 'new_enquiry' then a.created_at > now() - interval '7 days' and exists (
         select from public.leads l where l.bot_id = a.bot_id and l.created_at >= a.created_at)
       when 'payment_failed' then c.plan_source = 'subscription' and c.plan_expires_at > now()
@@ -174,6 +175,7 @@ revoke all on function public.alerts_to_queue() from public, anon, authenticated
 -- The email about old chats is dropped when the plan wouldn't delete any after all, because the owner deleted them.
 -- Then nothing has to wait for it any more.
 -- is_last: the fifth email about enquiries of a day. After it no more come that day, see save_lead.
+-- website_url: of the bot. For let_in the host that the owner gave us, or nothing.
 create or replace function public.claim_alert(p_alert_id uuid)
 returns table (kind text, attempts integer, email text, store_name text, website_url text, pages integer,
                wait_seconds integer, used integer, msg_limit integer, plan_name text, resets_on date,
@@ -208,7 +210,8 @@ begin
     return;
   end if;
   return query
-  select a.kind, a.attempts, u.email::text, b.store_name, b.website_url,
+  select a.kind, a.attempts, u.email::text, b.store_name,
+    case when a.kind = 'let_in' then w.website else b.website_url end,
     case when b.id is not null then (
       select count(*)::integer from public.sources s
       where s.bot_id = b.id and s.type = 'page' and s.status = 'learned') end,
@@ -225,6 +228,7 @@ begin
   join public.plans p on p.id = c.plan_id
   join auth.users u on u.id = c.owner_user_id
   left join public.bots b on b.id = a.bot_id
+  left join public.welcome_answers w on w.account_id = c.id
   left join lateral public.peek_usage(c.id) n on a.kind in ('usage_80', 'usage_100')
   where a.id = p_alert_id;
 end $$;

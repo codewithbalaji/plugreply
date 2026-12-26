@@ -33,6 +33,9 @@ PlugReply keeps all its data in one Supabase Postgres database with pgvector, an
 | `webhook_events` | A message from Dodo that we had: id, kind, times and what we did, never its text | `apply_billing_event()` | Nothing |
 | `alerts` | An email waiting to be sent, or sent | Database functions, in the same step as what it tells about | Nothing |
 | `product_events` | A product milestone for your own metrics, without any text, email or phone | Database functions | Nothing |
+| `welcome_answers` | The welcome page of one owner: website, kind of business, how they heard of us, and a WhatsApp number while they want news there. No row: not done yet | `save_welcome()`, `set_yes()` | Read |
+| `owner_yeses` | One yes, or taking it back: what for (Terms, news by email, news on WhatsApp), the words, the time, and for the Terms their version. Rows are only added | `save_welcome()`, `set_yes()` | Read |
+| `sign_up_rules` | The one row that says if new owners wait. No `account_id`: it is about all of PlugReply, like `plans` | You, by SQL | Nothing |
 
 `handovers`, `alerts` and `product_events` are new compared with the planning doc. `usage` has no `pages_used`: pages are a running total, so they are counted from `sources`.
 
@@ -102,7 +105,9 @@ create table public.accounts (
   pdf_uses timestamptz[] not null default '{}', -- PDFs started or read again in the last 24 hours, see use_pdf
   answer_uses timestamptz[] not null default '{}', -- answers saved or tried again in the last 24 hours, see use_answer
   -- Until then no chat is deleted for its age. infinity: the plan changed, and the email about old chats isn't out yet
-  chats_kept_until timestamptz
+  chats_kept_until timestamptz,
+  let_in_at timestamptz, -- null: the owner waits, and can't make a bot or buy a plan. See let_in
+  welcome_uses timestamptz[] not null default '{}' -- welcome page saved or news switched on in the last 24 hours, see set_yes
 );
 
 -- The signed-in owner’s account id. Used by every RLS policy.
@@ -122,14 +127,26 @@ The plan numbers are the planning doc’s suggested limits; prices and GST are s
 create or replace function public.handle_new_user() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
-  insert into public.accounts (owner_user_id, name)
-  values (new.id, left(coalesce(new.raw_user_meta_data->>'full_name', ''), 80));
+  insert into public.accounts (owner_user_id, name, let_in_at)
+  values (new.id, left(coalesce(new.raw_user_meta_data->>'full_name', ''), 80),
+    case when not (select r.everybody_waits from public.sign_up_rules r) then now() end);
   return new;
 end $$;
 
 create trigger on_auth_user_created after insert on auth.users
   for each row execute function public.handle_new_user();
 ```
+
+### Waiting, and the welcome page
+
+The tables are in `schemas/welcome.sql`. Two things that don’t depend on each other:
+
+- **Waiting:** `accounts.let_in_at` is empty until `let_in`. Until then `bots_enforce_limits` refuses a bot (`WAITING`), and without a bot there is no reading, no chat and no AI. `sign_up_rules` says that everybody waits, from the first day, and a missing row says the same. `seed.sql` switches it off for your computer and the tests. Everybody who was there before the migration `welcome` is in.
+- **The welcome page is done** when the owner has a row in `welcome_answers`. Owners from before see it once too. No chat looks at either, so their bots go on answering.
+
+An owner’s last row in `owner_yeses` for one kind is what counts. The words come from `packages/shared/src/yes-words.ts`, never from the browser. A no deletes the WhatsApp number in the same step.
+
+**A second trigger on `auth.users`,** `on_auth_user_confirmed`: when a link that we sent confirms an email, a password set before is thrown away (docs/05, “Owner sign-in”). A user made by hand with “Auto Confirm User” keeps the password, because no link went out (`confirmation_sent_at`, `recovery_sent_at` and `invited_at` are empty).
 
 ## Bots
 
@@ -185,7 +202,7 @@ The JSON shapes live as zod schemas in `packages/shared/src/schemas/bot-settings
 
 Triggers on `bots`:
 
-- `bots_enforce_limits` (after insert, so RLS has already refused other owners’ accounts): locks the account row (`for no key update`), then refuses the bot with `LIMIT_REACHED` when the account now has more than `plans.max_bots`. After 5 deleted bots in 24 hours the next one is `TOO_SOON`: each bot writes emails, and all businesses share 50 a day. Without the lock, two requests at the same moment could both pass; 8 at once let exactly one through on 22 Dec 2026.
+- `bots_enforce_limits` (after insert, so RLS has already refused other owners’ accounts): locks the account row (`for no key update`), then refuses the bot with `WAITING` while the owner isn’t let in, with `LIMIT_REACHED` when the account now has more than `plans.max_bots`. After 5 deleted bots in 24 hours the next one is `TOO_SOON`: each bot writes emails, and all businesses share 50 a day. Without the lock, two requests at the same moment could both pass; 8 at once let exactly one through on 22 Dec 2026.
 - `bots_normalize` (before insert or update): lower-cases `allowed_domains`, strips `https://`, a leading `www.`, paths and ports, removes repeats, and refuses anything else that isn’t a plain host with `INVALID_WEBSITE`, because the chat window’s security header is built from them. Refuses to take away the last one with `LAST_WEBSITE`. When an address is taken away it empties `last_seen_at`: we don’t know on which address the button was seen, so it has to be seen again (`first_seen_at` stays). Drops `languages` the plan doesn’t include.
 - `set_updated_at` (before update).
 
@@ -439,8 +456,10 @@ create table public.alerts (
   account_id uuid not null references public.accounts (id) on delete cascade,
   bot_id uuid references public.bots (id) on delete cascade, -- null: it is about the account
   kind text not null check (kind in
-    ('learn_done', 'bot_live', 'usage_80', 'usage_100', 'payment_failed', 'plan_smaller', 'new_enquiry')),
-  -- learn_done:<bot>, bot_live:<bot>, usage_80:<account>:..., plan_smaller:<account>:..., new_enquiry:<bot>:<day>:<1 to 5>
+    ('learn_done', 'bot_live', 'usage_80', 'usage_100', 'payment_failed', 'plan_smaller', 'new_enquiry',
+     'account_deleted', 'let_in')),
+  -- learn_done:<bot>, bot_live:<bot>, usage_80:<account>:..., plan_smaller:<account>:..., new_enquiry:<bot>:<day>:<1 to 5>,
+  -- account_deleted:<account>:..., let_in:<account>
   dedupe_key text not null unique,
   status text not null default 'pending' check (status in ('pending', 'sent', 'failed')),
   attempts integer not null default 0,
@@ -474,6 +493,7 @@ The unique `dedupe_key` is what makes “no alert is sent twice” true: inserti
 - **`new_enquiry`** (phase 6): one for each new enquiry on a plan with `has_alerts`, at most 5 a day in India for each bot. The day and the number are in the key, so the database itself can’t hold a sixth. The row says nothing about the visitor. An owner who has `lead: false` in `alert_settings` gets none; there is no screen for it yet.
 - **Emails about the account, not a bot** (phase 5): `usage_80`, `usage_100`, `payment_failed`, `plan_smaller`. They have no `bot_id`, and go out also while a bot learns or is paused. The key of the two about messages names the month’s first day **and** the moment the account got its plan: a new plan can start a new month on the same day. The key of `payment_failed` names the subscription and the last day of that failed payment, so each failed payment has one.
 - **`account_deleted`** (deleting an account): the only email of a deleted account. Its key names the moment, so deleting, keeping and deleting again writes a second one. At most 3 in 24 hours, because all businesses share the 50 of a day.
+- **`let_in`** (the welcome page): “You can start”, once for each account. It says that the website is filled in only when the owner gave us one.
 - **`product_events.name`:** the rest of the list in PlugReply product spec, “What we measure”. An event that may happen many times, like `lead_captured`, doesn’t fit the unique rule: limit the rule to the six names of now.
 
 ### Changing the plan
@@ -526,10 +546,11 @@ In the same schema file as each table, right after it: turn RLS on, `revoke all`
 | `plans` | Everyone, `is_active` rows (also `anon`, for the pricing page) | No | No | No |
 | `accounts` | `owner_user_id = auth.uid()` | No (trigger) | Columns `name`, `alert_settings` | No (server route) |
 | `bots` | Own account, not deleted | Own account, limit trigger. Deleted ones don’t count | Columns `name`, `store_name`, `allowed_domains`, `look`, `rules`, `languages` | No (server route) |
+| `welcome_answers`, `owner_yeses` | Own account | No | No | No |
 | `sources`, `jobs`, `messages`, `handovers`, `usage` | Own account. `jobs` and `messages`: not of a deleted bot | No | No | No (sources: server route) |
 | `conversations` | Own account, not of a deleted bot | No | No | Own account, when `last_message_at` is more than 24 hours ago. The day’s limit counts the AI answers of the last 24 hours, and each of them moves `last_message_at`, also one that is only being written. So deleting never takes one off that count |
 | `leads` | Own account, not of a deleted bot | No | No | Own account |
-| `chunks`, `subscriptions`, `billing_accounts`, `webhook_events`, `alerts`, `product_events` | No | No | No | No |
+| `chunks`, `subscriptions`, `billing_accounts`, `webhook_events`, `alerts`, `product_events`, `sign_up_rules` | No | No | No | No |
 
 ```sql
 alter table public.bots enable row level security;
@@ -563,7 +584,7 @@ Write the other tables’ policies and grants in the same pattern; a table with 
 
 ## Database functions
 
-All functions below are `security definer` with a fixed `search_path` (not `chat_words`, which reads no table). After each function, write `revoke all on function public.<name>(<argument types>) from public, anon, authenticated;` so only `service_role` (Workers and server routes) can call it. Three exceptions may be called by a signed-in owner: `my_account_id`, which the policies need, `list_chats` and `my_plan`. Trigger functions get the `revoke` too.
+All functions below are `security definer` with a fixed `search_path` (not `chat_words`, which reads no table). After each function, write `revoke all on function public.<name>(<argument types>) from public, anon, authenticated;` so only `service_role` (Workers and server routes) can call it. Four exceptions may be called by a signed-in owner: `my_account_id`, which the policies need, `list_chats`, `my_plan` and `has_password`. Trigger functions get the `revoke` too.
 
 | Function | Called by | Does |
 | --- | --- | --- |
@@ -605,18 +626,23 @@ All functions below are `security definer` with a fixed `search_path` (not `chat
 | `alerts_to_queue()` | Learning worker, the chat API after an enquiry, the door for Dodo’s messages, and inside `mark_bot_seen` | At most 10 emails that the caller puts in the queue. Each is given out once in 10 minutes |
 | `waiting_alerts(p_alert_id)` | Only inside `alerts_to_queue` and `claim_alert` | The oldest 10 emails that may go now and aren’t in the queue, or only this one. About a bot: not when it isn’t `ready` (paused, or nothing learned), or when a “live” bot got another website address and wasn’t seen there yet. About messages: only while the count still says so, in the same month and plan. About a payment: only before the plan ends. About an enquiry: for a week, while an enquiry since then is still there. Never when the account is deleted, after its week (`fresh_until`), or when 50 went in 24 hours for all accounts. This is the only place with that number |
 | `renew_alerts()` | Trigger on `bots` | Starts the week of the bot’s waiting emails again when it becomes `ready` or its button is first seen |
-| `claim_alert(p_alert_id)` | Learning worker | Takes one email for 5 minutes, and gives the sign-in address and what the email says: about a bot the business’s name, the website and the number of learned pages, else the plan’s name with the messages and the day of the new ones, the plan’s end, or the day old chats go. About an enquiry only `is_last`: it is the fifth of its day. Drops the email about old chats when none would go. When another worker has it or it rests after a failure: only the seconds until it is free. Nothing when it is sent or may not go. One claim at a time, so the 50 are never passed |
+| `claim_alert(p_alert_id)` | Learning worker | Takes one email for 5 minutes, and gives the sign-in address and what the email says: about a bot the business’s name, the website and the number of learned pages, else the plan’s name with the messages and the day of the new ones, the plan’s end, or the day old chats go. For `let_in` the website is the one from the welcome page, or nothing. About an enquiry only `is_last`: it is the fifth of its day. Drops the email about old chats when none would go. When another worker has it or it rests after a failure: only the seconds until it is free. Nothing when it is sent or may not go. One claim at a time, so the 50 are never passed |
 | `finish_alert(p_alert_id, p_error, p_wait_seconds)` | Learning worker | No error: `sent`. An error with seconds: waits so long. An error alone: `failed`. The error is a code, never Resend’s words. For `plan_smaller`, sent or failed: starts the 30 days, see “Changing the plan” |
 | `list_chats(p_bot_id, p_filter, p_search, p_before, p_before_id)` | **The owner’s browser** | The bot’s chats, newest first by `last_message_at`, up to 31: the 31st only says that there are more. Returns id, first question (200 letters), `last_message_at`, `unanswered_count`, `has_lead`. Filters: `all`, `lead`, `unanswered`. Leaves out try-outs, and chats without a question or an enquiry. `p_before` and `p_before_id` are the last chat seen. `NOT_FOUND` for a bot that isn’t the owner’s. More about it below |
 | `chat_words(p_text)` | Only inside `list_chats`, and the index `messages_words` | The words of a message for the search |
 | `save_lead(p_account_id, p_bot_id, p_conversation_id, p_name, p_phone, p_email, p_consent_text)` | Chat API | One enquiry per chat, with the sentence the visitor agreed to and the time. Sent again, the new one takes the place of the old. Moves the chat’s `last_message_at`. `NOT_FOUND` when the ids don’t belong together, for a try-out, and when the chat or account was deleted. `BOT_NOT_FOUND` when the bot is paused. `TOO_SOON` after 5 times in one chat, or 100 new ones for the bot in 24 hours. A new one writes the email `new_enquiry`, up to 5 a day; the caller then asks `alerts_to_queue`. `limits.ts` has the same three numbers, and a test compares them |
-| `morning_numbers()` | Learning worker, at night | The numbers of the last 24 hours for the morning email, of all accounts together. No text and no names |
+| `morning_numbers()` | Learning worker, at night | The numbers of the last 24 hours for the morning email, of all accounts together. No text and no names. Also `new_accounts`, counted when the email is confirmed, and `waiting`: all who did the welcome page and aren’t let in yet |
+| `save_welcome(p_account_id, p_website, p_kind, p_heard_from, p_terms_words, p_terms_version, p_email_words, p_whatsapp_words, p_whatsapp)` | Server route | The welcome page in one step: the answers, and a yes for each box that was ticked. Without words: only the answers, changed later. `NOT_FOUND` when the page isn’t done yet, or for a deleted account. Again: no second yes. `TOO_SOON` after 20 changes in 24 hours, together with `set_yes` |
+| `set_yes(p_account_id, p_what, p_is_yes, p_words, p_whatsapp)` | Server route, and inside `save_welcome` | News by `email` or `whatsapp`, on or off. Gives the moment of the yes, or null. The same again adds no row, another number is a new yes. A no always counts, also after 20 changes |
+| `has_password()` | **The owner’s browser** | Whether the signed-in owner has a password. For “Set” or “Change” in Settings, which isn’t built yet. An owner who came by our link before this function was there can read yes: Supabase had made up a password that nobody knows |
+| `waiting_list()`, `let_in(p_email)` | You, by SQL. Not even our server may call them | See “Operator tools” |
+| `forget_early_password()` | Trigger on `auth.users` | See “Waiting, and the welcome page” |
 | `beta_chats(p_day)` | You, by SQL. Not even our server may call it | See “Operator tools” |
 | `purge_expired_history(p_limit)` | Nightly clean-up | Deletes up to 200 chats, messages included, and gives their number. A chat goes when it was started and last used before the plan’s `history_days`, or after 2 days when it has no question and no enquiry. Skips a chat that is in use at that moment. An account without a readable plan loses nothing. Until `chats_kept_until` only the empty ones go |
 | `move_plan(p_account_id, p_plan_id, p_source, p_expires_at)` | Only inside `grant_beta`, `end_expired_plans` and `settle_plan` | Changes the plan, see “Changing the plan”. `NOT_FOUND` for an unknown account |
 | `loses_chats(p_account_id, p_at)` | Only inside `move_plan`, `claim_alert` and `my_plan` | Whether the account has chats, visible to the owner, that its plan would have deleted by then |
 | `grant_beta(p_account, p_plan, p_until)` | You, by SQL | See “Operator tools” |
-| `end_expired_plans()` | Nightly, before the clean-up | Accounts whose `plan_expires_at` is over go to Free, or to another subscription that is active. Returns `ended`, how many, and `overdue`: plans that go on, but whose payment date is 7 days past without news from Dodo. Those are only counted. Twice at once is safe |
+| `end_expired_plans()` | Nightly, before the clean-up | Accounts whose `plan_expires_at` is over go to Free, or to another subscription that is active. Returns `ended`, how many, and `overdue`: plans that go on, but whose payment date is 7 days past without news from Dodo. Those are only counted. Twice at once is safe. Also deletes sign-ins, with their account, whose link nobody opened for 7 days, counted from the last link; never one that is let in. If Supabase ever refuses that, the plans still end, and only Postgres’s logs have a warning (“old sign-ins not deleted”) |
 | `my_plan()` | **The owner’s browser** | One row: plan, messages used and left, the day of the new ones, the day old chats go (only when there are such chats and the email is out), when the plan ends and why, whether a payment is open, the next payment, a planned smaller plan, and whether there are bills at Dodo (`has_bills`, also after the plan has ended). The account comes from `auth.uid()`. `packages/shared/src/schemas/plan.ts` says what each column means |
 | `apply_billing_event(p_event_id, p_type, p_looked_at, p_past_due_ends_at, p_subscription, p_problem)` | The door for Dodo’s messages | One message, see “What is paid at Dodo”. `p_subscription` is what Dodo said when we asked, at `p_looked_at`; null for a message about something else. Returns `result`: `applied`, `repeated` (we had this message), `older` (a newer look was faster), `ignored`, `unknown_customer`, `unknown_product`, `not_at_dodo` (as `p_problem`: Dodo doesn’t know the subscription that its message names). The last three change no plan, and the same message may be sent again after it is put right. A subscription that we know can fail and end also when its product has left our settings. Also returns `two_subscriptions`, and `account_deleted`: the owner deleted this account, so the webhook must end the plan at Dodo. That one also with `repeated` |
 | `settle_plan(p_account_id)` | Only inside `apply_billing_event` and `end_expired_plans` | Gives the account the plan its subscriptions say. Writes the email `payment_failed`, or drops it when nothing is open |
@@ -640,6 +666,7 @@ The rule that server code touches data only through functions means each phase a
 | Deleting | `delete_bot`, `delete_account`, `keep_account`. The ones for the night come with the second part of [the plan](../plans/delete-account.md), and replace `purge_deleted_accounts` here |
 | 5 | `move_plan`, `loses_chats`, `grant_beta`, `end_expired_plans`, `my_plan`, `next_period_start`, `write_usage_alerts`, `usage_alert_key`, `drop_alerts`. With buying: `apply_billing_event` (one transaction per message), `settle_plan`, `current_subscription`, `billing_of`, `save_customer`, `save_checkout` |
 | 6 | `morning_numbers`, `beta_chats`. `db_ping` for the deep health check |
+| After 6 | `save_welcome`, `set_yes`, `has_password`, `waiting_list`, `let_in`, `forget_early_password` |
 | 7 | `save_handover` |
 
 Every phase 2 function that writes locks the account’s row first and only then reads what it decides on, so two at the same moment take turns. Later functions that touch bots, sources, jobs or chats must do the same, `delete_bot` too. The nightly clean-up is the exception: it locks only the chats it deletes, and skips those that are locked.
@@ -788,6 +815,10 @@ Rough estimate, to check against real data in the beta: a 400-token chunk is abo
 | Alerts | 30 days after sending. `learn_done` and `bot_live` stay as long as the bot, `usage_80` and `usage_100` until their month is over, `new_enquiry` until its day is over: the row is what stops a second email | Not built: they stay |
 | Webhook events | 90 days | Daily cleanup |
 | Product events | 1 year | Daily cleanup |
+| A sign-in whose link nobody opened | 7 days after the last link | `end_expired_plans()`, nightly |
+| An owner who waits | 90 days at most | **You, by hand** (docs/07, “New owners”) |
+| Answers of the welcome page, each yes and no | As long as the account | Go with the account |
+| The WhatsApp number for news | Until the owner says no | `set_yes()`, at once. The locked backups keep it for up to 14 days more |
 | A deleted account | 7 days, the last one to its end in India. Then everything; the promise is within 30 days | **Not built:** it stays hidden until the second part of [the plan](../plans/delete-account.md), which waits for the lawyer |
 | A deleted bot: chats, enquiries, runs | At least 24 hours, because the day’s limits count them | Not built, the same |
 
@@ -802,6 +833,7 @@ packages/db/supabase/
   schemas/       the database as it is now: read and change this
     extensions.sql  accounts.sql  bots.sql  knowledge.sql  outbox.sql
     chats.sql  usage.sql  plans.sql  billing.sql  operator.sql
+    deleting.sql  welcome.sql
   migrations/    the steps that got it there, generated, never edited after they run
   tests/database/  pgTAP tests
   seed.sql       made-up businesses for local use only
@@ -834,19 +866,29 @@ Each migration is written in the phase that first needs it:
 | 9 | `plans` | `move_plan` and the functions around it, `chats_kept_until`, the emails about messages and plans | 5 |
 | 10 | `billing` | Subscriptions, billing accounts, webhook events, and the functions around them | 5 |
 | 11 | `first_shop` | The email about an enquiry, `morning_numbers`, `beta_chats` | 6 |
-| 12 | `server_rights` | Our server (`service_role`) may call every function but `beta_chats`. A new Supabase project no longer gives this right by itself | 6 |
+| 12 | `server_rights` | Our server (`service_role`) may call every function but `beta_chats` (and since `welcome` not `let_in` and `waiting_list`). A new Supabase project no longer gives this right by itself | 6 |
 | 13 | `page_check` | `sources.left_out`, and the functions that save and clear it | 6 |
 | 14 | `delete_account` | `bots.deleted_at`, `delete_bot`, `delete_account`, `keep_account`, and all that must look at a deleted bot | 6 |
+| 15 | `welcome` | `accounts.let_in_at`, the three tables of the welcome page and their functions, `waiting_list`, `let_in`, the rule for early passwords, and two more numbers in `morning_numbers` | After 6 |
 
 After each migration, run `supabase gen types typescript --local > packages/db/src/database.types.ts` and commit the result. The RLS tests in the Testing doc run against these migrations in CI.
 
 ## Seed data for development
 
-`packages/db/supabase/seed.sql` creates two test owners, Store A and Store B, each with a bot. 20 made-up answers are split between them, still waiting to be learned. There are no chats in it. The speed check of the list makes its own 10,000 chats (`leads.test.sql`). Seed data is made up and never copied from a real business.
+`packages/db/supabase/seed.sql` switches the waiting off, and creates two test owners, Store A and Store B, each with a bot and a finished welcome page. 20 made-up answers are split between them, still waiting to be learned. There are no chats in it. The speed check of the list makes its own 10,000 chats (`leads.test.sql`). Seed data is made up and never copied from a real business.
 
 ## Operator tools
 
-Two functions for you as the operator: `grant_beta` and `beta_chats`. Neither has an endpoint; run them from the Supabase SQL editor. A table `settings` and a screen `/app/ops` were planned and are **not built**: the morning email goes to a secret at Cloudflare instead (docs/02, “Scheduled jobs”).
+Four functions for you as the operator: `waiting_list`, `let_in`, `grant_beta` and `beta_chats`. None has an endpoint; run them from the Supabase SQL editor. A table `settings` and a screen `/app/ops` were planned and are **not built**: the morning email goes to a secret at Cloudflare instead (docs/02, “Scheduled jobs”).
+
+See who waits, and let one in:
+
+```sql
+select * from public.waiting_list();              -- the longest wait first
+select public.let_in('owner@example.com');        -- "can start now", or "was in already"
+```
+
+`NOT_FOUND`: no such email, or the account is deleted. It works in small or big letters, and also for somebody who hasn’t done the welcome page: then they do that first. The owner can start at once. The email about it leaves with the next activity of any visitor or owner, at the latest at 3 at night, because Supabase can’t wake our email worker.
 
 Give a beta business a paid plan until a date, or without an end with `null`:
 

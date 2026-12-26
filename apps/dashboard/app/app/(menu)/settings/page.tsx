@@ -14,9 +14,10 @@ import { env } from "../../../../env";
 import { canDelete } from "../../../../lib/deleting";
 import { feedbackLink } from "../../../../lib/feedback";
 import { planWords } from "../plan/words";
+import { News } from "./News";
 
 export default function Settings() {
-  const { email, bot, accountDeleted } = useOwner();
+  const { email, bot, isWaiting, accountDeleted } = useOwner();
   const { plan } = usePlan();
   const feedback = feedbackLink(env.NEXT_PUBLIC_FEEDBACK_WHATSAPP);
   const [deleting, setDeleting] = useState(false);
@@ -24,15 +25,17 @@ export default function Settings() {
   return (
     <>
       <h1 className="font-heading text-h1">Settings</h1>
-      <Card className="flex flex-col items-start gap-4">
-        <div>
-          <h2 className="font-heading text-h3">Plan and billing</h2>
-          <p>{plan ? `${planWords(plan)}.` : "Your plan, and the messages you have left."}</p>
-        </div>
-        <Link href="/app/plan" className={buttonClass({ variant: "secondary" })}>
-          See your plan
-        </Link>
-      </Card>
+      {!isWaiting && (
+        <Card className="flex flex-col items-start gap-4">
+          <div>
+            <h2 className="font-heading text-h3">Plan and billing</h2>
+            <p>{plan ? `${planWords(plan)}.` : "Your plan, and the messages you have left."}</p>
+          </div>
+          <Link href="/app/plan" className={buttonClass({ variant: "secondary" })}>
+            See your plan
+          </Link>
+        </Card>
+      )}
       <Card className="flex flex-col items-start gap-4">
         <div className="w-full">
           <p className="text-small text-ink-muted">You're signed in as</p>
@@ -40,6 +43,7 @@ export default function Settings() {
         </div>
         <SignOut />
       </Card>
+      <News />
       <Card className="flex flex-col items-start gap-4">
         <h2 className="font-heading text-h3">About PlugReply</h2>
         {feedback && (

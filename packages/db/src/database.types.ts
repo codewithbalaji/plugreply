@@ -7,14 +7,14 @@ export type Database = {
           Tables: {
             "accounts": {
                   Row: {
-                    "alert_settings": NonNullable<Json>,"answer_uses": (string)[],"chats_kept_until": string | null,"created_at": string,"deleted_at": string | null,"id": string,"name": string,"owner_user_id": string,"pdf_uses": (string)[],"period_anchor": string,"plan_expires_at": string | null,"plan_id": string,"plan_source": string,"updated_at": string
+                    "alert_settings": NonNullable<Json>,"answer_uses": (string)[],"chats_kept_until": string | null,"created_at": string,"deleted_at": string | null,"id": string,"let_in_at": string | null,"name": string,"owner_user_id": string,"pdf_uses": (string)[],"period_anchor": string,"plan_expires_at": string | null,"plan_id": string,"plan_source": string,"updated_at": string,"welcome_uses": (string)[]
                   }
                   ComputedFields: never
                   Insert: {
-                    "alert_settings"?: NonNullable<Json>,"answer_uses"?: (string)[],"chats_kept_until"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"id"?: string,"name"?: string,"owner_user_id": string,"pdf_uses"?: (string)[],"period_anchor"?: string,"plan_expires_at"?: string | null,"plan_id"?: string,"plan_source"?: string,"updated_at"?: string
+                    "alert_settings"?: NonNullable<Json>,"answer_uses"?: (string)[],"chats_kept_until"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"id"?: string,"let_in_at"?: string | null,"name"?: string,"owner_user_id": string,"pdf_uses"?: (string)[],"period_anchor"?: string,"plan_expires_at"?: string | null,"plan_id"?: string,"plan_source"?: string,"updated_at"?: string,"welcome_uses"?: (string)[]
                   }
                   Update: {
-                    "alert_settings"?: NonNullable<Json>,"answer_uses"?: (string)[],"chats_kept_until"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"id"?: string,"name"?: string,"owner_user_id"?: string,"pdf_uses"?: (string)[],"period_anchor"?: string,"plan_expires_at"?: string | null,"plan_id"?: string,"plan_source"?: string,"updated_at"?: string
+                    "alert_settings"?: NonNullable<Json>,"answer_uses"?: (string)[],"chats_kept_until"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"id"?: string,"let_in_at"?: string | null,"name"?: string,"owner_user_id"?: string,"pdf_uses"?: (string)[],"period_anchor"?: string,"plan_expires_at"?: string | null,"plan_id"?: string,"plan_source"?: string,"updated_at"?: string,"welcome_uses"?: (string)[]
                   }
                   Relationships: [
                     {
@@ -251,6 +251,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"owner_yeses": {
+                  Row: {
+                    "account_id": string,"created_at": string,"id": number,"is_yes": boolean,"terms_version": string | null,"what": string,"words": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "account_id": string,"created_at"?: string,"id"?: never,"is_yes": boolean,"terms_version"?: string | null,"what": string,"words": string
+                  }
+                  Update: {
+                    "account_id"?: string,"created_at"?: string,"id"?: never,"is_yes"?: boolean,"terms_version"?: string | null,"what"?: string,"words"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "owner_yeses_account_id_fkey"
+      columns: ["account_id"]
+isOneToOne: false
+      referencedRelation: "accounts"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"plans": {
                   Row: {
                     "auto_relearn": string,"has_alerts": boolean,"has_insights": boolean,"history_days": number,"id": string,"is_active": boolean,"languages": (string)[],"max_ai_a_day": number,"max_bots": number,"max_faqs": number,"max_pages": number,"max_pdfs": number,"messages_per_month": number,"name": string,"price_inr_paise": number,"show_powered_by": boolean
@@ -304,6 +324,20 @@ isOneToOne: false
       referencedRelation: "accounts"
       referencedColumns: ["id"]
     }
+                  ]
+                },"sign_up_rules": {
+                  Row: {
+                    "everybody_waits": boolean,"id": boolean
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "everybody_waits"?: boolean,"id"?: boolean
+                  }
+                  Update: {
+                    "everybody_waits"?: boolean,"id"?: boolean
+                  }
+                  Relationships: [
+                    
                   ]
                 },"sources": {
                   Row: {
@@ -402,6 +436,26 @@ isOneToOne: false
                   }
                   Relationships: [
                     
+                  ]
+                },"welcome_answers": {
+                  Row: {
+                    "account_id": string,"created_at": string,"heard_from": string | null,"kind": string | null,"updated_at": string,"website": string | null,"whatsapp": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "account_id": string,"created_at"?: string,"heard_from"?: string | null,"kind"?: string | null,"updated_at"?: string,"website"?: string | null,"whatsapp"?: string | null
+                  }
+                  Update: {
+                    "account_id"?: string,"created_at"?: string,"heard_from"?: string | null,"kind"?: string | null,"updated_at"?: string,"website"?: string | null,"whatsapp"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "welcome_answers_account_id_fkey"
+      columns: ["account_id"]
+isOneToOne: true
+      referencedRelation: "accounts"
+      referencedColumns: ["id"]
+    }
                   ]
                 }
           }
@@ -547,6 +601,9 @@ isOneToOne: false
 "grant_beta":
 { Args: { "p_account": string,"p_plan": string,"p_until": string }; Returns: undefined
                            },
+"has_password":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
 "keep_account":
 { Args: { "p_account_id": string }; Returns: boolean
                            },
@@ -555,6 +612,9 @@ isOneToOne: false
                            },
 "learn_pdf":
 { Args: { "p_chunks": Json,"p_embedding_model": string,"p_left_out"?: (string)[],"p_reason": string,"p_source_id": string }; Returns: boolean
+                           },
+"let_in":
+{ Args: { "p_email": string }; Returns: string
                            },
 "list_chats":
 { Args: { "p_before"?: string,"p_before_id"?: string,"p_bot_id": string,"p_filter"?: string,"p_search"?: string }; Returns: {
@@ -580,7 +640,7 @@ isOneToOne: false
                            },
 "morning_numbers":
 { Args: Record<PropertyKey, never>; Returns: {
-              "ai_answers": number,"answers": number,"chats": number,"database_mb": number,"enquiries": number,"failed_emails": number,"failed_pages": number,"not_found": number
+              "ai_answers": number,"answers": number,"chats": number,"database_mb": number,"enquiries": number,"failed_emails": number,"failed_pages": number,"new_accounts": number,"not_found": number,"waiting": number
             }[]
                            },
 "move_plan":
@@ -654,8 +714,14 @@ isOneToOne: false
 "save_lead":
 { Args: { "p_account_id": string,"p_bot_id": string,"p_consent_text": string,"p_conversation_id": string,"p_email": string,"p_name": string,"p_phone": string }; Returns: undefined
                            },
+"save_welcome":
+{ Args: { "p_account_id": string,"p_email_words": string,"p_heard_from": string,"p_kind": string,"p_terms_version": string,"p_terms_words": string,"p_website": string,"p_whatsapp": string,"p_whatsapp_words": string }; Returns: undefined
+                           },
 "set_source_status":
 { Args: { "p_reason": string,"p_source_id": string,"p_status": string }; Returns: undefined
+                           },
+"set_yes":
+{ Args: { "p_account_id": string,"p_is_yes": boolean,"p_what": string,"p_whatsapp": string,"p_words": string }; Returns: string
                            },
 "settle_plan":
 { Args: { "p_account_id": string }; Returns: undefined
@@ -681,6 +747,11 @@ isOneToOne: false
                            },
 "waiting_alerts":
 { Args: { "p_alert_id": string }; Returns: string[]
+                           },
+"waiting_list":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "days_waiting": number,"email": string,"heard_from": string,"kind": string,"website": string
+            }[]
                            },
 "write_usage_alerts":
 { Args: { "p_account_id": string }; Returns: undefined

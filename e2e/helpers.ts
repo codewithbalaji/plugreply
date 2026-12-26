@@ -76,7 +76,8 @@ export async function checkScreen(page: Page, name: string, project: string) {
         // biome-ignore lint/performance/useDomNodeTextContent: only the words that show
         text = text.replace(item.innerText, "");
       }
-      return text.replaceAll("Online Store", ""); // the name of a button in Shopify
+      // The name of a button in Shopify, and two lines of the list "Kind of business".
+      return text.replace(/Online Store|Online shop|Shop or showroom/g, "");
     });
     expect(words).not.toMatch(neverShow);
     await picture(page, {
@@ -112,9 +113,8 @@ export function watchForBlocked(page: Page) {
   return () => expect(problems).toEqual([]);
 }
 
-/** A new owner, signed in through the email link in their own browser. The human check has its own test. */
-export async function newOwner(browser: Browser) {
-  const email = newEmail();
+/** Somebody new, signed in through the email link in their own browser. The human check has its own test. */
+export async function signedUp(browser: Browser, email = newEmail()) {
   const asked = await fetch(`${supabase}/auth/v1/otp`, {
     method: "POST",
     headers: { apikey, "Content-Type": "application/json" },
@@ -127,9 +127,22 @@ export async function newOwner(browser: Browser) {
   const page = await (await browser.newContext()).newPage();
   await page.goto(await linkFor(email));
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page).toHaveURL(/\/app\/setup$/);
+  await expect(page).toHaveURL(/\/app\/welcome$/, { timeout: 15_000 });
   return page;
 }
+
+/** A new owner who is through the welcome page, without a website yet: the first setup screen is empty. */
+export async function newOwner(browser: Browser) {
+  const page = await signedUp(browser);
+  await page.getByRole("checkbox", { name: "I don't have one yet" }).check();
+  await acceptTerms(page).check();
+  await page.getByRole("button", { name: "Go on" }).click();
+  await expect(page).toHaveURL(/\/app\/setup$/, { timeout: 15_000 });
+  return page;
+}
+
+export const acceptTerms = (page: Page) =>
+  page.getByRole("checkbox", { name: "I'm 18 or older and I accept the Terms." });
 
 /** The headers with which our servers call Supabase. CI puts the local secret key in this file. */
 function secret() {

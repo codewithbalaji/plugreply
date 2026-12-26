@@ -23,9 +23,11 @@ select is(
     'authenticated:leads:DELETE',
     'authenticated:leads:SELECT',
     'authenticated:messages:SELECT',
+    'authenticated:owner_yeses:SELECT',
     'authenticated:plans:SELECT',
     'authenticated:sources:SELECT',
-    'authenticated:usage:SELECT'
+    'authenticated:usage:SELECT',
+    'authenticated:welcome_answers:SELECT'
   ], ' '),
   'browsers have only these rights on whole tables'
 );
@@ -66,6 +68,7 @@ select is(
    where p.pronamespace = 'public'::regnamespace and r.rolname in ('anon', 'authenticated')
      and has_function_privilege(r.oid, p.oid, 'execute')),
   array_to_string(array[
+    'authenticated:has_password',
     'authenticated:list_chats',
     'authenticated:my_account_id',
     'authenticated:my_plan'

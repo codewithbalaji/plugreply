@@ -66,6 +66,7 @@ The most important tests in the project, because the database is the wall betwee
 13. `save_lead`: once per chat, the 6th try, the 101st of the day, try-outs, paused and foreign bots. 50 at once with one left give one yes (`at-once.mjs`).
 14. Deleting a chat: not within 24 hours, so the day’s AI answers stay counted, also while an old question is being answered again.
 15. Deleting a bot and an account (`deleting.test.sql`): two businesses; what a visitor, the owner and a late message still reach; the messages, runs and AI answers of the day after a new bot; deleting twice; the one email; Dodo’s message about a deleted account; the last moment to keep it; 2,000 pages in under 2 seconds. 50 presses at once (`at-once.mjs`).
+16. Waiting and the welcome page (`welcome.test.sql`): a waiting owner can’t make a bot, let themselves in or call our functions; every yes and no; two businesses; a no after 20 changes; a link never opened goes after 7 days, an owner who waits or is let in doesn’t; a password from before the email was confirmed. 50 at once save one yes and let in once (`at-once.mjs`).
 
 ## Worker tests
 
@@ -102,6 +103,7 @@ Against the local stack (`pnpm stack:start:files`, which also starts Supabase St
 | Visitor chat | On the test site: open the widget, ask a question in the seed FAQ, see the answer and a source link, see it in Chats |
 | Look | `e2e/look.spec.ts`: change the design, the colour and the name, choose a logo, see them in the preview at once without the chat being lost, save, see them as a visitor. Takes a picture of each design, light and dark. Another phone saved in between: nothing is overwritten. Another owner can’t. Long Hindi and Tamil words and the form fit into all four designs, 320 px wide and with the text twice as big |
 | Our corner | `e2e/our-corner.spec.ts`: a website with a WhatsApp button in our corner, and a bar on phones. With `data-bottom` our button and window stay off it, also on a low screen, and a phone’s window still fills the screen. The Privacy link in all four designs opens our page in a new tab |
+| Welcome and waiting | `e2e/welcome.spec.ts`: no box ticked at the start, everything missing at once, the three waiting screens, answers changed, no bot while waiting, let in, setup with the website filled in. An owner with a bot from before; news switched on and off in Settings, and the number is gone. Every other test goes through the welcome page in `newOwner` |
 | Sign in with a password | `e2e/sign-in.spec.ts`: a user made with a password, as for an invitation; a wrong password, then the right one |
 | Privacy and Terms | `e2e/sign-in.spec.ts`: both open without signing in, on phone and computer, light and dark |
 | Doesn’t know | Ask something absent, see the doesn’t-know text and contact buttons, see it in Reports |
