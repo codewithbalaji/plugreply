@@ -95,7 +95,7 @@ Owners sign in once more, because a browser keeps a sign-in for one address only
 
 ## What a new name of a Worker keeps
 
-Cloudflare has no page about it. What is known on 26 Dec 2026:
+Cloudflare has no page about it, so the menu may be called a little differently: “Settings → General → Name” is from people who did it. What is known on 26 Dec 2026:
 
 | | Kept? | Who says so |
 | --- | --- | --- |
