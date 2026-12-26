@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { checkScreen, linkFor, newEmail, watchForBlocked } from "./helpers";
+import { checkScreen, invite, linkFor, newEmail, watchForBlocked } from "./helpers";
 
 test("a new owner signs in with the link in the email, on another device", async ({
   page,
@@ -34,6 +34,27 @@ test("a new owner signs in with the link in the email, on another device", async
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByText("This link didn't work. Please get a new one.")).toBeVisible();
   await other.close();
+});
+
+test("an invited owner signs in with a password, after a wrong one", async ({ page }) => {
+  const nothingBlocked = watchForBlocked(page);
+  const email = newEmail();
+  const password = crypto.randomUUID();
+  await invite(email, password);
+  await page.goto("/signin");
+  await page.getByLabel("Your email").fill(email);
+  await page.getByLabel("Password").fill("wrong");
+  // As above: the human check needs a moment, also the new one after a wrong password.
+  await expect(async () => {
+    await page.getByRole("button", { name: "Sign in" }).click();
+    await expect(page.getByText(/The email or password is wrong/)).toBeVisible({ timeout: 2000 });
+  }).toPass({ timeout: 30_000 });
+  await page.getByLabel("Password").fill(password);
+  await expect(async () => {
+    await page.getByLabel("Password").press("Enter", { timeout: 2000 });
+    await expect(page).toHaveURL(/\/app/, { timeout: 8000 });
+  }).toPass({ timeout: 30_000 });
+  nothingBlocked();
 });
 
 test("the first page", async ({ page }, { project }) => {
