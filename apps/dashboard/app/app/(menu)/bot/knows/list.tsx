@@ -19,7 +19,7 @@ export function useList<List extends Part>(
   const [failed, setFailed] = useState(false);
   const [from, setFrom] = useState(0);
   const [attempt, setAttempt] = useState(0);
-  const reload = () => setAttempt((n) => n + 1);
+  const loadAgain = () => setAttempt((n) => n + 1);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: read and poll are new each time, and don't count
   useEffect(() => {
@@ -32,12 +32,12 @@ export function useList<List extends Part>(
         setList(found);
         setFailed(false);
         const next = poll?.(found);
-        if (next) timer = setTimeout(reload, next);
+        if (next) timer = setTimeout(loadAgain, next);
       },
       () => {
         if (stale) return;
         setFailed(true);
-        if (poll) timer = setTimeout(reload, pollMs); // without internet for a moment
+        if (poll) timer = setTimeout(loadAgain, pollMs); // without internet for a moment
       },
     );
     return () => {
@@ -46,6 +46,10 @@ export function useList<List extends Part>(
     };
   }, [from, attempt, again]);
 
+  const reload = () => {
+    setFailed(false);
+    loadAgain();
+  };
   return { list, failed, from, setFrom, reload };
 }
 

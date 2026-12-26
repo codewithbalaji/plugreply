@@ -1,3 +1,4 @@
+import { AuthRetryableFetchError } from "@supabase/supabase-js";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, expect, test, vi } from "vitest";
@@ -44,6 +45,17 @@ test("a signed-out visitor goes to sign-in and sees nothing", async () => {
   await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/signin"));
   expect(screen.queryByText("Home")).toBeNull();
   expect(bots).not.toHaveBeenCalled();
+});
+
+test("without internet a signed-in owner stays, and Try again shows at once that it tries", async () => {
+  const error = new AuthRetryableFetchError("offline", 0);
+  getSession.mockResolvedValue({ data: { session: null }, error });
+  open("/app", <Home />);
+  expect((await screen.findByRole("alert")).textContent).toMatch(/Check your internet/);
+  expect(router.replace).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+  expect(screen.getByRole("status").textContent).toBe("One moment…");
+  expect(await screen.findByRole("alert")).toBeDefined();
 });
 
 test("an owner without a bot goes to setup, and with one never sees setup", async () => {

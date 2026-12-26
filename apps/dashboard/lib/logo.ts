@@ -19,7 +19,9 @@ export async function smallLogo(
   file: File,
 ): Promise<{ png: string; error?: undefined } | { png?: undefined; error: string }> {
   if (file.size > limits.logoFileBytes) {
-    return { error: "This picture is too big. Choose one of 10 MB or less." };
+    return {
+      error: `This picture is too big. Choose one of ${limits.logoFileBytes / 1024 ** 2} MB or less.`,
+    };
   }
   let picture: ImageBitmap | undefined;
   const canvas = document.createElement("canvas");

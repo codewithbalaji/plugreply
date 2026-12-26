@@ -134,9 +134,13 @@ test("each answer has its state in plain words, and what the owner typed stays t
     ["order", "created_at", { ascending: false }],
     ["order", "id"],
     ["range", 0, 49],
+    ["abortSignal", expect.any(AbortSignal)],
   ]);
   // The plan's count is over all the owner's bots, and every state, as in save_faq.
-  expect(used.mock.calls[0]?.[0].steps.slice(1)).toEqual([["eq", "type", "faq"]]);
+  expect(used.mock.calls[0]?.[0].steps.slice(1)).toEqual([
+    ["eq", "type", "faq"],
+    ["abortSignal", expect.any(AbortSignal)],
+  ]);
 });
 
 test("a new answer is saved, waits, and is learned without a tap", async () => {

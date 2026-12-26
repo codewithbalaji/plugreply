@@ -23,9 +23,9 @@ const deadMs = 15 * 60_000;
 const restMs = 60 * 60_000;
 
 const count = (n: number) => (n === 1 ? "1 page" : `${n} pages`);
-/** "4:30 PM", in the phone's own time. */
+/** "4:30 pm", in the phone's own time. */
 const clock = (time: number) =>
-  new Date(time).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+  new Date(time).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
 
 /** The bot's newest run and how many pages it knows. Asks again every 3 seconds while a run is going. */
 export function useLearning() {
@@ -64,7 +64,10 @@ export function useLearning() {
     wasRunning.current = running;
   }, [running]);
 
-  const refresh = () => setAttempt((n) => n + 1);
+  const refresh = () => {
+    setFailed(false);
+    setAttempt((n) => n + 1);
+  };
   return {
     ...data,
     /** Couldn't load, and there is nothing older to show. */
@@ -87,6 +90,7 @@ export type Learning = ReturnType<typeof useLearning>;
 
 async function read(botId: string) {
   const db = supabase();
+  const signal = AbortSignal.timeout(20_000);
   const [jobs, pages] = await Promise.all([
     db
       .from("jobs")
@@ -95,13 +99,15 @@ async function read(botId: string) {
       )
       .eq("bot_id", botId)
       .order("created_at", { ascending: false })
-      .limit(1),
+      .limit(1)
+      .abortSignal(signal),
     db
       .from("sources")
       .select("id", { count: "exact", head: true })
       .eq("bot_id", botId)
       .eq("type", "page")
-      .eq("status", "learned"),
+      .eq("status", "learned")
+      .abortSignal(signal),
   ]);
   if (jobs.error || pages.error) throw jobs.error ?? pages.error;
   let job = jobs.data[0];

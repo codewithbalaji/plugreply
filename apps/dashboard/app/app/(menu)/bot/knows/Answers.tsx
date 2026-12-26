@@ -14,6 +14,7 @@ import { lateMs, slowMs, useWatch } from "./watch";
 
 async function read(botId: string, from: number) {
   const db = supabase();
+  const signal = AbortSignal.timeout(20_000);
   const [answers, used, account] = await Promise.all([
     db
       .from("sources")
@@ -22,10 +23,15 @@ async function read(botId: string, from: number) {
       .eq("type", "faq")
       .order("created_at", { ascending: false })
       .order("id")
-      .range(from, from + pageSize - 1),
+      .range(from, from + pageSize - 1)
+      .abortSignal(signal),
     // The plan counts the answers of all the owner's bots. Row-level security keeps it to theirs.
-    db.from("sources").select("id", { count: "exact", head: true }).eq("type", "faq"),
-    db.from("accounts").select("plans(max_faqs)").single(),
+    db
+      .from("sources")
+      .select("id", { count: "exact", head: true })
+      .eq("type", "faq")
+      .abortSignal(signal),
+    db.from("accounts").select("plans(max_faqs)").abortSignal(signal).single(),
   ]);
   // 416: past the end
   if (from > 0 && (answers.status === 416 || answers.data?.length === 0)) return;
