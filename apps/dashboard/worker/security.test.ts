@@ -67,8 +67,8 @@ test("other answers keep their body, status and cookies", async () => {
   expect(await response.json()).toEqual({ ok: true });
 });
 
-test("the browser may talk to our own site and Supabase only", () => {
+test("the browser may talk to our own site, Supabase and the list of stolen passwords only", () => {
   expect(secure(page("")).headers.get("Content-Security-Policy")).toContain(
-    "connect-src 'self' https://db.test;",
+    "connect-src 'self' https://db.test https://api.pwnedpasswords.com;",
   );
 });

@@ -20,6 +20,7 @@ export const settled = {
 /** What each table or function answers. A test sets the ones it needs. */
 export const answers: Record<string, (query: Query) => Answer | Promise<Answer>> = {
   accounts: () => ({ data: settled }),
+  has_password: () => ({ data: true }),
 };
 export const step = (query: Query, name: string) => query.steps.find(([n]) => n === name)?.slice(1);
 
@@ -53,6 +54,7 @@ export const rpc = (name: string, args?: unknown) => from(name, [["rpc", args]])
 
 export const getSession = vi.fn();
 export const signOut = vi.fn();
+export const resetPasswordForEmail = vi.fn();
 type Listener = (event: string, session: unknown) => void;
 const listeners = new Set<Listener>();
 /** Tells the page that the sign-in changed. */
@@ -65,6 +67,7 @@ export const supabase = () => ({
   auth: {
     getSession,
     signOut,
+    resetPasswordForEmail,
     onAuthStateChange: (listener: Listener) => {
       listeners.add(listener);
       return { data: { subscription: { unsubscribe: () => listeners.delete(listener) } } };
