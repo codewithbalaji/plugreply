@@ -1,4 +1,5 @@
 import { textOn } from "@plugreply/shared/color";
+import { limits } from "@plugreply/shared/limits";
 import { render } from "preact";
 import type { FromWindow } from "../messages";
 import { App, composing } from "./app";
@@ -38,8 +39,30 @@ function start(root: HTMLElement) {
     back.onclose = close;
   }
 
+  /** The owner's try-out, inside our own dashboard: its exact address is in the page that our server made. */
+  const inDashboard = () => tryOut && privacy === `${origin}/privacy`;
+  let lastTold = "";
+  /** The dashboard has buttons around the chat (docs/04). */
+  function tellDashboard({ busy, problem, messages }: Chat) {
+    if (!inDashboard()) return;
+    const [asked, answer] = messages.slice(-2);
+    const isAnswered = !busy && !problem && asked?.role === "visitor" && answer?.role === "bot";
+    const now = `${busy} ${isAnswered && asked.id}`;
+    if (now === lastTold) return;
+    lastTold = now;
+    say({ type: "pr:chat", v: 1, busy, question: isAnswered ? asked.text : null }, origin);
+  }
+  function ask({ text, fresh }: { text?: unknown; fresh?: unknown }) {
+    const question = typeof text === "string" ? text.trim() : "";
+    if (!chat || chat.busy || !inDashboard()) return;
+    if (!question || question.length > limits.message) return;
+    if (fresh === true || chat.problem?.next === "newChat") chat.newChat();
+    chat.ask(question);
+  }
+
   function draw() {
     if (!chat || !look) return;
+    tellDashboard(chat);
     const props = { look, chat, opens, humanBox, privacy, close: tryOut ? null : close };
     render(<App {...props} ownHost={new URL(origin).host} offline={!navigator.onLine} />, root);
   }
@@ -49,6 +72,7 @@ function start(root: HTMLElement) {
     if (event.source !== window.parent || !/^https?:\/\//.test(event.origin)) return;
     if (origin && event.origin !== origin) return;
     if (chat && event.data?.type === "pr:ping") say({ type: "pr:ready", v: 1 }, origin);
+    if (event.data?.type === "pr:ask" && event.data.v === 1 && origin) ask(event.data);
     const init = readInit(event.data, event.origin);
     if (!init) return;
     origin = event.origin;

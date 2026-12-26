@@ -111,7 +111,7 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Route: /app/setup?step=website
 - Phase: 1 · Build plan phase 2
 - Features: #1 Sign up and create a bot, #2 Teach the bot
-- Shows: The website address, filled in from the welcome page, and one box to tick, always empty: “This is my website, or I’m allowed to use it for my bot.” Below, a link to Settings.
+- Shows: The website address, filled in from the welcome page, and one box to tick, always empty: “This is my website, or I’m allowed to use it for my bot.” Below, a link to Settings, which email is signed in, and Sign out everywhere. On top “Step 1 of 3”, as the next screens have it.
 - Main action: Start learning
 - Data: Creates bots row and a learn job (jobs table).
 - Rules: Nothing starts before the box is ticked; pressing without it says why. Accept "priyasarees.in" without https. Google Sites and free Wix addresses are refused at once, with the reason: our chat button can’t be put there. The bot is saved at once; the learning worker checks whether the website opens.
@@ -138,22 +138,22 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Route: /app/setup/look
 - Phase: 1 · Build plan phase 4
 - Features: #4 Make it yours
-- Shows: On top the same card about learning as the screen before: the progress, or why it stopped, with Try again and the other ways forward. Then the form of Your bot, Look, but shorter: design, colour, bot name, welcome words, with the same live preview, in which the owner can ask something once the bot has learned.
+- Shows: On top the same card about learning as the screen before: the progress, or why it stopped, with Try again and the other ways forward. Then: business name, “How can visitors reach you?” with the WhatsApp number and the business email, colour, and the same live preview as in Your bot, Look, in which the owner can ask something once the bot has learned.
 - Main action: Next: add to your website
-- Data: bots (name, look), jobs (as on the screen before), the rest as in Your bot, Look. The colour is teal until the owner taps another; it isn’t taken from the site logo.
-- Rules: Every field is already filled in. Preview sits above the form on a phone, beside it on desktop. Next saves when something changed, and goes on only when that worked; an error stays here with what was typed. “Skip this step” goes on without saving, and under it stands “You can change all of this later: open Your bot, then Look.” What the form doesn’t show stays as it is saved. Learning can find the business’s name while the form is open: the name shows by itself, but not in a box that the owner is in, and a bot name that the owner typed stays and wins over it. We know a name as ours when both names were still made from the website’s address, or the address itself changed, the bot’s name is now the business’s name with “ Help”, and nothing else is new. Any other name that is new on both sides is somebody else’s work, as in Look. When the card changes its height above what the owner sees, the page moves along, so nothing jumps. Opened long after setup, it works the same.
+- Data: bots (name, store_name, look, and of the rules the number and the email), jobs (as on the screen before), the rest as in Your bot, Look. The colour is teal until the owner taps another; it isn’t taken from the site logo.
+- Rules: The business name is filled in. The number and the email are always empty for a new bot: visitors see them, so the number from the welcome page is never used, and the sign-in email only with a tap on “Use …”. Neither must be filled in. The preview stands between the boxes and Next on a phone, beside them on desktop. Next saves when something changed, in one change of the bot, so never only a part of it, and goes on only when that worked; an error stays here with what was typed. “Later” goes on without saving, and under it stands “You can change this later in Your bot. There you can also choose a design, a logo and the first words.” The bot’s name isn’t shown: it becomes the business’s name with “ Help”, unless the owner chose another one in Look. What the form doesn’t show stays as it is saved. Learning can find the business’s name while the form is open: the name shows by itself, but not in a box that the owner is in, and a name that the owner typed stays and wins over it. We know a name as ours when both names were still made from the website’s address, or the address itself changed, the bot’s name is now the business’s name with “ Help”, and nothing else is new. Any other name that is new on both sides is somebody else’s work, as in Look; a number or email typed here stays then too. When the card changes its height above what the owner sees, the page moves along, so nothing jumps. Opened long after setup, it works the same.
 
-### Setup step 3: choose your website type
+### Setup step 3: who takes care of your website?
 - Route: /app/setup/install
 - Phase: 1 · Build plan phase 3
 - Features: #3 Add to your website
-- Shows: Everything on one page: the line with its copy button, three tabs (Shopify, WordPress, Other) with numbered steps, if we have seen the button, “Send on WhatsApp” and “Send by email” for the developer, and the website addresses.
-- Main action: Copy the line
+- Shows: First only the question “Who takes care of your website?”, with nothing chosen. “Somebody else”: Send on WhatsApp and Send by email. “I do it myself”: the line with its copy button, three tabs (Shopify, WordPress, Other) with numbered steps, and if we have seen the button. Below both, the website addresses.
+- Main action: Send on WhatsApp, or Copy the line
 - Data: bots.public_key, bots.allowed_domains, bots.last_seen_at. The line’s address is the setting NEXT_PUBLIC_CHAT_URL.
-- Rules: The line is the same for every kind of website. One thing can be added by hand, for a website that has something of its own in our corner, like a WhatsApp button: `data-bottom="96"` lifts our button, its note and, on a computer, the open window 96 pixels above the bottom edge. From 0 to 200, whole numbers only; anything else counts as not given, and then it is 20. On a very low screen, like a small phone held sideways, a high number counts for less, so that the button never leaves the screen. One number counts for phones and computers. A phone’s safe area comes on top of it, and the full-screen window on a phone stays as it is. 96 clears a button of 60 pixels that sits 24 from the edge, and a bar of 64. Only the message for the developer names it. "I’ll do this later" goes to Home; once the bot is live it is "Go to Home". When the browser refuses to copy, the line is selected and we say so. Later: guess the kind of website and open its tab first.
+- Rules: An owner who sends the message doesn’t read “We haven’t seen your button yet” in setup; once the button was seen, everybody reads Live. The line is the same for every kind of website. One thing can be added by hand, for a website that has something of its own in our corner, like a WhatsApp button: `data-bottom="96"` lifts our button, its note and, on a computer, the open window 96 pixels above the bottom edge. From 0 to 200, whole numbers only; anything else counts as not given, and then it is 20. On a very low screen, like a small phone held sideways, a high number counts for less, so that the button never leaves the screen. One number counts for phones and computers. A phone’s safe area comes on top of it, and the full-screen window on a phone stays as it is. 96 clears a button of 60 pixels that sits 24 from the edge, and a bar of 64. Only the message for the developer names it. "I’ll do it later" goes to Home; after “Somebody else”, and once the bot is live, it is "Go to Home". When the browser refuses to copy, the line is selected and we say so. Later: guess the kind of website and open its tab first.
 
 ### Setup step 3: Shopify steps
-- Route: /app/setup/install, tab Shopify
+- Route: /app/setup/install, “I do it myself”, tab Shopify
 - Phase: 1 · Build plan phase 3
 - Features: #3 Add to your website
 - Shows: 5 numbered steps: Online Store and Themes, the three dots and Edit code, theme.liquid, just above </body>, Save.
@@ -162,7 +162,7 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Rules: Also says the way in the Shopify app on a phone, that a paid theme must be bought first, and that the button doesn’t show on Shopify’s payment pages.
 
 ### Setup step 3: WordPress steps
-- Route: /app/setup/install, tab WordPress
+- Route: /app/setup/install, “I do it myself”, tab WordPress
 - Phase: 1 · Build plan phase 3; our own plugin in phase 6
 - Features: #3 Add to your website
 - Shows: 5 numbered steps with the free plugin WPCode: Plugins and Add Plugin, install and activate, Code Snippets and Header & Footer, the box Footer, Save Changes.
@@ -171,7 +171,7 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Rules: Says "Can’t change the box? Ask the person who manages your website." (WPCode shows "read-only" to users without full rights), and that WordPress.com needs a plan with plugins. Why WPCode: docs/07, "WooCommerce". In phase 6 our own plugin takes its place and only asks for the key.
 
 ### Setup step 3: any website
-- Route: /app/setup/install, tab Other
+- Route: /app/setup/install, “I do it myself”, tab Other
 - Phase: 1 · Build plan phase 3
 - Features: #3 Add to your website
 - Shows: 4 general steps, and where it works and where it doesn’t: Wix, Squarespace, Webflow, GoDaddy, Google Sites, Instagram and others, and websites with strict safety rules.
@@ -183,30 +183,30 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Route: /app/setup/install and /app/bot/install (two buttons)
 - Phase: 1 · Build plan phase 3
 - Features: #3 Add to your website
-- Shows: "Does somebody else take care of your website?" with Send on WhatsApp and Send by email.
+- Shows: After “Somebody else”: "Send them the steps", with Send on WhatsApp and Send by email.
 - Main action: Opens the owner’s own WhatsApp or email app with the message filled in.
 - Data: We send nothing and keep nothing.
 - Rules: The message has the line, the place for Shopify and WordPress, the website addresses, and what a website with its own Content-Security-Policy must allow: our chat address in script-src, connect-src and frame-src, and the nonce on our line if the website works with one. Nothing for img-src: the logo is inside our own window. It also names `data-bottom`, for a corner that is taken.
 
 ## Home
 
-### Home: waiting to go live
+### Home: first steps
 - Route: /app
-- Phase: 1 · Build plan phase 3
+- Phase: 1 · Polish phase
 - Features: #1 Sign up and create a bot, #3 Add to your website
-- Shows: A card "Add your bot to your website" first, with Try your bot.
-- Main action: Add to your website
-- Data: bots.last_seen_at decides Live / Waiting. Asked every 5 seconds while somebody looks at the tab, until it is live.
-- Rules: Flips to "Your bot is live" within 1 minute of the first widget load from an allowed website. No card on a Google Sites or free Wix website.
+- Shows: The business’s name, then “First steps”: pages learned, Ask it 5 questions, Add your WhatsApp or email, Add it to your website. Each has a tick or an empty circle. The card about learning stands above while the bot learns or couldn’t. Messages left below.
+- Main action: The next step without a tick. No button is filled but the one in the card about learning
+- Data: One question to bots (last_seen_at, rules) with its sources (is anything learned) and the owner’s try-outs (conversations, is_preview), every 5 seconds while somebody looks at the tab, until it is live. jobs and sources for the card.
+- Rules: Changes to the live Home by itself within 1 minute of the first widget load from an allowed website. No steps on a Google Sites or free Wix website. What each tick means: [01-product.md](01-product.md#home-screen).
 
-### Home
+### Home: live
 - Route: /app
-- Phase: 1 · Build plan phase 4
+- Phase: 1 · Polish phase
 - Features: #1 Sign up and create a bot, #6 Chats, #8 Plans and usage limits
-- Shows: Live status, chats and enquiries of the last 7 days, messages left, to-do list, questions the bot couldn’t answer.
-- Main action: Fix the top item on the to-do card
-- Data: conversations and leads (last 7 days), usage, sources (failed), messages flagged unanswered. In phase 2 only the learning card: jobs and sources.
-- Rules: On a phone the menu sits at the bottom; on desktop on the left.
+- Shows: The business’s name with “Live”, the last 7 days (chats, enquiries, couldn’t answer), the newest question it couldn’t answer, messages left. A yellow box when the AI failed in the last 24 hours. “Add your WhatsApp or email” while visitors can’t reach the owner.
+- Main action: Add an answer. It opens the box with the question filled in
+- Data: Counts of conversations, leads and messages (outcome ai_unavailable), the newest 5 chats with an unanswered question, the newest 100 answers. All with the owner’s own sign-in, each time Home opens or the owner comes back to the tab.
+- Rules: The numbers are the same as in Chats and Enquiries: [01-product.md](01-product.md#home-screen). Nothing in 7 days: “No chats in the last 7 days.” Once the box for an answer was open, that question stays until the owner leaves Home. When it can’t load, no number shows, only Try again. On a phone the menu sits at the bottom; on desktop on the left.
 
 ### Home: 80% of messages used
 - Route: /app
@@ -286,10 +286,10 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Route: /app/chats/one?id=<id>, so that the page is ready-made like all others
 - Phase: 1 · Build plan phase 4
 - Features: #6 Chats, #7 Leads, #13 Talk to a person
-- Shows: The enquiry on top, then every question and answer with its time, “From: Shipping policy” under an answer (up to 3), and “Couldn’t answer” with Add an answer where the bot didn’t know.
+- Shows: The enquiry on top, then every question and answer with its time, “From: Shipping policy” under an answer (up to 3), and “Couldn’t answer” with Add an answer where the bot didn’t know. Under every other answer “Correct this answer”, but not under a greeting, nor where our AI couldn’t answer.
 - Main action: Reply on WhatsApp, or Send an email
 - Data: conversations (last_message_at), messages (role, content, outcome, question_id, source_ids), sources (title), leads, plans (history_days, max_faqs).
-- Rules: Owner can’t type into the chat window at launch (no live chat). All text is shown as text: bold words are bold, links can’t be tapped. New questions appear by themselves. A page or PDF that was removed has no “From:”. “Add an answer” opens the box with the question filled in, in one line and without phone numbers and emails, because its answer shows the question to others (“From: …”). A name can still be in it, so the box says: “Other visitors can see this question. Take out names and numbers.” Closed without saving, the text is there again until the owner leaves the chat. On a full plan the reason stands in its place, with See plans. “Delete this chat” asks first, and the enquiry stays. Then the list shows from its top, with “The chat is deleted.” Before 24 hours have passed: “You can delete this chat 24 hours after its last message.” Not there, or somebody else’s: “We couldn’t find this chat. Old chats are deleted after 14 days.”, with the plan’s number.
+- Rules: Owner can’t type into the chat window at launch (no live chat). All text is shown as text: bold words are bold, links can’t be tapped. New questions appear by themselves. A page or PDF that was removed has no “From:”. “Add an answer” opens the box with the question filled in, in one line and without phone numbers and emails, because its answer shows the question to others (“From: …”). A name can still be in it, so the box says: “Other visitors can see this question. Take out names and numbers.” “Correct this answer” opens the same box, or the owner’s own answer to exactly this question. It says: “Your new answer isn’t sent to the visitor in this chat. It is for the next visitors, and they can see this question. Take out names and numbers.” After saving: “Saved for the next visitors. Your bot learns it within a minute. It isn’t sent to the visitor in this chat.” Closed without saving, the text is there again until the owner leaves the chat. On a full plan the reason stands in its place, with See plans. “Delete this chat” asks first, and the enquiry stays. Then the list shows from its top, with “The chat is deleted.” Before 24 hours have passed: “You can delete this chat 24 hours after its last message.” Not there, or somebody else’s: “We couldn’t find this chat. Old chats are deleted after 14 days.”, with the plan’s number.
 
 ### Enquiries
 - Route: /app/leads
@@ -311,6 +311,15 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 
 ## Your bot
 
+### Your bot
+- Route: /app/bot
+- Phase: 1 · Polish phase
+- Features: #2 Teach the bot, #3 Add to your website, #4 Make it yours, #5 Bot rules
+- Shows: Bot name and website, then a list: Try your bot, What it knows, How your bot answers, Look, Add to your website. Each row has a line that says what is behind it. Delete this bot below, where it is switched on.
+- Main action: Open a row
+- Data: bots (name, website_url).
+- Rules: Each row has its screen’s own title. Every screen behind it starts with “Your bot”, the way back. Each has its own address, so the phone’s own back button works too.
+
 ### Your bot: what it knows
 - Route: /app/bot/knows
 - Phase: 1 · Build plan phase 2
@@ -318,7 +327,7 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Shows: Pages, PDFs and answers with status, and Learn again.
 - Main action: Add an answer
 - Data: sources (type, url, title, status, status_reason, left_out), jobs, plans.
-- Rules: Page statuses: Waiting, Learned, Skipped, Couldn’t read, with the reason. 50 pages at a time. Removing a page asks first, and learning again doesn’t bring it back. Once it is being removed, the box stays until it worked or failed. Learn again only updates changed pages. Tabs: Pages, PDFs and Answers. Page, PDF and answer counts show against plan limits; after a smaller plan: "You have 500 pages, and your plan has room for 50. Your bot keeps what it has learned." A page we couldn’t read, or that the website closes to us, has Add an answer. Answer statuses: Waiting, Learned, Not learned, and Not updated (the old text is still used), with the reason and Try again. Newest answers first. When a note to a chatbot was left out of a page or PDF, a yellow box stands above that list, with Show and Hide. Show lists only those pages or PDFs, and below each what was left out, as plain text, what to do, and Add an answer with an empty box. Hide counts on this phone, until there is a new note.
+- Rules: Pages are short rows in one box: the title without the website’s own name, the address without the website, and a label only for Waiting, Skipped or Couldn’t read, with the reason. A learned page has none. 50 pages at a time. Removing a page asks first, and learning again doesn’t bring it back. Once it is being removed, the box stays until it worked or failed. Learn again only updates changed pages. Tabs: Pages, PDFs and Answers. Page, PDF and answer counts show against plan limits; after a smaller plan: "You have 500 pages, and your plan has room for 50. Your bot keeps what it has learned." A page we couldn’t read, or that the website closes to us, has Add an answer. Answer statuses: Waiting, Learned, Not learned, and Not updated (the old text is still used), with the reason and Try again. Newest answers first. When a note to a chatbot was left out of a page or PDF, a yellow box stands above that list, with Show and Hide. Show lists only those pages or PDFs, and below each what was left out, as plain text, what to do, and Add an answer with an empty box. Hide counts on this phone, until there is a new note.
 
 ### Add an answer
 - Route: /app/bot/knows (dialog)
@@ -351,7 +360,7 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Route: /app/bot/rules
 - Phase: 1 · Build plan phase 3
 - Features: #5 Bot rules, #7 Leads, #11 Hindi and Tamil, #13 Talk to a person
-- Shows: "How your bot answers": how it talks, topics to avoid, what to say when it doesn’t know, WhatsApp number, business email, "Ask for name and phone" (Only when it can’t answer, At the start, After 3 messages, Never), and the locked line "Never make up prices, stock or discounts". Later: Leave a message (phase 7), languages.
+- Shows: "How your bot answers": WhatsApp number, business email, how it talks, topics to avoid, what to say when it doesn’t know, "Ask for name and phone" (Only when it can’t answer, At the start, After 3 messages, Never), and the locked line "Never make up prices, stock or discounts". Later: Leave a message (phase 7), languages.
 - Main action: Save
 - Data: bots (rules; later languages).
 - Rules: Bot answers only from the business’s information. Reached from Your bot. Saving changes only what the owner changed here; other saved rules stay, also those another tab saved meanwhile. The topics are saved as one list. A topic that is typed but not added yet is saved too. With no number and no email, it says what visitors then see. When saving fails, what was typed stays. After saving: "Saved. Visitors get the new answers within a minute." (The bot reads the rules again for each question.) While something is changed: "Not saved yet. Press Save." Leaving then doesn’t ask; that is how it is now, not a decision. Languages are phase 2; Free plan sees "Upgrade to add Hindi and Tamil".
@@ -360,8 +369,8 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Route: /app/bot/install
 - Phase: 1 · Build plan phase 3
 - Features: #3 Add to your website, #10 Security
-- Shows: The same as setup step 3: the line, the steps, if we have seen the button, the message for the developer, and website addresses.
-- Main action: Copy the line
+- Shows: The same as setup step 3: who takes care of the website, then the message for them, or the line and the steps. Always: if we have seen the button, and website addresses.
+- Main action: Send on WhatsApp, or Copy the line
 - Data: bots.public_key, bots.allowed_domains, bots.last_seen_at.
 - Rules: Before the first visit: "We haven’t seen your button yet", with Open my website. It changes by itself to "Live on yourshop.in". With more than one address it says "Live on your website", because we don’t note which one it was. 2 minutes after opening the screen or copying the line there is a short list to check. Website addresses: up to 3, each saved at once, typed in any form and kept as a bare name. The last one can’t be removed. After one is removed the button has to be seen again. On a Google Sites or free Wix website there are no steps: the card about learning says why, with Change the address.
 
@@ -369,10 +378,10 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Route: /app/bot/try
 - Phase: 1 · Build plan phase 3
 - Features: #2 Teach the bot, #5 Bot rules
-- Shows: The same chat window that visitors get, in a frame.
+- Shows: "Ask these 5. Is every answer right?" with five buttons: What do you offer? What are your prices? How can I contact you? Are you open on Sunday? Do you give a guarantee? Then the same chat window that visitors get, in a frame. Under it, once there is an answer: "Is the last answer wrong, or a promise you don’t make?" with Correct this answer.
 - Main action: Ask a question
-- Data: sources (is anything learned), bots (name, store_name, look), plans.show_powered_by. The chat itself goes to the chat API as a try-out with the owner’s own sign-in.
-- Rules: Works as soon as one page, PDF or answer is learned, also while the rest is still being read. Not counted for the month; it does count for the 24 hours, and the screen says so with the plan’s number (plans.max_ai_a_day). Nothing learned yet: it says so, shows the card about learning with its next step, and opens by itself later. If the chat isn’t there after 15 seconds: "The chat didn’t open. Check your internet and try again." with Try again.
+- Data: sources (is anything learned; the owner’s answer to this question; how many answers), bots (name, store_name, look), plans (show_powered_by, max_ai_a_day, max_faqs). The chat itself goes to the chat API as a try-out with the owner’s own sign-in.
+- Rules: Works as soon as one page, PDF or answer is learned, also while the rest is still being read. Not counted for the month; it does count for the 24 hours, and the screen says so with the plan’s number (plans.max_ai_a_day). A tapped question goes into the chat, and the chat moves into view. The buttons wait while an answer is on its way. "Correct this answer" opens the box "Add an answer" with the last question filled in, or the owner’s own answer to exactly this question. After saving: "Saved. Your bot learns it within a minute. Then ask again and check the answer. If your website says something else, change it there too.", with Ask again, which begins a new chat. On a full plan the reason stands there, with See plans. Nothing learned yet: it says so, shows the card about learning with its next step, and opens by itself later. If the chat isn’t there after 15 seconds: "The chat didn’t open. Check your internet and try again." with Try again.
 
 ## Reports, plan and settings
 
@@ -521,7 +530,7 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Route: widget iframe
 - Phase: 1 · Build plan phase 5
 - Features: #8 Plans and usage limits
-- Shows: Only the welcome and contact options. Never an error.
+- Shows: "I can’t answer right now. You can ask us directly." and the contact buttons, or "Please try again later." without them. Never an error. Words that the owner wrote for "doesn’t know" stay.
 - Main action: Talk to us
 - Data: Chat API returns limit_reached before calling the AI.
 - Rules: Same view when the AI service is down or slow.

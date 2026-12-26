@@ -1,7 +1,6 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import AddToWebsite from "../app/app/(menu)/bot/install/page";
-import Home from "../app/app/(menu)/page";
 import SetupInstall from "../app/app/setup/install/page";
 import { answers, getSession, type Query, step } from "../test/fake-db";
 import { OwnerGate } from "./Owner";
@@ -75,6 +74,8 @@ const press = async (name: string | RegExp) => {
   fireEvent.click(screen.getByRole("button", { name }));
   await pass();
 };
+const choose = (name: "Somebody else" | "I do it myself") =>
+  fireEvent.click(screen.getByRole("radio", { name: new RegExp(`^${name}`) }));
 const heading = (name: string) => screen.queryByRole("heading", { name });
 const addresses = () => {
   const card = screen.getByRole("heading", { name: "Website addresses" }).parentElement;
@@ -92,6 +93,7 @@ const link = (name: string) => screen.getByRole("link", { name }).getAttribute("
 
 test("the line has our chat address and the bot's key, and goes to the clipboard as it is", async () => {
   await open();
+  choose("I do it myself");
   expect(screen.getByText(line)).toBeDefined();
   await press("Copy the line");
   expect(writeText).toHaveBeenCalledWith(line);
@@ -101,6 +103,7 @@ test("the line has our chat address and the bot's key, and goes to the clipboard
 test("when a browser refuses to copy, the line is selected and the owner is told", async () => {
   writeText.mockRejectedValue(new Error("no"));
   await open();
+  choose("I do it myself");
   await press("Copy the line");
   expect(screen.getByText(/^We couldn't copy it/)).toBeDefined();
   expect(getSelection()?.toString()).toBe(line);
@@ -108,6 +111,7 @@ test("when a browser refuses to copy, the line is selected and the owner is told
 
 test("each kind of website has its own steps", async () => {
   await open();
+  choose("I do it myself");
   expect(screen.getByText("theme.liquid")).toBeDefined();
   fireEvent.click(screen.getByRole("tab", { name: "WordPress" }));
   expect(screen.getByText("WPCode")).toBeDefined();
@@ -149,6 +153,7 @@ test("a tab that nobody looks at doesn't ask, and catches up when it is opened",
 
 test("after 2 minutes the owner gets a list to check, and copying starts them again", async () => {
   await open();
+  choose("I do it myself");
   await pass(100_000);
   await press("Copy the line");
   await pass(119_000);
@@ -179,6 +184,7 @@ test("a moment without internet changes nothing on screen, and a longer one can 
 test("the message for the developer has the line, the addresses and what to allow", async () => {
   row.allowed_domains = ["a.in", "blog.a.in"];
   await open();
+  choose("Somebody else");
   const whatsapp = new URL(link("Send on WhatsApp"));
   expect(whatsapp.origin + whatsapp.pathname).toBe("https://wa.me/");
   const text = whatsapp.searchParams.get("text") ?? "";
@@ -284,6 +290,7 @@ test("where the button can't work, the screen says why and gives no steps", asyn
   expect(screen.getByRole("button", { name: "Change the address" })).toBeDefined();
   expect(screen.queryByText(line)).toBeNull();
   expect(screen.queryByRole("tab")).toBeNull();
+  expect(screen.queryByRole("radio")).toBeNull();
   expect(addresses()).toEqual(["a.in"]); // a full list can be made shorter
 });
 
@@ -312,33 +319,62 @@ test("when the bot changed while saving, nothing is overwritten and the owner ca
   expect(addresses()).toEqual(["a.in", "b.in"]);
 });
 
+test("who takes care of the website comes first, and each answer shows only its own steps", async () => {
+  await open();
+  const group = screen.getByRole("group", { name: "Who takes care of your website?" });
+  const radios = within(group).getAllByRole<HTMLInputElement>("radio");
+  expect(radios.map(({ name, checked }) => [name, checked])).toEqual([
+    ["person", false],
+    ["person", false],
+  ]);
+  const shows = () => [
+    screen.queryByText(line) !== null,
+    screen.queryByRole("link", { name: "Send on WhatsApp" }) !== null,
+  ];
+  expect(shows()).toEqual([false, false]);
+  choose("Somebody else");
+  expect(shows()).toEqual([false, true]);
+  expect(screen.queryByRole("tab")).toBeNull();
+  choose("I do it myself");
+  expect(shows()).toEqual([true, false]);
+});
+
+test("setup starts with only that question, and doesn't worry an owner who sends the message", async () => {
+  path = "/app/setup/install";
+  await open(<SetupInstall />);
+  expect(screen.getByText("Step 3 of 3")).toBeDefined();
+  const headings = () => screen.getAllByRole("heading", { level: 2 }).map((one) => one.textContent);
+  expect(headings()).toEqual(["Who takes care of your website?"]);
+  expect(link("I'll do it later")).toBe("/app");
+  choose("Somebody else");
+  await pass(180_000);
+  expect(headings()).toEqual([
+    "Who takes care of your website?",
+    "Send them the steps",
+    "Website addresses",
+  ]);
+  expect(link("Go to Home")).toBe("/app"); // nothing is left to do later
+  choose("I do it myself");
+  expect(link("I'll do it later")).toBe("/app");
+  expect(heading("We haven't seen your button yet")).not.toBeNull();
+});
+
+test("in setup without internet the owner can try again", async () => {
+  path = "/app/setup/install";
+  read.mockReturnValueOnce({ error: {} });
+  await open(<SetupInstall />);
+  await press("Try again");
+  expect(screen.queryByRole("alert")).toBeNull();
+  choose("Somebody else");
+  expect(link("Send on WhatsApp")).toContain("https://wa.me/");
+});
+
 test("in setup the owner can do it later, and once it is live they go on to Home", async () => {
   path = "/app/setup/install";
   await open(<SetupInstall />);
-  expect(link("I'll do this later")).toBe("/app");
+  expect(link("I'll do it later")).toBe("/app");
   row.last_seen_at = "2026-12-24T11:00:03Z";
   await pass(5000);
   expect(link("Go to Home")).toBe("/app");
-  expect(screen.queryByText("I'll do this later")).toBeNull();
-});
-
-test("Home asks to add the bot, and says so when it is live", async () => {
-  path = "/app";
-  await open(<Home />);
-  expect(heading("Add your bot to your website")).not.toBeNull();
-  expect(link("Add to your website")).toBe("/app/bot/install");
-  row.last_seen_at = "2026-12-24T11:00:03Z";
-  await pass(5000);
-  expect(heading("Your bot is live")).not.toBeNull();
-  expect(screen.getByText("Visitors can chat with it on a.in.")).toBeDefined();
-  expect(screen.queryByText("Add to your website")).toBeNull();
-});
-
-test("Home doesn't ask for a button where it can't work", async () => {
-  path = "/app";
-  const job = { status: "failed", error: "google_site", updated_at: "2026-12-24T10:00:00Z" };
-  jobs.mockReturnValue({ data: [job] });
-  await open(<Home />);
-  expect(screen.getByText(/doesn't work on websites made with Google Sites/)).toBeDefined();
-  expect(heading("Add your bot to your website")).toBeNull();
+  expect(screen.queryByText("I'll do it later")).toBeNull();
 });

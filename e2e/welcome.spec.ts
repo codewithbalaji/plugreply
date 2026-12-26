@@ -139,9 +139,9 @@ test("an owner with a bot is through in two taps, and gives and takes back a yes
   await checkScreen(page, "welcome-with-bot", project.name);
   await acceptTerms(page).check();
   await press(page, "Go on");
-  await title(page, "Home");
+  await title(page, "Asha");
   await page.goto("/app/welcome"); // only once
-  await title(page, "Home");
+  await title(page, "Asha");
 
   await page.getByRole("link", { name: "Settings" }).click();
   await byEmail(page).click();
@@ -163,7 +163,8 @@ test("an owner with a bot is through in two taps, and gives and takes back a yes
   // One tap each, and the number is gone.
   await byEmail(page).click();
   await onWhatsapp(page).click();
-  await expect(page.getByText(/^You said yes/)).toHaveCount(0, soon);
+  // "You said yes" is gone already while it saves.
+  await expect(page.getByText(/^(You said yes|Saving)/)).toHaveCount(0, soon);
   expect((await direct(page, "welcome_answers?select=whatsapp")).body).toEqual([
     { whatsapp: null },
   ]);

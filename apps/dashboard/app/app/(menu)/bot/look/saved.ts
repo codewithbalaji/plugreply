@@ -1,18 +1,25 @@
 import { botLook, botNames, readLook } from "@plugreply/shared/schemas/bot-settings";
 import { botNameFor, startNames } from "../../../../../lib/names";
 import { supabase } from "../../../../../lib/supabase";
+import type { Contact } from "../rules/Contact";
 import type { TryConfig } from "../try/TryChat";
 
 /** What this screen shows. Saving here leaves whatever else is saved as it is. */
 export const shownLook = botLook.extend(botNames);
 export type ShownLook = ReturnType<typeof shownLook.parse>;
 
-/** What setup shows of it. */
-export const shortLook = shownLook.pick({ design: true, color: true, name: true, welcome: true });
+/** What setup shows of it. The bot's name follows the business's there (LookForm). */
+export const shortLook = shownLook.pick({ color: true, storeName: true });
 type Wanted = Partial<ShownLook> & { name: string };
 
-const columns = "name, store_name, look, website_url";
-export type Row = { name: string; store_name: string; look: unknown; website_url: string };
+const columns = "name, store_name, look, rules, website_url";
+export type Row = {
+  name: string;
+  store_name: string;
+  look: unknown;
+  rules: unknown;
+  website_url: string;
+};
 
 export function shown({ name, store_name: storeName, look }: Row): ShownLook {
   return { ...readLook(look), name, storeName };
@@ -31,7 +38,9 @@ export async function loadLook(botId: string) {
       .abortSignal(signal),
     db
       .from("bots")
-      .select("name, store_name, look, website_url, accounts(plans(show_powered_by, max_ai_a_day))")
+      .select(
+        "name, store_name, look, rules, website_url, accounts(plans(show_powered_by, max_ai_a_day))",
+      )
       .eq("id", botId)
       .abortSignal(signal)
       .single(),
@@ -107,12 +116,16 @@ function withNewNames(
  * Saves only when the row is still one that this screen knows, but for new names (withNewNames). Otherwise somebody
  * saved in between: nothing is saved, and `row` is theirs. Other changes of the bot, like being seen on a website,
  * don't count. What isn't in `look` stays as it is. `known`: the row as it was last seen, then what was sent since.
+ *
+ * `contact`: the number or the email that the owner typed in setup. They go in the same change as the look, so never
+ * only one of the two is saved. The other rules stay as they are.
  */
 export async function saveLook(
   botId: string,
   look: Wanted,
   known: [Row, ...Row[]],
   isSetup: boolean,
+  contact: Partial<Contact> = {},
 ): Promise<{ row: Row; isSaved: boolean }> {
   const signal = AbortSignal.timeout(20_000);
   const { data: now } = await supabase()
@@ -131,8 +144,11 @@ export async function saveLook(
     name: names.name,
     store_name: names.storeName ?? now.store_name,
     look: { ...before, ...rest },
+    ...(Object.keys(contact).length > 0 && {
+      rules: { ...(typeof now.rules === "object" ? now.rules : null), ...contact },
+    }),
   };
-  known.push({ ...next, website_url: now.website_url }); // the reply can get lost after it was saved
+  known.push({ ...now, ...next }); // the reply can get lost after it was saved
   const { data } = await supabase()
     .from("bots")
     .update(next)

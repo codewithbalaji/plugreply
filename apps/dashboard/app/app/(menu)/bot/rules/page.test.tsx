@@ -70,6 +70,13 @@ test("a new bot shows the ready-made rules, and nothing that doesn't work yet", 
     ["tone", true],
     ["tone", false],
   ]);
+  // How visitors reach the business stands on top.
+  const boxes = screen.getAllByRole<HTMLInputElement>("textbox");
+  expect(boxes.map(({ name }) => name).slice(0, 3)).toEqual([
+    "whatsappNumber",
+    "contactEmail",
+    "avoidTopics",
+  ]);
   expect(unsaved()).toBe(0);
   expect(screen.getByText("0 of 10 topics")).toBeDefined();
   expect(box("When it doesn't know").value).toBe(
@@ -132,6 +139,7 @@ test("Enquiry settings leads straight to that choice", async () => {
   cleanup();
   location.hash = "#ask";
   await open();
+  await waitFor(() => expect(shown).toHaveBeenCalled()); // on a busy computer a moment after the form
   location.hash = "";
   const choice = screen.getByRole("group", { name: "Ask for name and phone" });
   expect(shown.mock.contexts).toEqual([choice]);
@@ -477,6 +485,6 @@ test("Your bot leads here", async () => {
       <YourBot />
     </OwnerGate>,
   );
-  const link = await screen.findByRole("link", { name: "How your bot answers" });
+  const link = await screen.findByRole("link", { name: /^How your bot answers/ });
   expect(link.getAttribute("href")).toBe("/app/bot/rules");
 });

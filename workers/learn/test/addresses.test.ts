@@ -112,6 +112,7 @@ test("reads the title and links of a page", async () => {
 <svg><title>Bag</title></svg><a href="/a?x=1&amp;y=2">A</a><a>none</a>`;
   expect(await readHtml(new TextEncoder().encode(html).buffer as ArrayBuffer)).toEqual({
     title: "Priya & Sons – Sarees",
+    siteName: undefined,
     links: ["/a?x=1&y=2"],
     base: undefined,
     shopify: true,
@@ -129,6 +130,62 @@ test.each([
   ["", ""],
 ])("the business's name in %s", (title, name) => {
   expect(businessName(title, "www.priyaboutique.in")).toBe(name);
+});
+
+test.each([
+  // The name is not in front, and the first part is what people search for.
+  [
+    "Crane Rental Chennai | Mobile Crane Hire | Kaveri Lifters",
+    "kaverilifters.in",
+    "Kaveri Lifters",
+  ],
+  [
+    "Crane Rental Chennai | Mobile Crane Hire | Kaveri Crane Services",
+    "kcscranes.in",
+    "Kaveri Crane Services",
+  ],
+  [
+    "Prints Chennai | Kaveri Digital Prints Pvt Ltd",
+    "kaveriprints.in",
+    "Kaveri Digital Prints Pvt Ltd",
+  ],
+  ["Cranes | Kaveri Cranes Pvt Ltd", "kavericranes.in", "Kaveri Cranes Pvt Ltd"],
+  ["Sri Lakshmi Stores - Sarees", "slstores.co.in", "Sri Lakshmi Stores"],
+  ["KR Textiles | Sarees", "kr.in", "KR Textiles"],
+  ["Priya | Buy at Priya Boutique Online", "priyaboutique.in", "Priya"],
+  // Nothing is like the address: it stays, and the first part isn't taken for the name.
+  ["Crane Rental Chennai | Mobile Crane Hire | Kaveri Lifters", "liftandshift.in", ""],
+  ["Crane Rental Chennai | Mobile Crane Hire", "kaverilifters.in", ""],
+])("the business's name in %s on %s", (title, host, name) => {
+  expect(businessName(title, host)).toBe(name);
+});
+
+test.each([
+  ["Kaveri Lifters", "Kaveri Lifters"],
+  ["Kaveri Lifters | Cranes", ""], // not like the address, and which part is it?
+  ["www.LiftAndShift.in", ""],
+  ["My Site 1", ""],
+  ["Home", ""],
+  ["", ""],
+])("the website calls itself %s", (own, name) => {
+  const title = "Crane Rental Chennai | Mobile Crane Hire | Kaveri";
+  expect(businessName(title, "liftandshift.in", own)).toBe(name);
+});
+
+test("the name tag wins over the title, but not when only the title is like the address", () => {
+  const name = (title: string, own: string) => businessName(title, "www.priyaboutique.in", own);
+  expect(name("Priya Boutique | Sarees", "Priya Boutique & Sons")).toBe("Priya Boutique & Sons");
+  expect(name("Buy sarees | Priya Boutique", "Silk Sarees Chennai")).toBe("Priya Boutique");
+  expect(name("Home", "Asha Silks")).toBe("Asha Silks");
+});
+
+test("reads the name that a website gives itself, the first one that isn't empty", async () => {
+  const tag = (name: string) => `<meta property="og:site_name" content="${name}">`;
+  const { siteName } = await readHtml(
+    new TextEncoder().encode(`${tag(" ")}${tag("Priya &amp;\n Sons")}${tag("No")}`)
+      .buffer as ArrayBuffer,
+  );
+  expect(siteName).toBe("Priya & Sons");
 });
 
 test("knows the home page and folders by their other names", () => {

@@ -241,9 +241,9 @@ Limits checked on 21 to 22 December 2026 unless marked.
 
 | Failure | Visitor sees | Owner sees |
 | --- | --- | --- |
-| Workers AI down or slow | Contact options (`ai_unavailable`), never an error | Nothing; the message isn’t counted |
+| Workers AI down, slow or used up | “I can’t answer right now” with contact options (`ai_unavailable`), never an error | Nothing; the message isn’t counted |
 | Only the second search’s AI down or slow | “I’m not sure” with contact options (`not_found`), after 3 more seconds at most | The question under “couldn’t answer”; the message isn’t counted |
-| Monthly messages used up | Welcome text and contact options | Home banner and 100% email |
+| Monthly messages used up | “I can’t answer right now” with contact options (`limit_reached`) | Home banner and 100% email |
 | Supabase unreachable | “Chat is busy, please try again in a minute” without contact buttons, because we can’t read them. When the chat can’t even open, the button says it | Dashboard error page in plain words |
 | A website refuses us | n/a | “Your website asked us to slow down. Next try at 4:13 PM.” If it goes on: “Your website didn’t let us in”, and from what time to try again |
 | A page can’t be read | n/a | The reason, with “Add an answer” |

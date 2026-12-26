@@ -19,14 +19,14 @@ test("an owner's website is learned, and only they can change what the bot knows
 
   // The owner can leave. Reading goes on.
   await page.getByRole("link", { name: "Go to Home" }).click();
-  await expect(page.getByRole("heading", { name: "Your bot has learned 40 pages" })).toBeVisible({
-    timeout: 240_000,
-  });
+  const learned = page.getByRole("link", { name: "Done: 40 pages learned" });
+  await expect(learned).toBeVisible({ timeout: 240_000 });
   await checkScreen(page, "home", project.name);
 
-  await page.getByRole("link", { name: "See what it knows" }).click();
+  await learned.click();
   await expect(page.getByText("40 of the 50 pages in your plan")).toBeVisible();
-  await expect(page.getByText("Learned", { exact: true })).toHaveCount(40);
+  await expect(page.getByRole("button", { name: /^Remove / })).toHaveCount(40);
+  await expect(page.getByText("Learned", { exact: true })).toBeHidden(); // only problems have a label
   await checkScreen(page, "knows", project.name);
   await page.getByRole("button", { name: "Learn again" }).click();
   await expect(page.getByRole("alert").filter({ hasText: "Please try later" })).toBeVisible();
@@ -40,7 +40,7 @@ test("an owner's website is learned, and only they can change what the bot knows
   expect(await ask(other, "DELETE", `/api/sources/${source.id}`)).toBe(404);
   expect(await ask(other, "POST", `/api/bots/${source.bot_id}/learn`)).toBe(404);
 
-  const row = page.getByRole("listitem").filter({ hasText: shipping });
+  const row = page.getByRole("listitem").filter({ hasText: "/pages/shipping" });
   const remove = row.getByRole("button", { name: /^Remove / });
   const box = page.getByRole("dialog", { name: "Remove this page?" });
   await remove.click();

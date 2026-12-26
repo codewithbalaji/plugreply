@@ -1,6 +1,8 @@
 import { Button, buttonClass } from "@plugreply/ui/button";
 import { Card } from "@plugreply/ui/card";
+import { Radio } from "@plugreply/ui/radio";
 import { Tabs } from "@plugreply/ui/tabs";
+import { usePathname } from "next/navigation";
 import { type ReactNode, useRef, useState } from "react";
 import { env } from "../env";
 import { developerText, line } from "../lib/developer-text";
@@ -8,6 +10,17 @@ import { Addresses } from "./Addresses";
 import { LearningCard, takesButton, useLearning } from "./Learning";
 import { type Live, LiveCard } from "./Live";
 import { useOwner } from "./Owner";
+
+/** Who puts the line into the website. It comes first, because many owners never touch it themselves. */
+const people = [
+  { id: "other", name: "Somebody else", about: "We write the message, you send it." },
+  {
+    id: "owner",
+    name: "I do it myself",
+    about: "You copy one line and paste it into your website.",
+  },
+] as const;
+export type Person = (typeof people)[number]["id"];
 
 type Kind = "shopify" | "wordpress" | "other";
 const kinds: { id: Kind; name: string }[] = [
@@ -92,10 +105,15 @@ const notes: Record<Kind, ReactNode> = {
   ),
 };
 
-/** The line to copy, the steps for each kind of website, and if the button was seen. In setup and under Your bot. */
-export function Install({ live }: { live: Live }) {
+/**
+ * Who takes care of the website, then the message for that person, or the line to copy with the steps. And if the button
+ * was seen. In setup and under Your bot.
+ */
+export function Install({ live, onPerson }: { live: Live; onPerson?: (person: Person) => void }) {
   const { bot } = useOwner();
   const learning = useLearning();
+  const inSetup = usePathname().startsWith("/app/setup/");
+  const [person, setPerson] = useState<Person>();
   const [kind, setKind] = useState<Kind>("shopify");
   const [copies, setCopies] = useState(0);
   const [said, setSaid] = useState("");
@@ -129,51 +147,42 @@ export function Install({ live }: { live: Live }) {
   const text = developerText(chat, publicKey, websites ?? []);
   const subject = encodeURIComponent("Please add our chat button");
   const body = encodeURIComponent(text.replace(/\n/g, "\r\n")); // what emails want
+  // Not in setup for an owner who sends the message: "We haven't seen your button yet" would only worry them there.
+  const showsLive = !inSetup || person === "owner" || live.failed || !!live.data?.seenAt;
   return (
     <>
-      <Card className="flex flex-col items-start gap-4">
-        <h2 className="font-heading text-h3">1. Copy this line</h2>
-        <code
-          ref={code}
-          className="w-full select-all rounded-md bg-surface-sunken p-3.5 text-small break-all"
-        >
-          {line(chat, publicKey)}
-        </code>
-        <Button onClick={copy}>Copy the line</Button>
-        <p role="status" className="text-small">
-          {said}
-        </p>
+      <Card>
+        <fieldset className="min-w-0">
+          <legend>
+            <h2 className="mb-2 font-heading text-h3">Who takes care of your website?</h2>
+          </legend>
+          {people.map(({ id, name, about }) => (
+            <Radio
+              key={id}
+              name="person"
+              about={about}
+              checked={person === id}
+              onChange={() => {
+                setPerson(id);
+                onPerson?.(id);
+              }}
+            >
+              {name}
+            </Radio>
+          ))}
+        </fieldset>
       </Card>
 
-      <Card className="flex flex-col gap-4">
-        <h2 className="font-heading text-h3">2. Paste it into your website</h2>
-        <Tabs label="Kind of website" tabs={kinds} open={kind} onOpen={setKind}>
-          <ol className="flex list-decimal flex-col gap-3 pl-6">
-            {steps[kind].map((step, at) => (
-              // biome-ignore lint/suspicious/noArrayIndexKey: the steps never move
-              <li key={at}>{step}</li>
-            ))}
-          </ol>
-          <div className="mt-5 text-small text-ink-muted">{notes[kind]}</div>
-        </Tabs>
-      </Card>
-
-      {/* Here and not at the top: on a phone it has to be near the step before it. */}
-      <LiveCard live={live} copies={copies} />
-
-      {websites && (
+      {person === "other" && websites && (
         <Card className="flex flex-col items-start gap-4">
-          <h2 className="font-heading text-h3">Does somebody else take care of your website?</h2>
-          <p>
-            Send the steps to your developer. We write the message, and you send it from your own
-            WhatsApp or email.
-          </p>
+          <h2 className="font-heading text-h3">Send them the steps</h2>
+          <p>The message is ready. You send it from your own WhatsApp or email.</p>
           <div className="flex flex-wrap gap-3">
             <a
               href={`https://wa.me/?text=${encodeURIComponent(text)}`}
               target="_blank"
               rel="noreferrer"
-              className={buttonClass({ variant: "secondary" })}
+              className={buttonClass()}
             >
               Send on WhatsApp
             </a>
@@ -184,10 +193,48 @@ export function Install({ live }: { live: Live }) {
               Send by email
             </a>
           </div>
+          <p className="text-small text-ink-muted">
+            Once they have added it and somebody has opened your website, Home shows "Live".
+          </p>
         </Card>
       )}
 
-      {addresses}
+      {person === "owner" && (
+        <>
+          <Card className="flex flex-col items-start gap-4">
+            <h2 className="font-heading text-h3">1. Copy this line</h2>
+            <code
+              ref={code}
+              className="w-full select-all rounded-md bg-surface-sunken p-3.5 text-small break-all"
+            >
+              {line(chat, publicKey)}
+            </code>
+            <Button onClick={copy}>Copy the line</Button>
+            <p role="status" className="text-small">
+              {said}
+            </p>
+          </Card>
+
+          <Card className="flex flex-col gap-4">
+            <h2 className="font-heading text-h3">2. Paste it into your website</h2>
+            <Tabs label="Kind of website" tabs={kinds} open={kind} onOpen={setKind}>
+              <ol className="flex list-decimal flex-col gap-3 pl-6">
+                {steps[kind].map((step, at) => (
+                  // biome-ignore lint/suspicious/noArrayIndexKey: the steps never move
+                  <li key={at}>{step}</li>
+                ))}
+              </ol>
+              <div className="mt-5 text-small text-ink-muted">{notes[kind]}</div>
+            </Tabs>
+          </Card>
+        </>
+      )}
+
+      {/* Here and not at the top: on a phone it has to be near the step before it. */}
+      {showsLive && <LiveCard live={live} copies={copies} />}
+
+      {/* In setup only once it is known who does it: the first screen has one question. */}
+      {(person || !inSetup) && addresses}
     </>
   );
 }

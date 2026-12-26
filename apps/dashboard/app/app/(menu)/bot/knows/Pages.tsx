@@ -12,8 +12,8 @@ import { LeftOutBox, LeftOutNotes, withNotes } from "./LeftOut";
 import { ListView, pageSize, useList } from "./list";
 import { RemoveBox } from "./RemoveBox";
 
-const states: Record<string, { tone: "success" | "error" | "info" | "neutral"; words: string }> = {
-  learned: { tone: "success", words: "Learned" },
+/** Nothing for a learned page: only what the owner may have to look at has a label. */
+const states: Record<string, { tone: "error" | "info" | "neutral"; words: string }> = {
   skipped: { tone: "neutral", words: "Skipped" },
   failed: { tone: "error", words: "Couldn't read" },
   pending: { tone: "info", words: "Waiting" },
@@ -57,6 +57,48 @@ async function read(botId: string, from: number, onlyNotes: boolean) {
 }
 type Page = NonNullable<Awaited<ReturnType<typeof read>>>["rows"][number];
 
+const between = /\s+[|–—·•:»-]\s+/;
+
+/**
+ * What to call each page. Most websites put their own name on every title, in front or at the end: "Shipping | Kaveri
+ * Crafts". It goes when it is the business's name, or when more than half of these pages have it (3 or more).
+ */
+export function shortNames(pages: Pick<Page, "id" | "title" | "url">[], business = "") {
+  const parts = pages.map(({ title }) => title?.trim().split(between) ?? []);
+  const often = new Map<string, number>();
+  for (const all of parts) {
+    for (const end of new Set([all[0], all.at(-1)])) {
+      if (end) often.set(end, (often.get(end) ?? 0) + 1);
+    }
+  }
+  const isOwn = (part = "") =>
+    part.toLowerCase() === business.toLowerCase() ||
+    ((often.get(part) ?? 0) >= 3 && (often.get(part) ?? 0) > pages.length / 2);
+  return new Map(
+    pages.map(({ id, title, url }, i) => {
+      const [first, last] = [parts[i]?.[0], parts[i]?.at(-1)];
+      const all = title?.trim() ?? "";
+      let name = all;
+      if ((parts[i]?.length ?? 0) > 1) {
+        if (last && isOwn(last)) name = all.slice(0, -last.length).replace(/\s+\S\s+$/, "");
+        else if (first && isOwn(first)) name = all.slice(first.length).replace(/^\s+\S\s+/, "");
+      }
+      return [id, name || shortAddress(url)];
+    }),
+  );
+}
+
+/** "/pages/shipping", and "a.in" for the first page. */
+export function shortAddress(url: string | null): string {
+  try {
+    const { hostname, pathname, search } = new URL(url ?? "");
+    if (pathname === "/" && !search) return hostname.replace(/^www\./, "");
+    return decodeURI(pathname + search); // Hindi and Tamil words
+  } catch {
+    return url ?? "";
+  }
+}
+
 /** The pages of the website, with what happened to each. */
 export function Pages({ learning, addAnswer }: { learning: Learning; addAnswer: () => void }) {
   const { bot } = useOwner();
@@ -68,6 +110,7 @@ export function Pages({ learning, addAnswer }: { learning: Learning; addAnswer: 
   const pages = useList((from) => read(botId, from, showing), { again: `${showing} ${again}` });
   const [removing, setRemoving] = useState<Page>();
   const { list } = pages;
+  const names = shortNames(list?.rows ?? [], bot?.store_name);
   const show = (only: boolean) => {
     setShowing(only);
     pages.setFrom(0);
@@ -105,6 +148,7 @@ export function Pages({ learning, addAnswer }: { learning: Learning; addAnswer: 
           <PageRow
             key={page.id}
             page={page}
+            name={names.get(page.id) ?? ""}
             showNotes={showing}
             addAnswer={addAnswer}
             remove={() => setRemoving(page)}
@@ -131,22 +175,25 @@ export function Pages({ learning, addAnswer }: { learning: Learning; addAnswer: 
 
 function PageRow(props: {
   page: Page;
+  name: string;
   showNotes: boolean;
   addAnswer: () => void;
   remove: () => void;
 }) {
-  const { page } = props;
+  const { page, name } = props;
   const state = states[page.status];
   const reason = pageWords(page.status_reason);
-  const name = page.title || page.url || "";
   // The owner knows what is on it, so they can tell the bot.
   const closed = page.status === "failed" || page.status_reason === "blocked";
   return (
-    <li className="flex items-start gap-3 rounded-lg border border-border bg-surface p-4">
-      <div className="flex min-w-0 flex-1 flex-col items-start gap-2">
+    // The rows touch, so that 40 pages are one short list and not 40 cards.
+    <li className="-mt-3 flex items-start gap-2 border-x border-b border-border bg-surface py-1 pr-1 pl-4 first:mt-0 first:rounded-t-lg first:border-t last:rounded-b-lg">
+      <div className="flex min-w-0 flex-1 flex-col items-start gap-2 py-1">
         <div className="w-full">
-          <p className="font-semibold break-words">{name}</p>
-          {page.title && <p className="text-small break-all text-ink-muted">{page.url}</p>}
+          <p className="font-semibold wrap-anywhere">{name}</p>
+          {page.title && (
+            <p className="truncate text-small text-ink-muted">{shortAddress(page.url)}</p>
+          )}
         </div>
         {state && <Badge tone={state.tone}>{state.words}</Badge>}
         {reason && (

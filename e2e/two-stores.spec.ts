@@ -139,7 +139,7 @@ test("every screen, from setup to signing out", async ({ browser }, { project })
     await checkScreen(page, place.toLowerCase().replace(" ", "-"), project.name);
   }
   await menu.getByRole("link", { name: "Your bot" }).click();
-  await page.getByRole("link", { name: "See what it knows" }).click();
+  await page.getByRole("link", { name: "What it knows" }).click();
   await expect(page.getByRole("heading", { name: "No pages yet" })).toBeVisible();
   await checkScreen(page, "knows-empty", project.name);
   await menu.getByRole("link", { name: "Settings" }).click();

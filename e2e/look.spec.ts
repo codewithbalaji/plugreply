@@ -40,7 +40,7 @@ test("an owner changes the design, the colour and the name, and a visitor sees a
   const saved = async () => (await direct(page, `${path}&select=name,store_name,look`)).body[0];
 
   await page.goto("/app/bot");
-  await page.getByRole("link", { name: "Look", exact: true }).click();
+  await page.getByRole("link", { name: /^Look/ }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Look" })).toBeVisible();
   const preview = page.locator("iframe[title='Preview of your chat']").contentFrame();
   await expect(preview.getByRole("heading", { name: "Look Help" })).toBeVisible({
@@ -170,7 +170,7 @@ test("an owner changes the design, the colour and the name, and a visitor sees a
   await expect(page.getByLabel("Bot name")).toHaveValue("Asha");
 
   // The other screens have the new name without loading the page again.
-  await page.getByRole("link", { name: "Your bot", exact: true }).click();
+  await page.getByRole("main").getByRole("link", { name: "Your bot", exact: true }).click();
   await expect(page.getByRole("definition").filter({ hasText: /^Asha$/ })).toBeVisible();
 
   // Another owner, calling the Supabase API directly with their own sign-in

@@ -25,6 +25,16 @@ afterEach(() => vi.restoreAllMocks());
 
 // Finding the pages
 
+test.each([
+  ['<meta property="og:site_name" content="Kaveri Lifters">', ["Kaveri Lifters"]],
+  ["", []], // nothing is like the address, so it stays
+])("the business's name when the title is only what people search for: %s", async (tag, names) => {
+  const title = "Crane Rental Chennai | Mobile Crane Hire | Kaveri Lifters";
+  const world = setUp({ [`${host}/`]: `<head><title>${title}</title>${tag}</head>` });
+  await world.deliver(discoverMessage);
+  expect(world.names).toEqual(names);
+});
+
 test("reads the sitemap, puts the pages in order and spaces the visits", async () => {
   const world = setUp({
     [`${host}/`]: "<title>Home | Priya Boutique</title><a href='/only-a-link'>x</a>",
