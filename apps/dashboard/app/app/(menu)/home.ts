@@ -57,7 +57,9 @@ export async function readWeek(botId: string) {
       .eq("bot_id", botId)
       .eq("is_preview", false)
       .gte("last_message_at", since)
-      .or("visitor_message_count.gt.0,leads.not.is.null") // as list_chats: not when somebody only opened it
+      // As list_chats: not when somebody only opened it. PostgREST takes "is there a row in leads" beside a column.
+      .or("visitor_message_count.gt.0,leads.not.is.null")
+      .limit(1) // the count is of all of them. Without this it also puts together up to 1,000 rows that nobody reads
       .abortSignal(signal),
     db
       .from("leads")

@@ -267,6 +267,7 @@ test("the numbers leave out try-outs, are of this bot, and begin at midnight in 
   expect(unanswered?.steps).toContainEqual(["gt", "unanswered_count", 0]);
   // As in the list of chats: one that somebody only opened isn't there, one with only an enquiry is.
   expect(chats?.steps).toContainEqual(["or", "visitor_message_count.gt.0,leads.not.is.null"]);
+  expect(chats?.steps).toContainEqual(["limit", 1]); // only the count is read
   const [enquiries] = about("leads");
   expect(enquiries?.steps).toContainEqual(["eq", "bot_id", "bot-1"]);
   expect(enquiries?.steps).toContainEqual(["gte", "created_at", since]);
