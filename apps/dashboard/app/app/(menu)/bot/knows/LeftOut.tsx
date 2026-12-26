@@ -12,7 +12,8 @@ export const withNotes = (botId: string, type: "page" | "pdf") =>
     .select("id, left_out")
     .eq("bot_id", botId)
     .eq("type", type)
-    .not("left_out", "eq", "{}");
+    .not("left_out", "eq", "{}")
+    .abortSignal(AbortSignal.timeout(20_000));
 
 /** Another note on the page gives another mark. It keeps the page's words out of the browser's storage. */
 function markOf({ id, left_out }: Row): string {

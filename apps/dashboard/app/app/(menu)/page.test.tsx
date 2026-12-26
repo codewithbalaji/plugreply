@@ -248,7 +248,7 @@ test("the last 7 days, as numbers that lead to the lists", async () => {
   const to = (name: string) => link(name)?.getAttribute("href");
   expect(to("1,200 chats")).toBe("/app/chats");
   expect(to("1 enquiry")).toBe("/app/leads");
-  expect(to("2 couldn't answer")).toBe("/app/chats");
+  expect(to("2 couldn't answer")).toBe("/app/chats?show=unanswered");
   expect(screen.queryByText(/Our AI/)).toBeNull();
   expect(link(/^Add your WhatsApp or email/)).toBeNull();
   expect(filled()).toEqual([]);

@@ -11,11 +11,21 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("../../../../lib/supabase", () => import("../../../../test/fake-db"));
 let human: string | undefined;
+let isBroken = false; // the check can't load
+const checks = vi.fn();
 vi.mock("../../../../components/HumanCheck", async () => {
   const { useEffect } = await import("react");
   return {
-    HumanCheck: ({ onToken }: { onToken: (token?: string) => void }) => {
-      useEffect(() => onToken(human), [onToken]);
+    HumanCheck: (props: {
+      onToken: (token?: string) => void;
+      onFailed: (failed: true) => void;
+    }) => {
+      const { onToken, onFailed } = props;
+      useEffect(() => {
+        checks();
+        if (isBroken) onFailed(true);
+        else onToken(human);
+      }, [onToken, onFailed]);
       return null;
     },
   };
@@ -23,6 +33,8 @@ vi.mock("../../../../components/HumanCheck", async () => {
 
 beforeEach(() => {
   human = "human";
+  isBroken = false;
+  checks.mockClear();
   getSession.mockResolvedValue({ data: { session: { user: { email: "asha@example.com" } } } });
   answers.bots = () => ({ data: [] });
   answers.has_password = () => ({ data: true });
@@ -73,4 +85,18 @@ test("nothing is sent before the human check is done", async () => {
   await press("Change password");
   expect(screen.getByRole("alert").textContent).toMatch(/tick it/);
   expect(resetPasswordForEmail).not.toHaveBeenCalled();
+});
+
+test("when the check couldn't load, a tap loads it again and says what to do", async () => {
+  isBroken = true;
+  open();
+  await screen.findByRole("button", { name: "Change password" });
+  expect(checks).toHaveBeenCalledTimes(1);
+  isBroken = false;
+  await press("Change password");
+  expect(screen.getByRole("alert").textContent).toMatch(/Refresh the page/);
+  expect(checks).toHaveBeenCalledTimes(2);
+  expect(resetPasswordForEmail).not.toHaveBeenCalled();
+  await press("Change password");
+  expect(resetPasswordForEmail).toHaveBeenCalledOnce();
 });

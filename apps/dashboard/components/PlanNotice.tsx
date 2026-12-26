@@ -83,7 +83,7 @@ export function day(at: string) {
 /** 2,000 */
 export const amount = (n: number) => n.toLocaleString("en-IN");
 
-type Notice = { tone: "error" | "warning"; title: string; text: string };
+type Notice = { tone: "error" | "warning"; title: string; text: string; asksForContact?: true };
 
 /** The one thing about the plan that the owner should know now. The most urgent comes first. */
 export function noticeOf(plan: MyPlan): Notice | undefined {
@@ -103,7 +103,8 @@ export function noticeOf(plan: MyPlan): Notice | undefined {
     return {
       tone: "error",
       title: "This month's messages are used up",
-      text: `Your bot can't answer until ${day(plan.resets_on)}. Visitors see your contact buttons, if you added a WhatsApp number or email in "Your bot".`,
+      text: `Your bot can't answer until ${day(plan.resets_on)}.`,
+      asksForContact: true,
     };
   }
   if (plan.chats_go_on) {
@@ -155,7 +156,22 @@ export function PlanNotice() {
         <p role="status" className="font-semibold">
           {notice.title}
         </p>
-        <p>{notice.text}</p>
+        <p>
+          {notice.text}
+          {notice.asksForContact && (
+            <>
+              {" "}
+              Visitors see your contact buttons, if you added{" "}
+              <Link
+                href="/app/bot/rules"
+                className="inline-flex min-h-12 items-center rounded-md font-semibold text-action-text underline outline-none focus-visible:shadow-focus"
+              >
+                a WhatsApp number or email
+              </Link>
+              .
+            </>
+          )}
+        </p>
       </div>
       {here !== "/app/plan" &&
         (plan.is_unpaid ? <BillsButton>Update payment</BillsButton> : <SeePlans />)}

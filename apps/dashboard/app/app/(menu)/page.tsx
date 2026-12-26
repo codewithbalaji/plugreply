@@ -150,7 +150,7 @@ function LastDays({ botId, hasContact }: { botId: string; hasContact: boolean })
   const numbers = [
     { n: chats, words: chats === 1 ? "chat" : "chats", href: "/app/chats" },
     { n: enquiries, words: enquiries === 1 ? "enquiry" : "enquiries", href: "/app/leads" },
-    { n: unanswered, words: "couldn't answer", href: "/app/chats" },
+    { n: unanswered, words: "couldn't answer", href: "/app/chats?show=unanswered" },
   ];
   return (
     <>

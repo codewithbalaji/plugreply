@@ -7,6 +7,7 @@ import {
   ownerWelcomeColumns,
 } from "@bellreply/shared/schemas/welcome";
 import { Button } from "@bellreply/ui/button";
+import { isAuthRetryableFetchError } from "@supabase/supabase-js";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, type ReactNode, useContext, useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
@@ -98,19 +99,27 @@ export function OwnerGate({ children }: { children: ReactNode }) {
   useEffect(() => {
     let stale = false;
     async function load() {
-      const { data } = await supabase().auth.getSession();
+      const { data, error } = await supabase().auth.getSession();
       if (stale) return;
       if (!data.session) {
+        // Without internet an old sign-in can't be renewed. The owner is still signed in.
+        if (isAuthRetryableFetchError(error)) return setFailed(true);
         router.replace("/signin");
         return;
       }
+      const signal = AbortSignal.timeout(20_000);
       const [bots, account] = await Promise.all([
         supabase()
           .from("bots")
           .select("id, name, store_name, website_url, public_key, confirmed_url")
           .order("created_at")
-          .limit(1),
-        supabase().from("accounts").select(`deleted_at, ${ownerWelcomeColumns}`).single(),
+          .limit(1)
+          .abortSignal(signal),
+        supabase()
+          .from("accounts")
+          .select(`deleted_at, ${ownerWelcomeColumns}`)
+          .abortSignal(signal)
+          .single(),
       ]);
       if (stale) return;
       const deletedAt = account.data?.deleted_at;
@@ -132,7 +141,10 @@ export function OwnerGate({ children }: { children: ReactNode }) {
     if (goTo) router.replace(goTo);
   }, [goTo, router]);
 
-  const reload = () => setAttempt((n) => n + 1);
+  const reload = () => {
+    setFailed(false);
+    setAttempt((n) => n + 1);
+  };
   // Loading again can fail too. Then the screen keeps what it has.
   if (failed && !owner) {
     return (

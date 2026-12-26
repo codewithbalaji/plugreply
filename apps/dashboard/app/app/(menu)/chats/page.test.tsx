@@ -1,15 +1,18 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { OwnerGate } from "../../../../components/Owner";
-import { answers, getSession, type Query } from "../../../../test/fake-db";
+import { answers, getSession, type Query, step } from "../../../../test/fake-db";
 import { KeepList, useKept } from "./kept";
 import Chats from "./page";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => router,
   usePathname: () => "/app/chats",
+  useSearchParams: () => new URLSearchParams(address),
 }));
 const router = { replace: vi.fn() };
+let address: string;
+let seenAt: string | null;
 const listChats = vi.hoisted(() => vi.fn());
 vi.mock("../../../../lib/supabase", async () => {
   const fake = await import("../../../../test/fake-db");
@@ -44,10 +47,15 @@ beforeEach(() => {
   vi.resetAllMocks();
   vi.useFakeTimers({ now });
   rows = [];
+  address = "";
+  seenAt = null;
   top = 200;
   getSession.mockResolvedValue({ data: { session: { user: { email: "priya@example.com" } } } });
   const bot = { id: "bot-1", name: "A Help", store_name: "a.in", website_url: "https://a.in" };
-  answers.bots = () => ({ data: [bot] });
+  answers.bots = (query) =>
+    step(query, "single") // is the button on the website?
+      ? { data: { allowed_domains: ["a.in"], last_seen_at: seenAt } }
+      : { data: [bot] };
   answers.conversations = newest;
   newest.mockImplementation(() => ({ data: rows.slice(0, 1) }));
   // As the database does: 31 of them, after the last one seen.
@@ -110,6 +118,22 @@ test("with no chats yet it says what to do, and the first one comes by itself", 
   expect(links()).toEqual(["a"]);
   expect(said()).toBe("1 new chat");
   expect(screen.getByRole("searchbox")).toBeDefined();
+});
+
+test("with the bot on the website and no chats yet, there is nothing to add", async () => {
+  seenAt = ago(60);
+  await open();
+  expect(screen.getByText("No chats yet")).toBeDefined();
+  expect(screen.getByText(/^Your bot is on your website. When a visitor asks/)).toBeDefined();
+  expect(screen.queryByRole("link", { name: "Add to your website" })).toBeNull();
+});
+
+test("Home's link opens it with only the chats it couldn't answer", async () => {
+  address = "show=unanswered";
+  await open();
+  const choice = screen.getByRole("radio", { name: "Couldn't answer" }) as HTMLInputElement;
+  expect(choice.checked).toBe(true);
+  expect(asked()).toMatchObject([{ p_filter: "unanswered" }]);
 });
 
 test("each chat shows its question as text, its time and its marks", async () => {

@@ -29,7 +29,12 @@ function load() {
 }
 
 /** Cloudflare's check that a person is asking. Mostly invisible. Each token works once: change `key` for a new one. */
-export function HumanCheck({ onToken }: { onToken: (token: string | undefined) => void }) {
+export function HumanCheck(props: {
+  onToken: (token: string | undefined) => void;
+  /** It couldn't load or didn't work. A new `key` loads it again. Like `onToken`, the same function each time. */
+  onFailed?: (failed: true) => void;
+}) {
+  const { onToken, onFailed } = props;
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     let id: string | undefined;
@@ -43,14 +48,21 @@ export function HumanCheck({ onToken }: { onToken: (token: string | undefined) =
           theme: document.documentElement.dataset.theme,
           callback: onToken,
           "expired-callback": () => onToken(undefined),
+          "error-callback": () => {
+            onToken(undefined);
+            onFailed?.(true);
+            return true; // we tell the owner ourselves
+          },
         });
       },
-      () => {}, // the form says what to do when there is no token
+      () => {
+        if (!gone) onFailed?.(true);
+      },
     );
     return () => {
       gone = true;
       if (id) window.turnstile?.remove(id);
     };
-  }, [onToken]);
+  }, [onToken, onFailed]);
   return <div ref={box} />;
 }

@@ -22,6 +22,7 @@ const states: Record<string, { tone: "error" | "info" | "neutral"; words: string
 /** `onlyNotes`: only the pages where we left something out. */
 async function read(botId: string, from: number, onlyNotes: boolean) {
   const db = supabase();
+  const signal = AbortSignal.timeout(20_000);
   const listed = db
     .from("sources")
     .select("id, title, url, status, status_reason, left_out", { count: "exact" })
@@ -32,14 +33,16 @@ async function read(botId: string, from: number, onlyNotes: boolean) {
     (onlyNotes ? listed.not("left_out", "eq", "{}") : listed)
       .order("priority", { ascending: false })
       .order("id")
-      .range(from, from + pageSize - 1),
+      .range(from, from + pageSize - 1)
+      .abortSignal(signal),
     // The plan counts the pages of all the owner's bots. Row-level security keeps it to theirs.
     db
       .from("sources")
       .select("id", { count: "exact", head: true })
       .eq("type", "page")
-      .eq("status", "learned"),
-    db.from("accounts").select("plans(max_pages)").single(),
+      .eq("status", "learned")
+      .abortSignal(signal),
+    db.from("accounts").select("plans(max_pages)").abortSignal(signal).single(),
     withNotes(botId, "page"),
   ]);
   // 416: past the end

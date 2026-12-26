@@ -1,5 +1,6 @@
 "use client";
 
+import { limits } from "@bellreply/shared/limits";
 import type { DeleteAccountResponse } from "@bellreply/shared/schemas/deleting";
 import type { MyPlan } from "@bellreply/shared/schemas/plan";
 import { Button, buttonClass } from "@bellreply/ui/button";
@@ -98,8 +99,9 @@ export default function Settings() {
           close={() => setDeleting(false)}
         >
           <p>
-            Your bot leaves your website within a minute. After 7 days we delete your bot, chats,
-            enquiries and your sign-in. Until then you can sign in and change your mind.
+            Your bot leaves your website within a minute. After {limits.keepDays} days we delete
+            your bot, chats, enquiries and your sign-in. Until then you can sign in and change your
+            mind.
           </p>
           <PlanEnds plan={plan} />
           {bot && <KeepEnquiries />}

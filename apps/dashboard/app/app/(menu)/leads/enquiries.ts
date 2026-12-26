@@ -154,7 +154,10 @@ export function useEnquiries(botId: string, top: () => number | undefined) {
     failed,
     from,
     setFrom,
-    reload: () => setAttempt((n) => n + 1),
+    reload: () => {
+      setFailed(false);
+      setAttempt((n) => n + 1);
+    },
     /** The words for the button that shows what is waiting. */
     news:
       waiting &&

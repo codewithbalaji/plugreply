@@ -101,15 +101,23 @@ test("a free offer warns in its last 7 days, until the night has ended it", () =
   expect(notice("2026-12-30T10:00:00Z", "cancelled")).toBeUndefined();
 });
 
+test("when the messages are used up, the words lead to where the contact is added", async () => {
+  mine = { ...free, used: 100 };
+  await open(<p>Some screen</p>);
+  const link = screen.getByRole("link", { name: "a WhatsApp number or email" });
+  expect(link.getAttribute("href")).toBe("/app/bot/rules");
+  expect(link.parentElement?.textContent).toBe(
+    "Your bot can't answer until 14 Jan. Visitors see your contact buttons, if you added a WhatsApp number or email.",
+  );
+});
+
 test("each banner says what happens and when", () => {
   const text = (more: Partial<MyPlan>) => noticeOf({ ...free, ...more })?.text;
   const until = { is_unpaid: true, ends_at: "2027-01-17T10:00:00Z" };
   expect(text(until)).toBe("Your plan stays until 17 Jan.");
   expect(text({ is_unpaid: true })).toBe("You're on the Free plan now.");
   expect(text({ is_unpaid: true, ends_at: "2026-12-25T09:00:00Z" })).toMatch(/plan has ended/);
-  expect(text({ used: 100 })).toBe(
-    'Your bot can\'t answer until 14 Jan. Visitors see your contact buttons, if you added a WhatsApp number or email in "Your bot".',
-  );
+  expect(text({ used: 100 })).toBe("Your bot can't answer until 14 Jan.");
   expect(text({ chats_go_on: "2027-01-20" })).toMatch(
     /^Chats that are older than your plan keeps will be deleted from 20 Jan\. You can't download/,
   );
