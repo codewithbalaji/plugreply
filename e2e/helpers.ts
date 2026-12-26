@@ -56,7 +56,10 @@ export async function auth(
     body:
       method === "GET"
         ? undefined
-        : JSON.stringify({ ...body, gotrue_meta_security: { captcha_token: "XXXX.DUMMY.TOKEN" } }),
+        : JSON.stringify({
+            ...body,
+            gotrue_meta_security: { captcha_token: "XXXX.DUMMY.TOKEN.XXXX" },
+          }),
   });
   return { status: response.status, body: await response.json() };
 }

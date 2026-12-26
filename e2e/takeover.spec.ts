@@ -12,6 +12,8 @@ const aMinuteLater = (email: string) =>
   sql(`update auth.users set confirmation_sent_at = confirmation_sent_at - interval '2 minutes',
     recovery_sent_at = recovery_sent_at - interval '2 minutes' where email = '${email}'`);
 
+// The first two need our own rule (forget_early_password). For the last two, Supabase's version of today also throws the
+// password away by itself. They stay for the day when it no longer does.
 for (const [link, ask] of [
   ["the stranger's own link", undefined],
   ["the same link, sent again", (email: string) => auth("resend", { type: "signup", email })],
@@ -60,7 +62,8 @@ test("a stranger can't move a customer's email to the stranger's own account", a
   const token = (await withPassword(own, stranger)).body.access_token;
   for (const wish of [{ email: customer }, { email: customer, password: "and a new password" }]) {
     const asked = await auth("user", wish, { method: "PUT", token });
-    expect(asked.status, JSON.stringify(asked.body)).toBeGreaterThanOrEqual(400);
+    // 500: the database refused it. Anything from 400 to 499 would mean that the wish never got that far.
+    expect(asked.status, JSON.stringify(asked.body)).toBe(500);
   }
   expect(
     sql(`select u.email, coalesce(u.email_change, ''),
