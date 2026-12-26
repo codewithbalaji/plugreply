@@ -40,6 +40,8 @@ import {
   saveCustomer,
   saveFaq,
   saveLead,
+  saveWelcome,
+  setYes,
   startConversation,
   useMessage,
 } from "./functions";
@@ -355,6 +357,12 @@ test("each email about the account comes with only its own facts", async () => {
   expect(await claimed({ kind: "account_deleted", ends_at })).toEqual({
     ...{ kind: "account_deleted", attempts: 1, email: "a@example.com", endsAt: ends_at },
   });
+  const letIn = { kind: "let_in", attempts: 1, email: "a@example.com" };
+  expect(await claimed({ kind: "let_in" })).toEqual({ ...letIn, hasWebsite: false });
+  expect(await claimed({ kind: "let_in", website_url: "a.example" })).toEqual({
+    ...letIn,
+    hasWebsite: true,
+  });
 });
 
 test("deleting a bot or an account, and keeping the account", async () => {
@@ -381,11 +389,11 @@ test("the email about an enquiry comes without a name, also of the business", as
 test("the numbers of the morning", async () => {
   const row = { chats: 1, answers: 2, not_found: 3, ai_answers: 4, enquiries: 5 };
   const { db, sent } = answering(200, [
-    { ...row, failed_pages: 6, failed_emails: 7, database_mb: 8 },
+    { ...row, failed_pages: 6, failed_emails: 7, database_mb: 8, new_accounts: 9, waiting: 10 },
   ]);
   expect(await morningNumbers(db)).toEqual({
     ...{ chats: 1, answers: 2, notFound: 3, aiAnswers: 4, enquiries: 5 },
-    ...{ failedPages: 6, failedEmails: 7, databaseMb: 8 },
+    ...{ failedPages: 6, failedEmails: 7, databaseMb: 8, newAccounts: 9, waiting: 10 },
   });
   expect(sent()).toEqual({});
   await expect(morningNumbers(answering(200, []).db)).rejects.toThrow("NO_ANSWER");
@@ -626,4 +634,48 @@ test("a message from Dodo goes with what Dodo says now, its dates as they came",
   expect(gone.sent()).toEqual({ ...about, p_subscription: null, p_problem: "not_at_dodo" });
   const silent = applyBillingEvent(answering(200, []).db, { ...event, subscription: null });
   await expect(silent).rejects.toMatchObject({ code: "NO_ANSWER" });
+});
+
+test("the welcome page saves only the boxes that were ticked, and a change of the answers saves none", async () => {
+  const { db, sent } = answering(200, null);
+  const answers = { website: "yourbusiness.in", kind: "services", heardFrom: null };
+  const terms = { words: "I accept.", version: "2026-12-26" };
+  const whatsapp = { words: "Send me tips.", number: "+919876543210" };
+  await saveWelcome(db, { accountId: "a1", ...answers, yeses: { terms, email: null, whatsapp } });
+  const saved = {
+    p_account_id: "a1",
+    p_website: "yourbusiness.in",
+    p_kind: "services",
+    p_heard_from: null,
+  };
+  expect(sent()).toEqual({
+    ...saved,
+    p_terms_words: "I accept.",
+    p_terms_version: "2026-12-26",
+    p_email_words: null,
+    p_whatsapp_words: "Send me tips.",
+    p_whatsapp: "+919876543210",
+  });
+  await saveWelcome(db, { accountId: "a1", ...answers });
+  expect(sent()).toEqual({
+    ...saved,
+    p_terms_words: null,
+    p_terms_version: null,
+    p_email_words: null,
+    p_whatsapp_words: null,
+    p_whatsapp: null,
+  });
+});
+
+test("a no to news sends no number", async () => {
+  const { db, sent } = answering(200, null);
+  const no = { accountId: "a1", what: "whatsapp", on: false, words: "Send me tips." } as const;
+  expect(await setYes(db, no)).toBeNull();
+  expect(sent()).toEqual({
+    p_account_id: "a1",
+    p_what: "whatsapp",
+    p_is_yes: false,
+    p_words: "Send me tips.",
+    p_whatsapp: null,
+  });
 });

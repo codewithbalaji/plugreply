@@ -59,7 +59,13 @@ const log = vi.spyOn(console, "log").mockImplementation(() => {});
 const errors = vi.spyOn(console, "error").mockImplementation(() => {});
 vi.spyOn(console, "warn").mockImplementation(() => {});
 
-let account: { id: string; name: string; plan_source: string; deleted_at: string | null };
+let account: {
+  id: string;
+  name: string;
+  plan_source: string;
+  deleted_at: string | null;
+  let_in_at: string;
+};
 /** Our database's own functions, called with the secret key. */
 const used = () => called().map(([name]) => name);
 const untouched = () => {
@@ -79,7 +85,7 @@ beforeEach(() => {
   Object.assign(functions, { delete_bot: null, keep_account: false });
   log.mockClear();
   errors.mockClear();
-  account = { id: me, name: "", plan_source: "default", deleted_at: null };
+  account = { id: me, name: "", plan_source: "default", deleted_at: null, let_in_at: at };
   rows.accounts = () => ({ data: account });
   db.deleteAccount.mockResolvedValue(at);
 });

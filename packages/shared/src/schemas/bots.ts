@@ -2,8 +2,8 @@ import { z } from "zod";
 import { limits } from "../limits";
 import { noButton, noButtonPlace, websiteHost } from "../website";
 
-/** What the owner typed. It comes out as a bare host. */
-const website = z.string().transform((typed, context) => {
+/** What the owner typed. It comes out as a host, with its www: some websites open only with it. */
+export const website = z.string().transform((typed, context) => {
   const host = websiteHost(typed);
   const place = host && noButtonPlace(host);
   if (host && !place) return host;

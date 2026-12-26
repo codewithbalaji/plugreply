@@ -9,7 +9,7 @@ import { useFocus } from "../../../lib/focus";
 import { send } from "../../../lib/send";
 
 export default function Setup() {
-  const { reload, botIsDeleted } = useOwner();
+  const { answers, reload, botIsDeleted } = useOwner();
   async function save(website: string) {
     const error = await send("POST", "/api/bots", { website, mayUse: true });
     // OwnerGate sees the bot and goes on to the progress. After an error too: the answer can get lost, or
@@ -24,7 +24,7 @@ export default function Setup() {
       <div className="flex flex-col gap-5">
         <h1 className="font-heading text-h1">What's your website address?</h1>
         <p className="text-ink-muted">Your chatbot will learn from this website.</p>
-        <WebsiteForm save={save} />
+        <WebsiteForm start={answers?.website ?? undefined} save={save} />
       </div>
       <Link href="/app/settings" className={`${buttonClass({ variant: "ghost" })} self-start`}>
         Settings

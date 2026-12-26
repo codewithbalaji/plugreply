@@ -27,7 +27,7 @@ test("a new owner signs in with the link in the email, on another device", async
   await phone.goto(link);
   await checkScreen(phone, "confirm", project.name);
   await phone.getByRole("button", { name: "Sign in" }).click();
-  await expect(phone).toHaveURL(/\/app/);
+  await expect(phone).toHaveURL(/\/app\/welcome$/, { timeout: 15_000 });
 
   // The same link again
   await page.goto(link);
@@ -54,6 +54,7 @@ test("an invited owner signs in with a password, after a wrong one", async ({ pa
     await page.getByLabel("Password").press("Enter", { timeout: 2000 });
     await expect(page).toHaveURL(/\/app/, { timeout: 8000 });
   }).toPass({ timeout: 30_000 });
+  await expect(page).toHaveURL(/\/app\/welcome$/, { timeout: 15_000 });
   nothingBlocked();
 });
 

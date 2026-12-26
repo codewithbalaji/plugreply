@@ -42,7 +42,7 @@ export async function ownBot(supabase: SupabaseClient<Database>, id: string) {
 export async function anyAccount(supabase: SupabaseClient<Database>) {
   const { data, error } = await supabase
     .from("accounts")
-    .select("id, name, plan_source, deleted_at")
+    .select("id, name, plan_source, deleted_at, let_in_at")
     .single();
   if (error) throw error;
   return data;
@@ -59,6 +59,10 @@ export async function ownAccount(supabase: SupabaseClient<Database>) {
   }
   return account;
 }
+
+/** For an owner whom we haven't let in yet: no bot, and no plan to buy. */
+export const waiting = () =>
+  new AppError("WAITING", "Your place isn't ready yet. You get an email when you can start.");
 
 /** Both doors for deleting begin with this: it is switched on, and the owner typed the word. */
 export async function readDelete(request: Request): Promise<void> {

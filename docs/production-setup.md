@@ -175,7 +175,8 @@ Red at “Check that this version is live”? Cloudflare may still be making the
 For each owner, you too:
 
 1. Supabase (prod) → Authentication → Users → **Add user → Create new user**. Their email, a password, and **Auto Confirm User: on**. The password is either one that the owner keeps (you too, for yourself): long, used nowhere else, kept in a password manager. Or a long made-up one that nobody keeps: then they sign in with Google or the link. Nobody can change it in PlugReply yet. Not “Send invitation”: with that, the sign-in link is refused.
-2. For the free offer: Supabase → SQL Editor, with their email and the end date:
+2. Let them in, or they only see that they have to wait: Supabase → SQL Editor, `select public.let_in('owner@example.com');`. They get an email that they can start.
+3. For the free offer: Supabase → SQL Editor, with their email and the end date:
 
 ```sql
 select public.grant_beta(

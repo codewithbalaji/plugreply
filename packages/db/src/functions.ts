@@ -526,6 +526,8 @@ export type Alert = {
   | { kind: "new_enquiry"; isLast: boolean }
   /** `endsAt`: until this day the owner can keep the account. */
   | { kind: "account_deleted"; endsAt: string }
+  /** The owner may start. `hasWebsite`: they gave us one on the welcome page, so setup has it already. */
+  | { kind: "let_in"; hasWebsite: boolean }
 );
 
 /**
@@ -562,6 +564,8 @@ export async function claimAlert(
       return { kind, attempts, email, isLast: row.is_last };
     case "account_deleted":
       return { kind, attempts, email, endsAt: row.ends_at };
+    case "let_in":
+      return { kind, attempts, email, hasWebsite: !!row.website_url };
     default:
       return {
         kind,
@@ -575,8 +579,8 @@ export async function claimAlert(
 }
 
 /**
- * Accounts whose plan is over go to Free. `ended`: how many. `overdue`: plans whose payment date is 7 days past without
- * news from Dodo, only counted. Twice at once does no harm.
+ * Accounts whose plan is over go to Free. Sign-ins whose link nobody opened for 7 days go too. `ended`: how many plans.
+ * `overdue`: plans whose payment date is 7 days past without news from Dodo, only counted. Twice at once does no harm.
  */
 export async function endExpiredPlans(db: Db): Promise<{ ended: number; overdue: number }> {
   const [row] = await call(db, "end_expired_plans", {});
@@ -595,6 +599,10 @@ export type MorningNumbers = {
   failedPages: number;
   failedEmails: number;
   databaseMb: number;
+  /** Counted when their email is confirmed. */
+  newAccounts: number;
+  /** All who did the welcome page and aren't let in yet, not only of these 24 hours. */
+  waiting: number;
 };
 
 /** For the morning email to the operator. Only numbers. */
@@ -610,6 +618,8 @@ export async function morningNumbers(db: Db): Promise<MorningNumbers> {
     failedPages: row.failed_pages,
     failedEmails: row.failed_emails,
     databaseMb: row.database_mb,
+    newAccounts: row.new_accounts,
+    waiting: row.waiting,
   };
 }
 
@@ -781,6 +791,67 @@ export async function keepAccount(
   { accountId }: { accountId: string },
 ): Promise<{ wasPaid: boolean }> {
   return { wasPaid: await call(db, "keep_account", { p_account_id: accountId }) };
+}
+
+/** The sentence that the owner ticked, word for word. It comes from yesWords, never from the browser. */
+type Words = string;
+
+/**
+ * The answers of the welcome page. With `yeses`: the page itself, where the Terms must be ticked. Without: the owner
+ * changes the answers later (NOT_FOUND when that page isn't done yet). A box that wasn't ticked is null, and saves
+ * nothing. Safe to repeat.
+ */
+export async function saveWelcome(
+  db: Db,
+  welcome: {
+    accountId: string;
+    /** A host, without https://. Null: no website yet. */
+    website: string | null;
+    kind: string | null;
+    heardFrom: string | null;
+    yeses?: {
+      terms: { words: Words; version: string };
+      email: Words | null;
+      whatsapp: { words: Words; number: string } | null;
+    };
+  },
+): Promise<void> {
+  const { yeses } = welcome;
+  await call(db, "save_welcome", {
+    p_account_id: welcome.accountId,
+    p_website: welcome.website,
+    p_kind: welcome.kind,
+    p_heard_from: welcome.heardFrom,
+    p_terms_words: yeses?.terms.words ?? null,
+    p_terms_version: yeses?.terms.version ?? null,
+    p_email_words: yeses?.email ?? null,
+    p_whatsapp_words: yeses?.whatsapp?.words ?? null,
+    p_whatsapp: yeses?.whatsapp?.number ?? null,
+  });
+}
+
+/**
+ * A yes to news, or taking it back. Gives the moment of the yes, or null after a no. The same answer again changes
+ * nothing. A no to WhatsApp deletes the number. TOO_SOON after too many in one day, but a no always counts.
+ */
+export function setYes(
+  db: Db,
+  yes: {
+    accountId: string;
+    what: "email" | "whatsapp";
+    on: boolean;
+    words: Words;
+    /** Only with a yes to WhatsApp. */
+    number?: string;
+  },
+): Promise<string | null> {
+  return call(db, "set_yes", {
+    p_account_id: yes.accountId,
+    p_what: yes.what,
+    p_is_yes: yes.on,
+    p_words: yes.words,
+    p_whatsapp: yes.number ?? null,
+  });
 }
 
 /** No error: sent. An error with seconds: it waits so long. An error alone: it is never tried again. */
