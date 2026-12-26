@@ -91,7 +91,7 @@ Build notes for each screen in the prototype. Routes follow [01-product.md](01-p
 - Route: /app/welcome
 - Phase: 1 · plans/sign-up-and-welcome.md
 - Features: #1 Sign up and create a bot
-- Shows: “Welcome! Three quick questions”: your website with “I don’t have one yet”, kind of business, how did you hear of us. Then the box for the Terms, and under “News, only if you like” one box for email and one for WhatsApp. After the WhatsApp tick a field for the number: “Your visitors don’t see it.” At the end a link to Privacy.
+- Shows: “Welcome! Three quick questions”: your website with “I don’t have one yet”, kind of business, how did you hear of us. Then the box for the Terms, and under “News, only if you like” one box for email and one for WhatsApp. After the WhatsApp tick a field for the number: “Your visitors don’t see it.” Then a link to Privacy, and at the bottom the email the owner is signed in with, and Sign out everywhere.
 - Main action: Go on
 - Data: `POST /api/welcome`. OwnerGate reads accounts (let_in_at), welcome_answers and owner_yeses.
 - Rules: Every owner sees it once, before every other screen, also Settings. With a bot it says “Two quick questions” and doesn’t ask for the website. No box is ticked at the start. All errors show at once, each at its field, and the first one gets the focus. Nothing typed is lost when saving fails. Terms and Privacy open in a new tab. When we can’t read where the owner is, the screen is the same “We couldn’t load your account” as for every other failed read.

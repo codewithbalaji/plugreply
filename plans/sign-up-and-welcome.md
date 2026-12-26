@@ -202,7 +202,7 @@ A fresh agent tries to break each one before the push. No new dependency.
 
 **Costs: ₹0.** Not needed: Supabase Pro, a paid plan at Resend, SMS. **Risks:** people wait, hear nothing and lose interest: please look at the list twice a week, and if that is too much, switch sign-up off. We hold strangers' data without a button to delete it: they write to us, and we delete by hand within 30 days, as today. The scrambled passwords are in the locked backup, which anybody can download: only your key opens it, and if the key ever leaks, everybody needs a new password.
 
-**Not in it:** opening for everybody without waiting · sending news (its own small plan; until then you collect the yes, and write by hand on WhatsApp) · asking again when the Terms change (we write to owners) · a second person for one account · changing the email · deleting at night.
+**Not in it:** opening for everybody without waiting · sending news (its own small plan; until then you collect the yes, and write by hand on WhatsApp) · asking again when the Terms change (we write to owners) · a second person for one account · changing the email · deleting at night · a reminder for you when somebody has waited 90 days (later; until then you look at the days in `waiting_list()` and delete by hand).
 
 ## What I don't know
 

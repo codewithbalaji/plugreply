@@ -39,6 +39,7 @@ test("a new owner answers the questions, waits, and is let in", async ({ browser
   await expect(page.getByRole("checkbox")).toHaveCount(4);
   await expect(page.getByRole("checkbox", { checked: true })).toHaveCount(0);
   await expect(number(page)).toBeHidden();
+  await expect(page.getByText(`You're signed in as ${email}`)).toBeVisible();
   await checkScreen(page, "welcome", project.name);
   await areBig(page);
   await page.goto("/app/settings"); // not before the questions
@@ -110,6 +111,14 @@ test("a new owner answers the questions, waits, and is let in", async ({ browser
   await expect(mayUse(page)).not.toBeChecked();
   await checkScreen(page, "setup-website-known", project.name);
   nothingBlocked();
+});
+
+test("somebody with the wrong email can sign out on the welcome page", async ({ browser }) => {
+  const page = await signedUp(browser);
+  await press(page, "Sign out everywhere");
+  await expect(page).toHaveURL(/\/signin$/, soon);
+  await page.goto("/app/welcome");
+  await expect(page).toHaveURL(/\/signin$/, soon);
 });
 
 test("an owner with a bot is through in two taps, and gives and takes back a yes in Settings", async ({

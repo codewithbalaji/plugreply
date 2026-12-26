@@ -4,7 +4,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, expect, test, vi } from "vitest";
 import { OwnerGate } from "../../components/Owner";
-import { answers, getSession, type Query, settled, step } from "../../test/fake-db";
+import { answers, getSession, type Query, settled, signOut, step, tell } from "../../test/fake-db";
 import MenuLayout from "./(menu)/layout";
 import Settings from "./(menu)/settings/page";
 import Setup from "./setup/page";
@@ -96,6 +96,17 @@ test("the welcome page asks what the plan says, with no box ticked", async () =>
   fireEvent.click(box(yesWords.whatsapp));
   expect(field("Your WhatsApp number").value).toBe("");
   expect(screen.getByText("Your visitors don't see it.")).toBeDefined();
+});
+
+test("somebody with the wrong email sees it on the welcome page, and can sign out there", async () => {
+  signOut.mockReset().mockResolvedValue({ error: null });
+  open("/app/welcome", <Welcome />);
+  expect(await screen.findByText("asha@example.com")).toBeDefined();
+  press("Sign out everywhere");
+  await waitFor(() => expect(signOut).toHaveBeenCalledWith({ scope: "global" }));
+  tell("SIGNED_OUT");
+  expect(router.replace).toHaveBeenCalledWith("/signin");
+  expect(server).not.toHaveBeenCalled(); // it doesn't send the form
 });
 
 test("all that is missing is said at once, next to its field, and nothing is sent", async () => {
