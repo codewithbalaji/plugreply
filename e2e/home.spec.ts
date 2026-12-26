@@ -117,7 +117,7 @@ test("Home has the first steps, then the numbers that Chats and Enquiries have",
   await expect(page.getByRole("button", { name: /^Delete / })).toHaveCount(3);
 
   // "Your bot" is a list. Back leads to it, on the screen and on the phone.
-  const row = page.getByRole("main").getByRole("link", { name: "What it knows", exact: true });
+  const row = page.getByRole("main").getByRole("link", { name: /^What it knows/ });
   await page.getByRole("link", { name: "Your bot", exact: true }).click();
   await row.click();
   await expect(page.getByRole("heading", { level: 1, name: "What it knows" })).toBeVisible();

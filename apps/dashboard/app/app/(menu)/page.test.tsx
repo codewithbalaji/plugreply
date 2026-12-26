@@ -120,7 +120,7 @@ const words = () => steps()?.map((link) => link.textContent);
 /** The buttons and links that are filled with colour. There is one at most. */
 const filled = () => [...document.querySelectorAll(".bg-action")].map((part) => part.textContent);
 const button = (name: string) => screen.queryByRole("button", { name });
-const link = (name: string) => screen.queryByRole("link", { name });
+const link = (name: string | RegExp) => screen.queryByRole("link", { name });
 const press = async (name: string) => {
   fireEvent.click(screen.getByRole("button", { name }));
   await pass();
@@ -250,7 +250,7 @@ test("the last 7 days, as numbers that lead to the lists", async () => {
   expect(to("1 enquiry")).toBe("/app/leads");
   expect(to("2 couldn't answer")).toBe("/app/chats");
   expect(screen.queryByText(/Our AI/)).toBeNull();
-  expect(link("Add your WhatsApp or email")).toBeNull();
+  expect(link(/^Add your WhatsApp or email/)).toBeNull();
   expect(filled()).toEqual([]);
 });
 
@@ -310,7 +310,7 @@ test.each([
 test("a live bot without a contact is reminded of it", async () => {
   live();
   await open();
-  expect(link("Add your WhatsApp or email")?.getAttribute("href")).toBe("/app/bot/rules");
+  expect(link(/^Add your WhatsApp or email/)?.getAttribute("href")).toBe("/app/bot/rules");
 });
 
 const question = (id: number, content: string) => [

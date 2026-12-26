@@ -932,5 +932,5 @@ test("saved text stays text", async () => {
 
 test("Your bot leads here", async () => {
   await open();
-  expect(screen.getByRole("link", { name: "Look" }).getAttribute("href")).toBe("/app/bot/look");
+  expect(screen.getByRole("link", { name: /^Look/ }).getAttribute("href")).toBe("/app/bot/look");
 });
