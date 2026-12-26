@@ -41,6 +41,8 @@ Yellow: what you do by hand. Green: what keeps working.
 
 **All answered on 26 Dec 2026: yes to every suggestion, but 3:** logo **C**, a bell inside the chat bubble.
 
+**Changed the same day, and this wins over the text below:** Balaji doesn’t want to see PlugReply anywhere. So the inner names change too (packages, Workers, browser storage, the element on the page, the repo, the names at Supabase, Turnstile, Dodo and Google), no page says “was called PlugReply” (decision 5), and the old chat address goes once the lines on all three websites are changed (decisions 1 and 2). The order keeps every chat alive.
+
 | # | Question | My suggestion | Why |
 | --- | --- | --- | --- |
 | 1 | Does the chat's address change? | **Both, side by side.** New bots get `chat.bellreply.in`. `chat.plugreply.bkads.in` works for as long as any website uses it | Only two or three websites have the old one today. After sign-up opens, each new website would add to the pile. It costs one more line in the settings and one small repair ([below](#three-things-that-would-break)). Changing it on the clients' websites isn't needed |
