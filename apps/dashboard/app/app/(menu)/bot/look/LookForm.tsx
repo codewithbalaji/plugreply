@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { LogoPicker } from "../../../../../components/LogoPicker";
 import { useOwner } from "../../../../../components/Owner";
+import { aboveSaveBar, SaveBar, useAskBeforeLeaving } from "../../../../../components/SaveBar";
 import { botNameFor } from "../../../../../lib/names";
 import { left } from "../knows/AnswerBox";
 import {
@@ -148,6 +149,9 @@ export function LookForm({ row, showPoweredBy, note, next }: Props) {
   /** What may be in the database: first the row as it was seen there, then what was sent from here (saveLook). */
   const known = useRef<[Row, ...Row[]]>([row]);
   const saveButton = useRef<HTMLButtonElement>(null);
+  /** Also after saving, so that the words about it are seen. */
+  const saveStays = !next && (isChanged || state !== "typing");
+  useAskBeforeLeaving(isChanged);
 
   // Here and not in save: when the owner left meanwhile, nothing pulls them back.
   const isLeaving = state === "saved" && !!next;
@@ -341,7 +345,7 @@ export function LookForm({ row, showPoweredBy, note, next }: Props) {
     </Choices>
   );
   const end = (
-    <div className="flex flex-col items-start gap-3">
+    <>
       {isChanged && state === "typing" && !theirs && (
         <p className="text-small font-semibold">
           {next ? "Not saved yet. Pressing Next saves it." : "Not saved yet. Press Save."}
@@ -378,7 +382,7 @@ export function LookForm({ row, showPoweredBy, note, next }: Props) {
         type="submit"
         size={next ? "lg" : "md"}
         disabled={isSending}
-        className={`scroll-mb-20 ${next ? "w-full" : ""}`}
+        className={next ? "w-full" : saveStays ? "" : "scroll-mb-20"}
       >
         {isSending
           ? "Waiting for your logo…"
@@ -388,7 +392,7 @@ export function LookForm({ row, showPoweredBy, note, next }: Props) {
               ? "Next: add to your website"
               : "Save"}
       </Button>
-    </div>
+    </>
   );
 
   return (
@@ -396,7 +400,7 @@ export function LookForm({ row, showPoweredBy, note, next }: Props) {
       onSubmit={save}
       onBlur={takeNames}
       noValidate
-      className="flex flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,1fr)_376px] lg:items-start lg:gap-6"
+      className={`flex flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,1fr)_376px] lg:items-start lg:gap-6 ${next ? "" : aboveSaveBar}`}
     >
       {!next && showsPreview}
       <Card>
@@ -532,7 +536,7 @@ export function LookForm({ row, showPoweredBy, note, next }: Props) {
                 ))}
               </Choices>
 
-              {end}
+              <SaveBar stays={saveStays}>{end}</SaveBar>
             </>
           )}
         </fieldset>
@@ -540,7 +544,7 @@ export function LookForm({ row, showPoweredBy, note, next }: Props) {
       {/* On a phone the owner fills in, looks at it, and goes on. */}
       {next && showsPreview}
       {next && (
-        <fieldset disabled={isBusy} className="min-w-0">
+        <fieldset disabled={isBusy} className="flex min-w-0 flex-col items-start gap-3">
           {end}
         </fieldset>
       )}

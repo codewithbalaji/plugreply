@@ -26,7 +26,7 @@ export default function Settings() {
   const [deleting, setDeleting] = useState(false);
 
   return (
-    <>
+    <div className="flex w-full max-w-2xl flex-col gap-5">
       <h1 className="font-heading text-h1">Settings</h1>
       {!isWaiting && (
         <Card className="flex flex-col items-start gap-4">
@@ -107,7 +107,7 @@ export default function Settings() {
           {bot && <KeepEnquiries />}
         </DeleteBox>
       )}
-    </>
+    </div>
   );
 }
 

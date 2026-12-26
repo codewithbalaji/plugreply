@@ -1,25 +1,23 @@
+import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import { Logo } from "../../../components/Logo";
 import { Menu } from "../../../components/Menu";
 import { PlanNotice, PlanProvider } from "../../../components/PlanNotice";
 import { UploadProvider } from "../../../components/Upload";
 
-/** The dashboard frame: menu and page. Setup has its own, without a menu. */
+/** Home's. Every other screen has its own, in the layout.tsx next to it: a page in the browser can't have one. */
+export const metadata: Metadata = { title: "Home · BellReply" };
+
+/** The dashboard frame: menu and page. Setup has its own, without a menu. The page gets wider while the menu is closed. */
 export default function MenuLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="flex min-h-dvh flex-col lg:flex-row-reverse">
-      <main className="flex w-full max-w-5xl flex-1 flex-col gap-5 px-4 py-5 lg:mr-auto lg:px-8 lg:py-7">
+    <div className="group/frame relative flex min-h-dvh flex-col lg:flex-row-reverse">
+      <main className="flex w-full max-w-5xl min-w-0 flex-1 flex-col gap-5 px-4 pt-2 pb-5 lg:mr-auto lg:px-8 lg:py-7 lg:group-has-[[data-menu=closed]]/frame:max-w-6xl">
         <PlanProvider>
           <PlanNotice />
           <UploadProvider>{children}</UploadProvider>
         </PlanProvider>
       </main>
-      <div className="contents lg:flex lg:w-62 lg:flex-col lg:gap-4 lg:border-r lg:border-border lg:bg-surface lg:px-3.5 lg:py-5">
-        <div className="hidden px-3 lg:block">
-          <Logo height={30} />
-        </div>
-        <Menu />
-      </div>
+      <Menu />
     </div>
   );
 }

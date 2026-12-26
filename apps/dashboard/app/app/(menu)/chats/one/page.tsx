@@ -103,7 +103,7 @@ export default function OneChat() {
       <Link
         href="/app/chats"
         scroll={false} // the list goes to where the owner was
-        className={`${buttonClass({ variant: "ghost" })} -ml-3 self-start px-3`}
+        className={`${buttonClass({ variant: "ghost" })} -mb-3 -ml-3 self-start px-3`}
       >
         <ArrowLeft size={20} aria-hidden />
         All chats
@@ -176,11 +176,11 @@ function Loaded({ id }: { id: string }) {
   }
   const { lead, messages, titles, lastAt } = data.chat;
   return (
-    <>
+    <div className="flex w-full max-w-3xl flex-col gap-5">
       {lead && <Enquiry lead={lead} />}
       <Messages messages={messages} titles={titles} isFull={!!data.isFull} />
       <Delete id={id} lastAt={lastAt} hasLead={!!lead} />
-    </>
+    </div>
   );
 }
 
@@ -396,10 +396,10 @@ function Delete({ id, lastAt, hasLead }: { id: string; lastAt: string; hasLead: 
           onClose={keep}
           actions={
             <>
-              <Button variant="secondary" disabled={busy} onClick={keep}>
+              <Button disabled={busy} onClick={keep}>
                 Keep it
               </Button>
-              <Button disabled={busy} onClick={remove}>
+              <Button variant="secondary" disabled={busy} onClick={remove}>
                 {busy ? "Deleting…" : "Delete chat"}
               </Button>
             </>
