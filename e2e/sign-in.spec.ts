@@ -110,11 +110,12 @@ test.describe("on the smallest phone", () => {
     await expect(button).toHaveText("Menu");
     await expect(link("Prices")).toBeHidden();
     await button.click();
+    // As above: half-faded parts of the page would count as bad colours. And while the menu slides open, 48 px measure
+    // as 47.99998.
+    await page.emulateMedia({ reducedMotion: "reduce" });
     for (const name of ["How it works", "Why BellReply", "Prices", "Help", "Sign in"]) {
       expect((await link(name).boundingBox())?.height, name).toBeGreaterThanOrEqual(48);
     }
-    // As above: half-faded parts of the page would count as bad colours.
-    await page.emulateMedia({ reducedMotion: "reduce" });
     await checkScreen(page, "site-menu", project.name);
     await page.emulateMedia({ reducedMotion: "no-preference" });
 
