@@ -1,7 +1,7 @@
 -- Waiting to be let in, the welcome page, every yes and no, and the rules for sign-ins that nobody has confirmed. Many
 -- at the same moment are in scripts/at-once.mjs.
 begin;
-select plan(66);
+select plan(69);
 
 -- Runs one statement and gives its first value, or the error.
 create function pg_temp.try(statement text) returns text language plpgsql as $$
@@ -165,10 +165,12 @@ insert into auth.users (id, email, created_at, confirmation_sent_at, email_confi
   (gen_random_uuid(), 'asked-again@example.com', now() - interval '8 days', now() - interval '2 days', null),
   (gen_random_uuid(), 'let-in@example.com', now() - interval '8 days', now() - interval '8 days', null),
   (gen_random_uuid(), 'waits@example.com', now() - interval '80 days', now() - interval '80 days', now() - interval '80 days');
+insert into auth.users (id, email, created_at, confirmation_sent_at, recovery_sent_at) values
+  (gen_random_uuid(), 'forgot-it@example.com', now() - interval '8 days', now() - interval '8 days', now() - interval '1 hour');
 select public.let_in('let-in@example.com');
 select lives_ok('select public.end_expired_plans()', 'the night');
 select is((select string_agg(split_part(email, '@', 1), ', ' order by email) from auth.users where email like '%-%' or email like 'never%' or email like 'waits%'),
-  'asked-again, let-in, waits', 'deletes only a sign-in that is 7 days old, never confirmed and not let in');
+  'asked-again, forgot-it, let-in, waits', 'deletes only a sign-in whose last link is 7 days old, never confirmed and not let in');
 
 -- A password from before the email was confirmed
 insert into auth.users (id, email, encrypted_password, confirmation_sent_at) values
@@ -182,6 +184,22 @@ select is(pg_temp.as_owner(:E, 'select public.has_password()'), 'true', 'one tha
 insert into auth.users (id, email, encrypted_password) values (:A, 'by-hand@example.com', 'by the operator');
 update auth.users set email_confirmed_at = now() where id = :A;
 select is((select encrypted_password::text from auth.users where id = :A), 'by the operator', 'and so does one of a user that we make by hand, where no link went out');
+
+-- Opening an invitation: first Supabase makes up a password, which also empties confirmation_sent_at, then it confirms
+insert into auth.users (id, email, invited_at, confirmation_sent_at) values (gen_random_uuid(), 'invited@example.com', now(), now());
+update auth.users set encrypted_password = 'made up', confirmation_sent_at = null where email = 'invited@example.com';
+update auth.users set email_confirmed_at = now() where email = 'invited@example.com';
+select is((select encrypted_password::text from auth.users where email = 'invited@example.com'), null, 'nor is one kept that Supabase made up for an invitation');
+
+-- When Supabase doesn't let us delete a sign-in. Last, because only Supabase could take this trigger away again
+create function pg_temp.refuse() returns trigger language plpgsql as $$ begin raise exception 'REFUSED'; end $$;
+create trigger refuse before delete on auth.users for each row execute function pg_temp.refuse();
+insert into auth.users (id, email, created_at) values (gen_random_uuid(), 'stays@example.com', now() - interval '8 days');
+select public.grant_beta(:'b', 'starter', now() + interval '1 day');
+update public.accounts set plan_expires_at = now() where id = :'b';
+select is((select ended from public.end_expired_plans()), 1, 'the night still ends a plan whose time is over');
+select is((select plan_id from public.accounts where id = :'b') || ' ' || (select count(*) from auth.users where email = 'stays@example.com'), 'free 1',
+  'and only the old sign-in stays');
 
 select * from finish();
 rollback;

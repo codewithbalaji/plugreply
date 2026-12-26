@@ -146,7 +146,7 @@ The tables are in `schemas/welcome.sql`. Two things that don’t depend on each 
 
 An owner’s last row in `owner_yeses` for one kind is what counts. The words come from `packages/shared/src/yes-words.ts`, never from the browser. A no deletes the WhatsApp number in the same step.
 
-**A second trigger on `auth.users`,** `on_auth_user_confirmed`: when a link that we sent confirms an email, a password set before is thrown away (docs/05, “Owner sign-in”). A user made by hand with “Auto Confirm User” keeps the password, because no link went out (`confirmation_sent_at` and `recovery_sent_at` are empty).
+**A second trigger on `auth.users`,** `on_auth_user_confirmed`: when a link that we sent confirms an email, a password set before is thrown away (docs/05, “Owner sign-in”). A user made by hand with “Auto Confirm User” keeps the password, because no link went out (`confirmation_sent_at`, `recovery_sent_at` and `invited_at` are empty).
 
 ## Bots
 
@@ -584,7 +584,7 @@ Write the other tables’ policies and grants in the same pattern; a table with 
 
 ## Database functions
 
-All functions below are `security definer` with a fixed `search_path` (not `chat_words`, which reads no table). After each function, write `revoke all on function public.<name>(<argument types>) from public, anon, authenticated;` so only `service_role` (Workers and server routes) can call it. Three exceptions may be called by a signed-in owner: `my_account_id`, which the policies need, `list_chats`, `my_plan` and `has_password`. Trigger functions get the `revoke` too.
+All functions below are `security definer` with a fixed `search_path` (not `chat_words`, which reads no table). After each function, write `revoke all on function public.<name>(<argument types>) from public, anon, authenticated;` so only `service_role` (Workers and server routes) can call it. Four exceptions may be called by a signed-in owner: `my_account_id`, which the policies need, `list_chats`, `my_plan` and `has_password`. Trigger functions get the `revoke` too.
 
 | Function | Called by | Does |
 | --- | --- | --- |
@@ -642,7 +642,7 @@ All functions below are `security definer` with a fixed `search_path` (not `chat
 | `move_plan(p_account_id, p_plan_id, p_source, p_expires_at)` | Only inside `grant_beta`, `end_expired_plans` and `settle_plan` | Changes the plan, see “Changing the plan”. `NOT_FOUND` for an unknown account |
 | `loses_chats(p_account_id, p_at)` | Only inside `move_plan`, `claim_alert` and `my_plan` | Whether the account has chats, visible to the owner, that its plan would have deleted by then |
 | `grant_beta(p_account, p_plan, p_until)` | You, by SQL | See “Operator tools” |
-| `end_expired_plans()` | Nightly, before the clean-up | Accounts whose `plan_expires_at` is over go to Free, or to another subscription that is active. Returns `ended`, how many, and `overdue`: plans that go on, but whose payment date is 7 days past without news from Dodo. Those are only counted. Twice at once is safe. Also deletes sign-ins, with their account, whose link nobody opened for 7 days, counted from the last link; never one that is let in |
+| `end_expired_plans()` | Nightly, before the clean-up | Accounts whose `plan_expires_at` is over go to Free, or to another subscription that is active. Returns `ended`, how many, and `overdue`: plans that go on, but whose payment date is 7 days past without news from Dodo. Those are only counted. Twice at once is safe. Also deletes sign-ins, with their account, whose link nobody opened for 7 days, counted from the last link; never one that is let in. If Supabase ever refuses that, the plans still end, and only Postgres’s logs have a warning (“old sign-ins not deleted”) |
 | `my_plan()` | **The owner’s browser** | One row: plan, messages used and left, the day of the new ones, the day old chats go (only when there are such chats and the email is out), when the plan ends and why, whether a payment is open, the next payment, a planned smaller plan, and whether there are bills at Dodo (`has_bills`, also after the plan has ended). The account comes from `auth.uid()`. `packages/shared/src/schemas/plan.ts` says what each column means |
 | `apply_billing_event(p_event_id, p_type, p_looked_at, p_past_due_ends_at, p_subscription, p_problem)` | The door for Dodo’s messages | One message, see “What is paid at Dodo”. `p_subscription` is what Dodo said when we asked, at `p_looked_at`; null for a message about something else. Returns `result`: `applied`, `repeated` (we had this message), `older` (a newer look was faster), `ignored`, `unknown_customer`, `unknown_product`, `not_at_dodo` (as `p_problem`: Dodo doesn’t know the subscription that its message names). The last three change no plan, and the same message may be sent again after it is put right. A subscription that we know can fail and end also when its product has left our settings. Also returns `two_subscriptions`, and `account_deleted`: the owner deleted this account, so the webhook must end the plan at Dodo. That one also with `repeated` |
 | `settle_plan(p_account_id)` | Only inside `apply_billing_event` and `end_expired_plans` | Gives the account the plan its subscriptions say. Writes the email `payment_failed`, or drops it when nothing is open |

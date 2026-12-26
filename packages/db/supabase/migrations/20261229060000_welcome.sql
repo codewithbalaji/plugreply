@@ -191,7 +191,8 @@ grant execute on function public.has_password() to authenticated;
 
 -- Anybody can sign up with somebody else's email and a password of their own, and wait until that person opens our link.
 -- So the moment a link confirms an email, a password from before is thrown away. Not for a user that we make by hand
--- (Auto Confirm User): Supabase confirms that one too, but no email with a link ever went out.
+-- (Auto Confirm User): Supabase confirms that one too, but no email with a link ever went out. invited_at: opening an
+-- invitation makes up a password that nobody knows, and empties the other two just before.
 create or replace function public.forget_early_password() returns trigger
 language plpgsql set search_path = '' as $$
 begin
@@ -202,7 +203,7 @@ revoke all on function public.forget_early_password() from public, anon, authent
 create trigger on_auth_user_confirmed before update on auth.users
   for each row
   when (old.email_confirmed_at is null and new.email_confirmed_at is not null
-    and coalesce(new.confirmation_sent_at, new.recovery_sent_at) is not null)
+    and coalesce(new.confirmation_sent_at, new.recovery_sent_at, new.invited_at) is not null)
   execute function public.forget_early_password();
 
 -- The email "You can start with PlugReply now"
@@ -320,7 +321,8 @@ revoke all on function public.claim_alert(uuid) from public, anon, authenticated
 -- overdue: plans that go on, but whose payment date is 7 days past without news from Dodo. They are only counted: a
 -- fault on our side must not take away a plan that is paid.
 -- It also deletes sign-ins whose link nobody opened for 7 days, with their account: perhaps somebody typed the email of
--- another person. Here, because the night has few calls left. Never one that we let in.
+-- another person. Here, because the night has few calls left. Never one that we let in. The table is Supabase's: if it
+-- ever refuses, the plans above still end, and the logs of Postgres have a warning.
 -- Each account is locked first and then looked at again, so a second run, or a plan that was made longer just now, is
 -- safe. Always in the same order, so two runs can't block each other for ever.
 create or replace function public.end_expired_plans() returns table (ended integer, overdue integer)
@@ -340,9 +342,13 @@ begin
       v_ended := v_ended + 1;
     end if;
   end loop;
-  delete from auth.users u using public.accounts a
-  where a.owner_user_id = u.id and a.let_in_at is null and u.email_confirmed_at is null
-    and greatest(u.created_at, u.confirmation_sent_at) < now() - interval '7 days';
+  begin
+    delete from auth.users u using public.accounts a
+    where a.owner_user_id = u.id and a.let_in_at is null and u.email_confirmed_at is null
+      and greatest(u.created_at, u.confirmation_sent_at, u.recovery_sent_at) < now() - interval '7 days';
+  exception when others then
+    raise warning 'old sign-ins not deleted: %', sqlstate;
+  end;
   return query select v_ended, (
     select count(*)::integer from public.accounts a
     join public.billing_accounts b on b.account_id = a.id

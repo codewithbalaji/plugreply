@@ -141,7 +141,8 @@ grant execute on function public.has_password() to authenticated;
 
 -- Anybody can sign up with somebody else's email and a password of their own, and wait until that person opens our link.
 -- So the moment a link confirms an email, a password from before is thrown away. Not for a user that we make by hand
--- (Auto Confirm User): Supabase confirms that one too, but no email with a link ever went out.
+-- (Auto Confirm User): Supabase confirms that one too, but no email with a link ever went out. invited_at: opening an
+-- invitation makes up a password that nobody knows, and empties the other two just before.
 create or replace function public.forget_early_password() returns trigger
 language plpgsql set search_path = '' as $$
 begin
@@ -152,5 +153,5 @@ revoke all on function public.forget_early_password() from public, anon, authent
 create trigger on_auth_user_confirmed before update on auth.users
   for each row
   when (old.email_confirmed_at is null and new.email_confirmed_at is not null
-    and coalesce(new.confirmation_sent_at, new.recovery_sent_at) is not null)
+    and coalesce(new.confirmation_sent_at, new.recovery_sent_at, new.invited_at) is not null)
   execute function public.forget_early_password();

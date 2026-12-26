@@ -579,8 +579,8 @@ export async function claimAlert(
 }
 
 /**
- * Accounts whose plan is over go to Free. Sign-ins whose link nobody opened for 7 days go too. `ended`: how many. `overdue`: plans whose payment date is 7 days past without
- * news from Dodo, only counted. Twice at once does no harm.
+ * Accounts whose plan is over go to Free. Sign-ins whose link nobody opened for 7 days go too. `ended`: how many plans.
+ * `overdue`: plans whose payment date is 7 days past without news from Dodo, only counted. Twice at once does no harm.
  */
 export async function endExpiredPlans(db: Db): Promise<{ ended: number; overdue: number }> {
   const [row] = await call(db, "end_expired_plans", {});
