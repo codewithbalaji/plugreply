@@ -526,6 +526,8 @@ export type Alert = {
   | { kind: "new_enquiry"; isLast: boolean }
   /** `endsAt`: until this day the owner can keep the account. */
   | { kind: "account_deleted"; endsAt: string }
+  /** The owner may start. `hasWebsite`: they gave us one on the welcome page, so setup has it already. */
+  | { kind: "let_in"; hasWebsite: boolean }
 );
 
 /**
@@ -562,6 +564,8 @@ export async function claimAlert(
       return { kind, attempts, email, isLast: row.is_last };
     case "account_deleted":
       return { kind, attempts, email, endsAt: row.ends_at };
+    case "let_in":
+      return { kind, attempts, email, hasWebsite: !!row.website_url };
     default:
       return {
         kind,
@@ -575,7 +579,7 @@ export async function claimAlert(
 }
 
 /**
- * Accounts whose plan is over go to Free. `ended`: how many. `overdue`: plans whose payment date is 7 days past without
+ * Accounts whose plan is over go to Free. Sign-ins whose link nobody opened for 7 days go too. `ended`: how many. `overdue`: plans whose payment date is 7 days past without
  * news from Dodo, only counted. Twice at once does no harm.
  */
 export async function endExpiredPlans(db: Db): Promise<{ ended: number; overdue: number }> {
@@ -595,6 +599,10 @@ export type MorningNumbers = {
   failedPages: number;
   failedEmails: number;
   databaseMb: number;
+  /** Counted when their email is confirmed. */
+  newAccounts: number;
+  /** All who did the welcome page and aren't let in yet, not only of these 24 hours. */
+  waiting: number;
 };
 
 /** For the morning email to the operator. Only numbers. */
@@ -610,6 +618,8 @@ export async function morningNumbers(db: Db): Promise<MorningNumbers> {
     failedPages: row.failed_pages,
     failedEmails: row.failed_emails,
     databaseMb: row.database_mb,
+    newAccounts: row.new_accounts,
+    waiting: row.waiting,
   };
 }
 

@@ -357,6 +357,12 @@ test("each email about the account comes with only its own facts", async () => {
   expect(await claimed({ kind: "account_deleted", ends_at })).toEqual({
     ...{ kind: "account_deleted", attempts: 1, email: "a@example.com", endsAt: ends_at },
   });
+  const letIn = { kind: "let_in", attempts: 1, email: "a@example.com" };
+  expect(await claimed({ kind: "let_in" })).toEqual({ ...letIn, hasWebsite: false });
+  expect(await claimed({ kind: "let_in", website_url: "a.example" })).toEqual({
+    ...letIn,
+    hasWebsite: true,
+  });
 });
 
 test("deleting a bot or an account, and keeping the account", async () => {
@@ -383,11 +389,11 @@ test("the email about an enquiry comes without a name, also of the business", as
 test("the numbers of the morning", async () => {
   const row = { chats: 1, answers: 2, not_found: 3, ai_answers: 4, enquiries: 5 };
   const { db, sent } = answering(200, [
-    { ...row, failed_pages: 6, failed_emails: 7, database_mb: 8 },
+    { ...row, failed_pages: 6, failed_emails: 7, database_mb: 8, new_accounts: 9, waiting: 10 },
   ]);
   expect(await morningNumbers(db)).toEqual({
     ...{ chats: 1, answers: 2, notFound: 3, aiAnswers: 4, enquiries: 5 },
-    ...{ failedPages: 6, failedEmails: 7, databaseMb: 8 },
+    ...{ failedPages: 6, failedEmails: 7, databaseMb: 8, newAccounts: 9, waiting: 10 },
   });
   expect(sent()).toEqual({});
   await expect(morningNumbers(answering(200, []).db)).rejects.toThrow("NO_ANSWER");

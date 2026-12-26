@@ -109,6 +109,18 @@ test("the plan's limit is said in plain words", async () => {
   ]);
 });
 
+test("an owner whom we haven't let in reads that they wait", async () => {
+  insert.mockReturnValue({ data: null, error: { message: "WAITING", code: "P0001" } });
+  expect(await problem(await post({ website: "a.in", mayUse: true }))).toMatchObject([
+    403,
+    {
+      code: "WAITING",
+      message: "Your place isn't ready yet. You get an email when you can start.",
+    },
+  ]);
+  expect(called()).toEqual([]);
+});
+
 test("after 5 deleted bots the owner reads when the next one can be made", async () => {
   insert.mockReturnValue({ data: null, error: { message: "TOO_SOON", code: "P0001" } });
   expect(await problem(await post({ website: "a.in", mayUse: true }))).toMatchObject([

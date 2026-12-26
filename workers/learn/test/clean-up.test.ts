@@ -50,7 +50,7 @@ function supabase(
     calls: [] as Step[],
     numbers: {
       ...{ chats: 12, answers: 1040, not_found: 3, ai_answers: 45, enquiries: 2 },
-      ...{ failed_pages: 4, failed_emails: 0, database_mb: 31 },
+      ...{ failed_pages: 4, failed_emails: 0, database_mb: 31, new_accounts: 2, waiting: 3 },
     },
   };
   vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -334,6 +334,7 @@ New enquiries: 2
 Pages that failed: 4
 Emails that failed: 0
 Size of the database: 31 of 500 MB
+New accounts: 2. Waiting for you: 3
 Parts of the clean-up that failed: 0
 
 Open PlugReply: http://localhost:3000/app

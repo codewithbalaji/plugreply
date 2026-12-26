@@ -1,7 +1,15 @@
+import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
 import { errorResponse } from "../errors";
 import { termsVersion } from "../yes-words";
-import { answersRequest, ownerWelcome, welcomeRequest, yesRequest } from "./welcome";
+import {
+  answersRequest,
+  businessKinds,
+  heardFromPlaces,
+  ownerWelcome,
+  welcomeRequest,
+  yesRequest,
+} from "./welcome";
 
 const page = {
   website: "www.Yourbusiness.in/about",
@@ -132,4 +140,13 @@ test("the last word counts, whatever the order of the rows", () => {
       whatsapp: "+919876543210",
     },
   });
+});
+
+test("the database takes the same kinds and places", () => {
+  const file = new URL("../../../db/supabase/schemas/welcome.sql", import.meta.url);
+  const sql = readFileSync(file, "utf8");
+  const list = (column: string) =>
+    sql.match(new RegExp(`check \\(${column} in\\s*\\(([^)]*)\\)`))?.[1]?.match(/\w+/g);
+  expect(list("kind")).toEqual(Object.keys(businessKinds));
+  expect(list("heard_from")).toEqual(Object.keys(heardFromPlaces));
 });

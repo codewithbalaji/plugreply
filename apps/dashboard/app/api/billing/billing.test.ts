@@ -49,13 +49,13 @@ const everyDoor = Object.keys(doors) as Name[];
 const log = vi.spyOn(console, "error").mockImplementation(() => {});
 const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
 
-let account: { id: string; name: string; plan_source: string };
+let account: { id: string; name: string; plan_source: string; let_in_at: string | null };
 beforeEach(() => {
   startServer();
   startDodo();
   log.mockClear();
   getUser.mockResolvedValue({ data: { user: { id: "owner-a", email: "owner@example.com" } } });
-  account = { id: me, name: "", plan_source: "default" };
+  account = { id: me, name: "", plan_source: "default", let_in_at: "2027-01-01T06:00:00+00:00" };
   rows.accounts = () => ({ data: account });
   answers["POST /customers"] = { customer_id: "cus_1", email: "owner@example.com" };
   answers["POST /checkouts"] = { session_id: "cks_1", checkout_url: "https://pay.test/cks_1" };
@@ -74,6 +74,18 @@ test.each(everyDoor)("%s: other websites and signed-out people are refused", asy
 });
 
 const cantBuy = [403, { code: "CANT_BUY_YET", message: "You can't buy a plan yet." }];
+
+test.each(everyDoor)("%s: an owner whom we haven't let in buys nothing", async (name) => {
+  hasPlan("active");
+  account.let_in_at = null;
+  const response = await press(name);
+  if (name !== "checkout" && name !== "change") {
+    expect(response.status).toBe(200); // whoever has a plan can always end it
+    return;
+  }
+  expect(await problem(response)).toMatchObject([403, { code: "WAITING" }]);
+  expect(asked()).toEqual([]);
+});
 
 test.each(everyDoor)("%s: without Dodo's key it says so in plain words", async (name) => {
   hasPlan("active");

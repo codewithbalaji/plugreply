@@ -1,4 +1,7 @@
--- Two made-up stores, for your computer only. The sign-up trigger makes their accounts.
+-- For your computer and the tests only: here nobody waits to be let in. On dev and production everybody does.
+update public.sign_up_rules set everybody_waits = false;
+
+-- Two made-up stores. The sign-up trigger makes their accounts.
 insert into auth.users
   (instance_id, id, aud, role, email, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
    confirmation_token, recovery_token, email_change, email_change_token_new)
@@ -16,6 +19,13 @@ from auth.users;
 insert into public.bots (account_id, name, store_name, website_url, allowed_domains, confirmed_url)
 select id, name || ' Help', name, 'https://' || site, array[site], 'https://' || site
 from public.accounts, lateral (select replace(lower(name), ' ', '-') || '.example' as site) s;
+
+-- Both have done the welcome page.
+insert into public.welcome_answers (account_id, website, kind)
+select id, replace(lower(name), ' ', '-') || '.example', case name when 'Store A' then 'online_shop' else 'services' end
+from public.accounts;
+insert into public.owner_yeses (account_id, what, is_yes, words, terms_version)
+select id, 'terms', true, 'I''m 18 or older and I accept the Terms.', '2026-12-26' from public.accounts;
 
 -- Twenty made-up answers, waiting to be learned. Store A sells sarees, Store B is a salon.
 insert into public.sources (account_id, bot_id, type, faq_question, faq_answer)

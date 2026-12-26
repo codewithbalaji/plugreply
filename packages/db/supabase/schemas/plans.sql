@@ -82,6 +82,8 @@ revoke all on function public.grant_beta(uuid, text, timestamptz) from public, a
 -- Each night: plans whose time is over become Free, or go to another subscription that is still paid. Says how many.
 -- overdue: plans that go on, but whose payment date is 7 days past without news from Dodo. They are only counted: a
 -- fault on our side must not take away a plan that is paid.
+-- It also deletes sign-ins whose link nobody opened for 7 days, with their account: perhaps somebody typed the email of
+-- another person. Here, because the night has few calls left. Never one that we let in.
 -- Each account is locked first and then looked at again, so a second run, or a plan that was made longer just now, is
 -- safe. Always in the same order, so two runs can't block each other for ever.
 create or replace function public.end_expired_plans() returns table (ended integer, overdue integer)
@@ -101,6 +103,9 @@ begin
       v_ended := v_ended + 1;
     end if;
   end loop;
+  delete from auth.users u using public.accounts a
+  where a.owner_user_id = u.id and a.let_in_at is null and u.email_confirmed_at is null
+    and greatest(u.created_at, u.confirmation_sent_at) < now() - interval '7 days';
   return query select v_ended, (
     select count(*)::integer from public.accounts a
     join public.billing_accounts b on b.account_id = a.id

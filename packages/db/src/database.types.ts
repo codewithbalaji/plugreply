@@ -7,14 +7,14 @@ export type Database = {
           Tables: {
             "accounts": {
                   Row: {
-                    "alert_settings": NonNullable<Json>,"answer_uses": (string)[],"chats_kept_until": string | null,"created_at": string,"deleted_at": string | null,"id": string,"let_in_at": string | null,"name": string,"owner_user_id": string,"pdf_uses": (string)[],"period_anchor": string,"plan_expires_at": string | null,"plan_id": string,"plan_source": string,"updated_at": string
+                    "alert_settings": NonNullable<Json>,"answer_uses": (string)[],"chats_kept_until": string | null,"created_at": string,"deleted_at": string | null,"id": string,"let_in_at": string | null,"name": string,"owner_user_id": string,"pdf_uses": (string)[],"period_anchor": string,"plan_expires_at": string | null,"plan_id": string,"plan_source": string,"updated_at": string,"welcome_uses": (string)[]
                   }
                   ComputedFields: never
                   Insert: {
-                    "alert_settings"?: NonNullable<Json>,"answer_uses"?: (string)[],"chats_kept_until"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"id"?: string,"let_in_at"?: string | null,"name"?: string,"owner_user_id": string,"pdf_uses"?: (string)[],"period_anchor"?: string,"plan_expires_at"?: string | null,"plan_id"?: string,"plan_source"?: string,"updated_at"?: string
+                    "alert_settings"?: NonNullable<Json>,"answer_uses"?: (string)[],"chats_kept_until"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"id"?: string,"let_in_at"?: string | null,"name"?: string,"owner_user_id": string,"pdf_uses"?: (string)[],"period_anchor"?: string,"plan_expires_at"?: string | null,"plan_id"?: string,"plan_source"?: string,"updated_at"?: string,"welcome_uses"?: (string)[]
                   }
                   Update: {
-                    "alert_settings"?: NonNullable<Json>,"answer_uses"?: (string)[],"chats_kept_until"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"id"?: string,"let_in_at"?: string | null,"name"?: string,"owner_user_id"?: string,"pdf_uses"?: (string)[],"period_anchor"?: string,"plan_expires_at"?: string | null,"plan_id"?: string,"plan_source"?: string,"updated_at"?: string
+                    "alert_settings"?: NonNullable<Json>,"answer_uses"?: (string)[],"chats_kept_until"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"id"?: string,"let_in_at"?: string | null,"name"?: string,"owner_user_id"?: string,"pdf_uses"?: (string)[],"period_anchor"?: string,"plan_expires_at"?: string | null,"plan_id"?: string,"plan_source"?: string,"updated_at"?: string,"welcome_uses"?: (string)[]
                   }
                   Relationships: [
                     {
@@ -640,7 +640,7 @@ isOneToOne: true
                            },
 "morning_numbers":
 { Args: Record<PropertyKey, never>; Returns: {
-              "ai_answers": number,"answers": number,"chats": number,"database_mb": number,"enquiries": number,"failed_emails": number,"failed_pages": number,"not_found": number
+              "ai_answers": number,"answers": number,"chats": number,"database_mb": number,"enquiries": number,"failed_emails": number,"failed_pages": number,"new_accounts": number,"not_found": number,"waiting": number
             }[]
                            },
 "move_plan":
