@@ -13,8 +13,14 @@ import { timeOf } from "./time";
 const steps = [100, 50, 10];
 /** So wide and high may the letters in the round mark be. The mark is 40 px. */
 const room = 32;
+/** So far from the end of the chat, in pixels, still counts as reading the end. */
+const near = 80;
 /** So much of the form shows at least, when the answer above it is long. */
 const peek = 120;
+
+/** So a screen reader takes the right voice. Marathi and Nepali have the same letters as Hindi. */
+const langOf = (text: string) =>
+  /[\u0900-\u097f]/.test(text) ? "hi" : /[\u0b80-\u0bff]/.test(text) ? "ta" : undefined;
 
 /** While a Hindi or Tamil keyboard puts a letter together, Enter and Escape belong to it. Safari says 229. */
 export const composing = (event: KeyboardEvent) => event.isComposing || event.keyCode === 229;
@@ -117,14 +123,16 @@ function Bubble({ message, ownHost }: { message: Message; ownHost: string }) {
   if (role === "visitor") {
     return (
       <>
-        <div class="visitor">{text}</div>
+        <div class="visitor" dir="auto" lang={langOf(text)}>
+          {text}
+        </div>
         <Time at={createdAt} />
       </>
     );
   }
   return (
     <>
-      <div class="bot">
+      <div class="bot" dir="auto" lang={langOf(text)}>
         <RichText text={text} ownHost={ownHost} />
       </div>
       <Time at={createdAt} />
@@ -157,6 +165,9 @@ export function App({ look, chat, ownHost, offline, opens, close, privacy, human
   /** The form, and then the thanks. */
   const card = useRef<HTMLDivElement>(null);
   const cardUnder = useRef<string | null>(null);
+  /** Does the visitor read the end of the chat? Undefined until something was shown there. */
+  const atEnd = useRef<boolean>();
+  const lastAsked = useRef<string>();
   const { messages, busy, waiting, problem } = chat;
   const full = problem?.next === "newChat";
   const text = draft.trim();
@@ -184,15 +195,43 @@ export function App({ look, chat, ownHost, offline, opens, close, privacy, human
     if (opens) focus();
   }, [opens]);
 
+  /** Nothing moves under the finger of someone who fills in the form. */
+  const inForm = () => card.current?.contains(document.activeElement);
+  function noteEnd() {
+    const box = log.current as HTMLDivElement;
+    atEnd.current = box.scrollHeight - box.scrollTop - box.clientHeight < near;
+  }
+  useLayoutEffect(() => {
+    const box = log.current as HTMLDivElement;
+    // The phone's keyboard takes half of the window. Whoever was at the end stays there.
+    const seen = new ResizeObserver(() => {
+      if (atEnd.current && !inForm()) box.scrollTop = box.scrollHeight;
+    });
+    seen.observe(box);
+    return () => seen.disconnect();
+  }, []);
+
+  useLayoutEffect(() => {
+    // In a browser without field-sizing the box doesn't grow by itself. window.css says how high it may get.
+    const box = input.current as HTMLTextAreaElement;
+    if (globalThis.CSS?.supports("field-sizing", "content")) return;
+    box.style.height = "auto";
+    box.style.height = `${box.scrollHeight + box.offsetHeight - box.clientHeight}px`;
+  }, [draft]);
+
+  const asked = [...messages].reverse().find(({ role }) => role === "visitor")?.id;
   useLayoutEffect(() => {
     // With only the welcome and the questions there, the start is what matters.
     if (!messages.length && !problem && !offline) return;
     const box = log.current as HTMLDivElement;
-    // Nor does anything move under the finger of someone who fills in the form.
-    if (card.current?.contains(document.activeElement)) return;
+    if (inForm()) return;
+    // Nor away from what somebody reads further up. Their own new question always shows.
+    if (atEnd.current === false && asked === lastAsked.current) return;
+    lastAsked.current = asked;
     const end = box.scrollHeight;
     if (!cardUnder.current || cardUnder.current !== messages[messages.length - 1]?.id || problem) {
       box.scrollTop = end;
+      atEnd.current = true;
       return;
     }
     // The form came with the answer. It never pushes the answer out of sight: that begins under the last question.
@@ -201,6 +240,7 @@ export function App({ look, chat, ownHost, offline, opens, close, privacy, human
     const answer = (questions[questions.length - 1]?.getBoundingClientRect().bottom ?? from) - from;
     const form = (card.current?.getBoundingClientRect().top ?? from) - from;
     box.scrollTop = Math.min(end, Math.max(answer, form - box.clientHeight + peek));
+    noteEnd();
   }, [messages, waiting, problem, offline, cardUnder.current]);
 
   useLayoutEffect(() => {
@@ -274,8 +314,11 @@ export function App({ look, chat, ownHost, offline, opens, close, privacy, human
         // biome-ignore lint/a11y/noNoninteractiveTabindex: so the keyboard can scroll it
         tabIndex={0}
         ref={log}
+        onScroll={noteEnd}
       >
-        <div class="bot welcome">{look.welcome}</div>
+        <div class="bot welcome" dir="auto" lang={langOf(look.welcome)}>
+          {look.welcome}
+        </div>
         {messages.length === 0 && look.questions.length > 0 && (
           <div class="questions">
             {look.questions.map((question) => (
@@ -328,6 +371,7 @@ export function App({ look, chat, ownHost, offline, opens, close, privacy, human
         <textarea
           ref={input}
           rows={1}
+          dir="auto"
           enterkeyhint="send"
           aria-label={words.yourQuestion}
           aria-describedby="count"

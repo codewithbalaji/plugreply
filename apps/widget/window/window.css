@@ -196,7 +196,7 @@ h1:focus-visible {
 }
 .bot ul,
 .bot ol {
-  padding-left: var(--space-5);
+  padding-inline-start: var(--space-5);
 }
 .sources {
   padding: 0;
@@ -410,17 +410,20 @@ textarea::placeholder {
   color: var(--on-bot);
 }
 
+/* The room above belongs to the Privacy link. */
 footer {
-  padding: 0 var(--space-4) calc(10px + env(safe-area-inset-bottom, 0px));
+  padding: var(--space-4) var(--space-4) calc(10px + env(safe-area-inset-bottom, 0px));
   font-size: 12px;
   line-height: 16px;
   text-align: center;
   color: var(--ink-muted);
 }
-/* More room for a finger. It doesn't move the line. More than 8px below it, and the whole window can scroll. */
+/* 48px for a finger: 24 above, the line's 16, 8 below. It doesn't move the line. More than 8px below it, and the whole
+   window can scroll. */
 .privacy {
-  padding: 8px;
-  margin: 0 -8px;
+  display: inline-block;
+  padding: 24px 8px 8px;
+  margin: -24px -8px -8px;
 }
 
 /*

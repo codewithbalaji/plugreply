@@ -33,7 +33,7 @@
       { "queue": "learn-dlq", "max_batch_size": 1, "max_retries": 3 }
     ]
   },
-  // The deploy sets SUPABASE_URL in both.
+  // The deploy sets SUPABASE_URL and CONTACT_EMAIL (where "Reply" goes) in both.
   "env": {
     "dev": {
       "name": "bellreply-learn-dev",

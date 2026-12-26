@@ -133,7 +133,7 @@ Choose an address that you read, and that everybody may see. It goes into step 9
 
 The privacy page says that this mailbox is at Google. With another company, change that sentence too.
 
-This changes only what people read. BellReply goes on sending from `hello@bellreply.in`. When an owner presses “Reply” on such an email, it still reaches nobody.
+BellReply goes on sending from `hello@bellreply.in`. When an owner presses “Reply” on such an email, it goes to this address, from the next deploy on.
 
 ## 8. What stays off
 

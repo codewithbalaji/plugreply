@@ -11,6 +11,8 @@ test("health says ok and which version is live", async () => {
   const response = await exports.default.fetch("https://chat.test/api/v1/health");
   expect(response.status).toBe(200);
   expect(await response.json()).toEqual({ ok: true, version: "local" });
+  expect(response.headers.get("x-content-type-options")).toBe("nosniff");
+  expect(response.headers.get("strict-transport-security")).toBe("max-age=31536000");
 
   // As UptimeRobot asks.
   const head = await exports.default.fetch("https://chat.test/api/v1/health", { method: "HEAD" });

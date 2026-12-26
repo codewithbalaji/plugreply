@@ -281,9 +281,10 @@ These limits other than messages are open, like prices; answer limits are new in
 | Near 500 letters | From 100 letters before the end: “Letters left: 20”. Over it, in red: “Too long. Letters to remove: 3”, and Send is off |
 | Visitor language | Hindi or Tamil in, same language out (Starter and Growth); Hinglish and Tanglish answered in the same mix |
 | Reopened within 24 hours | The same chat continues on that browser |
-| Phone screen | Opens full screen with a close button; the website page behind doesn’t scroll. The keyboard comes up only when the visitor taps the box |
-| A slow phone or network | The button pulses until the window is ready, so nobody sees an empty box. After 15 seconds the button is back as before, with “The chat is busy. Please try again in a minute.” The same when our server is in trouble, or when an open window stops working |
-| The chat can’t start | “We couldn’t start the chat. Please refresh the page.” with Try again, when the safety check fails or takes longer than 15 seconds (2 minutes when it asks the visitor something). “The chat is busy. Please try again in a minute.” with Try again, when many people start a chat at once |
+| Phone screen | Opens full screen with a close button; the website page behind doesn’t scroll. The keyboard comes up only when the visitor taps the box, and the last message stays in sight |
+| A long answer | The chat follows it to the end, but not when the visitor has scrolled up to read. Their own new question always shows |
+| A slow phone or network | The button pulses until the window is ready (not when the visitor’s phone is set to less motion), so nobody sees an empty box. After 15 seconds the button is back as before, with “The chat is busy. Please try again in a minute.” The same when our server is in trouble, or when an open window stops working |
+| The chat can’t start | “We couldn’t start the chat. Please try again.” with Try again, when the safety check fails or takes longer than 15 seconds (2 minutes when it asks the visitor something). “The chat is busy. Please try again in a minute.” with Try again, when many people start a chat at once |
 | The phone’s Back button | Closes the chat, in Chrome on Android from version 126 on. Other browsers leave the page: closing the chat there would mean changing the website’s own history, and that breaks some websites |
 | Dark mode | As the owner chose: light, dark, or, ready-made, like the visitor’s phone or computer. It never follows the website |
 

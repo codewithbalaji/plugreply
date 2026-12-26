@@ -281,8 +281,22 @@ async function start() {
   const key = script.dataset.bot ?? "";
   if (!/^pk_[0-9a-f]{36}$/.test(key)) throw new Error("data-bot is missing or wrong.");
 
-  const response = await fetch(`${chat}/api/v1/config/${key}`, { credentials: "omit" });
-  if (!response.ok) throw new Error("This website isn't in the owner's list, or the bot is off.");
+  const ask = () =>
+    fetch(`${chat}/api/v1/config/${key}`, { credentials: "omit" }).catch(() => undefined);
+  let response = await ask();
+  // Our server's bad moment, or the phone's. A clear no stays a no.
+  if (!response || response.status >= 500) {
+    await new Promise((done) => setTimeout(done, shortPatience));
+    response = await ask();
+  }
+  if (!response?.ok) {
+    // A browser hides our refusal from a website that isn't in the list: then there is no response either.
+    throw new Error(
+      [403, 404].includes(response?.status ?? 0)
+        ? "This website isn't in the owner's list, or the bot is off."
+        : "BellReply is busy, or this website isn't in the owner's list, or the bot is off.",
+    );
+  }
   const config: BotConfig = await response.json();
   await pageReady();
   addButton(chat, key, script.dataset, config);

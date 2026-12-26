@@ -169,6 +169,8 @@ export function createApp(env: Settings) {
     c.set("log", log);
     await next();
     c.header("x-request-id", requestId);
+    c.header("X-Content-Type-Options", "nosniff");
+    c.header("Strict-Transport-Security", "max-age=31536000");
     if (!c.res.headers.has("Cache-Control")) c.header("Cache-Control", "no-store");
 
     // The pattern, because the address itself can hold anything.
@@ -345,7 +347,7 @@ export function createApp(env: Settings) {
       }
       if (problem) {
         c.var.log.reason = problem;
-        const words = "We couldn't start the chat. Please refresh the page.";
+        const words = "We couldn't start the chat. Please try again.";
         throw new AppError("TURNSTILE_FAILED", words);
       }
       if (isPreview && !account) throw new AppError("UNAUTHORIZED", "Please sign in again.");

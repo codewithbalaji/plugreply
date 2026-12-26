@@ -15,7 +15,21 @@ function binding(run: (texts: string[]) => unknown) {
   };
 }
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
+
+test("a call that hangs fails after 2 minutes, so the queue goes on", async () => {
+  vi.useFakeTimers();
+  const never = () => new Promise<never>(() => {});
+  const ai = workersAi({ run: never, toMarkdown: never });
+  const failed = Promise.all(
+    [ai.embed(["a"]), ai.toMarkdown(page)].map((work) => work.catch((error) => error.message)),
+  );
+  await vi.advanceTimersByTimeAsync(120_000);
+  expect(await failed).toEqual(["Workers AI is too slow", "Workers AI is too slow"]);
+});
 
 test("many texts go in several calls and come back in order", async () => {
   const fake = binding((texts) => ({ data: texts.map((t) => vector(Number(t))) }));
