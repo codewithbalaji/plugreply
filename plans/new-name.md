@@ -39,6 +39,8 @@ Yellow: what you do by hand. Green: what keeps working.
 
 ## Decisions for Balaji
 
+**Answered on 26 Dec 2026:** 3: logo **C**, a bell inside the chat bubble. The others wait for a yes.
+
 | # | Question | My suggestion | Why |
 | --- | --- | --- | --- |
 | 1 | Does the chat's address change? | **Both, side by side.** New bots get `chat.bellreply.in`. `chat.plugreply.bkads.in` works for as long as any website uses it | Only two or three websites have the old one today. After sign-up opens, each new website would add to the pile. It costs one more line in the settings and one small repair ([below](#three-things-that-would-break)). Changing it on the clients' websites isn't needed |
