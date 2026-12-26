@@ -6,7 +6,7 @@ Status: **done, confirmed by Balaji on 22 Dec 2026** · Live on dev from pull re
 
 **Done when** (from docs/build-plan.md):
 
-- [x] A push to `main` deploys a "Hello PlugReply" page
+- [x] A push to `main` deploys a "Hello BellReply" page
 - [x] The same push deploys a Worker that returns `ok`
 - [x] CI fails on a lint error
 
@@ -80,7 +80,7 @@ pnpm skips releases that are only a day or so old, for safety, so three tools ar
 ### 5. Dashboard
 
 - `apps/dashboard`, written by hand: `create-next-app` adds sample files we would delete.
-- "Hello PlugReply" page: outlined logo (light and dark), Nunito and Nunito Sans, one line of text. The app icon SVG is the favicon.
+- "Hello BellReply" page: outlined logo (light and dark), Nunito and Nunito Sans, one line of text. The app icon SVG is the favicon.
 - `public/theme.js`: follows the phone's light or dark setting before the page paints. A small file, because our rules ban inline HTML scripts.
 - Cloudflare files: `wrangler.jsonc`, `open-next.config.ts`. Ready-made pages come from the static files, so no R2 cache.
 - Frontend tests: Vitest with Testing Library. The first ones check that the page shows its heading and that the logo has a text description.
@@ -90,7 +90,7 @@ pnpm skips releases that are only a day or so old, for safety, so three tools ar
 
 - `workers/chat-api`: Hono with `GET /api/v1/health` returning `{ ok: true, version }`, where version is the commit that was deployed. One test in the real Workers runtime, using `@cloudflare/vitest-plugin`.
 - `workers/learn`: placeholder with no public address, queue or crons. It exists so the deploy order is proven.
-- Dev names: `plugreply-dashboard-dev`, `plugreply-chat-dev`, `plugreply-learn-dev`. Deploy commands always name `dev`, so nothing can land in prod by accident.
+- Dev names: `bellreply-dashboard-dev`, `bellreply-chat-dev`, `bellreply-learn-dev`. Deploy commands always name `dev`, so nothing can land in prod by accident.
 - `apps/widget/loader` and `window`: READMEs only.
 - `.dev.vars.example` and `.env.example`: every name from docs/07, with fake values. Only names used in phase 0 are required.
 - **Check:** `pnpm test`; `curl localhost:8787/api/v1/health` returns ok.
@@ -137,7 +137,7 @@ Needed only before step 10; steps 1 to 9 don't wait for it.
 
 - [x] **GitHub:** repo → Settings → General → Danger Zone → Change visibility → Private
 - [x] **Cloudflare:** sign up on the Free plan. Choose your `workers.dev` name in Workers & Pages. Copy the Account ID. Create an API token from the "Edit Cloudflare Workers" template, for this account only
-- [x] **Supabase:** create a free project `plugreply-dev`, in Mumbai if offered, otherwise Singapore. Save the database password, copy the project ref, create an access token
+- [x] **Supabase:** create a free project `bellreply-dev`, in Mumbai if offered, otherwise Singapore. Save the database password, copy the project ref, create an access token
 - [x] **GitHub secrets** (Settings → Secrets and variables → Actions): `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD_DEV`, `SUPABASE_PROJECT_REF_DEV`
 - [x] **GitHub variable** (same page, Variables tab): `WORKERS_SUBDOMAIN`, your `workers.dev` name
 
@@ -146,10 +146,10 @@ Needed only before step 10; steps 1 to 9 don't wait for it.
 | Risk | What we do |
 | --- | --- |
 | Next.js on Cloudflare's free 10 ms CPU limit | The hello page is static. Real pages are tested in phase 4 |
-| Both free Supabase project slots already used | Check before step 10. If so, you choose: pause one, or use a separate PlugReply account |
+| Both free Supabase project slots already used | Check before step 10. If so, you choose: pause one, or use a separate BellReply account |
 | Private repo has 2,000 CI minutes a month | Database tests run only when needed; Dependabot is grouped |
 | Nothing on GitHub stops a direct push to `main` | We always use pull requests; the deploy still needs CI to pass |
-| About 6 GB of memory free with other Supabase projects running | Start only the PlugReply database for tests. You decide whether to stop the others |
+| About 6 GB of memory free with other Supabase projects running | Start only the BellReply database for tests. You decide whether to stop the others |
 
 ## Not in phase 0
 

@@ -34,7 +34,7 @@ flowchart TD
     class C,H problem
 ```
 
-Green: what the owner does or sees. Yellow: something can't work, and we say so. Purple: what PlugReply does by itself.
+Green: what the owner does or sees. Yellow: something can't work, and we say so. Purple: what BellReply does by itself.
 
 ## Decisions for Balaji
 

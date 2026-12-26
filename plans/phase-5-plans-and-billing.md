@@ -40,7 +40,7 @@ Say "yes to all", or tell me which numbers to change.
 | Pages, PDFs, answers | 50, 2, 50 | 500, 20, 500 | 2,000, 100, 2,000 |
 | Chats are kept | 14 days | 90 days | 1 year |
 | The bot answers in | English | The visitor's language | The visitor's language |
-| "Powered by PlugReply" | Shown | Not shown | Not shown |
+| "Powered by BellReply" | Shown | Not shown | Not shown |
 
 **What is left of ₹999** (GST taken as 18%, ₹85 to the dollar; both are my assumptions): GST about ₹152, Dodo about ₹58, AI ₹38, so about ₹750. Of ₹2,499 about ₹1,880.
 
@@ -230,7 +230,7 @@ If 4 fails, moving up gets another way, and I come back to you before anything i
 3. **Sign the plugin in:** open `claude` in a terminal, type `/mcp`, choose `dodopayments`. On Dodo's page choose **test mode**. Then an agent can make the two monthly products for you and show them to you: Starter ₹999 and Growth ₹2,499, with tax included, for 20 years. With 1 month they would end after one payment. An agent never uses the plugin in live mode.
 4. Switch **on**: Subscription Grace Period, 3 days, then "on hold"; and Collect Plan Change Payments by Payment Link. Switch **off**: both kinds of cancelling, and changing or pausing the plan, on the customers' page.
 5. **For the trial:** about 15 minutes with an agent. You pay with Dodo's test card and test UPI while it records the messages. To catch them it needs Dodo's own small command line tool, or a tiny Worker of ours. I ask before installing anything.
-   **Before B is merged:** make a webhook to `https://plugreply.bkads.in/api/webhooks/dodo`, and put its secret and the key in Cloudflare. I give you the exact commands. **Never put a key in the chat.**
+   **Before B is merged:** make a webhook to `https://old-name.bkads.in/api/webhooks/dodo`, and put its secret and the key in Cloudflare. I give you the exact commands. **Never put a key in the chat.**
 6. Tell me which of your accounts may buy (decision 7).
 7. After B is on dev: buy Starter with Dodo's test UPI on your phone, and cancel it again.
 8. **Ask Dodo's support, before phase 8:** does an owner pay exactly ₹999 every month, also when the dollar rate changes? Can the plan and the page with the bills be in rupees, and can we be paid in rupees without the 4%? Is GST put on a sale to an Indian business, and at which rate? Does the bill show the buyer's GST number? Do you need your own GST registration? A tax adviser should confirm the last one.

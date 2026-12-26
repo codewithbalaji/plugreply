@@ -4,7 +4,7 @@ Status: **closed by Balaji on 26 Dec 2026**, with open points · Approved on 25 
 
 **How it ended:** production runs, and one of the two clients' websites has the chat. The other one waits for a second look at a safety question, planned for 27 Dec 2026. No owner set it up alone, and the remaining tests were skipped. What was reached, skipped and is still open: [the build plan](../docs/build-plan.md#how-phase-6-ended). The text below is the plan as it was, so its empty boxes aren't up to date.
 
-**Goal:** real owners put PlugReply on their own websites without our help, and we learn what confuses them, before anybody pays.
+**Goal:** real owners put BellReply on their own websites without our help, and we learn what confuses them, before anybody pays.
 
 This phase has two halves. First we make it safe for real visitors: the list [Before the first real shop](../docs/build-plan.md#before-the-first-real-shop). Then we invite businesses, one first, and watch.
 
@@ -14,13 +14,13 @@ This phase has two halves. First we make it safe for real visitors: the list [Be
 - [ ] Production runs with its own database, address and keys. A backup was brought back once, and the bot answered from it
 - [ ] A new enquiry reaches the owner by email within 1 minute, on production
 - [ ] Balaji gets one email each morning that says if all is well
-- [ ] **At least 3 owners do everything inside PlugReply without asking for help, and keep the bot on their website for 2 weeks.** Whoever looks after the website's code adds the button. Our own website is the rehearsal and doesn't count
+- [ ] **At least 3 owners do everything inside BellReply without asking for help, and keep the bot on their website for 2 weeks.** Whoever looks after the website's code adds the button. Our own website is the rehearsal and doesn't count
 
 ## What Balaji changed
 
 Balaji said yes on 25 Dec 2026, with these four changes. Where the text below says something else, this list wins.
 
-1. **No domain now** (decision 2). Production takes `plugreply.bkads.in` and `chat.plugreply.bkads.in`. Dev moves to `dev.plugreply.bkads.in` and `chat-dev.plugreply.bkads.in`. Buying `plugreply.com` later means changing the line on every website.
+1. **No domain now** (decision 2). Production takes `old-name.bkads.in` and `chat.old-name.bkads.in`. Dev moves to `dev.old-name.bkads.in` and `chat-dev.old-name.bkads.in`. Buying our own `.com` address later means changing the line on every website.
 2. **No WordPress plugin now.** None of the first three websites uses WordPress. Part B waits for the first owner who does.
 3. **The first three websites are made with Next.js,** and we can change their code. The first one is our own (`bkads.in`), as a rehearsal. The other two are real businesses, one after the other. **One more real business is missing** for the goal of three.
 4. **Our button can sit higher.** Both real businesses have a WhatsApp button or a contact bar in the same corner. The line on the website gets an optional height (part A).
@@ -47,7 +47,7 @@ All answered on 25 Dec 2026: yes, but 2 as above.
 | # | Question | My suggestion | Why |
 | --- | --- | --- | --- |
 | 1 | Do the first businesses use dev or production? | **Production.** Only owners you invite can sign in there | On dev every merge goes live at once, and tests run there. The docs say both. With open sign-up, strangers would use up the free AI |
-| 2 | Buy `plugreply.com` now? **This costs money** | Yes, before the first website gets our button. I guess ₹1,000 to ₹1,500 a year. I haven't looked up the price, or whether the name is still free | Every website keeps our address in its page, and changing it later means asking each owner. **Free way:** production on another `bkads.in` address, which you must then keep for as long as any website uses it |
+| 2 | Buy our own `.com` address now? **This costs money** | Yes, before the first website gets our button. I guess ₹1,000 to ₹1,500 a year. I haven't looked up the price, or whether the name is still free | Every website keeps our address in its page, and changing it later means asking each owner. **Free way:** production on another `bkads.in` address, which you must then keep for as long as any website uses it |
 | 3 | Pay $5 a month for Cloudflare (Workers Paid)? **This costs money** | First measure 100 answers. If they don't pass, pay, and stop the unfinished work on `fix/lighter-answers`. **I expect that they don't pass** | The free plan allows 10 ms for an answer. Four of the five we measured took 11 to 20. Our three free ideas save perhaps 15 to 30%, which isn't enough for 20 ms. Learning a page is over 10 too |
 | 4 | Whom do we invite first? | One business, then 2 to 4 more after a quiet week. **None on Shopify yet, and no clinic or coaching centre** until someone who knows the law has answered | Cloudflare still keeps us out of Shopify shops after about 45 pages. At a clinic people write about their health, and at a coaching centre many are under 18. This changes build-plan, which names both |
 | 5 | Which plan do they get? | Starter, free for 3 months. Growth only for a website with more than 500 pages. You can make it longer at any time | Growth allows 300 answers a day, and all businesses share about 360. One busy shop would silence the others. The docs say Growth |
@@ -87,9 +87,9 @@ flowchart TD
 | Where | Today | After |
 | --- | --- | --- |
 | Front page | "We're still building it. Create your free account now." | "By invitation for now." |
-| Sign-in with an email we didn't invite | | "PlugReply is by invitation for now." and how to ask for one |
+| Sign-in with an email we didn't invite | | "BellReply is by invitation for now." and how to ask for one |
 | Add to your website, WordPress | WPCode, and a line to paste | "Download our plugin", then "Paste this key". WPCode stays under "More options" |
-| WordPress, Settings, PlugReply | | One box for the key, Save, and one line: "Your chat is on this website", "This key isn't right", or "This key belongs to another website" |
+| WordPress, Settings, BellReply | | One box for the key, Save, and one line: "Your chat is on this website", "This key isn't right", or "This key belongs to another website" |
 | New email | | "You have a new enquiry", with a button to Enquiries |
 | Settings | Plan, email, sign out | Also "Tell us what you think", "Privacy" and "Terms", and later "Delete my account" |
 | Chat window (visitors) | "AI answers. Check important details…" | The same, with a link "Privacy" |
@@ -138,13 +138,13 @@ A, D and E change the database. They merge in this order: A, D, E.
 - On Save it asks our chat server once if this key belongs to this website. The door is there already (`/api/v1/config`). If our server doesn't answer, the key is saved all the same.
 - **That door also sends "Your bot is live".** A question from the plugin must not count as a visitor, or the owner gets that email before the chat is on the website. So the plugin says who it is, and our server then skips that step.
 - Only an administrator can change it, and the key must look like a key, so nobody can put code in the footer through it.
-- Each deploy makes the zip with the right address inside. Owners download it from PlugReply.
+- Each deploy makes the zip with the right address inside. Owners download it from BellReply.
 - `woocommerce.yml` gets a second run with our plugin in place of WPCode, and with a wrong key.
 - **Known limit:** a website with a cache can show the button late. The plugin says so after Save. WordPress.com needs a plan that allows plugins.
 
 ### C. Production
 
-- **Addresses:** production takes `plugreply.bkads.in`, dev moves first. Dev must work at its new address before it gives the old one away.
+- **Addresses:** production takes `old-name.bkads.in`, dev moves first. Dev must work at its new address before it gives the old one away.
 - The same three Workers with names without `-dev`, a second Supabase project, own keys for everything.
 - `deploy-prod.yml` runs only by hand, and you type `prod`. Backup, database, Workers, check. When the check fails, the Workers go back to the version before.
 - `backup.yml`, each night: the whole database, locked with [age](https://github.com/FiloSottile/age). The key to open it is only with you. **If you lose it, the backups are worthless.** Logos aren't in it: an owner would have to upload the logo again.
@@ -193,7 +193,7 @@ Its own plan, `plans/delete-account.md`. Deleting also has to end a plan at Dodo
    - What did you expect it to do that it didn't do?
    - Which answer were you unhappy with?
    - Did a customer say something about it?
-   - When did you last open PlugReply, and why?
+   - When did you last open BellReply, and why?
    - What was the hardest part of the setup?
    - Would you miss it if it were gone tomorrow?
 6. Every change for a beta business goes into `docs/beta-log.md`: date, "business 1", what we changed, and why. **No real names in the repo.**
@@ -224,7 +224,7 @@ Its own plan, `plans/delete-account.md`. Deleting also has to end a plan at Dodo
 | The free AI of the day is used up | Visitors see the owner's words and the contact buttons. The morning email shows it. Twice in a week: decision 3 comes up again |
 | A deploy to production breaks something | The Workers go back by themselves. The database only ever gets additions, so the old version still works |
 | The database is lost | The newest backup, at most a day old |
-| The enquiry email doesn't arrive | It's tried again, as our other emails are. The enquiry is in PlugReply either way |
+| The enquiry email doesn't arrive | It's tried again, as our other emails are. The enquiry is in BellReply either way |
 | The plugin breaks a page | It only prints one line. Switching it off in WordPress takes it away |
 | An owner stops | Pause, say thanks, ask why. That answer is worth as much as a good review |
 

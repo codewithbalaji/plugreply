@@ -30,7 +30,7 @@ All free. Each signs up with the BellReply business email, kept separate from an
 | Google Cloud | Google sign-in OAuth client | Phase 1 |
 | UptimeRobot | Looks every 5 minutes if we are up | Phase 6 |
 | Shopify Partners | A free development store for tests | Phase 6 |
-| Domain registrar | `bellreply.in`, Balaji’s since 26 Dec 2026 | Now. `bkads.in` too, while a website has our old address in its line. Automatic renewal on for both |
+| Domain registrar | `bellreply.in`, Balaji’s since 26 Dec 2026 | Now. Automatic renewal on |
 
 PDFs and logos go in Supabase Storage (1 GB free), because R2 needs a checkout to switch on. The code reaches files only through `packages/shared/src/files.ts`, so switching is that file and `apps/dashboard/lib/upload.ts`, which sends one from the browser.
 
@@ -212,10 +212,6 @@ What it does:
 **The very first deploy has nothing to go back to.** Its “version before” is the empty Worker that `wrangler secret put` made. When it is red only at the check, Cloudflare is often still making the certificate for the address: run it again.
 
 **To go back by hand,** for example an hour later: Cloudflare → Workers & Pages → the Worker → Deployments → the version before → Rollback. All three, the dashboard first.
-
-### The new name
-
-Which clicks turn the old name into BellReply at Cloudflare, Supabase and the others, in which order, for dev and then for production: [bellreply.md](bellreply.md).
 
 ### An address belongs to one Worker
 

@@ -40,7 +40,7 @@ Say "yes to all", or tell me which numbers to change. I write each one in `docs/
 
 | Screen | What it does |
 | --- | --- |
-| Try your bot | A chat with their own bot, inside PlugReply. Works as soon as something is learned, before anything is on the website. Doesn't use the month's messages |
+| Try your bot | A chat with their own bot, inside BellReply. Works as soon as something is learned, before anything is on the website. Doesn't use the month's messages |
 | Add to your website | Three choices: Shopify, WordPress, Any other website. Numbered steps, one line to copy, "Send the steps to my developer", "I'll do this later". Also step 3 of setup |
 | The same screen, after pasting | "We haven't seen your button yet. Open your website once." It changes by itself to "Live on yourshop.in". Not after 2 minutes? Then a short list: did you press Save, is this the right address, open the page again |
 | Website addresses | Up to 3 addresses where the button may work |
@@ -91,7 +91,7 @@ flowchart TD
     class D,H,P,Q problem
 ```
 
-Green: what a person does or sees. Purple: what PlugReply does by itself. Yellow: no answer, but a way forward where there is one.
+Green: what a person does or sees. Purple: what BellReply does by itself. Yellow: no answer, but a way forward where there is one.
 
 ## How it works
 
@@ -315,7 +315,7 @@ Branch `feat/chat-doors`. Needs your keys, below.
 
 **6. Address, window page, start of a chat**
 
-- `chat.plugreply.bkads.in`, made by the deploy as for the dashboard.
+- `chat.old-name.bkads.in`, made by the deploy as for the dashboard.
 - `GET /api/v1/config/:publicKey`, `GET /w/:publicKey` and `POST /api/v1/session`, as in docs/04. The window's page may be shown only inside the owner's websites (`frame-ancestors`), or inside our dashboard for a try-out.
 - A try-out: the owner's sign-in takes the place of the human check, and the chat is marked, so it isn't counted for the month. It does count for the day.
 - Speed limits: 20 messages a minute for one chat, 60 requests a minute for one internet address, 30 messages a minute for one bot, 30 new chats a minute for one internet address. The last one is up from 10, because many phones in India share one address.
@@ -373,7 +373,7 @@ Branch `feat/add-to-website`. The goal is reached here.
 - The screen above, and step 3 of setup. The line is the same for every website:
 
 ```html
-<script src="https://chat.plugreply.bkads.in/v1/loader.js" data-bot="pk_..." async></script>
+<script src="https://chat.old-name.bkads.in/v1/loader.js" data-bot="pk_..." async></script>
 ```
 
 - Shopify: Online Store, Themes, Edit code, `theme.liquid`, above `</body>`. WordPress: a free plugin that adds a line to the footer, until our own comes in phase 6. Which one, we decide after trying it.
@@ -447,8 +447,8 @@ All free. Secrets go straight into Cloudflare or GitHub, never into this chat. T
 
 **Before the computing test**
 
-- [x] **Supabase:** project `plugreply-dev`, Settings, API Keys, New secret key. Name it `chat`. Copy it
-- [x] **Cloudflare:** Workers & Pages, `plugreply-chat-dev`, Settings, Variables and Secrets, Add. Type: Secret. Name: `SUPABASE_SECRET_KEY`. Paste the key. Deploy
+- [x] **Supabase:** project `bellreply-dev`, Settings, API Keys, New secret key. Name it `chat`. Copy it
+- [x] **Cloudflare:** Workers & Pages, `bellreply-chat-dev`, Settings, Variables and Secrets, Add. Type: Secret. Name: `SUPABASE_SECRET_KEY`. Paste the key. Deploy
 - [ ] Say yes to putting the test on dev
 
 **Before pull request C**
@@ -459,7 +459,7 @@ All free. Secrets go straight into Cloudflare or GitHub, never into this chat. T
 openssl rand -base64 32
 ```
 
-- [x] **Cloudflare:** Turnstile, Add widget. Name: `PlugReply chat dev`. Hostname: `chat.plugreply.bkads.in`. Mode: Managed. It shows two keys
+- [x] **Cloudflare:** Turnstile, Add widget. Name: `BellReply chat dev`. Hostname: `chat.old-name.bkads.in`. Mode: Managed. It shows two keys
 - [x] The **secret key** goes into Cloudflare, same place as above, as `TURNSTILE_SECRET_KEY`
 - [x] The **site key** goes into GitHub: the repo, Settings, Secrets and variables, Actions, New repository secret, as `TURNSTILE_CHAT_SITE_KEY_DEV`
 
@@ -467,7 +467,7 @@ Without these the deploy fails, and dev keeps its old version.
 
 **Before pull request H**
 
-- [x] **Resend:** API Keys, Create. Permission: Sending access. Domain: `plugreply.bkads.in`. Save it in Cloudflare on `plugreply-learn-dev` as `RESEND_API_KEY`
+- [x] **Resend:** API Keys, Create. Permission: Sending access. Domain: `old-name.bkads.in`. Save it in Cloudflare on `bellreply-learn-dev` as `RESEND_API_KEY`
 
 **During the phase**
 

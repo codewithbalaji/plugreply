@@ -84,7 +84,7 @@ Say "yes to all", or tell me which numbers to change. When you decide, I write e
 | Your bot: What it knows | Three tabs: Pages, PDFs, Answers. Each item says Learned, Skipped or Couldn't read, with the reason. Counts against the plan. Buttons: Add an answer, Upload a PDF, Learn again |
 | Add an answer | Question and answer boxes. Also edit and remove |
 | Upload a PDF | Pick a file, see it become Learned. Also remove |
-| `/bot` (public) | Tells website owners what PlugReplyBot is and how to block it |
+| `/bot` (public) | Tells website owners what BellReplyBot is and how to block it |
 
 Over the plan's page limit: "We read your most important pages. 70 pages were left out, because your plan is full." There is no Upgrade button until plans can be bought, in phase 5.
 
@@ -119,7 +119,7 @@ flowchart TD
     class O later
 ```
 
-Green: what the owner does or sees. Purple: what PlugReply does by itself. Yellow: something went wrong, with a way forward. Grey: not in this phase.
+Green: what the owner does or sees. Purple: what BellReply does by itself. Yellow: something went wrong, with a way forward. Grey: not in this phase.
 
 ## How it works
 
@@ -222,7 +222,7 @@ Branch `feat/learn-worker`. Needs your keys, below.
 **8. Opening pages safely**
 
 - `workers/learn/src/fetch-page.ts` is the only code that opens an outside address. Rules from docs/05: `http` or `https` on the normal ports; no IP addresses, no internal names, nothing that points to a private network; only this bot's website, with or without `www.`; at most 3 redirects, each one checked again; 10 seconds; 2 MB; web pages only.
-- It says who it is: `PlugReplyBot/1.0`, with the address of our `/bot` page. That page is built here, so it exists before we visit anyone.
+- It says who it is: `BellReplyBot/1.0`, with the address of our `/bot` page. That page is built here, so it exists before we visit anyone.
 - **Check:** Vitest, one test for every rule above.
 
 **9. Finding and reading**
@@ -276,7 +276,7 @@ Branch `feat/what-it-knows`. The biggest one: if it grows past about 10 real fil
 - `POST /api/bots` also starts the run and returns `jobId`. If the queue refuses the message, the run is marked failed and the owner sees Try again.
 - `POST /api/bots/:botId/learn`: Learn again, and Try again after a failure.
 - `DELETE /api/sources/:sourceId`: forget a page (answers and PDFs use it later).
-- `pnpm --filter @plugreply/dashboard preview` builds the dashboard and starts it together with the learning worker; `preview:start` skips the build. It worked on the laptop with an older build. The browser tests, which use it, haven't run yet.
+- `pnpm --filter @bellreply/dashboard preview` builds the dashboard and starts it together with the learning worker; `preview:start` skips the build. It worked on the laptop with an older build. The browser tests, which use it, haven't run yet.
 - Each route checks that the bot belongs to the signed-in owner before the secret key is used.
 - `scripts/check-bundle.sh` already stops the secret key from reaching the browser. A test proves it for the new code.
 

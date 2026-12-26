@@ -15,8 +15,8 @@ The address in number 1 is decided. For the rest, say "yes to all" or tell me wh
 
 | # | Question | My suggestion | Why |
 | --- | --- | --- | --- |
-| 1 | Which web address and email sender until we own `plugreply.com`? | **Decided by Balaji, 22 Dec:** his own domain, `plugreply.bkads.in`, and we move later. Still my suggestion: send the emails with a free Resend account, from `hello@plugreply.bkads.in` | See "The address for now" below |
-| 2 | What happens when the owner taps the link in the email? | It opens a PlugReply page with one "Sign in" button | Some email apps open links by themselves to check them, which uses up a one-time link. The button prevents that. It costs one extra tap |
+| 1 | Which web address and email sender until we own our own `.com` address? | **Decided by Balaji, 22 Dec:** his own domain, `old-name.bkads.in`, and we move later. Still my suggestion: send the emails with a free Resend account, from `hello@old-name.bkads.in` | See "The address for now" below |
+| 2 | What happens when the owner taps the link in the email? | It opens a BellReply page with one "Sign in" button | Some email apps open links by themselves to check them, which uses up a one-time link. The button prevents that. It costs one extra tap |
 | 3 | Use `proxy.ts` to refresh the sign-in? (docs/05 says yes) | No. The browser refreshes it by itself | OpenNext calls it experimental on Cloudflare. Our owner pages are ready-made and load data in the browser, so nothing in phase 1 needs it. The cost: an iPhone owner who stays away for over 7 days may have to sign in again |
 | 4 | How does the security header allow Next.js's inline scripts? | A nonce (a one-time code), added by a few lines in our own Worker file as the page is sent | Pages stay ready-made. See "The security header" below |
 | 5 | Does setup open the website to read the store's name? (docs/04 says yes) | Not yet. The store name starts as the address, such as `priyasarees.in`. Phase 2 reads the real name | Opening an address that someone typed needs the safety rules for the page reader, and those come in phase 2 |
@@ -31,12 +31,12 @@ The address in number 1 is decided. For the rest, say "yes to all" or tell me wh
 
 | What | For now | After the move |
 | --- | --- | --- |
-| Dashboard | `plugreply.bkads.in` | `plugreply.com` |
-| Chat (from phase 3) | `chat.plugreply.bkads.in` | `chat.plugreply.com` |
-| Email sender | `hello@plugreply.bkads.in`, through Resend | `hello@plugreply.com` |
+| Dashboard | `old-name.bkads.in` | our own `.com` address |
+| Chat (from phase 3) | `chat.old-name.bkads.in` | `chat.` at our own `.com` |
+| Email sender | `hello@old-name.bkads.in`, through Resend | `hello@` at our own `.com` |
 
 - This is the address of **dev**. Prod still starts in phase 6.
-- Your website at `www.bkads.in` and your Zoho mail don't change. We only add records under `plugreply`.
+- Your website at `www.bkads.in` and your Zoho mail don't change. We only add records under `bellreply`.
 - Sign-in emails can now reach any owner, not only you. Resend's free plan allows 100 emails a day for the whole account.
 - The address is written in settings, never inside the code, so moving is a change of settings.
 
@@ -91,8 +91,8 @@ Branch `feat/dashboard-security`. It also carries this plan and the commit that 
 **3. Prove it on dev** ✅ done
 
 - You OK the push, the pull request and the merge.
-- `plugreply.bkads.in` already shows the dashboard: Balaji added it in Cloudflare on 22 Dec. This step also writes it in `wrangler.jsonc`, so the code and Cloudflare agree. The old `workers.dev` address of the dashboard is switched off, so there is only one. The live check in the deploy uses the new address.
-- **Check:** `https://plugreply.bkads.in` works on your phone, with the header there and nothing blocked. `www.bkads.in` still works.
+- `old-name.bkads.in` already shows the dashboard: Balaji added it in Cloudflare on 22 Dec. This step also writes it in `wrangler.jsonc`, so the code and Cloudflare agree. The old `workers.dev` address of the dashboard is switched off, so there is only one. The live check in the deploy uses the new address.
+- **Check:** `https://old-name.bkads.in` works on your phone, with the header there and nothing blocked. `www.bkads.in` still works.
 
 ### Pull request B: the database
 
@@ -192,17 +192,17 @@ All free. Steps 1 and 2 can be built before any of this.
 
 **Before step 3**
 
-- [x] **Supabase** (`plugreply-dev` → Settings → API Keys): copy the project URL and the **publishable** key. Leave the secret key where it is
-- [x] **Cloudflare:** connect `plugreply.bkads.in` to the dashboard
+- [x] **Supabase** (`bellreply-dev` → Settings → API Keys): copy the project URL and the **publishable** key. Leave the secret key where it is
+- [x] **Cloudflare:** connect `old-name.bkads.in` to the dashboard
 - [x] **Cloudflare:** check that the API token from phase 0 may change `bkads.in` (Zone → Workers Routes → Edit)
 - [x] **GitHub secrets** (Settings → Secrets and variables → Actions): `SUPABASE_URL_DEV`, `SUPABASE_PUBLISHABLE_KEY_DEV`. Both are safe to show, so Secrets or Variables would do; the deploy reads Secrets
 
 **Before step 9**
 
-- [x] **Google Cloud:** a project "PlugReply", its consent screen, and an OAuth client of type "Web application". I give you the exact redirect address. Ask only for name, email and profile
-- [x] **Resend:** add the domain `plugreply.bkads.in`, with click and open tracking off
+- [x] **Google Cloud:** a project "BellReply", its consent screen, and an OAuth client of type "Web application". I give you the exact redirect address. Ask only for name, email and profile
+- [x] **Resend:** add the domain `old-name.bkads.in`, with click and open tracking off
 - [x] **Resend:** create an API key that can only send, for this domain only
-- [x] **Cloudflare Turnstile:** a widget for `plugreply.bkads.in`. Put its site key in the GitHub variable `TURNSTILE_SITE_KEY_DEV`
+- [x] **Cloudflare Turnstile:** a widget for `old-name.bkads.in`. Put its site key in the GitHub variable `TURNSTILE_SITE_KEY_DEV`
 - [x] **Supabase → Authentication:** paste in the Google client ID and secret, the Resend key as custom SMTP, the Turnstile secret, our addresses, and the email text. The click list is `docs/sign-in-setup.md`
 
 **During the phase**
@@ -218,7 +218,7 @@ All free. Steps 1 and 2 can be built before any of this.
 | The nonce in our Worker file fails on dev, though it works locally | Seen in step 3, before any screen depends on it. Backup: our own hashes |
 | `POST /api/bots` goes over Cloudflare's free 10 ms | Not measured on its own; see step 13. The first step of phase 2 splits the CPU time by route. Backup: the browser adds the bot directly, which RLS and the limit trigger already guard |
 | Sign-in emails land in spam, because the sender is new | Tested with Gmail in step 9. Google sign-in is the first button |
-| Your other websites share the name `bkads.in` with the dashboard | Sign-in cookies stay on `plugreply.bkads.in` only, and every change checks where the request came from |
+| Your other websites share the name `bkads.in` with the dashboard | Sign-in cookies stay on `old-name.bkads.in` only, and every change checks where the request came from |
 | The phase 0 API token can't change the address | The deploy stops with an error and the old version stays. You widen the token, for `bkads.in` only |
 | Turning on Turnstile in Supabase also affects Google sign-in | It doesn't: tested on the local Supabase on 22 Dec |
 | A mistake in a policy shows one store's data to another | pgTAP, Playwright, and you read each policy with me |
@@ -241,7 +241,7 @@ Step 13 fixes the docs. Tell me if you want any of these the other way.
 
 ## Not in phase 1
 
-Reading the website, PDFs, FAQs and the learning worker (phase 2); the chat button and chat window (phase 3); editing the bot, choosing light or dark by hand, alerts, deleting a bot or account (phase 4); more than one bot and the website switcher (phases 4 and 5); counting sign-ups in `product_events` (its table comes in phase 2); alert emails (phase 7); buying `plugreply.com` and moving to it; prod (phase 6). The first page stays "Hello PlugReply", with a link to sign in.
+Reading the website, PDFs, FAQs and the learning worker (phase 2); the chat button and chat window (phase 3); editing the bot, choosing light or dark by hand, alerts, deleting a bot or account (phase 4); more than one bot and the website switcher (phases 4 and 5); counting sign-ups in `product_events` (its table comes in phase 2); alert emails (phase 7); buying our own `.com` address and moving to it; prod (phase 6). The first page stays "Hello BellReply", with a link to sign in.
 
 `CLAUDE.md` isn't changed. Your three suggested edits still wait for a yes: Node 22 to 26, "plan first", and "change `schemas/` first".
 
@@ -253,8 +253,8 @@ Checked against docs 00, 01, 03, 04, 05, 06, 07, the build plan, `screens.md`, t
 - Fixed: steps 1 and 2 were said to need your accounts. Only step 3 does.
 - Fixed: heavy tests can only run in CI once a pull request exists, so they open as drafts.
 - Tested in a scratch copy: a dashboard page that needs clicks still comes out ready-made, with 7 inline scripts in it.
-- Changed at Balaji's request: `plugreply.bkads.in` for now instead of `workers.dev` and Resend's test sender. A public lookup shows `bkads.in` on Cloudflare, mail at Zoho, and `plugreply.bkads.in` unused.
-- Checked online on 22 Dec: `https://plugreply.bkads.in` shows the phase 0 page with a valid certificate, `www.bkads.in` still works, and Resend shows the domain as verified.
+- Changed at Balaji's request: `old-name.bkads.in` for now instead of `workers.dev` and Resend's test sender. A public lookup shows `bkads.in` on Cloudflare, mail at Zoho, and `old-name.bkads.in` unused.
+- Checked online on 22 Dec: `https://old-name.bkads.in` shows the phase 0 page with a valid certificate, `www.bkads.in` still works, and Resend shows the domain as verified.
 - **Not checked:** what the API token may change. Only you can see that.
 - Tested in step 1, in the local Cloudflare runtime: the page loads and React starts, all inline scripts carry the code, and scripts without it are blocked.
 - **Not tested:** the Next.js hashes and `proxy.ts` on Cloudflare. We use neither.
